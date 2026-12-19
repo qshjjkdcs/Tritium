@@ -1,4 +1,4 @@
-// Offline only. One confirmed opponent per invocation. No profile I/O.
+﻿// Offline only. One confirmed opponent per invocation. No profile I/O.
 #include "cuckoo.h"
 #include "threads.h"
 #include "tt.h"
@@ -48,7 +48,7 @@ bool selftest() {
   const auto neutral = study.contrast(Design::TwoPeriods);
   study.cells[1].flagged = 200;
   const auto negative = study.contrast(Design::TwoPeriods);
-  const auto status = [](auto a, auto b) -> std::string_view {
+  const auto status = [](const InteractionStudy::Contrast& a, const InteractionStudy::Contrast& b) -> std::string {
     return InteractionStudy::replication(a, b);
   };
   if (status(positive, positive) != "positive" || status(negative, negative) != "negative"
@@ -180,3 +180,4 @@ int main(int argc, char** argv) {
   Threads::setThreadCount(0);
   return ok ? 0 : 2;
 }
+
