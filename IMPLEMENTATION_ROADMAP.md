@@ -11,7 +11,7 @@ and tested.
 | M0 | Phase 0 — baseline inspection & architecture | IN PROGRESS | Obsidian v16.0 inspected; architecture/interfaces/roadmap/register docs written and reviewed; ADR-0001 approved | — |
 | M1 | Phase 1 — baseline engine (import Obsidian v16.0) | NOT STARTED | Obsidian v16.0 imported as Tritium baseline; reproducible build; UCI works; perft/bench baseline recorded | M0 |
 | M2 | Chess-core correctness gate | NOT STARTED | Perft suites, differential testing, fuzz, sanitizers, UCI conformance pass | M1 |
-| M3 | Modular evaluator contracts | NOT STARTED | Primary NNUE authoritative; versioned evaluator interfaces + fallback; ablation baseline | M1, M2 |
+| M3 | Modular evaluator contracts | IN DEVELOPMENT | Primary NNUE behind versioned `Tritium::IEvaluator` contract + self-test; WDL/policy/opponent heads and fallback still pending | M1, M2 |
 | M4 | GUI | NOT STARTED | Basic GUI with board, UCI, settings; High-Adaptivity mode controls | M3 |
 | M5 | Persistent human opponent intelligence | NOT STARTED | Profile store (private by default), weakness profiles, identity separation, import/export | M3 |
 | M6 | Advanced modelling & response prediction | NOT STARTED | Calibrated response prediction; uncertainty; feature pipeline | M5 |
@@ -48,4 +48,3 @@ acceptance criteria, test evidence and status. See the individual documents:
   `HUMAN_ACTION_QUEUE`/`KNOWN_ISSUES`; no paid provisioning without approval).
 - Adaptive features must not regress the conventional baseline; every
   subsystem ships behind an evidence gate.
-
