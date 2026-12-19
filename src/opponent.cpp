@@ -4,6 +4,17 @@
 
 #include <charconv>
 #include <filesystem>
+#include <cstdio>
+#include <cerrno>
+#include <fcntl.h>
+#include <sys/stat.h>
+#ifdef _WIN32
+#include <io.h>
+#include <share.h>
+#else
+#include <sys/file.h>
+#include <unistd.h>
+#endif
 #include <fstream>
 #include <iomanip>
 #include <limits>
@@ -13,6 +24,74 @@
 namespace Tritium {
 
 namespace {
+
+// Lock a stable sidecar, not the profile inode replaced by rename. Never
+// unlink it while another writer could have the previous inode open.
+class ProfileWriteLock {
+  int fd_;
+public:
+  explicit ProfileWriteLock(const std::string& path) {
+#ifdef _WIN32
+    fd_ = _sopen(path.c_str(), _O_RDWR | _O_CREAT | _O_NOINHERIT,
+                 _SH_DENYRW, _S_IREAD | _S_IWRITE);
+#else
+    fd_ = ::open(path.c_str(), O_RDWR | O_CREAT | O_CLOEXEC | O_NOFOLLOW, 0600);
+    if (fd_ >= 0 && ::flock(fd_, LOCK_EX | LOCK_NB) != 0) {
+      ::close(fd_);
+      fd_ = -1;
+    }
+#endif
+  }
+  ProfileWriteLock(const ProfileWriteLock&) = delete;
+  ProfileWriteLock& operator=(const ProfileWriteLock&) = delete;
+  explicit operator bool() const { return fd_ >= 0; }
+  ~ProfileWriteLock() {
+    if (fd_ < 0) return;
+#ifdef _WIN32
+    _close(fd_);
+#else
+    ::close(fd_);
+#endif
+  }
+};
+
+// Exclusive creation preserves abandoned snapshots and prevents simultaneous
+// writes to the same file. Limit retries if the directory requires recovery.
+bool replaceSnapshot(const std::string& path, const std::string& data) {
+  for (int i = 0; i < 64; ++i) {
+    const auto tmp = path + ".tmp." + std::to_string(i);
+#ifdef _WIN32
+    const int fd = _open(tmp.c_str(), _O_CREAT | _O_EXCL | _O_WRONLY | _O_BINARY | _O_NOINHERIT,
+                         _S_IREAD | _S_IWRITE);
+#else
+    const int fd = ::open(tmp.c_str(), O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600);
+#endif
+    if (fd < 0) {
+      if (errno == EEXIST) continue;
+      return false;
+    }
+#ifdef _WIN32
+    auto* file = _fdopen(fd, "wb");
+    if (!file) _close(fd);
+#else
+    auto* file = ::fdopen(fd, "wb");
+    if (!file) ::close(fd);
+#endif
+    bool ok = false;
+    if (file) {
+      const auto written = std::fwrite(data.data(), 1, data.size(), file);
+      ok = std::fclose(file) == 0 && written == data.size();
+    }
+    if (ok) {
+      std::error_code ec;
+      std::filesystem::rename(tmp, path, ec);
+      if (!ec) return true;
+    }
+    std::remove(tmp.c_str());
+    return false;
+  }
+  return false;
+}
 
 void trim(std::string& s) {
   const std::size_t b = s.find_first_not_of(" \t");
@@ -185,24 +264,16 @@ bool OpponentStore::save(const OpponentProfile& p) {
   if (path.empty() || (p.kind != "human" && p.kind != "engine")) return false;
   for (const auto& s : p.strategies)
     if (!validOutcome(s.outcome) || uciToMove(s.moveUci) == MOVE_NONE || s.positionKey.empty()) return false;
-  if (exists(p.id)) {
+  ProfileWriteLock lock(path + ".lock");
+  if (!lock) return false;
+  std::error_code ec;
+  const bool present = std::filesystem::exists(path, ec);
+  if (ec) return false;
+  if (present) {
     OpponentProfile previous;
     if (!load(p.id, previous) || previous.kind != p.kind) return false;
   }
-  // Atomic replace: write the full profile to a temp file, then rename over
-  // the target. A crash leaves either the old or the new complete profile.
-  const std::string tmp = path + ".tmp";
-  {
-    std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
-    if (!f) return false;
-    f << serializeProfile(p);
-    f.flush();
-    if (!f) { std::remove(tmp.c_str()); return false; }
-  }
-  std::error_code ec;
-  std::filesystem::rename(tmp, path, ec);
-  if (ec) { std::remove(tmp.c_str()); return false; }
-  return true;
+  return replaceSnapshot(path, serializeProfile(p));
 }
 
 bool OpponentStore::load(const std::string& id, OpponentProfile& out) {
