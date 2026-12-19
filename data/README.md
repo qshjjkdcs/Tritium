@@ -25,3 +25,6 @@ The PGN/txt files are git-ignored; data/README.md records provenance.
 - uniform top1 4.16%, logLoss 3.297, brier 0.9415, ECE 0.0206.
 - adaptive top1 13.54%, logLoss 3.047, brier 0.886, ECE 0.0336.
 - Same trend as smaller samples: accuracy/logloss improve, ECE worsens; still no strength/calibration claim.
+
+## Independent player sample
+- DrNykterstein rated blitz, max=300 -> 300 usable, coverage 8.6%. T=1.1 vs T=1.0: logLoss 3.1332 vs 3.1386, ECE 0.02433 vs 0.02440. Provenance: same Lichess API, fetched 2026-12-19.
