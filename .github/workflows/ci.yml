@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build engine (nopgo, avx2)
+        run: make -j2 nopgo build=avx2
+
+      - name: Verify binary exists
+        run: test -x ./Tritium
+
+      - name: Bench smoke test
+        run: |
+          output="$(./Tritium bench)"
+          echo "$output"
+          echo "$output" | grep -Eq '^[0-9]+ nodes [0-9]+ nps$' || { echo "unexpected bench output"; exit 1; }
+
+      - name: UCI handshake
+        run: |
+          printf 'uci\nisready\nquit\n' | ./Tritium | tee /tmp/uci.txt | grep -E 'id name |uciok' >/dev/null || { echo "UCI handshake failed"; exit 1; }
+          grep -q 'id name Tritium' /tmp/uci.txt && echo "name OK" || echo "name not yet rebranded (expected on older branches)"
