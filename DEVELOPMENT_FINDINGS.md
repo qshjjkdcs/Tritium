@@ -138,3 +138,6 @@ the same mistakes.
 - alpha=0.25: logLoss 3.1115, brier 0.8950, ECE 0.0402; alpha=0.5 (default): 3.1275 / 0.8994 / 0.0377; alpha=1: 3.1471 / 0.9041 / 0.0306; alpha=2: 3.1690 / 0.9089 / 0.0323; alpha=5: 0.0420 ECE; alpha=10: 0.0514 ECE.
 - Best ECE at alpha=1 (near uniform 0.0254); best logLoss/Brier at alpha=0.25. No alpha dominates; calibration remains open (tiny sample). Default stays 0.5.
 - Added TRITIUM_HOLDOUT_ALPHA env override in tools/holdout.cpp for these sweeps.
+
+## M2 / #55: option string access in debug builds
+- Option::operator std::string() asserted type == 'string'; go() reads check (Minimal, HumanLike) and combo (HumanSkill, HumanStyle) options as strings -> assert would fire in non-NDEBUG builds. Now accepts string/check/combo/spin.
