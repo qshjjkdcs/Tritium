@@ -1,6 +1,6 @@
 // Offline fixed-sample comparison. The three arms play the same opponent.
 // Engine A is always the arm being measured, even when it plays Black.
-import { playLine } from './match_rules.mjs';
+import { openingRoot, playLine } from './match_rules.mjs';
 import { readFile } from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
 
@@ -21,12 +21,52 @@ function validatePlan(plan) {
   check(Array.isArray(training) && training.every(label) && Array.isArray(families)
     && families.length > 0, 'missing split');
   const seen = new Set(training), openings = new Set();
+  for (const opening of plan.trainingOpenings ?? []) openings.add(openingRoot(opening));
   for (const { family, opening } of families) {
     check(label(family) && !seen.has(family), 'duplicate or training family');
-    check(label(opening) && !openings.has(opening.replace(/\s+/g, ' ')), 'repeated opening');
+    check(label(opening), 'invalid opening');
+    const key = openingRoot(opening);
+    check(!openings.has(key), 'repeated or training opening root');
     seen.add(family);
-    openings.add(opening.replace(/\s+/g, ' '));
+    openings.add(key);
   }
+}
+
+const penalty = n => Math.sqrt(2 * Math.log(40) / n);
+
+// Fixed seed and frozen plan give a reproducible randomized block order.
+// Each arm gets both colours before switching to the next arm.
+export function schedule(plan) {
+  validatePlan(plan);
+  check(positive(plan.seed) && plan.seed <= 0xffffffff, 'expected positive uint32 seed');
+  check(Array.isArray(plan.trainingOpenings)
+    && plan.trainingOpenings.length === plan.training.length, 'missing training roots');
+  let state = plan.seed;
+  function random() {
+    state ^= state << 13;
+    state ^= state >>> 17;
+    state ^= state << 5;
+    return (state >>> 0) / 4294967296;
+  }
+  function shuffled(list) {
+    const copy = [...list];
+    for (let i = copy.length - 1; i > 0; --i) {
+      const j = Math.floor(random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+  const games = [];
+  for (const {family, opening} of shuffled(plan.families)) {
+    for (const arm of shuffled(arms)) {
+      for (const aIsWhite of shuffled([true, false])) {
+        games.push({ game: 'g' + games.length, family, opening, arm, aIsWhite,
+          policy: plan.policies[arm], opponent: plan.opponent, resources: plan.resources });
+      }
+    }
+  }
+  const requiredDelta = plan.margin + penalty(plan.families.length);
+  return { seed: plan.seed, requiredDelta, canClear: requiredDelta < 1, games };
 }
 
 // Simultaneous one-sided 95% lower bounds. Each observation is a
@@ -34,13 +74,20 @@ function validatePlan(plan) {
 function compare(pairs, arm) {
   const n = pairs.length;
   const mean = pairs.reduce((sum, p) => sum + (p.challenger - p[arm]), 0) / n;
-  return { mean, lower: Math.max(-1, mean - Math.sqrt(2 * Math.log(40) / n)) };
+  return { mean, lower: Math.max(-1, mean - penalty(n)) };
 }
 
 export async function assess(plan, records) {
   validatePlan(plan);
   check(Array.isArray(records) && records.length === 6 * plan.families.length,
     'expected six games per family');
+  if (plan.seed !== undefined || plan.trainingOpenings !== undefined) {
+    const expected = schedule(plan).games;
+    for (const [i, slot] of expected.entries()) {
+      check(Object.keys(slot).every(key => records[i]?.[key] === slot[key]),
+        'record differs from fixed schedule');
+    }
+  }
   const games = new Set(), slots = new Map();
   for (const r of records) {
     check(label(r.game) && !games.has(r.game), 'duplicate or missing game');
@@ -86,7 +133,10 @@ export async function assess(plan, records) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   try {
     const read = async path => JSON.parse(await readFile(path, 'utf8'));
-    console.log(JSON.stringify(await assess(await read(process.argv[2]), await read(process.argv[3]))));
+    const plan = await read(process.argv[2]);
+    const result = process.argv[3] === '--schedule'
+      ? schedule(plan) : await assess(plan, await read(process.argv[3]));
+    console.log(JSON.stringify(result));
   } catch (error) {
     console.error('Invalid experiment:', error.message);
     process.exitCode = 2;

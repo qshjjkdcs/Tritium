@@ -24,7 +24,7 @@ function terminal(board) {
   return null;
 }
 
-export async function playLine(opening, maxPlies, requestMove) {
+function parseOpening(opening) {
   const fields = opening.trim().split(/\s+/);
   const start = fields.shift();
   if (start !== 'fen' && start !== 'startpos') throw new Error('Expected startpos or fen');
@@ -39,6 +39,18 @@ export async function playLine(opening, maxPlies, requestMove) {
     apply(board, move);
   }
 
+  return { board, base, fields };
+}
+
+// Conservative grouping only. Never use this clock-free key for adjudication.
+export function openingRoot(opening) {
+  const { board } = parseOpening(opening);
+  if (terminal(board)) throw new Error('terminal opening');
+  return board.fen().split(' ').slice(0, 4).join(' ');
+}
+
+export async function playLine(opening, maxPlies, requestMove) {
+  const { board, base, fields } = parseOpening(opening);
   const moves = [];
   for (;;) {
     const end = terminal(board);
