@@ -1,4 +1,4 @@
-// Self-test for the response predictor (M6, Laplace-smoothed).
+﻿// Self-test for the response predictor (M6, Laplace-smoothed).
 #include "prediction.h"
 
 #include "position.h"
@@ -87,6 +87,14 @@ int main() {
     if (!fb.best() || fb.best()->probability != plain.best()->probability) { std::printf("FAIL: temperature fallback\n"); return 1; }
   }
 
+  // Position-key normalization: move counters do not affect matching.
+  {
+    Tritium::OpponentProfile pr;
+    pr.id = "key";
+    pr.moves.push_back({"e7e5", "rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR b KQkq - 5 20"});
+    const auto keyed = Tritium::ResponsePredictor().predict(pr, afterE4);
+    if (!keyed.best() || keyed.best()->uci != "e7e5") { std::printf("FAIL: position key normalization\n"); return 1; }
+  }
   std::printf("prediction_selftest: OK\n");
   return 0;
 }
