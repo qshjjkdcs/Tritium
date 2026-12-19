@@ -156,3 +156,7 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## PR #76 merged: fresh M6 account-disjoint transfer plan (design only)
 - Retires Jan 2013 (spent). Fresh CC0 Lichess April-July 2014 windows for history/fitting/shrinkage/final; excludes all prior accounts; excludes guests/bots; 180+0 and 300+0 only; UTC days 2-27; top 300 by April history volume assigned cyclically to fit/shrinkage/final. No data accessed or scored yet.
+
+## Rating context note (user-driven ChatGPT investigation, from 08:36)
+- CCRL rates Obsidian 16.0 (Tritium's upstream) at 3604 on one CPU; ChatGPT built that exact version and current Tritium with the same compiler and network, comparing 100 positions (moves/scores/nodes/speed) before using it as a proxy.
+- Context only - not a Tritium rating claim until the comparison lands.
