@@ -1,9 +1,9 @@
-#!/usr/bin/env node
-// Tritium AutonomousDeveloper v0 (M10) â€” separate executable.
+﻿#!/usr/bin/env node
+// Tritium AutonomousDeveloper v0 (M10) Ã¢â‚¬â€ separate executable.
 //
 // Subcommands:
 //   analyze                     repository/roadmap/test inventory (JSON)
-//   verify [--cmd "<shell>"]â€¦   run validation commands, write a JSON report
+//   verify [--cmd "<shell>"]Ã¢â‚¬Â¦   run validation commands, write a JSON report
 //   bench                       run the engine bench and record nodes/nps
 //   selfmod --file f --from a --to b --verify "<cmd>"
 //                               bounded self-modification: whitelisted file only,
@@ -91,6 +91,8 @@ function experiment(args) {
     'modular': () => runShell(`${node} tools/modular_eval_gate.mjs "${exePath}"`),
     'shadow': () => runShell(`${node} tests/shadow.test.mjs`),
     'history': () => runShell(`${node} tools/history_gate.mjs "${exePath}"`),
+    'engine-signal': () => runShell(`${node} --test tests/engine_signal.test.mjs`),
+    'engine-gate': () => runShell(`${node} --test tests/engine_gate.test.mjs`),
     'bench-determinism': () => {
       const a = benchOnce(), b = benchOnce();
       const ok = !!a && !!b && a.nodes === b.nodes;
@@ -172,13 +174,13 @@ function plan() {
   const active = rows.filter(r => r.state === 'inProgress');
   const out = ['# AutonomousDeveloper milestone plan', '',
     'Generated ' + new Date().toISOString() + ' from IMPLEMENTATION_ROADMAP.md', '',
-    '## Actionable now â€” dependencies satisfied'];
+    '## Actionable now Ã¢â‚¬â€ dependencies satisfied'];
   for (const r of ready) out.push(`- **${r.id}** ${r.name}`, `  - acceptance: ${r.accept}`);
-  out.push('', '## In progress â€” improve / finish these');
-  for (const r of active) out.push(`- **${r.id}** ${r.name} â€” ${r.accept}`);
+  out.push('', '## In progress Ã¢â‚¬â€ improve / finish these');
+  for (const r of active) out.push(`- **${r.id}** ${r.name} Ã¢â‚¬â€ ${r.accept}`);
   out.push('', '## Blocked (dependencies not started)');
   for (const r of rows.filter(r => r.state === 'notStarted' && !r.ready))
-    out.push(`- ${r.id} â€” needs ${r.deps.join(', ') || 'none'}`);
+    out.push(`- ${r.id} Ã¢â‚¬â€ needs ${r.deps.join(', ') || 'none'}`);
   const dir = path.join(ROOT, 'autodev', 'plans');
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'plan-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md');
@@ -382,7 +384,7 @@ else {
   console.log('Tritium AutonomousDeveloper (M10 v0)');
   console.log('  analyze | verify [--cmd CMD]... | bench');
   console.log('  selfmod --file F --from A --to B --verify CMD [--dry-run]');
-  console.log('  experiment <core-gate|differential|timing|ponder|fuzz|humanlike|modular|shadow|history|bench-determinism>');
+  console.log('  experiment <core-gate|differential|timing|ponder|fuzz|humanlike|modular|shadow|history|engine-signal|engine-gate|bench-determinism>');
   console.log('  cycle | history | compare | proposals | milestones | plan | queue ... | undo');
   process.exitCode = cmd ? 1 : 0;
 }
