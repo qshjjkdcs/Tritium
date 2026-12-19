@@ -1,0 +1,29 @@
+#include "weakness.h"
+
+#include "move.h"
+#include "position.h"
+
+namespace Tritium {
+
+bool WeaknessDetector::analyze(const Position& before, Move move, Weakness& out) const {
+  // SEE is only defined for normal moves (not castling / en passant).
+  if (move_type(move) != MT_NORMAL)
+    return false;
+
+  // Only captures can be a simple SEE-based tactical mistake.
+  if (before.board[move_to(move)] == NO_PIECE)
+    return false;
+
+  // seeGe(move, 0) is true iff the exchange does not lose material for the
+  // side to move.
+  if (before.seeGe(move, 0))
+    return false;
+
+  out.fen = before.toFenString();
+  out.move = move;
+  out.category = WeaknessCategory::TacticalBlunder;
+  return true;
+}
+
+} // namespace Tritium
+
