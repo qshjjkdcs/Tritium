@@ -126,6 +126,9 @@ jobs:
       - name: Teacher score normalisation tests
         run: node --test tests/teacher_scores.test.mjs
 
+      - name: Curriculum weights tests
+        run: node --test tests/curriculum_weights.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
