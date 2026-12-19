@@ -33,6 +33,10 @@ test('selfmod applies a whitelisted change and reverts on failed verification', 
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.ok(readFileSync(work, 'utf8').includes(DST));
 
+    r = spawnSync(process.execPath, [cli, 'undo'], { env, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    assert.ok(readFileSync(work, 'utf8').includes(SRC), 'undo restores the original');
+
     copyFileSync(path.resolve('src/search.cpp'), work); // reset
     r = spawnSync(process.execPath, [cli, 'selfmod', '--file', 'src/search.cpp',
       '--from', SRC, '--to', DST, '--verify', 'node -e "process.exit(1)"'],
@@ -72,6 +76,31 @@ test('selfmod --dry-run leaves the file unchanged', () => {
       { env: { ...process.env, AUTODEV_ROOT: root }, encoding: 'utf8' });
     assert.equal(r.status, 0, r.stdout + r.stderr);
     assert.equal(readFileSync(work, 'utf8'), before);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('milestones reports dependency readiness', () => {
+  const r = spawnSync(process.execPath, [cli, 'milestones'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const m = JSON.parse(r.stdout);
+  assert.ok(m.length >= 20);
+  assert.ok(m.some(x => x.ready));
+});
+
+test('queue add and list in a temp root', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'autodev-'));
+  try {
+    const env = { ...process.env, AUTODEV_ROOT: root };
+    let r = spawnSync(process.execPath, [cli, 'queue', 'add', 'experiment', 'core-gate'],
+      { env, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stderr);
+    r = spawnSync(process.execPath, [cli, 'queue', 'list'], { env, encoding: 'utf8' });
+    const q = JSON.parse(r.stdout);
+    assert.equal(q.length, 1);
+    assert.equal(q[0].kind, 'experiment');
+    assert.equal(q[0].arg, 'core-gate');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

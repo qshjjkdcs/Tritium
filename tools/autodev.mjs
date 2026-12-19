@@ -12,7 +12,7 @@
 //
 // Reports are written under autodev/reports/ (git-ignored).
 import { spawnSync, execSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, statSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -140,6 +140,98 @@ function proposals() {
   console.log(JSON.stringify({ todoMarkers: out, count: out.length }, null, 2));
 }
 
+function parseMilestones() {
+  const rows = [];
+  for (const line of readFileSync(path.join(ROOT, 'IMPLEMENTATION_ROADMAP.md'), 'utf8').split('\n')) {
+    if (!/^\| M\d+ \|/.test(line)) continue;
+    const c = line.split('|').map(s => s.trim());
+    const deps = (c[5] || '').split(',').map(s => s.trim()).filter(s => /^M\d+$/.test(s));
+    let state = 'notStarted';
+    if (c[3].includes('COMPLETE')) state = 'complete';
+    else if (c[3].includes('IN DEVELOPMENT') || c[3].includes('FUNCTIONAL PROTOTYPE')) state = 'inProgress';
+    rows.push({ id: c[1], name: c[2], state, deps, accept: c[4] || '' });
+  }
+  const byId = Object.fromEntries(rows.map(r => [r.id, r]));
+  for (const r of rows) r.ready = r.state === 'notStarted' && r.deps.every(d => byId[d] && byId[d].state !== 'notStarted');
+  return rows;
+}
+
+function milestones() {
+  console.log(JSON.stringify(parseMilestones().map(r => ({
+    id: r.id, name: r.name, state: r.state, deps: r.deps, ready: r.ready,
+  })), null, 2));
+}
+
+function plan() {
+  const rows = parseMilestones();
+  const ready = rows.filter(r => r.ready);
+  const active = rows.filter(r => r.state === 'inProgress');
+  const out = ['# AutonomousDeveloper milestone plan', '',
+    'Generated ' + new Date().toISOString() + ' from IMPLEMENTATION_ROADMAP.md', '',
+    '## Actionable now — dependencies satisfied'];
+  for (const r of ready) out.push(`- **${r.id}** ${r.name}`, `  - acceptance: ${r.accept}`);
+  out.push('', '## In progress — improve / finish these');
+  for (const r of active) out.push(`- **${r.id}** ${r.name} — ${r.accept}`);
+  out.push('', '## Blocked (dependencies not started)');
+  for (const r of rows.filter(r => r.state === 'notStarted' && !r.ready))
+    out.push(`- ${r.id} — needs ${r.deps.join(', ') || 'none'}`);
+  const dir = path.join(ROOT, 'autodev', 'plans');
+  mkdirSync(dir, { recursive: true });
+  const file = path.join(dir, 'plan-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md');
+  writeFileSync(file, out.join('\n') + '\n');
+  console.log(JSON.stringify({ plan: file, ready: ready.map(r => r.id), inProgress: active.map(r => r.id) }));
+}
+
+function queuePath() { return path.join(ROOT, 'autodev', 'queue.json'); }
+function loadQueue() {
+  try { return JSON.parse(readFileSync(queuePath(), 'utf8')); } catch { return []; }
+}
+function saveQueue(q) {
+  mkdirSync(path.dirname(queuePath()), { recursive: true });
+  writeFileSync(queuePath(), JSON.stringify(q, null, 2));
+}
+
+function queue(args) {
+  const [sub, ...rest] = args;
+  if (!sub || sub === 'list') { console.log(JSON.stringify(loadQueue(), null, 2)); return; }
+  if (sub === 'add') {
+    const q = loadQueue();
+    const t = { id: (q.length ? q[q.length - 1].id : 0) + 1, kind: rest[0], arg: rest[1] || null,
+                added: new Date().toISOString() };
+    q.push(t); saveQueue(q);
+    console.log(JSON.stringify(t));
+    return;
+  }
+  if (sub === 'run') {
+    const q = loadQueue();
+    for (const t of q) {
+      if (t.kind === 'experiment') experiment([t.arg]);
+      else if (t.kind === 'verify') verify([]);
+      else if (t.kind === 'bench') bench();
+      else { console.error('unknown queue kind: ' + t.kind); process.exitCode = 1; }
+    }
+    saveQueue([]);
+    console.log('queue: ran ' + q.length + ' task(s)');
+    return;
+  }
+  console.error('queue list | add <experiment|verify|bench> [arg] | run');
+  process.exitCode = 1;
+}
+
+function backupDir() { return path.join(ROOT, 'autodev', 'backups'); }
+
+function undo() {
+  const dir = backupDir();
+  if (!existsSync(dir)) { console.log('no backups'); return; }
+  const files = readdirSync(dir).filter(f => f.endsWith('.json')).sort();
+  if (!files.length) { console.log('no backups'); return; }
+  const last = files[files.length - 1];
+  const { file, original } = JSON.parse(readFileSync(path.join(dir, last), 'utf8'));
+  writeFileSync(path.join(ROOT, file), original);
+  rmSync(path.join(dir, last));
+  console.log('restored ' + file + ' from ' + last);
+}
+
 function countLines(files) {
   let lines = 0;
   for (const f of files) lines += readFileSync(f, 'utf8').split('\n').length;
@@ -251,6 +343,9 @@ function selfmod(args) {
     console.log(JSON.stringify({ dryRun: true, file, from, to, verify: verifyCmd }));
     return;
   }
+  mkdirSync(backupDir(), { recursive: true });
+  writeFileSync(path.join(backupDir(), new Date().toISOString().replace(/[:.]/g, '-') + '.json'),
+                JSON.stringify({ file, original }));
   writeFileSync(full, original.replace(from, to));
   const check = runShell(verifyCmd);
   const report = { at: new Date().toISOString(), commit: gitHead(), file, from, to,
@@ -275,11 +370,15 @@ else if (cmd === 'cycle') cycle();
 else if (cmd === 'history') history();
 else if (cmd === 'compare') compare();
 else if (cmd === 'proposals') proposals();
+else if (cmd === 'milestones') milestones();
+else if (cmd === 'plan') plan();
+else if (cmd === 'queue') queue(rest);
+else if (cmd === 'undo') undo();
 else {
   console.log('Tritium AutonomousDeveloper (M10 v0)');
   console.log('  analyze | verify [--cmd CMD]... | bench');
   console.log('  selfmod --file F --from A --to B --verify CMD [--dry-run]');
   console.log('  experiment <core-gate|differential|timing|ponder|fuzz|bench-determinism>');
-  console.log('  cycle | history | compare | proposals');
+  console.log('  cycle | history | compare | proposals | milestones | plan | queue ... | undo');
   process.exitCode = cmd ? 1 : 0;
 }
