@@ -11,6 +11,7 @@ import { selectForLabeling } from './active_learning.mjs';
 import { wdlTarget, normalizedEntropy, expectedScore } from './auxiliary_targets.mjs';
 import { successiveHalving } from './successive_halving.mjs';
 import { PopulationBasedTraining } from './population_based.mjs';
+import { updateOpponentWeights } from './adversarial_selfplay.mjs';
 
 export function prepareTraining(records, metas,
   { focus = {}, floor = 0.2, alpha = 0.6, beta = 0.4, uniformFraction = 0.1 } = {}) {
@@ -73,3 +74,9 @@ export function pbtPopulation() {
 }
 
 export { PopulationBasedTraining };
+
+// Adversarial self-play: opponent weights from results (harder opponents get
+// more weight). results: { [id]: {wins, losses, draws} }.
+export function opponentWeightsFromResults(results, opts) {
+  return updateOpponentWeights({}, results, opts);
+}

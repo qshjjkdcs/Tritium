@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets, multiFidelityPlan, pbtPopulation } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets, multiFidelityPlan, pbtPopulation, opponentWeightsFromResults } from '../tools/selftrain_prepare.mjs';
+
+test('adversarial opponent weights: harder opponent gets more weight', () => {
+  const w = opponentWeightsFromResults({ a: { wins: 9, losses: 1 }, b: { wins: 1, losses: 9 } });
+  assert.ok(Math.abs(w.a + w.b - 1) < 1e-12);
+  assert.ok(w.b > w.a);
+});
 
 test('PBT seed: 4 positive learning-rate variants', () => {
   const p = pbtPopulation();
