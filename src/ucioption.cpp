@@ -168,7 +168,9 @@ Option::operator int() const {
 }
 
 Option::operator std::string() const {
-  assert(type == "string");
+  // go() reads check and combo options as strings (Minimal, HumanLike,
+  // HumanSkill, HumanStyle), so accept those types too.
+  assert(type == "string" || type == "check" || type == "combo" || type == "spin");
   return currentValue;
 }
 
