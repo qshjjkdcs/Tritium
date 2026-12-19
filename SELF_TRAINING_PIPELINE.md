@@ -1,0 +1,51 @@
+# Tritium self-training pipeline (owner request, 2026-12-20)
+
+**Goal:** Tritium improves itself: self-play → data → training → evaluation →
+accept/reject → **versioned rollout with rollback** — no manual per-run steps.
+
+## Where we are
+
+| Stage | Status | Tooling |
+|---|---|---|
+| Data prep | building blocks | `training_dataset` (dedupe, splits, `--cache`), `pgn_to_holdout`, `donations_to_dataset`, `synthetic_positions`, `targeted_selfplay`, `curriculum_weights`, `replay_priorities`, `search_allocation`, `teacher_scores`, `warm_start`, `feature_flags`, advanced v1 helpers |
+| Evaluation | exists | #75 paired-clock Elo harness + bootstrap (`paired_score`), holdout metrics (M6), `core_gate`, `humanlike_gate`, `make test`, 148 node tests |
+| **Version registry** | **this round** | `tools/version_registry.mjs` — candidates, champion pointer, rollback |
+| Self-play generator | **missing** | need a UCI self-play runner writing PGNs with version/opening metadata |
+| Trainer (NNUE) | **missing (main gap)** | needs an NNUE trainer (bullet-style) + data format; GPU: local RTX 5060 8 GB |
+| Orchestrator | missing | run generate → train → evaluate → promote on the self-hosted runner |
+
+## Pipeline stages
+
+**v0 (champion)** = current Tritium engine + `net87perm.bin` (frozen Obsidian 16.0 stays as the
+separate comparison baseline).
+
+1. **Generate** — champion (or champion + challenger mix) plays self-play games over frozen
+   opening families; save PGN with `{versionId, openingId, startAt}` and results (WDL).
+2. **Dataset** — canonical keys, dedupe, deterministic game-level split, cache
+   (`training_dataset.mjs`); convert to trainer format.
+3. **Train** — candidate network (same architecture) via NNUE trainer; warm-start LR schedule
+   (`warm_start.lrAt`), optional advanced techniques (all flags default off).
+4. **Evaluate** — (a) all local gates green; (b) paired match candidate vs champion
+   (paired openings + colour reversal, pair-bootstrap CI). 
+   **Accept rule (proposal):** CI lower bound > 0 for candidate−champion score, no reliability
+   failures, gates green. Otherwise **reject** and keep champion.
+5. **Promote / roll out** — register the new version in the registry with artifact sha256s;
+   promote to champion; previous champion becomes retired. 
+6. **Rollback** — one call restores the previous champion (the retired record keeps its
+   `previousChampion` pointer).
+7. Repeat from 1 with the new champion.
+
+## Version registry (`tools/version_registry.mjs`)
+
+- `createRegistry()` → `{ schema: 1, nextId, champion, versions }`
+- `register(registry, {kind, artifacts, parent, note})` → candidate id (`v0001`, …)
+- `promote(registry, id)` → champion; previous champion `retired`
+- `reject(registry, id)` → rejected (cannot be promoted)
+- `rollback(registry)` → restore `previousChampion`
+- `history(registry)` → ids in registration order
+
+## Next steps
+
+1. Self-play runner (UCI games → PGN with provenance).
+2. Trainer integration (the main missing component).
+3. Orchestrator on the self-hosted Windows runner (generate → train → evaluate → promote).
