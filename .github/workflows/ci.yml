@@ -196,6 +196,9 @@ jobs:
       - name: Iterative generate-evaluate-update helper tests
         run: node --test tests/iterative_geu.test.mjs
 
+      - name: Search-augmented reasoning helper tests
+        run: node --test tests/search_augmented.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

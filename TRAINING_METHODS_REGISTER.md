@@ -79,7 +79,7 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | --- | --- | --- | --- |
 | 41 | Test-time compute scaling | 2 | UNDER RESEARCH |
 | 42 | Best-of-N candidate generation | 2 | UNDER RESEARCH |
-| 43 | Search-augmented reasoning | 1 | NOT STARTED |
+| 43 | Search-augmented reasoning | 1 | UNDER RESEARCH |
 | 44 | Verifier-guided training | 1 | UNDER RESEARCH |
 | 45 | Iterative generate-evaluate-update training | 2 | UNDER RESEARCH |
 
@@ -122,3 +122,5 @@ All seven remain UNDER RESEARCH until measured in the actual trainer.
 - #44 verifier-guided training -> tools/verifier_guided.mjs (v1 filterVerified + verifierAgreement; no trainer yet).
 
 - #45 iterative generate-evaluate-update -> tools/iterative_geu.mjs (generic rounds loop over generate/evaluate/update callbacks).
+
+- #43 search-augmented reasoning -> tools/search_augmented.mjs (blend prior + search score, sort).
