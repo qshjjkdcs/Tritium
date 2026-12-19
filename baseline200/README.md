@@ -48,3 +48,13 @@ the vendored chess.js. With no legal move it answers `bestmove 0000`.
 - No strength guarantee; random play can hang pieces freely.
 - It is a rules-correct random mover — not a model of a particular human
   rating. Use it only as a weak comparison baseline.
+
+## Using it as a comparison point (match harness)
+
+```nnode tools/uci_match.mjs --engine-a ./Tritium.exe --engine-b \"node baseline200/tritium200.mjs\" --games 2 --movetime 50 --seed 21 --out match200.json
+```
+
+The harness splits the engine string into command + args, so 
+ode <script> works.
+Sanity check (seed 21, 50 ms/move, 2 games): Tritium won 2-0.
+
