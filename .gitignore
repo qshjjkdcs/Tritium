@@ -71,3 +71,6 @@ opponent_data/
 
 # AutonomousDeveloper local reports
 autodev/reports/
+autodev/plans/
+autodev/backups/
+autodev/queue.json
