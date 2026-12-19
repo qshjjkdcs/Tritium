@@ -91,3 +91,6 @@ All notable changes to Tritium are recorded here, newest first.
 - A weak (~200-Elo class) UCI engine playing uniformly random legal moves (vendored chess.js rules, no search/evaluation).
 - Node.js ESM engine + Windows (tritium200.cmd) and macOS/Linux (tritium200.sh) launchers + README.
 - tests/baseline200.test.mjs: UCI handshake, legal moves on startpos/FEN/promotion, checkmate -> bestmove 0000; CI step.
+
+### M6 calibration default adopted
+- ResponsePredictor default temperature is now 1.1 (validated: logLoss improved on all 4 human-game samples; ECE on 3). T=1.0 still available explicitly; TRITIUM_HOLDOUT_TEMP overrides. Predicted-probability calibration remains an open issue (ECE still above uniform prior).

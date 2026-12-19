@@ -75,3 +75,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## Tritium 200 baseline sanity match
 - node tools/uci_match.mjs --engine-a ./Tritium.exe --engine-b 'node baseline200/tritium200.mjs' --games 2 --movetime 50 --seed 21: Tritium +2 -0 =0 (100%). Baseline works in the match harness (matched file match200.json).
+
+## Calibrated temperature default (round 50)
+- Default T=1.1 adopted in ResponsePredictor; holdout default rebuilt: 1000-game logLoss 3.040146, ECE 0.028376 (was 3.047459 / 0.033555). make test exit 0.
