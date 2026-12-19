@@ -1,0 +1,51 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "35.1"]
+[White "new"]
+[Black "old"]
+[Result "0-1"]
+[ECO "A61"]
+[TimeControl "10+0.1"]
+[Termination "checkmate"]
+
+1. d4 Nf6 2. c4 e6 3. Nf3 c5 4. d5 exd5 5. cxd5 d6 6. Nc3 g6 7. Bg5 h6 8. Bf4 g5
+9. Bg3 Nh5 10. Nd2 Nxg3 11. hxg3 Nd7 12. e4 Bg7 13. f4 O-O 14. Be2 a6 15. a4 Rb8
+16. Qc2 Re8 17. Nc4 Nb6 18. Nd2 Nd7 19. Nc4 Qe7 20. e5 dxe5 21. d6 Qd8 22. fxg5 e4
+23. Rh5 hxg5 24. O-O-O b5 25. Ne3 bxa4 26. Nf5 a3 27. bxa3 Re5 28. Nxg7 Kxg7 29. Rd5 Bb7
+30. Rxe5 Nxe5 31. Nxe4 Bxe4 32. Qxe4 Ng6 33. Qd3 Qf6 34. d7 Qb2+ 35. Kd1 c4 36. Qxc4 Qa1+
+37. Kd2 Rb2+ 38. Ke3 Qg1+ 39. Kd3 Ne5+ 40. Ke4 Qxg2+ 41. Kxe5 Rxe2+ 42. Kd6 Qxg3+
+43. Kc6 Rd2 44. Rh7+ Kxh7 45. Qxf7+ Kh6 46. Qe6+ Kh5 47. Qe8+ Kg4 48. d8=Q Qf3+
+49. Kb6 Rb2+ 50. Kc7 Qb7+ 51. Kd6 Rd2+ 52. Ke6 Re2+ 53. Kf6 Rxe8 54. Qxe8 Qb6+
+55. Kg7 Qd4+ 56. Kg8 Qc4+ 57. Kg7 Kf3 58. Qa8+ Kg3 59. Qb8+ Qf4 60. Qb3+ Kh4 61. Qd5 g4
+62. Kg6 Qf3 63. Qd8+ Kh3 64. Qh8+ Kg2 65. Qb2+ Kg3 66. Qd4 Qf4 67. Qg1+ Kh3 68. Qh1+ Qh2
+69. Qd1 Qf2 70. Qh1+ Kg3 71. Qd1 Qb6+ 72. Kh5 Qb5+ 73. Kh6 Qb7 74. a4 Qf3 75. Qd7 Kh2
+76. Qd2+ Qg2 77. Qd6+ g3 78. a5 Qa2 79. Qe5 Qb3 80. Kh5 Qc4 81. Qd6 Kg2 82. Qf6 Qc5+
+83. Kg6 Kh3 84. Qe6+ Kh2 85. Qe4 Qd6+ 86. Kg7 Kh3 87. Qh1+ Kg4 88. Qe4+ Kg5 89. Qe3+ Kf5
+90. Qf3+ Qf4 91. Qd3+ Kg4 92. Qd1+ Qf3 93. Qd7+ Kh4 94. Qd8+ Kh3 95. Qh8+ Kg2
+96. Qh4 Qc3+ 97. Kg8 Qc8+ 98. Kf7 Qf5+ 99. Kg8 Kf3 100. Qh1+ g2 101. Qd1+ Kg3
+102. Qd6+ Kh3 103. Qh6+ Kg4 104. Qb6 Kh4 105. Qg1 Kg3 106. Qa7 Qg5+ 107. Kf8 Qf4+
+108. Kg8 Qc4+ 109. Kf8 Qf1+ 110. Ke8 Qe1+ 111. Kd7 Qd1+ 112. Kc6 g1=Q 113. Qc7+ Kg2
+114. Qe5 Qc2+ 115. Kd6 Qg6+ 116. Kd5 Qd1+ 117. Kc5 Qdc2+ 118. Kb4 Qg4+ 119. Qd4 Qxd4+
+120. Ka3 Qdc5# 0-1
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "35.2"]
+[White "old"]
+[Black "new"]
+[Result "1/2-1/2"]
+[ECO "A61"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 Nf6 2. c4 e6 3. Nf3 c5 4. d5 exd5 5. cxd5 d6 6. Nc3 g6 7. Bg5 h6 8. Bf4 g5
+9. Bg3 Nh5 10. Nd2 Nd7 11. e4 Nxg3 12. hxg3 Bg7 13. f4 O-O 14. Be2 a6 15. a4 Rb8
+16. Qc2 gxf4 17. gxf4 Nf6 18. a5 b5 19. axb6 Rxb6 20. g3 Rb4 21. Rh4 a5 22. Kf1 Re8
+23. Ra2 Qe7 24. Bf3 h5 25. Rxa5 Ng4 26. Nd1 Rxb2 27. Qd3 Rb4 28. Rxh5 Nf6 29. Rg5 Kf8
+30. Qc3 Rd4 31. Ra2 Bh3+ 32. Kg1 Bh6 33. Kh2 Bd7 34. Kg2 Bxg5 35. fxg5 Ng8 36. Qe3 Qe5
+37. Qf4 Ne7 38. Qxe5 dxe5 39. Be2 Ra4 40. Rxa4 Bxa4 41. Nb2 Ra8 42. Kf2 Nc8 43. Nbc4 Bb5
+44. Nxe5 Bxe2 45. Kxe2 Nb6 46. Ndc4 Nxc4 47. Nxc4 Ra2+ 48. Kd3 Rg2 49. Nd6 Rxg3+
+50. Kc4 Rxg5 51. Kxc5 Ke7 52. Kc6 Rg6 53. e5 Rg1 54. Nb7 Ke8 55. Nd6+ Ke7 56. Nb7 Ke8
+57. Nd6+ Ke7 1/2-1/2

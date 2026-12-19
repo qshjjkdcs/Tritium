@@ -50,3 +50,8 @@ experiment against the same pinned Stockfish version and resources. Compare
 within-family score differences against both controls. Keep a separate
 30 ms replication if desired. The historical 0 W, 31 L, 23 D against
 Stockfish is a different comparison and supplies no old-versus-new delta.
+
+## Completed time-allocation pilot
+
+[Registered run, results and replay commands](clock_pilot/README.md).
+The 0.032 cap scored 48.5% against 0.025 in 100 games. Keep the default.

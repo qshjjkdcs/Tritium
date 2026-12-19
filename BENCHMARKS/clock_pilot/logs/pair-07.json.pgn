@@ -1,0 +1,43 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "7.1"]
+[White "old"]
+[Black "new"]
+[Result "1-0"]
+[ECO "D44"]
+[TimeControl "10+0.1"]
+[Termination "checkmate"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5
+9. Nxg5 hxg5 10. Bxg5 Nbd7 11. g3 Bb7 12. Bg2 Qc7 13. exf6 c5 14. O-O Bxg2 15. Kxg2 O-O-O
+16. dxc5 Qc6+ 17. f3 Nxc5 18. Qe2 Bh6 19. Bxh6 Rxh6 20. Rad1 Rxf6 21. Rxd8+ Kxd8
+22. b3 Nd3 23. Qe3 Rf5 24. bxc4 bxc4 25. Qxa7 Ke8 26. Qd4 Kf8 27. a4 Qb7 28. a5 Qb2+
+29. Kg1 Qa3 30. Rb1 Ne5 31. Kg2 Qxa5 32. Rb8+ Ke7 33. Qh4+ Kd7 34. Qh8 Nxf3 35. Rb7+ Kd6
+36. Qf8+ Kc6 37. Qc8+ Kd6 38. Qd7+ Ke5 39. Rb5+ Qxb5 40. Nxb5 Ne1+ 41. Kg1 Nf3+
+42. Kh1 Rh5 43. Qc7+ Kf6 44. Qf4+ Rf5 45. Qxc4 Ne5 46. Qd4 Kg6 47. Nd6 Rg5 48. h4 Rh5
+49. Kg2 f6 50. Nc4 Kf7 51. Nxe5+ Rxe5 52. Qd7+ Kf8 53. g4 Re2+ 54. Kf3 Re1 55. h5 f5
+56. g5 Ra1 57. Qd8+ Kf7 58. Qf6+ Ke8 59. Qxe6+ Kd8 60. Qf6+ Kc7 61. Qxa1 Kb6 62. Qe5 Kc6
+63. h6 Kd7 64. h7 f4 65. h8=Q Kc6 66. Qhb8 Kd7 67. Qbc7# 1-0
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "7.2"]
+[White "new"]
+[Black "old"]
+[Result "1/2-1/2"]
+[ECO "D44"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 e6 5. Bg5 dxc4 6. e4 b5 7. e5 h6 8. Bh4 g5
+9. Nxg5 hxg5 10. Bxg5 Nbd7 11. g3 Bb7 12. Bg2 Qb6 13. exf6 c5 14. d5 O-O-O 15. O-O b4
+16. Na4 Qb5 17. a3 Nb8 18. Qe2 Bxd5 19. axb4 cxb4 20. Rfc1 Nc6 21. Bxd5 exd5 22. b3 Kb7
+23. bxc4 dxc4 24. Be3 Rd5 25. Qxc4 Qxc4 26. Rxc4 Ne5 27. Re4 Bd6 28. Kg2 Ra8 29. g4 Rc8
+30. Nb2 a5 31. g5 Rc2 32. Rb1 Kc6 33. h4 Kb5 34. Bf4 Nd7 35. Bxd6 Rxd6 36. Nd1 Rc4
+37. Re7 Rxh4 38. f3 Rc4 39. Rxf7 Ne5 40. Rf8 Rd2+ 41. Nf2 Rf4 42. Re8 Rf5 43. Rxe5+ Rxe5
+44. f4 Ree2 45. Rf1 a4 46. g6 Re6 47. g7 Rd8 48. Ng4 Ree8 49. f5 b3 50. f7 Rf8 51. Nh6 a3
+52. g8=Q Rxg8+ 53. fxg8=Q Rxg8+ 54. Nxg8 a2 55. f6 b2 56. f7 b1=Q 57. f8=Q Qe4+
+58. Kf2 Qd4+ 59. Ke2 Qe4+ 60. Kd2 Qd4+ 61. Kc2 Qe4+ 62. Kb2 a1=Q+ 63. Kxa1 Qd4+
+64. Kb1 Qe4+ 65. Ka1 Qe5+ 66. Kb1 Qe4+ 67. Ka1 1/2-1/2
