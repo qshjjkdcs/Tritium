@@ -69,3 +69,7 @@ No independent validation or default change is implied.
 | Uniform | 0.04733 | 3.24533 | 0.93817 | 0.01829 |
 | Exponent 1.1 | 0.16175 | 2.94635 | 0.86647 | 0.03374 |
 | Exponent 2.4 | 0.16175 | 2.92491 | 0.85372 | 0.03154 |
+
+The [locked independent study](M6_ISOTONIC.md) tests this protocol.
+Calibration improved on T=1.1 but missed uniform ECE. The final cohort
+is now spent. Keep the research implementation offline.
