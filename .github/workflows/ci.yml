@@ -132,6 +132,9 @@ jobs:
       - name: Bounded async queue tests
         run: node --test tests/bounded_queue.test.mjs
 
+      - name: Targeted self-play target tests
+        run: node --test tests/targeted_selfplay.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
