@@ -232,3 +232,4 @@ the same mistakes.
 - Advanced training: activeLearning acquisition scoring v1 (tools/active_learning.mjs; weighted score, top-k + exploration; flag off).
 - Advanced training: multiFidelity successive halving v1 (tools/successive_halving.mjs; flag off).
 - Advanced training: populationBasedTraining v1 helper (tools/population_based.mjs; copy+perturb worst, flag off).
+- Advanced training: adaptiveLossWeighting v1 helper (tools/adaptive_loss_weights.mjs; bounded, validation-nudged; flag off).

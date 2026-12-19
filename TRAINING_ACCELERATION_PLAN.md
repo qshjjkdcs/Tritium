@@ -80,6 +80,6 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 | Continual learning | continualLearning | NOT STARTED |
 | Adversarial self-play | adversarialSelfPlay | NOT STARTED |
 | Targeted search control | targetedSearchControl | NOT STARTED |
-| Adaptive loss weighting | adaptiveLossWeighting | NOT STARTED |
+| Adaptive loss weighting | adaptiveLossWeighting | v1 helper (`tools/adaptive_loss_weights.mjs`) |
 | Multi-fidelity optimisation | multiFidelity | v1 successive halving (	ools/successive_halving.mjs) |
 | Quantisation-aware training | quantizationAwareTraining | NOT STARTED |

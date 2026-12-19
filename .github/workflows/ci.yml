@@ -153,6 +153,9 @@ jobs:
       - name: Population-based training tests
         run: node --test tests/population_based.test.mjs
 
+      - name: Adaptive loss weight tests
+        run: node --test tests/adaptive_loss_weights.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
