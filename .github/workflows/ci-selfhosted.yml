@@ -59,6 +59,14 @@ jobs:
           $files = Get-ChildItem tests -Filter '*.test.mjs' | ForEach-Object { "tests/" + $_.Name }
           node --test @files
 
+      - name: Python NNUE trainer test
+        shell: powershell
+        run: |
+          $py = Join-Path $env:USERPROFILE '.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe'
+          if (-not (Test-Path $py)) { $py = 'python' }
+          & $py -c "import numpy; print('numpy', numpy.__version__)"
+          & $py tests/test_nnue_train.py
+
       - name: Core gate
         shell: powershell
         run: node tools/core_gate.mjs ./Tritium.exe
