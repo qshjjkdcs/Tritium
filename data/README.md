@@ -28,3 +28,10 @@ The PGN/txt files are git-ignored; data/README.md records provenance.
 
 ## Independent player sample
 - DrNykterstein rated blitz, max=300 -> 300 usable, coverage 8.6%. T=1.1 vs T=1.0: logLoss 3.1332 vs 3.1386, ECE 0.02433 vs 0.02440. Provenance: same Lichess API, fetched 2026-12-19.
+
+## Reproduce
+- 1000-game sample: node tools/pgn_to_holdout.mjs data/human_sample1000.pgn > data/human_sample1000.txt; then: Get-Content data/human_sample1000.txt | .\holdout.exe
+- 400-game and 100-game samples: same with data/human_sample400.pgn / data/human_sample100.pgn
+- Independent player sample: data/human_sample_other.pgn (DrNykterstein, 300 usable)
+- Temperature: set env TRITIUM_HOLDOUT_TEMP=1.1 before holdout.exe; alpha: TRITIUM_HOLDOUT_ALPHA=1.0
+- Fetched via Lichess API: https://lichess.org/api/games/user/<user>?max=N&rated=true&perfType=blitz (Accept: application/x-chess-pgn)
