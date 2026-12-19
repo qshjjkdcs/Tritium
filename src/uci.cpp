@@ -320,6 +320,7 @@ void UCI::loop(int argc, char* argv[]) {
       || token == "stop") {
 
       Threads::stopSearch();
+      Threads::ponderhit(); // stop/quit also releases a finished ponder
       Threads::waitForSearch();
     }
     else if (token == "ponderhit")
