@@ -1,5 +1,5 @@
-// Tritium training dataset builder â€” intelligent dataset filtering
-// (Training Acceleration Prompt Â§2.6).
+﻿// Tritium training dataset builder Ã¢â‚¬â€ intelligent dataset filtering
+// (Training Acceleration Prompt Ã‚Â§2.6).
 //
 // - canonical position keys (board, side, castling, en passant)
 // - skips invalid games, non-Standard variants and FEN setups
@@ -71,7 +71,7 @@ export function buildDataset(pgnText, { seed = 1, valFrac = 0.1, testFrac = 0.1,
 if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('training_dataset.mjs')) {
   const args = process.argv.slice(2);
   const input = args[0];
-  if (!input) { console.error('usage: training_dataset.mjs <pgn> [--out jsonl] [--val 0.1] [--test 0.1] [--seed 1]'); process.exit(2); }
+  if (!input) { console.error('usage: training_dataset.mjs <pgn> [--out jsonl] [--val 0.1] [--test 0.1] [--seed 1] [--cache dir]'); process.exit(2); }
   let out = null, val = 0.1, test = 0.1, seed = 1, cacheDir = null;
   for (let i = 1; i < args.length; i++) {
     if (args[i] === '--out') out = args[++i];
