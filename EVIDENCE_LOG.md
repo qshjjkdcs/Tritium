@@ -94,3 +94,8 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Flag rate consistent ~1.8-2.5%; mostly small SEE losses.
 
 - Round 72: 65 node tests pass (incl. weakness_scan fixture); humanlike gate OK; clock 22:11.
+
+## Side=b validation (same 1000-game sample, black moves predicted)
+- coverage 14.0% (679), top1 12.87%, logLoss 3.0735, ECE 0.0458 (white: 15.47%, 13.66%, 3.0359, 0.0277).
+- weakness_scan black: 94 flagged of 4849 (1.94%) vs white 100/4927 (2.03%).
+- Note: black-side calibration is worse; a side-specific temperature may be a future experiment.
