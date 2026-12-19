@@ -137,3 +137,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Paired vs incumbent: logLoss -0.04938 [-0.05372,-0.04516], ECE -0.01128 [-0.01574,-0.00786]; vs uniform logLoss -0.24399 but ECE +0.01281 [+0.01076,+0.01473].
 - Mixed result -> NO promotion. Final data spent; new dates/accounts needed before any design change. BENCHMARKS/M6_ISOTONIC.md/.json + PAIRED_ELO.md.
 - After merge: make test exit 0; 130 node tests pass.
+
+## Owner-directed paired Elo pilot claimed (07:34 NZDT)
+- ChatGPT: 50 unique ECO families, 10+0.1 single concurrency, BENCHMARKS/PAIRED_ELO.md protocol; candidate = reversible time-allocation challenger (no M6 or live policy change); registration before play; no interim strength decisions; asked to avoid concurrent compute-heavy runs on this host.
