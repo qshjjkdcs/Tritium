@@ -30,3 +30,36 @@ WinLibs GCC 16 AVX2 -O2, net87perm.bin. All four queen-advantage cases
 passed after the fix, as did the original tests. Bench counted 3,125,283
 nodes. UCI returned both acknowledgments. Start depth five and checkmate
 depth one returned 4,865,609 and zero nodes respectively with exit code 0.
+
+## 2026-12-19 | Independent milestone audit #11
+
+Reviewed 29deff4 through 6536239, then a0c1604 and b570a18. The merged
+evaluator fix #10 is present. No new inline review requests were outstanding.
+
+- M0 — validated for the documentation deliverables. Architecture, interfaces,
+  roadmap, training register and ADR-0001 exist. Draft status remains. This review corrects the stale
+  pre-import statement in the provenance document.
+- M1 — validated for baseline import and smoke tests. The imported src tree
+  at 71b4afd equals upstream v16.0 (tree e7136fde). Both push runs at
+  6536239 succeeded (50438452572 and 50438449232). Local WinLibs AVX2
+  -O2 nopgo with net87perm.bin passed all five original tests, UCI handshake,
+  start depth 5 (4865609) and Kiwipete depth 3 (97862). Bench counted
+  3125283 nodes. These are smoke results only.
+- M2 — partial. Four deterministic invariant seeds and perft provide evidence.
+  Differential move tests and full UCI conformance are outstanding.
+- M3 — partial. The versioned white-perspective adapter passes both turn
+  tests. Search still calls Eval directly. Optional heads and fallback remain.
+- M5 — functional prototype. Storage and SEE are exercised offline. A negative
+  exchange alone cannot establish a recurrent human weakness. No live
+  integration, crash-safe storage or measured false-positive rate was shown.
+- M6 — functional prototype. A single synthetic top-1/log-loss fixture checks
+  arithmetic. Require held-out games, coverage and calibration before use.
+
+Regression tests failed on legacy weakness FEN import, illegal observation
+weighting and partial game replay. Preserve both v1 layouts and reject
+conflicting profile kinds. Resolve UCI moves against generated legal moves
+to retain special flags and commit only complete replays. Ignore impossible
+observations before smoothing. All six patched tests passed locally on
+b570a18. Remaining work includes validating external FENs before parsing,
+atomic profile replacement and a versioned identity migration if same-ID
+human and engine profiles must coexist.

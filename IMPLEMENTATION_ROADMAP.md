@@ -13,7 +13,7 @@ and tested.
 | M2 | Chess-core correctness gate | IN DEVELOPMENT | Perft + ASan/UBSan + position-invariant fuzz done; differential testing and fuller UCI conformance pending | M1 |
 | M3 | Modular evaluator contracts | IN DEVELOPMENT | Primary NNUE behind versioned `Tritium::IEvaluator` contract + self-test; WDL/policy/opponent heads and fallback still pending | M1, M2 |
 | M4 | GUI | NOT STARTED | Basic GUI with board, UCI, settings; High-Adaptivity mode controls | M3 |
-| M5 | Persistent human opponent intelligence | COMPLETE (v1) | Private profile store (`src/opponent.*`), SEE tactical weakness detector (`src/weakness.*`, loss magnitude), weakness persistence, `kind` identity separation, import/export, game recording (`src/game_record.*`); self-tests | M3 |
+| M5 | Persistent human opponent intelligence | FUNCTIONAL PROTOTYPE (v1, #11) | Private profile store (`src/opponent.*`), SEE tactical weakness detector (`src/weakness.*`, loss magnitude), weakness persistence, `kind` identity separation, import/export, game recording (`src/game_record.*`); self-tests | M3 |
 | M6 | Advanced modelling & response prediction | FUNCTIONAL PROTOTYPE (v1) | Laplace-smoothed legal-move response predictor (`src/prediction.*`) with observation count and `best()`; `evaluatePredictor` top-1/log-loss metrics; calibrated uncertainty and feature pipeline still pending | M5 |
 | M7 | Hidden-weakness discovery & active probing | NOT STARTED | Weakness-interaction discovery; safe probing among objectively sound moves | M6 |
 | M8 | Human opponent-specific strategy | NOT STARTED | Strategy memory; adaptive candidate ranking within safety margin | M7 |

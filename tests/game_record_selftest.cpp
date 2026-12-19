@@ -29,6 +29,21 @@ int main() {
     if (profile.moves[0].uci != "d7d4") { std::printf("FAIL: move uci\n"); return 1; }
   }
 
+  {
+    Tritium::OpponentProfile p;
+    const std::string start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
+    if (Tritium::recordOpponentGame(p, start, WHITE, {"e2e4", "e7e3"}) != -1
+        || p.games || !p.moves.empty() || !p.weaknesses.empty()) {
+      std::printf("FAIL: illegal replay changed profile\n"); return 1;
+    }
+    if (Tritium::recordOpponentGame(p, start, BLACK,
+        {"e2e4", "a7a6", "e4e5", "d7d5", "e5d6", "c7d6"}) < 0
+        || p.moves.size() != 3 || p.moves.back().fen.find("3p") != std::string::npos
+        || p.moves.back().fen.find("p2P4/8/") == std::string::npos) {
+      std::printf("FAIL: en passant replay\n"); return 1;
+    }
+  }
+
   // 2) evaluatePredictor on the after-1.e4 distribution.
   {
     Position afterE4;

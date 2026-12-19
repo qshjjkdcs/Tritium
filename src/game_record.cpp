@@ -1,6 +1,6 @@
 #include "game_record.h"
 
-#include "move.h"
+#include "movegen.h"
 #include "position.h"
 
 #include <cmath>
@@ -12,18 +12,30 @@ int recordOpponentGame(OpponentProfile& profile, const std::string& startFen,
   Position pos;
   pos.setToFen(startFen);
 
+  OpponentProfile pending;
   int weaknesses = 0;
   for (const auto& uci : moves) {
-    const Move m = uciToMove(uci);
-    if (m == MOVE_NONE || !pos.isLegal(m))
-      break;
+    // isLegal assumes a generated move. Preserve special flags such as en passant.
+    MoveList candidates;
+    getStageMoves(pos, ADD_ALL_MOVES, &candidates);
+    Move m = MOVE_NONE;
+    for (int i = 0; i < candidates.size(); ++i) {
+      const Move candidate = candidates[i].move;
+      if (moveToUci(candidate) == uci && pos.isLegal(candidate)) {
+        m = candidate;
+        break;
+      }
+    }
+    if (m == MOVE_NONE) return -1;
     if (pos.sideToMove == opponentColor)
-      if (recordOpponentMove(profile, pos, m))
+      if (recordOpponentMove(pending, pos, m))
         weaknesses++;
 
     DirtyPieces dp;
     pos.doMove(m, dp);
   }
+  profile.moves.insert(profile.moves.end(), pending.moves.begin(), pending.moves.end());
+  profile.weaknesses.insert(profile.weaknesses.end(), pending.weaknesses.begin(), pending.weaknesses.end());
   profile.games++;
   return weaknesses;
 }

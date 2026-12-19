@@ -54,6 +54,21 @@ int main() {
   }
   if (!foundC5) { std::printf("FAIL: c7c5 missing\n"); return 1; }
 
+  profile.moves.push_back({"e2e4", fen}); // Wrong side to move.
+  const auto mixed = predictor.predict(profile, afterE4);
+  if (mixed.observations != 3 || !mixed.best() || mixed.best()->probability != top->probability) {
+    std::printf("FAIL: illegal move affected distribution\n"); return 1;
+  }
+  profile.moves = {{"e2e4", fen}};
+  const auto invalid = predictor.predict(profile, afterE4);
+  if (invalid.observations || invalid.best()) return 1;
+  profile.moves = {{"e7e5", fen}};
+  for (double alphaValue : {0.0, -1.0, std::nan(""), HUGE_VAL}) {
+    const auto fallback = Tritium::ResponsePredictor(alphaValue).predict(profile, afterE4);
+    if (!fallback.best() || !std::isfinite(fallback.best()->probability)
+        || fallback.best()->probability != 1.5 / 11.0) return 1;
+  }
+
   // Unseen position -> empty (no fabricated prediction).
   const Tritium::ResponsePrediction none = predictor.predict(profile, start);
   if (none.observations != 0 || !none.moves.empty() || none.best() != nullptr) { std::printf("FAIL: unseen position\n"); return 1; }
