@@ -1,6 +1,7 @@
 #include "search.h"
 #include "cuckoo.h"
 #include "evaluate.h"
+#include "evaluator.h"
 #include "movepick.h"
 #include "fathom/src/tbprobe.h"
 #include "timeman.h"
@@ -323,6 +324,17 @@ namespace Search {
   Score Thread::doEvaluation(Position& pos) {
     NNUE::Accumulator& acc = accumStack[accumStackHead];
     updateAccumulator(pos, acc);
+
+    // Optional modular-evaluator path: route the search evaluation through
+    // the versioned Tritium::IEvaluator contract (NnueEvaluator v1). It is
+    // value-identical to Eval::evaluate when Contempt is 0 (the default); a
+    // nonzero Contempt scales differently and falls back to the fast path.
+    if (std::string(UCI::Options["ModularEval"]) == "true" && UCI::contemptValue == 0) {
+      static Tritium::NnueEvaluator evaluator;
+      const Score white = evaluator.evaluate(pos);
+      return pos.sideToMove == BLACK ? -white : white;
+    }
+
     return Eval::evaluate(pos, !(ply % 2), acc);
   }
 
