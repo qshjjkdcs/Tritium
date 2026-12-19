@@ -19,7 +19,7 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | --- | --- | --- | --- |
 | 1 | Large-scale supervised pretraining | 1 | NOT STARTED |
 | 2 | Multi-teacher knowledge distillation | 1 | NOT STARTED |
-| 3 | Synthetic training-data generation | 1 | NOT STARTED |
+| 3 | Synthetic training-data generation | 1 | UNDER RESEARCH |
 | 4 | Contrastive learning | 2 | NOT STARTED |
 | 5 | Masked-position prediction | 3 | NOT STARTED |
 | 6 | Curriculum learning | 1 | NOT STARTED |

@@ -111,3 +111,4 @@ All notable changes to Tritium are recorded here, newest first.
   when consent is on; queue persisted (data/donations.jsonl, git-ignored); withdrawal clears it;
   donations_to_dataset bridge; tests + CI.
 - CI flake fix: EPIPE tolerated for expected-failure holdout test input.
+- synthetic_positions.mjs: deterministic random legal-play training-position generator (LLM technique #3 v1; register #3 UNDER RESEARCH).

@@ -165,6 +165,9 @@ jobs:
       - name: Auxiliary objective target tests
         run: node --test tests/auxiliary_targets.test.mjs
 
+      - name: Synthetic training-position generator tests
+        run: node --test tests/synthetic_positions.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
