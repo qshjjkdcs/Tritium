@@ -90,3 +90,7 @@ the same mistakes.
 ## Shadow crash (#56) root cause and re-land
 - It was intermittent: 7-9 / 20 runs of shadow_lab --selftest crashed with 0xC0000005; pre-#48 binary 0/20.
 - Replacing the #48 generic lambda returning std::string_view with a typed lambda returning std::string gives 0/40 failures; make test passes. PR #48 re-landed with this fix.
+
+## Stockfish evidence (aggregate)
+- 30ms/move seed 4, 6 games: 0W 4L 2D.
+- Aggregate 12 games: 0W 9L 3D (score 0.125, descriptive Elo -338). SPRT LLR about -0.08 vs bounds +/-2.944 -> continue. No strength claim.
