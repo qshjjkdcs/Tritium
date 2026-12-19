@@ -41,3 +41,5 @@ calibration remains an open problem. Coverage is low because the data is small.
   humanlike/shadow gates OK.
 
 - After match6f (seed 9, 0W 5L 1D): aggregate 42 games 0W 26L 16D, score 0.190, Elo about -252, SPRT continues.
+
+- After match6g (seed 10, 0W 2L 4D): aggregate 48 games 0W 28L 20D, score 0.208, SPRT continues.

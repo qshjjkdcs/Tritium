@@ -122,3 +122,6 @@ the same mistakes.
 
 ## Stockfish evidence 42 games
 - seed 9, 6 games 30ms: 0W 5L 1D. Aggregate 42 games: 0W 26L 16D (score 0.190). SPRT continues.
+
+## Stockfish evidence 48 games
+- seed 10, 6 games 30ms: 0W 2L 4D. Aggregate 48 games: 0W 28L 20D (score 0.208). SPRT continues.
