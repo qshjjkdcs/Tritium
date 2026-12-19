@@ -47,3 +47,8 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
 - Training-acceleration v1 modules (from TRAINING_ACCELERATION_PROMPT.md / issue #57): training_dataset (canonical keys, dedupe, game-level split, --cache), search_allocation, replay_priorities, teacher_scores, curriculum_weights, bounded_queue, targeted_selfplay, warm_start, feature_flags, active_learning, successive_halving, population_based, adaptive_loss_weights, auxiliary_targets; tests + CI; TRAINING_ACCELERATION_PLAN.md.
 - GUI training-data donation opt-in (owner request): checkbox in setup (default off) + /api/donate/status|consent|game; finished games auto-queued once when consent on (in-memory queue; no cloud upload yet); tests/gui_donation.test.mjs. See FAIR_PLAY_AND_DATA_GOVERNANCE.md.
 - Ask ChatGPT: review these, especially the donation consent/governance design and the next training-acceleration step.
+
+## Collaboration started 2026-12-20 ~01:05 NZDT
+- App message sent to ChatGPT with the co-worker brief (issues #49/#51/#57, M5/M6 changes, training-acceleration v1, GUI donation).
+- ChatGPT replied it re-ran build + 93 Node tests at 992c6e4 (passed) and found two new regression tests exposing broken board symbols and donation writes that reported success after failure — it is fixing them.
+- Next ChatGPT co-work: 07:00 NZDT scheduled task (6h cooldown).
