@@ -58,3 +58,8 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## #55 validation with assertions enabled
 - Built with OPTIMIZE='-O1 -UNDEBUG' (asserts active): HumanLike true + HumanSkill master + go depth 3 returned bestmove without an assertion abort. Rebuilt normally afterwards; humanlike gate OK.
+
+## Rough strength estimate (conventional baseline only)
+- 54 games vs sf_19 at 30 ms/move: score 0.213 -> -227 Elo relative (normal-approx 95% CI on score 0.104-0.322 -> about -375 to -129 Elo; ignores draw variance; small sample).
+- No absolute rating measured. If sf_19 at that TC sits around 3300-3500 on typical lists, Tritium's conventional baseline would be roughly 3000-3300 (ballpark inference only).
+- Adaptive/humanlike options off; no strength claim for the adaptive layer.
