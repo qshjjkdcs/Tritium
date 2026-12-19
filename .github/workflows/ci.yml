@@ -90,6 +90,9 @@ jobs:
       - name: HumanLike mode gate
         run: node tools/humanlike_gate.mjs ./Tritium
 
+      - name: Volunteer coordinator tests
+        run: node --test tests/volunteer.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
