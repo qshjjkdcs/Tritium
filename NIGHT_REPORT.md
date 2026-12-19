@@ -75,3 +75,12 @@ Condensed digest of the autonomous stretch after the audit/PR integrations.
 - Owner prompt TRAINING_ACCELERATION_PROMPT.md / issue #57; plan in TRAINING_ACCELERATION_PLAN.md; v1 modules: training_dataset (+cache 11s->0.2s), search_allocation, replay_priorities, teacher_scores, curriculum_weights, bounded_queue, targeted_selfplay, warm_start, feature_flags, active_learning, successive_halving, population_based, adaptive_loss_weights, auxiliary_targets.
 - GUI training-data donation opt-in (owner request): toggle default off, /api/donate/status|consent|game, finished games queued once when consent on, persisted data/donations.jsonl, withdraw clears, donations_to_dataset bridge.
 - 92 node tests pass; CI queue green where completed. Scheduled: 01:03 ChatGPT app message; 07:00 cooldown follow-up.
+
+## Read this first in the morning
+1. NIGHT_REPORT.md (this file) -> what changed, evidence, pending.
+2. VALIDATION_MATRIX.md - per-milestone validation evidence.
+3. EVIDENCE_LOG.md - numbers (matches, holdout, gates).
+4. TRAINING_ACCELERATION_PLAN.md - v1 training-acceleration modules + baselines; prompts: TRAINING_ACCELERATION_PROMPT.md (issue #57).
+5. CHATGPT_COWORK_BRIEF.md + scheduled tasks: 01:03 app message, 07:00 cooldown follow-up.
+6. GUI donation: gui/README.md + FAIR_PLAY_AND_DATA_GOVERNANCE.md.
+State at round 170: main=develop=99a2d87; 93 node tests pass; CI queue catching up (latest completed success); no new ChatGPT PRs yet (until 01:03).
