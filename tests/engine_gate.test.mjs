@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { assess } from '../tools/engine_gate.mjs';
+import { assess, schedule } from '../tools/engine_gate.mjs';
 
 function fixture(n = 1, scores = [0, 0, 1]) {
   const policies = { conventional:'a'.repeat(64), incumbent:'b'.repeat(64), challenger:'c'.repeat(64) };
@@ -86,4 +86,43 @@ test('replayed repetition draws contribute half a point to every arm', async () 
   const report = await assess(plan,records);
   assert.equal(report.pairs[0].challenger,0.5);
   assert.equal(report.conventional.mean,0);
+});
+
+test('preflight pairs both colours for each policy and replays with measured records', async () => {
+  const [plan,records] = fixture(2);
+  Object.assign(plan, {seed:17, trainingOpenings:['startpos moves e2e4']});
+  const p = schedule(plan);
+  assert.deepEqual(schedule(plan),p);
+  assert.notDeepEqual(schedule({...plan,seed:42}).games,p.games);
+  assert.equal(p.canClear,false);
+  assert.equal(p.games.length,12);
+  for (let i=0; i<p.games.length; i+=2) {
+    const [a,b] = p.games.slice(i,i+2);
+    assert.equal(a.arm,b.arm);
+    assert.equal(a.family,b.family);
+    assert.notEqual(a.aIsWhite,b.aIsWhite);
+  }
+  const measured = p.games.map(slot => ({
+    ...records.find(r=>r.family===slot.family && r.arm===slot.arm && r.aIsWhite===slot.aIsWhite),
+    ...slot
+  }));
+  assert.equal((await assess(plan,measured)).decision,'inconclusive');
+  await assert.rejects(assess(plan,[...measured].reverse()),/fixed schedule/);
+  await assert.rejects(assess(plan,p.games),/resource/);
+});
+
+test('preflight rejects transpositions, terminal roots and missing controls', async () => {
+  const [plan,records] = fixture(2);
+  assert.throws(()=>schedule(plan),/seed/);
+  plan.seed=1;
+  assert.throws(()=>schedule(plan),/training roots/);
+  plan.trainingOpenings=['startpos moves e2e4'];
+  plan.families[0].opening='startpos moves g1f3 g8f6 b1c3 b8c6';
+  plan.families[1].opening='startpos moves b1c3 b8c6 g1f3 g8f6';
+  assert.throws(()=>schedule(plan),/repeated/);
+  await assert.rejects(assess(plan,records),/repeated/);
+  plan.families[1].opening=plan.trainingOpenings[0];
+  assert.throws(()=>schedule(plan),/training opening/);
+  plan.families[1].opening='startpos moves f2f3 e7e5 g2g4 d8h4';
+  assert.throws(()=>schedule(plan),/terminal/);
 });

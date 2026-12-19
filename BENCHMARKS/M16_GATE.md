@@ -37,3 +37,27 @@ With N=100 the penalty is about 0.272 points. Small pilots are for
 verifying the harness. No interim stopping, repeated challenger selection
 or multiple opponents under this guarantee. Report all paired results.
 Even a review decision grants no live authority or Elo claim.
+
+## Pilot preflight (#51)
+
+Before launching engines, run node tools/engine_gate.mjs plan.json --schedule.
+Add a fixed nonzero uint32 seed and trainingOpenings, one UCI opening per
+excluded family in training. Store the plan and generated order together.
+For scheduled plans, submit results in that order with the generated game
+IDs. The schedule contains no invented moves, clock or resource readings.
+Older plans without either new field remain replayable without order checks.
+
+The planner rejects terminal roots and groups exact transpositions by board,
+side, castling and en passant. This conservative exclusion ignores counters
+for grouping only. Full move histories still govern replay. Check family
+independence manually, including near-transpositions and later continuations.
+
+First run a four-family, 24-game plumbing pilot against a pinned Stockfish
+build. Run each of the three frozen policies as A twice per family, swapping
+colours. The seed shuffles families, arm order and first colour. Record
+response timing, peak memory, policy overhead, telemetry completeness and
+legality. Verify reproducible arbitration before spending more time.
+At four families even a perfect sweep cannot clear the bound. The reported
+requiredDelta is the strict observed mean gain needed against EACH control.
+It is not a power calculation. Exclude the pilot families from later tests.
+The historical 54 baseline games cannot replace either paired comparison.
