@@ -1,6 +1,6 @@
-# Known Issues
+﻿# Known Issues
 
-Status: `CURRENT` · Owner: DeepSeek
+Status: `CURRENT` Â· Owner: DeepSeek
 
 | # | Issue | Severity | Status | Next review / trigger |
 | --- | --- | --- | --- | --- |
@@ -13,6 +13,6 @@ Status: `CURRENT` · Owner: DeepSeek
 Items here are tracked in GitHub Issues once CI/tooling exists; until then this
 file is the source of truth.
 
-| K6 | M6 response probabilities are less calibrated than the uniform prior on real samples (ECE 0.0336 vs 0.0206 on the 1000-game sample). alpha / temperature sweeps do not close the gap. | Medium | OPEN | Calibration split + more data |
+| K6 | M6 response probabilities are less calibrated than the uniform prior on real samples. Corrected chronological german11 benchmark: ECE 0.0378 vs uniform 0.0191, logLoss 2.939 vs 3.244, top1 16.67% vs 4.86%. PR #74 frozen isotonic calibration (spent Lichess Jan 2013 data): logLoss 3.012 vs 3.062 incumbent (better) but ECE 0.026 vs uniform 0.013 (still worse) -> no promotion. | Medium | OPEN | Fresh dates/accounts + revised calibration design; calibration split done, no promotion |
 | K7 | M2 and M9 are IN DEVELOPMENT pending re-audit after the audit #49 fixes. | Medium | OPEN | ChatGPT re-audit |
 | K8 | LLM training techniques: 45 methods all NOT STARTED; no training pipeline (M17) yet. | Info | OPEN | Co-work with ChatGPT after 01:03 NZDT |
