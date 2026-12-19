@@ -39,3 +39,5 @@ calibration remains an open problem. Coverage is low because the data is small.
 - make test passes; 60 Node tests pass; differential perft 24/24; timing
   stress 18 runs OK; fuzz 120 malformed commands OK; core/ponder/modular/
   humanlike/shadow gates OK.
+
+- After match6f (seed 9, 0W 5L 1D): aggregate 42 games 0W 26L 16D, score 0.190, Elo about -252, SPRT continues.
