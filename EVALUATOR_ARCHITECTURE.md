@@ -123,3 +123,15 @@ not as a performance path.
 Equivalence gate: 	ools/modular_eval_gate.mjs compares bestmove, last score
 and node count for default vs ModularEval=true on three positions (depth 4–5):
 identical (e.g. startpos depth 5: e2e4 cp 44 nodes 980).
+
+### 3.4 Policy / move-prior head v1 (DeepSeek)
+
+src/move_prior.* defines the optional policy contract: IMovePrior::prior(pos)
+returns MovePriorEntry { Move, prior } for legal moves only; the weights
+sum to 1 and never bypass the legal move generator. HeuristicMovePrior is a
+trained-network-free baseline: base weight 1 for quiet moves, plus
+PIECE_VALUE/100 for captures and a promotion bonus (N320/B330/R500/Q900).
+It is a legal ordering baseline for experiments, not a trained policy head.
+Self-test: 	ests/move_prior_selftest.cpp (20 legal startpos moves sum 1;
+e4d5 top after 1.e4 d5; a7a8q top in a promotion position).
+Still open: a trained policy head and search use of priors (move ordering).
