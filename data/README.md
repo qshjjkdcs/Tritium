@@ -12,3 +12,10 @@
 - The 5-game sample (data/human_sample.pgn) was a smoke test.
 
 The PGN/txt files are git-ignored; data/README.md records provenance.
+
+## 400-game sample (2026-12-19)
+- Source: same Lichess API, max=400 rated blitz -> 348 usable lines.
+- 278 train / 70 test, 1938 positions, covered 248 (12.8%).
+- uniform top1 3.66%, logLoss 3.340, brier 0.947, ECE 0.0254.
+- adaptive top1 12.23%, logLoss 3.128, brier 0.899, ECE 0.0377.
+- Adaptive top-1/logLoss improve; calibration (ECE) is slightly worse. Still a small sample; no strength claim.

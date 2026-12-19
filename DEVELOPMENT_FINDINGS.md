@@ -102,3 +102,8 @@ the same mistakes.
 - adaptive top1 8.86%, logLoss 3.251, brier 0.919, ECE 0.0239.
 - Coverage is only 10% (tiny data); these are smoke-test numbers, NOT a validated calibration claim.
 - New: tools/pgn_to_holdout.mjs (PGN -> holdout lines, skips variants/setup), data/README.md provenance.
+
+## Human-game validation, 400-game sample
+- 348 usable Lichess blitz games: 278 train / 70 test, 1938 positions, covered 248 (12.8%).
+- uniform top1 3.66%, logLoss 3.340, brier 0.947, ECE 0.0254; adaptive top1 12.23%, logLoss 3.128, brier 0.899, ECE 0.0377.
+- Adaptive top1/logLoss improve on real games; ECE slightly worsens -> calibration is still an open problem (matches synthetic finding).
