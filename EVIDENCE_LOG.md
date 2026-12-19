@@ -101,3 +101,5 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Note: black-side calibration is worse; a side-specific temperature may be a future experiment.
 
 - Round 97: 86 node tests pass; make test exit 0 (after training-acceleration v1 modules).
+
+- Round 106: 89 node tests pass (time 22:27).
