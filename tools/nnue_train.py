@@ -169,6 +169,7 @@ def main():
     ap.add_argument('--recipe', default=None)
     ap.add_argument('--sample-replay', action='store_true')
     ap.add_argument('--decisive-boost', type=float, default=1.0)
+    ap.add_argument('--skip-draws', action='store_true')
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
@@ -178,6 +179,8 @@ def main():
          'L2W': net['L2W'].astype(np.float32).copy(), 'L2B': net['L2B'].astype(np.float32).copy(),
          'L3W': net['L3W'].astype(np.float32).copy(), 'L3B': net['L3B'].astype(np.float32).copy()}
     rows = [json.loads(l) for l in open(args.data, encoding='utf-8') if l.strip()]
+    if args.skip_draws:
+        rows = [r for r in rows if r['target'] != 0.5]
     if args.limit:
         rows = rows[:args.limit]
     print('loaded %d rows' % len(rows))
