@@ -54,33 +54,3 @@ Outcome selection bias, repeated games under different IDs and correlated games
 can invalidate inference. No evidence of strength gain or validated weakness.
 Before any live use, test chronological and opponent-disjoint holdouts, precision,
 false positives, latency and paired games against conventional and prior policies.
-
-## Chronological replication (#47)
-
-Choose the cut date and hypothesis before inspecting outcomes. Supply
-later games as `holdout` rows after the last `game` and before `query`.
-
-```
-game early w 0 e2e4
-holdout late w -1 e2e4 e7e5 d1h5 b8c6 h5e5
-query
-```
-
-The caller verifies chronology. The lab rejects reused IDs across periods,
-a holdout without earlier games and any return to training. Only early
-games contribute strategy records. Splitting in time exposes reversals
-that pooling or random splits could hide.
-
-With two periods, the simultaneous 95% bounds cover eight rates using
-radius sqrt(log(320)/(2n)) for each. Both contrasts must exclude zero
-in the same direction to report `positive` or `negative`. Opposite signs
-with both intervals excluding zero yield `reversed`. Otherwise the result
-is `inconclusive`, or `sparse` if any cell has fewer than 20 games.
-Single-period runs retain the original four-rate bounds. Testing additional
-hypotheses or choosing a split after seeing results needs separate controls.
-
-On 35fd4c5 with this patch (Windows AVX2 -O2), shadow-check exercised
-both directions, reversal, sparse and inconclusive cells. Moving all 80
-artificial outcomes to the later period left M8 sparse and preserved
-the baseline depth-six scores, root moves and node counts. No human data
-or playing-strength validation was involved.
