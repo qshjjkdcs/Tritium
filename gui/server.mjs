@@ -138,14 +138,23 @@ const volunteerCoordinator = new VolunteerCoordinator({ leaseMs: 15000 });
 let volunteer = null;
 // Opt-in training-data donation (default OFF): consent must be explicit.
 let donationConsent = false;
-let donatedGames = [];
+let queued = 0;
+let queueError = '';
 const donationFile = process.env.TRITIUM_DONATIONS_FILE || path.join('data', 'donations.jsonl');
-function loadDonations() {
-  try {
-    if (existsSync(donationFile)) donatedGames = readFileSync(donationFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
-  } catch { donatedGames = []; }
+try {
+  const lines = readFileSync(donationFile, 'utf8').replace(/^\uFEFF/, '').split('\n').filter(Boolean);
+  for (const line of lines) {
+    if (typeof JSON.parse(line).pgn !== 'string') throw new Error('invalid record');
+  }
+  queued = lines.length;
+} catch (err) {
+  if (err.code !== 'ENOENT') queueError = 'Cannot read the local game queue. Check the file before clearing it.';
 }
-loadDonations();
+
+function donationStatus() {
+  return { consent: donationConsent, queued: queueError ? null : queued,
+    ...(queueError && { error: queueError }) };
+}
 
 function volunteerStatus() {
   const base = volunteer
@@ -237,14 +246,25 @@ const server = http.createServer(async (req, res) => {
       return json(res, 200, { ok: true });
     }
     if (url.pathname === '/api/donate/status') {
-      return json(res, 200, { consent: donationConsent, queued: donatedGames.length });
+      return json(res, 200, donationStatus());
     }
     if (url.pathname === '/api/donate/consent' && req.method === 'POST') {
       const b = await body(req);
       if (typeof b.consent !== 'boolean') return json(res, 400, { error: 'consent (boolean) required' });
+      if (b.consent && queueError) return json(res, 409, donationStatus());
       donationConsent = b.consent;
-      if (!donationConsent) { donatedGames.length = 0; try { writeFileSync(donationFile, ''); } catch {} } // withdraw consent -> drop queued games
-      return json(res, 200, { consent: donationConsent, queued: donatedGames.length });
+      if (!donationConsent) {
+        // Stop collecting immediately, even when the filesystem is unavailable.
+        try {
+          writeFileSync(donationFile, '', { mode: 0o600 });
+          queued = 0;
+          queueError = '';
+        } catch {
+          queueError = 'Sharing off. Could not clear queued games. Retry clearing the queue.';
+          return json(res, 500, donationStatus());
+        }
+      }
+      return json(res, 200, donationStatus());
     }
     if (url.pathname === '/api/donate/game' && req.method === 'POST') {
       const b = await body(req);
@@ -252,9 +272,14 @@ const server = http.createServer(async (req, res) => {
       if (typeof b.pgn !== 'string' || !b.pgn.trim()) return json(res, 400, { error: 'pgn required' });
       if (b.pgn.length > 1000000) return json(res, 400, { error: 'pgn too large' });
       const rec = { at: new Date().toISOString(), pgn: b.pgn };
-      donatedGames.push(rec);
-      try { appendFileSync(donationFile, JSON.stringify(rec) + '\n'); } catch {}
-      return json(res, 200, { ok: true, queued: donatedGames.length });
+      try {
+        appendFileSync(donationFile, JSON.stringify(rec) + '\n', { mode: 0o600 });
+      } catch {
+        donationConsent = false;
+        return json(res, 500, { ...donationStatus(), error: 'Save failed. Sharing turned off.' });
+      }
+      queued++;
+      return json(res, 200, { ok: true, ...donationStatus() });
     }
     if (url.pathname === '/api/volunteer/status') {
       return json(res, 200, volunteerStatus());
@@ -309,5 +334,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(port, '127.0.0.1', () => {
   const actual = server.address().port;
   console.log(`Tritium GUI: http://127.0.0.1:${actual}`);
-  console.log(`Engine default: ${engineDefault} (${existsSync(engineDefault) ? 'found' : 'missing â€” build it first'})`);
+  console.log(`Engine default: ${engineDefault} (${existsSync(engineDefault) ? 'found' : 'missing — build it first'})`);
 });

@@ -67,3 +67,34 @@ test('GUI donation queue persists across a server restart', async () => {
     assert.equal(s.consent, false); // consent is never assumed after restart
   } finally { second.server.kill(); }
 });
+
+test('failed append is not counted and failed withdrawal leaves consent off', async () => {
+  const { mkdtempSync, mkdirSync, rmdirSync, writeFileSync, readFileSync, unlinkSync } = await import('node:fs');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tritium-queue-'));
+  const file = path.join(root, 'games.jsonl');
+  const { server, post } = await startServer({ TRITIUM_DONATIONS_FILE: file });
+  try {
+    await post('/api/donate/consent', { consent: true });
+    mkdirSync(file); // force portable I/O errors, including when CI runs as root
+    const failed = await post('/api/donate/game', { pgn: '1. e4 *' });
+    assert.equal(failed.status, 500);
+    assert.equal(failed.body.queued, 0);
+    const revoked = await post('/api/donate/consent', { consent: false });
+    assert.equal(revoked.status, 500);
+    assert.equal(revoked.body.consent, false);
+    assert.equal((await post('/api/donate/game', { pgn: '1. e4 *' })).status, 403);
+    assert.equal((await post('/api/donate/consent', { consent: true })).status, 409);
+    rmdirSync(file);
+    writeFileSync(file, 'old data');
+    assert.equal((await post('/api/donate/consent', { consent: false })).status, 200);
+    assert.equal(readFileSync(file, 'utf8'), '');
+    unlinkSync(file);
+  } finally { server.kill(); }
+});
+
+test('board source retains all twelve Unicode chess symbols', async () => {
+  const { readFileSync } = await import('node:fs');
+  const source = readFileSync(new URL('../gui/app.js', import.meta.url), 'utf8');
+  for (let cp = 0x2654; cp <= 0x265f; ++cp)
+    assert.ok(source.includes(String.fromCodePoint(cp)), 'missing glyph ' + cp);
+});
