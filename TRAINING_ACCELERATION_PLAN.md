@@ -23,7 +23,7 @@ measurements; advanced items behind flags; no paid cloud without approval.
 | 2 | Prioritized experience replay | **v1 sampler implemented** — `tools/replay_priorities.mjs` |
 | 3 | Multi-teacher distillation | **v1 helpers implemented** — `tools/teacher_scores.mjs` (white-perspective normalisation, mate handling, WDL, agreement) |
 | 4 | Curriculum learning | **v1 weights implemented** — `tools/curriculum_weights.mjs` (phase from FEN, focus boost, uniform floor) |
-| 5 | Warm-start / incremental training | NOT STARTED |
+| 5 | Warm-start / incremental training | **v1 helpers implemented** — `tools/warm_start.mjs` (architecture signature compatibility, warmup+cosine LR) |
 | 6 | Intelligent dataset filtering | **v1 implemented** — `tools/training_dataset.mjs` |
 | 7 | Targeted self-play | **v1 target selection implemented** — `tools/targeted_selfplay.mjs` (weakness clusters by canonical position) |
 | 8 | Asynchronous pipeline | **v1 primitive implemented** — `tools/bounded_queue.mjs` (BoundedQueue backpressure, runPool) |
