@@ -9,29 +9,37 @@ struct Position;
 
 namespace Tritium {
 
-// A predicted opponent response and its (frequency-based) probability.
+// A predicted opponent response and its probability.
 struct PredictedMove {
   std::string uci;
   double probability = 0.0;
 };
 
-// Result of a response prediction. `observations` is the number of recorded
-// opponent moves at this exact position: a small number means low confidence.
 struct ResponsePrediction {
   std::vector<PredictedMove> moves; // sorted by descending probability
-  int observations = 0;
+  int observations = 0;             // recorded opponent moves at this position
+
+  // Most probable move, or nullptr when there is no prediction.
+  const PredictedMove* best() const { return moves.empty() ? nullptr : &moves.front(); }
 };
 
 // Response prediction from an opponent's recorded move history.
 //
-// v1 is deliberately simple and reproducible: for the given position it
-// counts how often the opponent has played each move in exactly that
-// position (FEN), returning a probability distribution sorted by descending
-// probability. An unseen position yields an empty distribution (no
-// prediction, never a fabricated one).
+// Uses Laplace (add-alpha) smoothing over the legal moves of the position:
+//
+//   P(move) = (count(move) + alpha) / (observations + alpha * legalMoves)
+//
+// so every legal move has non-zero probability and the distribution sums to 1.
+// A position with no recorded observations yields an empty prediction (no
+// fabricated prediction).
 class ResponsePredictor {
 public:
+  explicit ResponsePredictor(double laplaceAlpha = 0.5);
+
   ResponsePrediction predict(const OpponentProfile& profile, const Position& pos) const;
+
+private:
+  double alpha_;
 };
 
 } // namespace Tritium

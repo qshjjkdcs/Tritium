@@ -17,6 +17,7 @@ struct Weakness {
   std::string fen; // position before the move (opponent to move)
   Move move;       // the move played
   WeaknessCategory category;
+  int seeLossCp = 0; // lower bound of material lost under SEE (centipawns)
 };
 
 // Detects simple, reproducible tactical weaknesses using Static Exchange
@@ -30,4 +31,3 @@ public:
 };
 
 } // namespace Tritium
-
