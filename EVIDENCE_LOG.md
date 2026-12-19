@@ -113,3 +113,9 @@ calibration remains an open problem. Coverage is low because the data is small.
 - node tools/pgn_to_holdout.mjs data/human_sample1000.pgn --player german11 | holdout.exe
 - 4283 decisions, 694 covered; top1 0.16671 vs uniform 0.04856; logLoss 2.93906 vs 3.24419; ECE 0.03778 vs uniform 0.01909.
 - Matches BENCHMARKS/M6_CHRONOLOGY.md. Old file-order/White numbers are superseded. Calibration still needs improvement.
+
+## Chronological calibration split study (exploratory, 2026-12-20)
+- Dev = german11 games before 2026-12-18 (580 train / 146 test games per converter 80/20); final = 2026-12-18..19 (113 train / 29 test = 80 covered decisions).
+- Dev temperature sweep (logLoss / ECE): T=1.0 2.9643/.0452; 1.1 2.9530/.0471; 1.2 2.9436/.0469; 1.4 2.9294/.0438; 1.6 2.9201/.0396; 1.8 2.9142/.0384; 2.0 2.9110/.0350; 2.4 2.9103/.0322.
+- Final-period check: T=1.0 3.0589/.0435; 1.1 3.0512/.0508; 1.2 3.0452/.0431; 1.4 3.0371/.0338; 1.8 3.0315/.0366; 2.0/2.4 similar. Uniform ECE .0324.
+- Interpretation: higher temperature helps on both dev and the small final period (logLoss), ECE on final ~.034-.037 ~ uniform .032; test period tiny (80 covered) -> exploratory only. No default temperature change made; need larger independent period + paired intervals before changing the default from 1.1.
