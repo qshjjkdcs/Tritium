@@ -35,12 +35,15 @@ struct ResponsePrediction {
 class ResponsePredictor {
 public:
   // Non-positive or non-finite smoothing falls back to 0.5.
-  explicit ResponsePredictor(double laplaceAlpha = 0.5);
+  // Temperature scales probabilities: p ~ p^T normalised (T>1 sharpens,
+  // T<1 flattens); non-positive or non-finite falls back to 1.0.
+  explicit ResponsePredictor(double laplaceAlpha = 0.5, double temperature = 1.0);
 
   ResponsePrediction predict(const OpponentProfile& profile, const Position& pos) const;
 
 private:
   double alpha_;
+  double temperature_;
 };
 
 } // namespace Tritium

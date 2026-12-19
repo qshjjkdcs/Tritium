@@ -9,7 +9,9 @@
 
 namespace Tritium {
 
-ResponsePredictor::ResponsePredictor(double laplaceAlpha) : alpha_(std::isfinite(laplaceAlpha) && laplaceAlpha > 0 ? laplaceAlpha : 0.5) {}
+ResponsePredictor::ResponsePredictor(double laplaceAlpha, double temperature)
+  : alpha_(std::isfinite(laplaceAlpha) && laplaceAlpha > 0 ? laplaceAlpha : 0.5),
+    temperature_(std::isfinite(temperature) && temperature > 0 ? temperature : 1.0) {}
 
 ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
                                               const Position& pos) const {
@@ -57,6 +59,14 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
                 return a.probability > b.probability;
               return a.uci < b.uci;
             });
+  if (temperature_ != 1.0) {
+    double sum = 0;
+    for (auto& m : result.moves) {
+      m.probability = std::pow(m.probability, temperature_);
+      sum += m.probability;
+    }
+    for (auto& m : result.moves) m.probability /= sum;
+  }
   return result;
 }
 
