@@ -66,3 +66,18 @@ separate comparison baseline).
 - Active learning: active_learning.selectForLabeling -> selectActiveLearning(examples,k) with derived uncertainty/novelty features.
 - Still to wire: teacher distillation, auxiliary targets, successive halving/PBT, adversarial/targeted self-play, best-of-N/verifier/iterative helpers.
 - ALL of these remain heuristics until the NNUE trainer exists; nothing is measured in a trainer yet.
+
+## Runbook (current tools)
+```n# 1) self-play -> dataset (uses CC0 opening families)
+node tools/selftrain.mjs cycle --engine ./Tritium.exe --version v0001 --dir runs/v0001 --games 4 --movetime 50 --openings BENCHMARKS/clock_pilot/openings.json
+# 2) labels + curriculum weights + replay probs + LR/adaptive/PBT/multi-fidelity recipe
+node tools/selftrain.mjs prepare --dir runs/v0001
+# 3) TRAIN  (pending: NNUE trainer -> candidate network file)
+# 4) evaluate candidate vs champion (uci_match + paired bootstrap gate)
+node tools/selftrain.mjs evaluate --champion ./Tritium.exe --candidate ./TritiumCand.exe --dir runs/eval1 --games 8 --movetime 50
+# 5) version registry: register / promote / reject / rollback
+node tools/version_registry.mjs registry.json register engine
+node tools/version_registry.mjs registry.json promote v0002
+node tools/version_registry.mjs registry.json rollback
+```
+Note: eval rule = 95% paired-bootstrap CI lower bound > 0 and non-degenerate; pilot only until powered.
