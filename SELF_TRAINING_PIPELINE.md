@@ -81,3 +81,4 @@ node tools/version_registry.mjs registry.json promote v0002
 node tools/version_registry.mjs registry.json rollback
 ```
 Note: eval rule = 95% paired-bootstrap CI lower bound > 0 and non-degenerate; pilot only until powered.
+- Baseline (2026-12-20 10:08): 4 self-play games, movetime 50, max 200 plies, pilot openings -> 14.5 s wall, 367 records, 347 unique keys, train 367 (val/test 0 at this tiny size).
