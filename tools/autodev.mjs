@@ -1,9 +1,9 @@
-#!/usr/bin/env node
-// Tritium AutonomousDeveloper v0 (M10) — separate executable.
+﻿#!/usr/bin/env node
+// Tritium AutonomousDeveloper v0 (M10) â€” separate executable.
 //
 // Subcommands:
 //   analyze                     repository/roadmap/test inventory (JSON)
-//   verify [--cmd "<shell>"]…   run validation commands, write a JSON report
+//   verify [--cmd "<shell>"]â€¦   run validation commands, write a JSON report
 //   bench                       run the engine bench and record nodes/nps
 //   selfmod --file f --from a --to b --verify "<cmd>"
 //                               bounded self-modification: whitelisted file only,
@@ -171,13 +171,13 @@ function plan() {
   const active = rows.filter(r => r.state === 'inProgress');
   const out = ['# AutonomousDeveloper milestone plan', '',
     'Generated ' + new Date().toISOString() + ' from IMPLEMENTATION_ROADMAP.md', '',
-    '## Actionable now — dependencies satisfied'];
+    '## Actionable now â€” dependencies satisfied'];
   for (const r of ready) out.push(`- **${r.id}** ${r.name}`, `  - acceptance: ${r.accept}`);
-  out.push('', '## In progress — improve / finish these');
-  for (const r of active) out.push(`- **${r.id}** ${r.name} — ${r.accept}`);
+  out.push('', '## In progress â€” improve / finish these');
+  for (const r of active) out.push(`- **${r.id}** ${r.name} â€” ${r.accept}`);
   out.push('', '## Blocked (dependencies not started)');
   for (const r of rows.filter(r => r.state === 'notStarted' && !r.ready))
-    out.push(`- ${r.id} — needs ${r.deps.join(', ') || 'none'}`);
+    out.push(`- ${r.id} â€” needs ${r.deps.join(', ') || 'none'}`);
   const dir = path.join(ROOT, 'autodev', 'plans');
   mkdirSync(dir, { recursive: true });
   const file = path.join(dir, 'plan-' + new Date().toISOString().replace(/[:.]/g, '-') + '.md');
@@ -381,7 +381,7 @@ else {
   console.log('Tritium AutonomousDeveloper (M10 v0)');
   console.log('  analyze | verify [--cmd CMD]... | bench');
   console.log('  selfmod --file F --from A --to B --verify CMD [--dry-run]');
-  console.log('  experiment <core-gate|differential|timing|ponder|fuzz|bench-determinism>');
+  console.log('  experiment <core-gate|differential|timing|ponder|fuzz|humanlike|modular|shadow|bench-determinism>');
   console.log('  cycle | history | compare | proposals | milestones | plan | queue ... | undo');
   process.exitCode = cmd ? 1 : 0;
 }
