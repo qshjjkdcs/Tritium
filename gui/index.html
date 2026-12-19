@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Tritium GUI</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <h1>Tritium</h1>
+    <span id="engine-status">engine: not started</span>
+  </header>
+
+  <main>
+    <section id="board-wrap">
+      <div id="board"></div>
+      <div id="controls">
+        <button id="engine-move">Engine move</button>
+        <button id="new-game">New game</button>
+        <button id="flip">Flip</button>
+        <button id="stop">Stop</button>
+        <label class="inline"><input type="checkbox" id="auto-reply" checked> engine replies</label>
+      </div>
+      <div id="status"></div>
+      <div id="eval"></div>
+    </section>
+
+    <aside id="panel">
+      <h2>Engine</h2>
+      <div class="row">
+        <input id="engine-path" type="text" placeholder="path to Tritium(.exe)">
+        <button id="start-engine">Start engine</button>
+      </div>
+      <div id="engine-info" class="note"></div>
+
+      <h2>Search</h2>
+      <div class="row">
+        <label>depth <input id="depth" type="number" min="1" max="60" value="12"></label>
+      </div>
+
+      <h2>Settings <small>(UCI options)</small></h2>
+      <div id="settings" class="settings"></div>
+      <button id="apply-settings">Apply settings</button>
+
+      <h2>High-Adaptivity modes</h2>
+      <label class="disabled"><input type="checkbox" disabled> Live High-Adaptivity</label>
+      <label class="disabled"><input type="checkbox" disabled> Background improvement</label>
+      <p class="note">Not wired into live search yet — adaptive modules are offline and evidence-gated (M5–M8). These controls are placeholders until the gates pass.</p>
+
+      <h2>Position</h2>
+      <input id="fen" type="text">
+      <div class="row">
+        <button id="load-fen">Load FEN</button>
+        <button id="copy-fen">Copy FEN</button>
+      </div>
+      <div id="move-list" class="note"></div>
+    </aside>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

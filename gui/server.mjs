@@ -1,0 +1,191 @@
+// Tritium local web GUI (M4): Node HTTP server (no external dependencies).
+//
+//   node gui/server.mjs [--port 8765] [--engine path/to/Tritium(.exe)]
+//
+// Serves gui/index.html, app.js, style.css and the chess.js ESM build
+// (from tools/node_modules) and exposes a tiny JSON API that drives a single
+// UCI engine process (start, setoption, go, stop, quit).
+import http from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawn } from 'node:child_process';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const argv = process.argv.slice(2);
+let port = Number(process.env.PORT || 8765);
+let engineDefault = process.platform === 'win32' ? path.join(ROOT, 'Tritium.exe') : path.join(ROOT, 'Tritium');
+for (let i = 0; i < argv.length; i++) {
+  if (argv[i] === '--port') port = Number(argv[++i]);
+  else if (argv[i] === '--engine') engineDefault = argv[++i];
+}
+
+class Engine {
+  constructor() {
+    this.proc = null;
+    this.buf = '';
+    this.queue = [];
+    this.waiters = [];
+    this.options = [];
+    this.name = null;
+  }
+  start(command) {
+    this.quit();
+    this.queue = [];
+    this.buf = '';
+    this.proc = spawn(command, [], { stdio: ['pipe', 'pipe', 'pipe'] });
+    this.proc.stdout.setEncoding('utf8');
+    this.proc.stdout.on('data', chunk => {
+      this.buf += chunk;
+      let i;
+      while ((i = this.buf.indexOf('\n')) >= 0) {
+        const line = this.buf.slice(0, i).trim();
+        this.buf = this.buf.slice(i + 1);
+        if (line) { this.queue.push(line); this._drain(); }
+      }
+    });
+    this.proc.stderr.on('data', () => {});
+    this.proc.on('exit', () => { this.proc = null; });
+  }
+  _drain() {
+    while (this.waiters.length && this.queue.length) this.waiters.shift()(this.queue.shift());
+  }
+  nextLine(timeoutMs = 30000) {
+    if (this.queue.length) return Promise.resolve(this.queue.shift());
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const i = this.waiters.indexOf(wrapped);
+        if (i >= 0) this.waiters.splice(i, 1);
+        reject(new Error('engine timeout'));
+      }, timeoutMs);
+      const wrapped = v => { clearTimeout(timer); resolve(v); };
+      this.waiters.push(wrapped);
+    });
+  }
+  send(cmd) { if (this.proc) this.proc.stdin.write(cmd + '\n'); }
+  async startAndInit(command) {
+    this.start(command);
+    this.send('uci');
+    const options = [];
+    for (;;) {
+      const line = await this.nextLine();
+      if (line === 'uciok') break;
+      if (line.startsWith('option ')) options.push(line);
+      else if (line.startsWith('id name ')) this.name = line.slice(8);
+    }
+    this.options = options;
+    this.send('isready');
+    for (;;) { if ((await this.nextLine()) === 'readyok') break; }
+    return { name: this.name, options };
+  }
+  async go(positionCmd, depth, movetime) {
+    this.send(positionCmd);
+    let cmd = 'go';
+    if (depth) cmd += ' depth ' + depth;
+    else if (movetime) cmd += ' movetime ' + movetime;
+    else cmd += ' depth 10';
+    this.send(cmd);
+    let lastInfo = null;
+    for (;;) {
+      const line = await this.nextLine(movetime ? movetime + 15000 : 60000);
+      if (line.startsWith('info ')) lastInfo = line;
+      else if (line.startsWith('bestmove ')) {
+        return { bestmove: line.split(/\s+/)[1], info: lastInfo };
+      }
+    }
+  }
+  quit() {
+    if (!this.proc) return;
+    try { this.proc.stdin.write('quit\n'); } catch {}
+    const p = this.proc;
+    this.proc = null;
+    setTimeout(() => { try { p.kill(); } catch {} }, 500).unref();
+  }
+}
+
+const engine = new Engine();
+
+function json(res, code, obj) {
+  res.writeHead(code, { 'Content-Type': 'application/json' });
+  res.end(JSON.stringify(obj));
+}
+
+async function body(req) {
+  let data = '';
+  for await (const chunk of req) data += chunk;
+  return data ? JSON.parse(data) : {};
+}
+
+const STATIC = {
+  '/': ['index.html', 'text/html'],
+  '/index.html': ['index.html', 'text/html'],
+  '/app.js': ['app.js', 'text/javascript'],
+  '/style.css': ['style.css', 'text/css'],
+};
+
+const server = http.createServer(async (req, res) => {
+  try {
+    const url = new URL(req.url, 'http://localhost');
+    if (req.method === 'GET' && url.pathname === '/vendor/chess.js') {
+      const p = path.join(ROOT, 'tools', 'node_modules', 'chess.js', 'dist', 'esm', 'chess.js');
+      const text = await readFile(p, 'utf8');
+      res.writeHead(200, { 'Content-Type': 'text/javascript' });
+      return res.end(text);
+    }
+    if (req.method === 'GET' && STATIC[url.pathname]) {
+      const [file, type] = STATIC[url.pathname];
+      const text = await readFile(path.join(__dirname, file), 'utf8');
+      res.writeHead(200, { 'Content-Type': type });
+      return res.end(text);
+    }
+    if (url.pathname === '/api/status') {
+      return json(res, 200, {
+        running: !!engine.proc, name: engine.name, options: engine.options,
+        engineDefault, exists: existsSync(engineDefault),
+      });
+    }
+    if (url.pathname === '/api/engine/start' && req.method === 'POST') {
+      const b = await body(req);
+      const command = b.path || engineDefault;
+      const r = await engine.startAndInit(command);
+      return json(res, 200, { ok: true, ...r });
+    }
+    if (url.pathname === '/api/engine/option' && req.method === 'POST') {
+      const b = await body(req);
+      engine.send('setoption name ' + b.name + ' value ' + b.value);
+      engine.send('isready');
+      for (;;) { if ((await engine.nextLine()) === 'readyok') break; }
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/engine/go' && req.method === 'POST') {
+      const b = await body(req);
+      const r = await engine.go(b.position, b.depth, b.movetime);
+      return json(res, 200, { ok: true, ...r });
+    }
+    if (url.pathname === '/api/engine/stop' && req.method === 'POST') {
+      engine.send('stop');
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/engine/newgame' && req.method === 'POST') {
+      engine.send('ucinewgame');
+      engine.send('isready');
+      for (;;) { if ((await engine.nextLine()) === 'readyok') break; }
+      return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/engine/quit' && req.method === 'POST') {
+      engine.quit();
+      return json(res, 200, { ok: true });
+    }
+    json(res, 404, { error: 'not found' });
+  } catch (e) {
+    json(res, 500, { error: String(e && e.message || e) });
+  }
+});
+
+server.listen(port, '127.0.0.1', () => {
+  const actual = server.address().port;
+  console.log(`Tritium GUI: http://127.0.0.1:${actual}`);
+  console.log(`Engine default: ${engineDefault} (${existsSync(engineDefault) ? 'found' : 'missing — build it first'})`);
+});

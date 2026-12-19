@@ -81,6 +81,9 @@ jobs:
       - name: Modular evaluator gate
         run: node tools/modular_eval_gate.mjs ./Tritium
 
+      - name: GUI server test
+        run: node --test tests/gui.test.mjs
+
   sanitizer:
     runs-on: ubuntu-latest
     steps:
