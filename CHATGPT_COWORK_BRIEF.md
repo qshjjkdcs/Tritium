@@ -63,3 +63,9 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
 - Owner asked for a new meaningful ChatGPT task. Sent: implement the controlled paired-Elo protocol in BENCHMARKS/PAIRED_ELO.md (clock controller, paired openings/colour reversal, replay/legality, pair-bootstrap CI); choose one reversible decision-changing candidate, register old/new before play, run the 50-opening pilot; no strength claim from a pilot. Secondary: fresh M6 design on new dates.
 - ChatGPT replied: will inspect clock/search code, choose a reversible candidate, register binaries/openings/analysis before starting the pilot; pilot separate from any strength claim.
 - PR #74 merged (a3467ad): calibration mixed - logLoss better, ECE worse than uniform -> no promotion. 130 node tests pass.
+
+## Agenda for the 13:35 NZDT co-work (prepared 09:14)
+- Ask for the rating-investigation result (CCRL Obsidian 16.0 = 3604 proxy; 100-position comparison) and whether it reached a Tritium rating estimate.
+- Next measurable strength candidate: propose a pre-registered pilot (e.g. Contempt 0->20 via paired_clock with per-arm settings + fresh openings). Time-allocation 0.025->0.032 was negative (keep old).
+- CI is billing-blocked since #75 merge (owner action); note push trigger is main-only now.
+- Ask whether fresh M6 2014 study (PR #76 design) should start.
