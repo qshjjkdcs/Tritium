@@ -34,6 +34,7 @@ struct ResponsePrediction {
 // fabricated prediction).
 class ResponsePredictor {
 public:
+  // Non-positive or non-finite smoothing falls back to 0.5.
   explicit ResponsePredictor(double laplaceAlpha = 0.5);
 
   ResponsePrediction predict(const OpponentProfile& profile, const Position& pos) const;

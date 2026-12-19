@@ -4,11 +4,12 @@
 #include "position.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 
 namespace Tritium {
 
-ResponsePredictor::ResponsePredictor(double laplaceAlpha) : alpha_(laplaceAlpha) {}
+ResponsePredictor::ResponsePredictor(double laplaceAlpha) : alpha_(std::isfinite(laplaceAlpha) && laplaceAlpha > 0 ? laplaceAlpha : 0.5) {}
 
 ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
                                               const Position& pos) const {
@@ -19,10 +20,9 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
   for (const auto& m : profile.moves) {
     if (m.fen == fen) {
       freq[m.uci]++;
-      result.observations++;
     }
   }
-  if (result.observations == 0)
+  if (freq.empty())
     return result;
 
   MoveList all, legal;
@@ -34,13 +34,21 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
   if (legal.size() == 0)
     return result;
 
-  const double denom = double(result.observations) + alpha_ * double(legal.size());
+  // Imported histories may contain moves impossible in this position.
+  for (int i = 0; i < legal.size(); ++i) {
+    const auto it = freq.find(moveToUci(legal[i].move));
+    if (it != freq.end()) result.observations += it->second;
+  }
+  if (result.observations == 0) return result;
+
+  const double scale = std::max(1.0, alpha_);
+  const double denom = result.observations / scale + (alpha_ / scale) * legal.size();
   result.moves.reserve(legal.size());
   for (int i = 0; i < legal.size(); ++i) {
     const std::string uci = moveToUci(legal[i].move);
     const auto it = freq.find(uci);
     const int count = (it == freq.end()) ? 0 : it->second;
-    result.moves.push_back(PredictedMove{uci, (double(count) + alpha_) / denom});
+    result.moves.push_back(PredictedMove{uci, (count / scale + alpha_ / scale) / denom});
   }
 
   std::sort(result.moves.begin(), result.moves.end(),

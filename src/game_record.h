@@ -12,7 +12,8 @@ namespace Tritium {
 
 // Process a game given as UCI moves from `startFen`, recording the moves of
 // `opponentColor` into `profile` (and running weakness analysis on them).
-// Increments profile.games by one. Returns the number of weaknesses detected.
+// An illegal move returns -1 without changing the profile. On success this
+// increments profile.games by one. Returns the number of weaknesses detected.
 int recordOpponentGame(OpponentProfile& profile, const std::string& startFen,
                        Color opponentColor, const std::vector<std::string>& moves);
 

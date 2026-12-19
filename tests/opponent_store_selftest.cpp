@@ -56,6 +56,20 @@ int main() {
   if (!Tritium::deserializeProfile(text, r)) { std::printf("FAIL: deserialize\n"); return 1; }
   if (r.kind != "engine" || r.weaknesses.size() != 1 || r.moves.size() != 2) { std::printf("FAIL: roundtrip\n"); return 1; }
 
+  // Before SEE magnitude was added, the FEN immediately followed the category.
+  Tritium::OpponentProfile legacy;
+  if (!Tritium::deserializeProfile("id old\nkind human\nweak d7d4 tactical_blunder " + w.fen + "\n", legacy)
+      || legacy.weaknesses.size() != 1 || legacy.weaknesses[0].fen != w.fen
+      || legacy.weaknesses[0].seeLossCp != 0) {
+    std::printf("FAIL: legacy weakness FEN\n"); return 1;
+  }
+  if (!store.pathFor("../outside").empty() || !store.pathFor("bad\\id").empty()
+      || !store.pathFor("").empty()) { std::printf("FAIL: invalid profile id\n"); return 1; }
+  Tritium::OpponentProfile mismatch = p;
+  mismatch.kind = "human";
+  if (store.save(mismatch)) { std::printf("FAIL: cross-kind overwrite\n"); return 1; }
+  if (!store.load(p.id, q) || q.kind != "engine") return 1;
+
   std::remove(store.pathFor("test-opponent").c_str());
   std::printf("opponent_store_selftest: OK\n");
   return 0;

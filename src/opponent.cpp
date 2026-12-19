@@ -2,8 +2,10 @@
 
 #include "move.h"
 
+#include <charconv>
 #include <fstream>
 #include <sstream>
+#include <utility>
 
 namespace Tritium {
 
@@ -53,7 +55,10 @@ std::string moveToUci(Move move) {
 }
 
 Move uciToMove(const std::string& uci) {
-  if (uci.size() < 4)
+  if ((uci.size() != 4 && uci.size() != 5)
+      || uci[0] < 'a' || uci[0] > 'h' || uci[2] < 'a' || uci[2] > 'h'
+      || uci[1] < '1' || uci[1] > '8' || uci[3] < '1' || uci[3] > '8'
+      || (uci.size() == 5 && std::string("nbrq").find(uci[4]) == std::string::npos))
     return MOVE_NONE;
   const Square from = makeSquare(File(uci[0] - 'a'), Rank(uci[1] - '1'));
   const Square to = makeSquare(File(uci[2] - 'a'), Rank(uci[3] - '1'));
@@ -122,13 +127,25 @@ bool deserializeProfile(const std::string& text, OpponentProfile& out) {
     } else if (key == "weak") {
       std::string uci, cat;
       int loss = 0;
-      is >> uci >> cat >> loss;
+      std::string first;
+      if (!(is >> uci >> cat >> first) || cat != "tactical_blunder")
+        return false;
+      // Original v1 records put the FEN board directly after the category.
+      const bool legacy = first.find('/') != std::string::npos;
+      if (!legacy) {
+        const auto end = first.data() + first.size();
+        const auto parsed = std::from_chars(first.data(), end, loss);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || loss < 0)
+          return false;
+      }
       Weakness w;
       w.move = uciToMove(uci);
       w.category = WeaknessCategory::TacticalBlunder;
       w.seeLossCp = loss;
       std::getline(is, w.fen);
+      if (legacy) w.fen = first + w.fen;
       trim(w.fen);
+      if (w.move == MOVE_NONE || w.fen.empty()) return false;
       out.weaknesses.push_back(w);
     }
   }
@@ -138,6 +155,10 @@ bool deserializeProfile(const std::string& text, OpponentProfile& out) {
 OpponentStore::OpponentStore(const std::string& dir) : dir_(dir) {}
 
 std::string OpponentStore::pathFor(const std::string& id) const {
+  if (id.empty() || id == "." || id == ".." || id.find_first_of("/\\:") != std::string::npos)
+    return {};
+  for (unsigned char c : id)
+    if (c <= 32 || c == 127) return {};
   return dir_.empty() ? (id + ".profile") : (dir_ + "/" + id + ".profile");
 }
 
@@ -147,10 +168,17 @@ bool OpponentStore::exists(const std::string& id) const {
 }
 
 bool OpponentStore::save(const OpponentProfile& p) {
-  std::ofstream f(pathFor(p.id));
+  const auto path = pathFor(p.id);
+  if (path.empty() || (p.kind != "human" && p.kind != "engine")) return false;
+  if (exists(p.id)) {
+    OpponentProfile previous;
+    if (!load(p.id, previous) || previous.kind != p.kind) return false;
+  }
+  std::ofstream f(path);
   if (!f)
     return false;
   f << serializeProfile(p);
+  f.close();
   return static_cast<bool>(f);
 }
 
@@ -160,10 +188,11 @@ bool OpponentStore::load(const std::string& id, OpponentProfile& out) {
     return false;
   std::ostringstream ss;
   ss << f.rdbuf();
-  const bool ok = deserializeProfile(ss.str(), out);
-  if (out.id.empty())
-    out.id = id;
-  return ok;
+  OpponentProfile parsed;
+  if (!deserializeProfile(ss.str(), parsed) || parsed.id != id
+      || (parsed.kind != "human" && parsed.kind != "engine")) return false;
+  out = std::move(parsed);
+  return true;
 }
 
 } // namespace Tritium

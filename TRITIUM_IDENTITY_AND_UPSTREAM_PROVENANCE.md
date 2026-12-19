@@ -41,7 +41,4 @@ Status: `ESTABLISHED (baseline inspected 2026-12-19)` · Owner: DeepSeek · Revi
 - The upstream `v16.0` tree has been cloned and inspected (build system,
   `src/` layout, `types.h`, `position.h`, `move.h`, `nnue.h`/`nnue.cpp`,
   `search.h`, `ucioption.cpp`, `main.cpp`, `evaluate.cpp`).
-- Obsidian source has **not yet** been imported into this repository. Importing
-  the baseline is a Phase 1 (baseline engine) action, after the architecture
-  and interfaces are approved.
-
+- Phase 1 imported the upstream source in `71b4afd`. The imported src tree matches v16.0. Tritium identity changes followed in `5eb90c5`.
