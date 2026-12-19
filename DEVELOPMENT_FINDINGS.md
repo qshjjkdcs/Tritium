@@ -110,3 +110,6 @@ the same mistakes.
 
 ## Stockfish evidence 18 games
 - seed 5, 6 games 30ms: 0W 3L 3D. Aggregate 18 games: 0W 12L 6D (score 0.167, descriptive Elo -280). SPRT continues (logistic elo0=-1.5 elo1=1.5).
+
+## Stockfish evidence 24 games
+- seed 6, 6 games 30ms: 0W 3L 3D. Aggregate 24 games: 0W 15L 9D (score 0.1875). SPRT continues.
