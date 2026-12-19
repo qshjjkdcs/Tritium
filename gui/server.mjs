@@ -242,7 +242,8 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/donate/game' && req.method === 'POST') {
       const b = await body(req);
       if (!donationConsent) return json(res, 403, { error: 'consent required' });
-      if (!b.pgn || typeof b.pgn !== 'string') return json(res, 400, { error: 'pgn required' });
+      if (typeof b.pgn !== 'string' || !b.pgn.trim()) return json(res, 400, { error: 'pgn required' });
+      if (b.pgn.length > 1000000) return json(res, 400, { error: 'pgn too large' });
       donatedGames.push({ at: new Date().toISOString(), pgn: b.pgn });
       return json(res, 200, { ok: true, queued: donatedGames.length });
     }
