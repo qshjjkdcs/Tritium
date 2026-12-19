@@ -54,3 +54,10 @@ Condensed digest of the autonomous stretch after the audit/PR integrations.
 - Register: TRAINING_METHODS_REGISTER.md - 45 techniques, all NOT STARTED (DRAFT phase 0).
 - Plan: at 01:03 NZDT send ChatGPT the app message; co-work on a first-stage dependency graph and the easiest technique (synthetic data generation / rejection sampling candidates) - no training pipeline exists yet (M17).
 - No technique may be marked IMPLEMENTED/VALIDATED on a placeholder.
+
+## Late additions (rounds 31-37)
+- autodev: history gate experiment added and verified (history passed=True).
+- M6 temperature: independent-player sample (300 games, DrNykterstein): T=1.1 logLoss 3.13324 vs 3.13861, ECE 0.024332 vs 0.024401 - small consistent gain; defaults stay 1.0.
+- Strength estimate with CI recorded (54 games: -227 Elo relative; 95% CI about -375..-129; absolute 3000-3300 ballpark only).
+- KNOWN_ISSUES: K3 updated with the baseline; K6 calibration gap, K7 re-audit pending, K8 LLM techniques not started added.
+- LLM training techniques register: 45 methods, all NOT STARTED.
