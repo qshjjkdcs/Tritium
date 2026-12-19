@@ -13,7 +13,7 @@ and tested.
 | M2 | Chess-core correctness gate | NOT STARTED | Perft suites, differential testing, fuzz, sanitizers, UCI conformance pass | M1 |
 | M3 | Modular evaluator contracts | IN DEVELOPMENT | Primary NNUE behind versioned `Tritium::IEvaluator` contract + self-test; WDL/policy/opponent heads and fallback still pending | M1, M2 |
 | M4 | GUI | NOT STARTED | Basic GUI with board, UCI, settings; High-Adaptivity mode controls | M3 |
-| M5 | Persistent human opponent intelligence | NOT STARTED | Profile store (private by default), weakness profiles, identity separation, import/export | M3 |
+| M5 | Persistent human opponent intelligence | IN DEVELOPMENT | Profile store (private by default) added (`src/opponent.*` + self-test); weakness profiles, identity separation, import/export still pending | M3 |
 | M6 | Advanced modelling & response prediction | NOT STARTED | Calibrated response prediction; uncertainty; feature pipeline | M5 |
 | M7 | Hidden-weakness discovery & active probing | NOT STARTED | Weakness-interaction discovery; safe probing among objectively sound moves | M6 |
 | M8 | Human opponent-specific strategy | NOT STARTED | Strategy memory; adaptive candidate ranking within safety margin | M7 |
