@@ -69,3 +69,17 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 - activeLearning: **v1 acquisition scoring** 	ools/active_learning.mjs (weighted uncertainty/disagreement/novelty/expectedValue, top-k with random exploration slice); flag still off by default.
 
 - multiFidelity: **v1 successive-halving schedule** 	ools/successive_halving.mjs (candidate counts + budget growth, selectSurvivors); flag off.
+## Advanced technique status (all flags off by default)
+
+| Advanced technique | Flag | Status |
+|---|---|---|
+| Auxiliary learning objectives | auxiliaryObjectives | NOT STARTED |
+| Active learning | activeLearning | v1 acquisition scoring (	ools/active_learning.mjs) |
+| Meta-learning / adaptive opponent curriculum | metaLearning | NOT STARTED |
+| Population-based training | populationBasedTraining | NOT STARTED |
+| Continual learning | continualLearning | NOT STARTED |
+| Adversarial self-play | adversarialSelfPlay | NOT STARTED |
+| Targeted search control | targetedSearchControl | NOT STARTED |
+| Adaptive loss weighting | adaptiveLossWeighting | NOT STARTED |
+| Multi-fidelity optimisation | multiFidelity | v1 successive halving (	ools/successive_halving.mjs) |
+| Quantisation-aware training | quantizationAwareTraining | NOT STARTED |
