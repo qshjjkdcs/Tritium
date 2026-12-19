@@ -81,3 +81,11 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
 - lr .002 x10 epochs: val .9056 -> .7032 best; candidate 50 ms match 0W-8L (worse). lr .0002 x3: val .7435, 50 ms champion 7W-1D. decisive-boost 3: val .7044; at 10 ms candidate scored .75 (degenerate gate CI -> rejected); at 50 ms score .031 -> rejected.
 - Quantised val loss ~= float (.7030 vs .7032) -> quantisation not the culprit.
 - OPEN QUESTION for ChatGPT: why does val loss fall but strength drop? Needs: much more data (games scale), better loss/target (search-score distillation?), batching/Adam, LR/regularisation, or backbone freeze.
+
+### Trainer status after PR #77 (for 18:05 co-work)
+- PR #77 merged (c22b88f): perspective side-to-move order, gradient fixes, split contract, anchored L3 head; 5 python tests.
+- My follow-ups on top: --target-field searchCp (UCI cp -> raw = cp*2.4; MSE) + search_targets.mjs (depth 5/8 search cp).
+- Depth-5 full 26.5k targets, 1 epoch lr .002: val MSE .3364->.1730, BCE .5865 vs champion .5927, corr .978; 16g seed7 50ms 50%, 32g seed9 gate Elo -32.7 [-100,+33] (not accepted), 64g seed12 gate Elo -49.2 [-83,-16] -> rejected.
+- 3 epochs: -65.9; depth-8 sample (1/5): -112. All rejected. Best candidate ~-45 Elo (near parity was optimistic).
+- Next ideas for ChatGPT: better recipe (lower LR / fewer steps / mixing search+MSE with WDL / more varied data / more games), anchored-head on fresh games, deeper search targets on full set.
+- Artifacts in %TEMP%\\selftrain_bench4 (cand_searchfull.bin etc.), exe copies %TEMP%\\TritiumCand11.exe (best) / TritiumChampion.exe.
