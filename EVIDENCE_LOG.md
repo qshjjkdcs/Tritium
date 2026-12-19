@@ -52,3 +52,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 ## Holdout, 1000-game sample
 - 868 usable: 694 train / 174 test, 4927 positions, coverage 15.0%.
 - uniform top1 4.16%, logLoss 3.297, ECE 0.0206; adaptive top1 13.54%, logLoss 3.047, ECE 0.0336.
+
+## Validation sweep (round 22)
+- Node tests, make test exit 0, core gate OK, humanlike gate OK after option assert fix + holdout hooks.
