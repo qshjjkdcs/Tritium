@@ -21,10 +21,10 @@ and tested.
 | M10 | AutonomousDeveloper executable | IN DEVELOPMENT | tools/autodev.mjs v0: analyze, verify, bench, experiment registry, cycle, history/compare, proposals, milestones (dependency-readiness graph: ready M9,M11,M12,M15), plan (work orders for not-started milestones), queue add/list/run, bounded selfmod (whitelist, single match, verify, auto-revert, dry-run, backup+undo); Node tests | M2, M3 |
 | M11 | Volunteer distributed research | IN DEVELOPMENT | coordinator core (leases, heartbeat, capability matching, idempotent results, redundant agreement/dispute) + worker with CpuBudget (cores concurrency, duty-cycle %, pause/resume) + GUI Volunteer panel/API (consent opt-in, cores, CPU%, start/pause/stop, status); Node tests; Fishtest comparison doc | M10 |
 | M12 | Cloud-first central infrastructure | IN DEVELOPMENT | local provider-agnostic v1 (tools/cloud.mjs): content-addressed ObjectStore, SpendCap USD ledger, OfflineQueue (persisted volunteer coordinator); Node tests; CLOUD_INFRASTRUCTURE.md | M10 |
-| M13 | Central coordination & community services | NOT STARTED | API, auth, shared research, task coordination, release distribution | M12 |
-| M14 | Autonomous global software improvement | NOT STARTED | Versioned releases, signed updates, staged rollout, rollback | M13 |
-| M15 | Opposing-engine detection & error intelligence | NOT STARTED | Probabilistic engine detection; error recording with provenance; micro-error mining | M6 |
-| M16 | Engine Opponent Adaptation System (high priority) | NOT STARTED | Engine-specific profiles; strategy adaptation; cross-version/generalisation | M15 |
+| M13 | Central coordination & community services | IN DEVELOPMENT | v1 core (tools/community.mjs): hashed API tokens (TokenAuth), shared research store with suspected→probable→validated/rejected ladder + history (ResearchStore); Node tests | M12 |
+| M14 | Autonomous global software improvement | IN DEVELOPMENT | v1 core (tools/release.mjs): release manifest, HMAC signing/verification, staged rollout staging→canary→stable with rollback; Node tests | M13 |
+| M15 | Opposing-engine detection & error intelligence | IN DEVELOPMENT | v1 core (tools/engine_intel.mjs): BayesianDetector (log-likelihood ratios → posterior), error records with provenance, micro-error mining (10-50 cp) + summary; Node tests | M6 |
+| M16 | Engine Opponent Adaptation System (high priority) | IN DEVELOPMENT | v1 core (tools/engine_adapt.mjs): version-keyed EngineProfileStore (engineId|version|config), adaptationSummary hot positions; Node tests | M15 |
 | M17 | Dedicated engine adaptation training & benchmarking | NOT STARTED | Engine match harness (incl. Stockfish); ablations; statistical gates | M16 |
 | M18 | Website & optional funding | NOT STARTED | Downloads, docs, benchmarks, volunteer registration | M13 |
 | M19 | Autonomous domain & website management | NOT STARTED | Domain/DNS/SSL/backups/deploy monitoring and recovery | M18 |
