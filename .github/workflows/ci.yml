@@ -27,6 +27,9 @@ jobs:
       - name: Verify binary exists
         run: test -x ./Tritium
 
+      - name: Offline interaction and shadow ranking
+        run: make -f tools/shadow.mk shadow-check build=avx2
+
       - name: Bench smoke test
         run: |
           output="$(./Tritium bench)"
