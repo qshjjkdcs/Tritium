@@ -101,3 +101,13 @@ All notable changes to Tritium are recorded here, newest first.
 - training_dataset.mjs: --cache (content-addressed) — cold 11.0s -> warm ~0.2s (7.7MB cache), verified.
 - GUI training-data sharing opt-in (owner request): setup toggle in gui/index.html + /api/donate/{status,consent,game}; default off, explicit consent, withdraw drops queue; in-memory only for now; tests/CI.
 - GUI donation: finished engine-vs-human games are auto-queued (POST /api/donate/game) only when the opt-in consent is on; once per game.
+
+### Overnight additions (after the training-acceleration prompt)
+- Training acceleration v1: training_dataset (canonical keys, dedupe, game-level split, --cache cold 11.0s -> warm ~0.2s),
+  search_allocation, replay_priorities, teacher_scores, curriculum_weights, bounded_queue, targeted_selfplay,
+  warm_start, feature_flags, active_learning, successive_halving, population_based, adaptive_loss_weights,
+  auxiliary_targets; integration test; plan + baselines.
+- GUI training-data opt-in: toggle + /api/donate/{status,consent,game}; finished games auto-queued once
+  when consent is on; queue persisted (data/donations.jsonl, git-ignored); withdrawal clears it;
+  donations_to_dataset bridge; tests + CI.
+- CI flake fix: EPIPE tolerated for expected-failure holdout test input.
