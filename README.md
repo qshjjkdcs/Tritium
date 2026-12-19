@@ -58,3 +58,6 @@ for every change; keep every claim linked to evidence.
 - [ESCALATIONS.md](ESCALATIONS.md) — formal DeepSeek→Astra escalation packets.
 - [CHANGELOG.md](CHANGELOG.md) — release history.
 - [DECISIONS/](DECISIONS/) — architecture decision records (ADRs).
+- TRAINING_ACCELERATION_PROMPT.md - owner-provided training acceleration prompt (issue #57)
+- TRAINING_ACCELERATION_PLAN.md - training acceleration status/plan, baselines
+- CHATGPT_COWORK_BRIEF.md - brief for the 01:03 ChatGPT co-work
