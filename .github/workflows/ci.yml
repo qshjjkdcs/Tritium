@@ -58,6 +58,11 @@ jobs:
       - name: Evaluator self-test
         run: make test build=avx2
 
+      - name: Differential perft vs chess.js
+        run: |
+          npm ci --prefix tools --ignore-scripts
+          node tools/differential_perft.mjs --engine ./Tritium --positions 16 --depth 2 --seed 1
+
   sanitizer:
     runs-on: ubuntu-latest
     steps:
