@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining, warmStartRecipe } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS } from '../tools/selftrain_prepare.mjs';
+
+test('adaptive loss weights: lagging task gets more weight, total preserved', () => {
+  const next = nextLossWeights({ ...INITIAL_LOSS_WEIGHTS }, { value: 1, policy: 2 });
+  assert.ok(next.policy > next.value);
+  assert.ok(Math.abs(next.value + next.policy - 2) < 1e-9);
+});
 
 test('warm-start LR recipe: warmup then cosine decay', () => {
   const r = warmStartRecipe({ totalSteps: 1000, baseLr: 1e-3, warmupSteps: 100 });
