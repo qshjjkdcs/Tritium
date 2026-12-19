@@ -278,6 +278,8 @@ def main():
     ap.add_argument('--anchored-head', action='store_true', help='train L3 against champion and results')
     ap.add_argument('--outcome-mix', type=float, default=0.1)
     ap.add_argument('--max-drift', type=float, default=8., help='raw NNUE units')
+    ap.add_argument('--target-field', choices=['target', 'searchCp'], default='target',
+                    help='searchCp: depth search score (UCI cp) as raw-NNUE regression target')
     args = ap.parse_args()
     if Path(args.out).exists() and Path(args.out).samefile(args.net):
         ap.error('refusing to overwrite the input net')
@@ -344,7 +346,11 @@ def main():
         tot = 0.0
         for i in val_idx:
             out, _ = forward(model, feats[i], bkts[i])
-            tot += np.logaddexp(0, out) - rows[i]['target'] * out
+            if args.target_field == 'searchCp':
+                s = rows[i]['searchCp'] * 2.4 / 400.0   # UCI cp -> raw NNUE units (100*v/240)
+                tot += 0.5 * (out - s) ** 2
+            else:
+                tot += np.logaddexp(0, out) - rows[i]['target'] * out
         return tot / len(val_idx)
 
     best_val = val_loss(net)
@@ -388,13 +394,21 @@ def main():
         for i in order:
             r = rows[i]
             out, cache = forward(f, feats[i], bkts[i])
-            loss += np.logaddexp(0, out) - rows[i]['target'] * out
+            if args.target_field == 'searchCp':
+                s = r['searchCp'] * 2.4 / 400.0
+                loss += 0.5 * (out - s) ** 2
+            else:
+                loss += np.logaddexp(0, out) - r['target'] * out
             grads = {'FW': [], 'FB': np.zeros_like(f['FB']),
                      'L1W': np.zeros_like(f['L1W']), 'L1B': np.zeros_like(f['L1B']),
                      'L2W': np.zeros_like(f['L2W']), 'L2B': np.zeros_like(f['L2B']),
                      'L3W': np.zeros_like(f['L3W']), 'L3B': np.zeros_like(f['L3B'])}
             w = float(r.get('sampleWeight', 1.0)) * (args.decisive_boost if r['target'] != 0.5 else 1.0)
-            backward(f, bkts[i], r['target'], w, out, cache, grads)
+            if args.target_field == 'searchCp':
+                p = sigmoid(out)
+                backward(f, bkts[i], p - (out - s), w, out, cache, grads)   # dout = (out-s)*w
+            else:
+                backward(f, bkts[i], r['target'], w, out, cache, grads)
             sc = sched(step); step += 1
             f['L3W'] -= args.lr * sc * grads['L3W']; f['L3B'] -= args.lr * sc * grads['L3B']
             f['L2W'] -= args.lr * sc * grads['L2W']; f['L2B'] -= args.lr * sc * grads['L2B']
