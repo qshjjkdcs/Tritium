@@ -74,3 +74,5 @@ autodev/reports/
 autodev/plans/
 autodev/backups/
 autodev/queue.json
+
+tools/engines/

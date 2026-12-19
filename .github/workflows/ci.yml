@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -101,6 +101,9 @@ jobs:
 
       - name: Community / release / engine-intel tests
         run: node --test tests/community_release_intel.test.mjs
+
+      - name: Foundation M17-M23 tests
+        run: node --test tests/foundation_m17_m23.test.mjs
 
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs

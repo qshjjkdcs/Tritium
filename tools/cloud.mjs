@@ -43,6 +43,9 @@ export class SpendCap {
   charge(amountUsd, note = '') {
     const amount = Number(amountUsd);
     if (!Number.isFinite(amount) || amount < 0) return { allowed: false, reason: 'invalid amount' };
+    // Re-read the ledger so two local writers cannot both authorise against a
+    // stale balance (audit #49: 14 authorised against a cap of 10).
+    if (existsSync(this.ledgerPath)) this.entries = JSON.parse(readFileSync(this.ledgerPath, 'utf8'));
     if (this.spent() + amount > this.capUsd) return { allowed: false, reason: 'cap exceeded' };
     this.entries.push({ at: new Date().toISOString(), amountUsd: amount, note });
     writeFileSync(this.ledgerPath, JSON.stringify(this.entries, null, 2));

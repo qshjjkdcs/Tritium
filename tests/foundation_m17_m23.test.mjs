@@ -49,7 +49,7 @@ test('M22: hashed weakness packages, tamper check and incremental update', () =>
   assert.equal(verifyPackage(p), true);
   assert.equal(verifyPackage({ ...p, version: '9' }), false);
   assert.deepEqual(incrementalUpdate(p, { weaknesses: [{ id: 'w2' }, { id: 'w3' }] }),
-                   { added: ['w3'], removed: ['w1'], unchanged: ['w2'] });
+                   { added: ['w3'], removed: ['w1'], changed: [], unchanged: ['w2'] });
 });
 
 test('M23: install / upgrade / rollback lifecycle ledger', () => {
@@ -60,4 +60,19 @@ test('M23: install / upgrade / rollback lifecycle ledger', () => {
   assert.equal(l.upgrade('1.1.0'), '1.1.0');
   assert.equal(l.rollback(), '1.0.0');
   assert.throws(() => l.rollback(), /no upgrade/);
+});
+
+test('audit #49 fixes: background-first budget, changed same-ID, repeated rollback', () => {
+  const c = new HighAdaptivityController({ validated: true, liveBudget: 30, backgroundBudget: 20, totalBudget: 40 });
+  c.enableBackground();
+  assert.throws(() => c.enableLive(), /combined CPU budget/);
+
+  const p = createPackage({ version: '1', weaknesses: [{ id: 'w1', loss: 10 }] });
+  assert.deepEqual(incrementalUpdate(p, { weaknesses: [{ id: 'w1', loss: 20 }] }).changed, ['w1']);
+
+  const l = new LifecycleLedger();
+  l.install('1.0.0');
+  l.upgrade('1.1.0');
+  assert.equal(l.rollback(), '1.0.0');
+  assert.throws(() => l.rollback(), /no upgrade to roll back/);
 });

@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -55,6 +55,22 @@ test('OfflineQueue persists tasks, leases and results across restarts', () => {
 
     const q3 = new OfflineQueue(state);
     assert.equal(q3.summary().done, 1);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('SpendCap: two local writers cannot exceed the cap (audit #49)', () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'cloud-'));
+  try {
+    const ledger = path.join(dir, 'ledger.json');
+    const w1 = new SpendCap({ capUsd: 10, ledgerPath: ledger });
+    const w2 = new SpendCap({ capUsd: 10, ledgerPath: ledger });
+    assert.equal(w1.charge(7, 'a').allowed, true);
+    assert.equal(w2.charge(7, 'b').allowed, false);
+    assert.equal(w2.spent(), 7);
+    assert.equal(w2.charge(3).allowed, true);
+    assert.equal(w2.charge(1).allowed, false);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

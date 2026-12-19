@@ -38,10 +38,11 @@ export class Rollout {
 
 // M23 — clean install / upgrade / rollback lifecycle ledger.
 export class LifecycleLedger {
-  constructor() { this.current = null; this.log = []; }
+  constructor() { this.current = null; this.stack = []; this.log = []; }
   install(version) {
     if (this.current) throw new Error('already installed');
     this.current = version;
+    this.stack = [version];
     this.log.push({ action: 'install', version });
     return version;
   }
@@ -49,18 +50,15 @@ export class LifecycleLedger {
     if (!this.current) throw new Error('not installed');
     if (version === this.current) throw new Error('same version');
     this.log.push({ action: 'upgrade', from: this.current, to: version });
+    this.stack.push(version);
     this.current = version;
     return version;
   }
   rollback() {
-    for (let i = this.log.length - 1; i >= 0; i--) {
-      const e = this.log[i];
-      if (e.action === 'upgrade' && e.to === this.current) {
-        this.current = e.from;
-        this.log.push({ action: 'rollback', to: e.from });
-        return this.current;
-      }
-    }
-    throw new Error('no upgrade to roll back');
+    if (this.stack.length < 2) throw new Error('no upgrade to roll back');
+    this.stack.pop();
+    this.current = this.stack[this.stack.length - 1];
+    this.log.push({ action: 'rollback', to: this.current });
+    return this.current;
   }
 }

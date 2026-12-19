@@ -12,6 +12,7 @@ export class HighAdaptivityController {
   }
   enableLive() {
     if (!this.validated) throw new Error('evidence gate not validated');
+    this.checkBudget(this.liveBudget + (this.background ? this.backgroundBudget : 0));
     this.live = true;
   }
   disableLive() { this.live = false; }

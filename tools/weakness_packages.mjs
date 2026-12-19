@@ -21,11 +21,16 @@ export function verifyPackage(p) {
 
 // Incremental sync: what changed between two versions (by weakness id).
 export function incrementalUpdate(prev, next) {
-  const ids = l => new Set((l.weaknesses || []).map(w => w.id));
-  const a = ids(prev), b = ids(next);
+  const map = l => new Map((l.weaknesses || []).map(w => [w.id, JSON.stringify(w)]));
+  const a = map(prev), b = map(next);
+  const added = [], removed = [], changed = [], unchanged = [];
+  for (const [id, text] of b) {
+    if (!a.has(id)) added.push(id);
+    else if (a.get(id) !== text) changed.push(id);
+    else unchanged.push(id);
+  }
+  for (const id of a.keys()) if (!b.has(id)) removed.push(id);
   return {
-    added: [...b].filter(id => !a.has(id)),
-    removed: [...a].filter(id => !b.has(id)),
-    unchanged: [...b].filter(id => a.has(id)),
+    added, removed, changed, unchanged,
   };
 }

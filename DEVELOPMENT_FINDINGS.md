@@ -60,3 +60,12 @@ the same mistakes.
   network/signing/sandbox yet.
 - M12–M16 are local prototypes (see CLOUD_INFRASTRUCTURE.md,
   VOLUNTEER_RESEARCH.md).
+
+## Audit #49 fixes (2026-12-19)
+- SpendCap re-reads the ledger before each charge (two writers could authorise 14 against a cap of 10).
+- HighAdaptivityController checks the combined budget on enableLive too (background-first no longer bypasses).
+- incrementalUpdate reports 'changed' same-id records.
+- LifecycleLedger uses an install stack: repeated rollback cannot recycle old upgrades.
+- CI now runs tests/foundation_m17_m23.test.mjs (was omitted).
+- M9 claim reverted to IN DEVELOPMENT (combo defaults, unscored lines, calibration).
+- M2 back to IN DEVELOPMENT pending ChatGPT PRs #31 #33 #38 #52 and #40.
