@@ -1,4 +1,4 @@
-﻿// Tritium web GUI (M4) â€” board, moves, UCI engine control, settings.
+// Tritium web GUI (M4) — board, moves, UCI engine control, settings.
 import { positionCommand } from './position.mjs';
 import { Chess } from '/vendor/chess.js';
 
@@ -10,8 +10,8 @@ let engineRunning = false;
 let optionDefs = [];
 let busy = false;
 
-const PIECES = { wp: 'â™™', wn: 'â™˜', wb: 'â™—', wr: 'â™–', wq: 'â™•', wk: 'â™”',
-                 bp: 'â™Ÿ', bn: 'â™ž', bb: 'â™', br: 'â™œ', bq: 'â™›', bk: 'â™š' };
+const PIECES = { wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
+                 bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚' };
 
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
@@ -44,8 +44,8 @@ function updateStatus(extra) {
   if (game.isCheckmate()) s = 'Checkmate';
   else if (game.isStalemate()) s = 'Stalemate';
   else if (game.isDraw()) s = 'Draw';
-  else if (game.inCheck()) s += ' â€” check';
-  if (extra) s += ' â€” ' + extra;
+  else if (game.inCheck()) s += ' — check';
+  if (extra) s += ' — ' + extra;
   statusEl.textContent = s;
   fenEl.value = game.fen();
   movesEl.textContent = game.history().join(' ');
@@ -54,17 +54,23 @@ function updateStatus(extra) {
 
 let donationOn = false;
 let donatedThisGame = false;
+let enginePlayed = false;
+let humanPlayed = false;
+let consentRevision = 0;
 
 async function maybeDonateGame() {
-  if (!donationOn || donatedThisGame || !game.isGameOver()) return;
+  if (!donationOn || !enginePlayed || !humanPlayed || donatedThisGame || !game.isGameOver()) return;
   donatedThisGame = true;
+  const revision = consentRevision;
   try {
     const r = await fetch('/api/donate/game', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pgn: game.pgn() }),
     }).then(x => x.json());
-    if (r.queued !== undefined) renderDonation({ consent: donationOn, queued: r.queued });
-  } catch {}
+    if (revision === consentRevision) renderDonation(r);
+  } catch {
+    if (revision === consentRevision) renderDonation({ error: 'Unable to confirm game storage.' });
+  }
 }
 function afterAnyMove() {
   maybeDonateGame();
@@ -80,6 +86,7 @@ boardEl.addEventListener('click', e => {
       const promotion = document.getElementById('promotion').value || 'q';
       const m = game.move({ from: selected, to: sq, promotion });
       lastMove = m;
+      humanPlayed = true;
       selected = null;
       afterAnyMove();
       maybeEngineReply();
@@ -98,7 +105,7 @@ async function engineMove() {
   try {
     const position = positionCommand(game);
     const depth = Number(document.getElementById('depth').value) || 10;
-    updateStatus('thinkingâ€¦');
+    updateStatus('thinking…');
     const r = await fetch('/api/engine/go', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ position, depth }),
@@ -106,7 +113,7 @@ async function engineMove() {
     if (r.error) throw new Error(r.error);
     evalEl.textContent = r.info || '';
     if (r.bestmove && r.bestmove !== '0000' && r.bestmove !== '(none)') {
-      try { lastMove = game.move(r.bestmove); }
+      try { lastMove = game.move(r.bestmove); enginePlayed = true; }
       catch { error = 'engine returned illegal move ' + r.bestmove; }
     }
   } catch (e) {
@@ -172,7 +179,7 @@ async function applySettings() {
 
 document.getElementById('start-engine').addEventListener('click', async () => {
   const path = document.getElementById('engine-path').value;
-  updateStatus('starting engineâ€¦');
+  updateStatus('starting engine…');
   try {
     const r = await fetch('/api/engine/start', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -194,13 +201,17 @@ document.getElementById('apply-settings').addEventListener('click', applySetting
 document.getElementById('engine-move').addEventListener('click', engineMove);
 document.getElementById('new-game').addEventListener('click', () => {
   if (busy) return;
-  donatedThisGame = false; game.reset(); selected = null; lastMove = null; afterAnyMove();
+  donatedThisGame = enginePlayed = humanPlayed = false; game.reset(); selected = null; lastMove = null; afterAnyMove();
 });
 document.getElementById('flip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
 document.getElementById('stop').addEventListener('click', () => fetch('/api/engine/stop', { method: 'POST' }));
 document.getElementById('load-fen').addEventListener('click', () => {
   if (busy) return;
-  donatedThisGame = false; try { game.load(fenEl.value.trim()); selected = null; lastMove = null; afterAnyMove(); }
+  try {
+    game.load(fenEl.value.trim());
+    donatedThisGame = enginePlayed = humanPlayed = false;
+    selected = null; lastMove = null; afterAnyMove();
+  }
   catch (e) { updateStatus('invalid FEN'); }
 });
 document.getElementById('copy-fen').addEventListener('click', () => {
@@ -210,11 +221,11 @@ document.getElementById('copy-fen').addEventListener('click', () => {
 function renderVolunteer(s) {
   const el = document.getElementById('vol-status');
   if (!s || !s.running) {
-    const c = s && s.coordinator ? ` Â· coordinator queued ${s.coordinator.queued} leased ${s.coordinator.leased} done ${s.coordinator.done} disputed ${s.coordinator.disputed}` : '';
+    const c = s && s.coordinator ? ` · coordinator queued ${s.coordinator.queued} leased ${s.coordinator.leased} done ${s.coordinator.done} disputed ${s.coordinator.disputed}` : '';
     el.textContent = 'volunteer: stopped' + c;
     return;
   }
-  el.textContent = `volunteer: ${s.paused ? 'paused' : 'running'} Â· cores ${s.budget.cores}/${s.budget.totalCores} Â· ${s.budget.percent}% duty Â· completed ${s.stats.completed} Â· queued ${s.coordinator.queued} done ${s.coordinator.done}`;
+  el.textContent = `volunteer: ${s.paused ? 'paused' : 'running'} · cores ${s.budget.cores}/${s.budget.totalCores} · ${s.budget.percent}% duty · completed ${s.stats.completed} · queued ${s.coordinator.queued} done ${s.coordinator.done}`;
 }
 
 async function volunteerPost(pathname, bodyObj) {
@@ -245,24 +256,35 @@ setInterval(async () => {
   try { renderVolunteer(await fetch('/api/volunteer/status').then(r => r.json())); } catch {}
 }, 1000);
 
+const consentBox = document.getElementById('donate-consent');
+const clearGames = document.getElementById('clear-donations');
 function renderDonation(s) {
-  donationOn = !!s.consent;
-  const el = document.getElementById('donate-status');
-  const cb = document.getElementById('donate-consent');
-  if (el) el.textContent = s.consent ? ('training data sharing: on · queued ' + s.queued) : 'training data sharing: off';
-  if (cb && document.activeElement !== cb) cb.checked = !!s.consent;
+  donationOn = s.consent === true;
+  consentBox.checked = donationOn;
+  document.getElementById('donate-status').textContent = s.error ||
+    'Training data sharing ' + (donationOn ? 'on' : 'off') + ' / queued ' + s.queued;
 }
-async function refreshDonation() {
-  try { renderDonation(await fetch('/api/donate/status').then(r => r.json())); } catch {}
+
+async function syncConsent(consent) {
+  ++consentRevision;
+  donationOn = false;
+  consentBox.disabled = clearGames.disabled = true;
+  try {
+    const r = consent === undefined ? await fetch('/api/donate/status')
+      : await fetch('/api/donate/consent', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ consent }),
+        });
+    renderDonation(await r.json());
+  } catch {
+    renderDonation({ error: 'Cannot confirm sharing status. Reconnect and retry.' });
+  } finally {
+    consentBox.disabled = clearGames.disabled = false;
+  }
 }
-document.getElementById('donate-consent').addEventListener('change', async (e) => {
-  const r = await fetch('/api/donate/consent', {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ consent: e.target.checked }),
-  }).then(x => x.json());
-  renderDonation(r);
-});
-refreshDonation();
+consentBox.addEventListener('change', () => syncConsent(consentBox.checked));
+clearGames.addEventListener('click', () => syncConsent(false));
+syncConsent();
 
 async function init() {
   try {

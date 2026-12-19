@@ -70,3 +70,13 @@ from an unresponsive third-party engine remain unverified.
 - Queue persisted to data/donations.jsonl (git-ignored; TRITIUM_DONATIONS_FILE overrides the path)
 - Finished engine-vs-human games are auto-queued once when consent is on. No cloud upload yet.
 - See FAIR_PLAY_AND_DATA_GOVERNANCE.md.
+
+A failed append or clear returns HTTP 500 and switches consent off.
+An unreadable queue or failed clear blocks opt-in (409) until cleared or
+repaired. The clear button also works with consent off. Successful writes
+are acknowledged after the filesystem call. Power-loss durability and
+multiple writers are outside this local prototype.
+
+Regression #58 at 992c6e4 reproduced silent save failure and damaged
+Unicode board symbols. The GUI tests cover I/O errors, retry, restart,
+and all twelve symbols. No manual browser walkthrough was performed.

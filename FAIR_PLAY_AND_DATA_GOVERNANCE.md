@@ -33,8 +33,15 @@ Principles established; enforcement mechanisms **NOT STARTED** (encryption,
 access control, consent records, retention/deletion).
 
 
-## GUI training-data sharing opt-in (v1, owner request)
-- GUI setup toggle 'Share my engine games for training' (default OFF, explicit consent checkbox).
-- API: GET /api/donate/status (consent, queued); POST /api/donate/consent {consent:boolean} (400 on non-boolean; withdrawing consent drops the in-memory queue); POST /api/donate/game {pgn} -> 403 without consent, 200 queued otherwise.
-- v1 stores donated games in memory only (no cloud upload endpoint yet); consent default off; no games submitted without consent. Tests: tests/gui_donation.test.mjs (CI).
-- Donation queue persisted to data/donations.jsonl (git-ignored; TRITIUM_DONATIONS_FILE override); loaded at start; consent never assumed after restart; withdraw clears the queue/file.
+## GUI training-data sharing
+
+- Consent starts off after every restart. The GUI automatically queues only
+  completed games with both human and engine moves while opted in.
+- The local queue persists at data/donations.jsonl relative to the server
+  working directory, or TRITIUM_DONATIONS_FILE. Use one server per file.
+  No cloud upload is implemented. Keep the queue and any copies private.
+- Turning sharing off stops collection before attempting to clear the file.
+  If clearing fails, the UI reports the error. Retry with the clear button.
+  After restart check the local queue even if sharing is already off.
+- The offline donations_to_dataset tool reads a file directly. Verify
+  consent before running it. Clearing this queue cannot recall exports.
