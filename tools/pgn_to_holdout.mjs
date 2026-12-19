@@ -1,34 +1,75 @@
-﻿// Convert a PGN file into holdout.exe lines: "train|test id side uci ..."
-// Usage: node tools/pgn_to_holdout.mjs data/human_sample.pgn [--side w] [--train-frac 0.8]
+// Local replay only. Output rows still contain private game histories.
 import { readFileSync } from 'node:fs';
-import { Chess } from '../tools/node_modules/chess.js/dist/esm/chess.js';
+import { pathToFileURL } from 'node:url';
+import { Chess } from 'chess.js';
 
-const args = process.argv.slice(2);
-const file = args[0];
-if (!file) { console.error('usage: pgn_to_holdout.mjs <pgn> [--side w|b] [--train-frac 0.8]'); process.exit(2); }
-let side = 'w', frac = 0.8;
-for (let i = 1; i < args.length; i++) {
-  if (args[i] === '--side') side = args[++i];
-  if (args[i] === '--train-frac') frac = Number(args[++i]);
+function utcTime(headers) {
+  const { UTCDate, UTCTime } = headers;
+  if (!/^\d{4}\.\d{2}\.\d{2}$/.test(UTCDate) || !/^\d{2}:\d{2}:\d{2}$/.test(UTCTime))
+    throw new Error('missing UTC game timestamp');
+  const iso = UTCDate.replaceAll('.', '-') + 'T' + UTCTime + '.000Z';
+  const time = Date.parse(iso);
+  if (!Number.isFinite(time) || new Date(time).toISOString() !== iso)
+    throw new Error('invalid UTC game timestamp');
+  return time;
 }
-const text = readFileSync(file, 'utf8');
-const raw = text.split(/\r?\n\s*\r?\n(?=\[)/).map(s => s.trim()).filter(Boolean);
-const games = [];
-for (let gi = 0; gi < raw.length; gi++) {
-  if (/\[Variant \x22(?!Standard)/.test(raw[gi]) || /\[FEN \x22/.test(raw[gi])) continue;
+
+export function convert(text, { side, player, fraction = 0.8 } = {}) {
+  const personal = player !== undefined;
+  if (!(Number.isFinite(fraction) && fraction > 0 && fraction < 1)
+      || (personal && (side !== undefined || !player.trim() || player.trim() === '?'))
+      || (side !== undefined && !['w','b'].includes(side)))
+    throw new Error('invalid player, side or training fraction');
+
+  const raw = text.split(/\r?\n\s*\r?\n(?=\[)/).map(s => s.trim()).filter(Boolean);
+  const games = [], seen = new Set();
+  for (const [index, pgn] of raw.entries()) {
+    const chess = new Chess();
+    try { chess.loadPgn(pgn); } catch { continue; }
+    const h = chess.getHeaders();
+    if (h.FEN || (h.Variant && h.Variant !== 'Standard')) continue;
+    let color = side ?? 'w';
+    if (personal) {
+      const white = h.White === player, black = h.Black === player;
+      if (!white && !black) continue;
+      if (white && black) throw new Error('ambiguous player colour');
+      color = white ? 'w' : 'b';
+    }
+    const moves = chess.history({ verbose: true }).map(m => m.lan);
+    if (moves.length < 4) continue;
+    const time = personal ? utcTime(h) : null;
+    if (personal) {
+      const id = JSON.stringify([time, h.White, h.Black, moves]);
+      if (seen.has(id)) continue;
+      seen.add(id);
+    }
+    games.push({ id: 'g' + index, moves, color, time });
+  }
+  if (personal) games.sort((a,b) => a.time - b.time);
+  let boundary = Math.max(1, Math.floor(games.length * fraction));
+  // Keep simultaneous games in the same fold.
+  if (personal && boundary < games.length) {
+    while (boundary && games[boundary - 1].time === games[boundary].time) boundary--;
+  }
+  if (!boundary || boundary >= games.length) throw new Error('need distinct train and test games');
+  return games.map((g,i) => [i < boundary ? 'train' : 'test', g.id, g.color, ...g.moves].join(' ')).join('\n') + '\n';
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const [file, ...args] = process.argv.slice(2);
   try {
-    const c = new Chess();
-    c.loadPgn(raw[gi]);
-    const hist = c.history({ verbose: true });
-    const movs = hist.map(m => m.lan || (m.from + m.to + (m.promotion || '')));
-    if (movs.length < 4) continue;
-    games.push({ id: 'g' + gi, movs });
-  } catch { /* skip unparseable */ }
+    const opts = {};
+    for (let i = 0; i < args.length; i += 2) {
+      if (args[i+1] === undefined) throw new Error('missing argument');
+      if (args[i] === '--side') opts.side = args[i+1];
+      else if (args[i] === '--player') opts.player = args[i+1];
+      else if (args[i] === '--train-frac') opts.fraction = Number(args[i+1]);
+      else throw new Error('unknown argument');
+    }
+    if (!file) throw new Error('expected PGN file [--side w|b | --player name] [--train-frac fraction]');
+    process.stdout.write(convert(readFileSync(file, 'utf8'), opts));
+  } catch (err) {
+    console.error(err.code ? 'Cannot read PGN' : err.message);
+    process.exitCode = 1;
+  }
 }
-if (!games.length) { console.error('no games parsed'); process.exit(1); }
-const nTrain = Math.max(1, Math.floor(games.length * frac));
-const out = [];
-for (let i = 0; i < nTrain; i++) out.push(`train ${games[i].id} ${side} ${games[i].movs.join(' ')}`);
-for (let i = nTrain; i < games.length; i++) out.push(`test ${games[i].id} ${side} ${games[i].movs.join(' ')}`);
-process.stdout.write(out.join('\n') + '\n');
-

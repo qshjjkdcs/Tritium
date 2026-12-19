@@ -1,5 +1,9 @@
 ﻿# Human-game validation sample
 
+**Audit correction (#63).** The historical commands below select a fixed
+colour in file order and mix players. For prospective player assessment
+use --player and follow [the chronological audit](../BENCHMARKS/M6_CHRONOLOGY.md).
+
 - Source: Lichess public API, https://lichess.org/api/games/user/german11?max=100&rated=true&perfType=blitz
   (public games of one account; fetched 2026-12-19 for offline validation only, not redistributed).
 - Filter: skip non-Standard variants and FEN-setup games (converter does this).
