@@ -15,14 +15,17 @@ import { buildDataset } from './training_dataset.mjs';
 import { candidatePairScores, acceptance } from './promotion_gate.mjs';
 import { prepareTraining, warmStartRecipe, INITIAL_LOSS_WEIGHTS, multiFidelityPlan, pbtPopulation } from './selftrain_prepare.mjs';
 
-export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1 } = {}) {
+export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1, openings = null } = {}) {
   if (!dir) throw new Error('dir required');
   mkdirSync(dir, { recursive: true });
   const pgns = [], metas = [];
+  const list = Array.isArray(openings) && openings.length ? openings : null;
   for (let i = 0; i < games; i++) {
-    const g = await selfPlayGame(engine, { opening: 'startpos', movetime, maxPlies, versionId: version, gameId: i });
+    const o = list ? list[i % list.length] : null;
+    const opening = !o ? 'startpos' : (typeof o === 'string' ? o : o.opening);
+    const g = await selfPlayGame(engine, { opening, movetime, maxPlies, versionId: version, gameId: i });
     pgns.push(g.pgn);
-    metas.push({ gameId: i, result: g.result, reason: g.reason, plies: g.plies });
+    metas.push({ gameId: i, opening, result: g.result, reason: g.reason, plies: g.plies });
   }
   const text = pgns.join('\n\n') + '\n';
   const pgnPath = join(dir, 'selfplay.pgn');
@@ -65,6 +68,7 @@ function parseArgs(argv) {
     else if (k === '--seed') a.seed = Number(argv[i + 1]);
     else if (k === '--focus') a.focus = JSON.parse(argv[i + 1]);
     else if (k === '--floor') a.floor = Number(argv[i + 1]);
+    else if (k === '--openings') a.openings = argv[i + 1];
     else if (k === '--champion') a.champion = argv[i + 1];
     else if (k === '--candidate') a.candidate = argv[i + 1];
     else throw new Error('unknown argument: ' + k);
@@ -91,6 +95,7 @@ async function main() {
   }
   if (a.cmd !== 'cycle') throw new Error('usage: selftrain.mjs cycle ... | evaluate ...');
   if (!a.dir) throw new Error('--dir required');
+  if (typeof a.openings === 'string') a.openings = JSON.parse(readFileSync(a.openings, 'utf8'));
   const out = await runCycle(a);
   console.log(JSON.stringify(out.stats));
   console.log('wrote ' + a.dir + '/selfplay.pgn, dataset.jsonl, dataset.stats.json');
