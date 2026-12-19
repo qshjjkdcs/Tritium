@@ -49,3 +49,30 @@ test('selfmod applies a whitelisted change and reverts on failed verification', 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('proposals and history emit JSON', () => {
+  let r = spawnSync(process.execPath, [cli, 'proposals'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  const p = JSON.parse(r.stdout);
+  assert.ok(Array.isArray(p.todoMarkers));
+  r = spawnSync(process.execPath, [cli, 'history'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stderr);
+  assert.ok(Array.isArray(JSON.parse(r.stdout)));
+});
+
+test('selfmod --dry-run leaves the file unchanged', () => {
+  const root = mkdtempSync(path.join(tmpdir(), 'autodev-'));
+  try {
+    mkdirSync(path.join(root, 'src'), { recursive: true });
+    const work = path.join(root, 'src', 'search.cpp');
+    copyFileSync(path.resolve('src/search.cpp'), work);
+    const before = readFileSync(work, 'utf8');
+    const r = spawnSync(process.execPath, [cli, 'selfmod', '--file', 'src/search.cpp',
+      '--from', SRC, '--to', DST, '--verify', 'node -e "process.exit(0)"', '--dry-run'],
+      { env: { ...process.env, AUTODEV_ROOT: root }, encoding: 'utf8' });
+    assert.equal(r.status, 0, r.stdout + r.stderr);
+    assert.equal(readFileSync(work, 'utf8'), before);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

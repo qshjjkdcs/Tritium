@@ -33,8 +33,111 @@ function writeReport(kind, report) {
   mkdirSync(dir, { recursive: true });
   const name = new Date().toISOString().replace(/[:.]/g, '-') + '-' + kind + '.json';
   const file = path.join(dir, name);
-  writeFileSync(file, JSON.stringify(report, null, 2));
+  writeFileSync(file, JSON.stringify({ kind, ...report }, null, 2));
   return file;
+}
+
+function listReports() {
+  const dir = path.join(ROOT, 'autodev', 'reports');
+  if (!existsSync(dir)) return [];
+  return readdirSync(dir).filter(f => f.endsWith('.json')).sort().map(f => {
+    try {
+      const r = JSON.parse(readFileSync(path.join(dir, f), 'utf8'));
+      if (!r.kind) r.kind = (f.match(/-([a-z]+)\.json$/) || [])[1] || 'unknown';
+      r.file = f;
+      return r;
+    } catch { return null; }
+  }).filter(Boolean);
+}
+
+function history() {
+  const rows = listReports().map(r => ({
+    at: r.at || null, kind: r.kind, commit: r.commit || null,
+    passed: r.passed !== undefined ? r.passed : (r.applied !== undefined ? r.applied : undefined),
+    nodes: r.nodes !== undefined ? r.nodes : undefined,
+  }));
+  console.log(JSON.stringify(rows, null, 2));
+}
+
+function compare() {
+  const benches = listReports().filter(r => r.kind === 'bench' && r.nodes !== undefined);
+  if (benches.length < 2) { console.log('need at least two bench reports'); return; }
+  const a = benches[benches.length - 2], b = benches[benches.length - 1];
+  const delta = b.nodes - a.nodes;
+  console.log(JSON.stringify({ previous: { at: a.at, commit: a.commit, nodes: a.nodes },
+                                latest: { at: b.at, commit: b.commit, nodes: b.nodes },
+                                delta, pct: a.nodes ? 100 * delta / a.nodes : null }, null, 2));
+  if (delta !== 0) process.exitCode = 0; // informational: bench node counts may legitimately change
+}
+
+function benchOnce() {
+  const r = spawnSync(path.join(ROOT, EXE), ['bench'], { cwd: ROOT, encoding: 'utf8', timeout: 600000 });
+  if (r.status !== 0) throw new Error('bench failed ' + r.status);
+  const m = [...(r.stdout || '').matchAll(/(\d+) nodes (\d+) nps/g)].pop();
+  return m ? { nodes: Number(m[1]), nps: Number(m[2]) } : null;
+}
+
+function experiment(args) {
+  const name = args[0];
+  const exePath = path.join(ROOT, EXE);
+  const node = `"${process.execPath}"`;
+  const run = {
+    'core-gate': () => runShell(`${node} tools/core_gate.mjs "${exePath}"`),
+    'differential': () => runShell(`${node} tools/differential_perft.mjs --engine "${exePath}" --positions 16 --depth 2 --seed 1`),
+    'timing': () => runShell(`${node} tools/timing_stress.mjs "${exePath}"`),
+    'ponder': () => runShell(`${node} tools/ponder_gate.mjs "${exePath}"`),
+    'fuzz': () => runShell(`${node} tools/fuzz_uci.mjs "${exePath}"`),
+    'bench-determinism': () => {
+      const a = benchOnce(), b = benchOnce();
+      const ok = !!a && !!b && a.nodes === b.nodes;
+      return { cmd: 'bench x2', passed: ok, status: ok ? 0 : 1, ms: 0,
+               tail: JSON.stringify({ first: a, second: b }) };
+    },
+  };
+  if (!run[name]) { console.error('unknown experiment: ' + name + '\navailable: ' + Object.keys(run).join(', ')); process.exitCode = 1; return; }
+  const t0 = Date.now();
+  const check = run[name]();
+  const report = { at: new Date().toISOString(), commit: gitHead(), experiment: name,
+                   passed: check.passed, ms: Date.now() - t0, tail: check.tail };
+  const file = writeReport('experiment', report);
+  console.log(JSON.stringify(report));
+  console.log('report:', file);
+  if (!check.passed) process.exitCode = 1;
+}
+
+function cycle() {
+  const steps = {};
+  try {
+    steps.analysis = analyze();
+    steps.coreGate = runShell(`"${process.execPath}" tools/core_gate.mjs "${path.join(ROOT, EXE)}"`);
+    const b = benchOnce();
+    steps.bench = b;
+    steps.passed = steps.coreGate.passed && !!b;
+  } catch (e) {
+    steps.error = String(e && e.message || e);
+    steps.passed = false;
+  }
+  steps.at = new Date().toISOString();
+  steps.commit = gitHead();
+  const file = writeReport('cycle', steps);
+  console.log(JSON.stringify({ at: steps.at, commit: steps.commit, passed: steps.passed,
+                               bench: steps.bench || null, error: steps.error || null }));
+  console.log('report:', file);
+  if (!steps.passed) process.exitCode = 1;
+}
+
+function proposals() {
+  const out = [];
+  for (const dir of ['src', 'tests']) {
+    const base = path.join(ROOT, dir);
+    if (!existsSync(base)) continue;
+    for (const f of readdirSync(base)) {
+      if (!/\.(cpp|h|mjs)$/.test(f)) continue;
+      const lines = readFileSync(path.join(base, f), 'utf8').split('\n');
+      lines.forEach((l, i) => { if (/TODO|FIXME/.test(l)) out.push({ file: dir + '/' + f, line: i + 1, text: l.trim() }); });
+    }
+  }
+  console.log(JSON.stringify({ todoMarkers: out, count: out.length }, null, 2));
 }
 
 function countLines(files) {
@@ -144,6 +247,10 @@ function selfmod(args) {
     console.error(`selfmod: expected exactly one occurrence, got ${occurrences}`);
     process.exitCode = 1; return;
   }
+  if (args.includes('--dry-run')) {
+    console.log(JSON.stringify({ dryRun: true, file, from, to, verify: verifyCmd }));
+    return;
+  }
   writeFileSync(full, original.replace(from, to));
   const check = runShell(verifyCmd);
   const report = { at: new Date().toISOString(), commit: gitHead(), file, from, to,
@@ -163,8 +270,16 @@ if (cmd === 'analyze') console.log(JSON.stringify(analyze(), null, 2));
 else if (cmd === 'verify') verify(rest);
 else if (cmd === 'bench') bench();
 else if (cmd === 'selfmod') selfmod(rest);
+else if (cmd === 'experiment') experiment(rest);
+else if (cmd === 'cycle') cycle();
+else if (cmd === 'history') history();
+else if (cmd === 'compare') compare();
+else if (cmd === 'proposals') proposals();
 else {
   console.log('Tritium AutonomousDeveloper (M10 v0)');
-  console.log('  analyze | verify [--cmd CMD]... | bench | selfmod --file F --from A --to B --verify CMD');
+  console.log('  analyze | verify [--cmd CMD]... | bench');
+  console.log('  selfmod --file F --from A --to B --verify CMD [--dry-run]');
+  console.log('  experiment <core-gate|differential|timing|ponder|fuzz|bench-determinism>');
+  console.log('  cycle | history | compare | proposals');
   process.exitCode = cmd ? 1 : 0;
 }

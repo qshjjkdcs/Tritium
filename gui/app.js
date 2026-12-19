@@ -60,7 +60,8 @@ boardEl.addEventListener('click', e => {
   if (!sq || busy) return;
   if (selected) {
     try {
-      const m = game.move({ from: selected, to: sq, promotion: 'q' });
+      const promotion = document.getElementById('promotion').value || 'q';
+      const m = game.move({ from: selected, to: sq, promotion });
       lastMove = m;
       selected = null;
       afterAnyMove();

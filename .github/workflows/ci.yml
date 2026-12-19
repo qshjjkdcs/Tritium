@@ -1,4 +1,4 @@
-name: CI
+﻿name: CI
 
 on:
   push:
@@ -69,7 +69,7 @@ jobs:
       - name: Differential perft vs chess.js
         run: |
           npm ci --prefix tools --ignore-scripts
-          node tools/differential_perft.mjs --engine ./Tritium --positions 16 --depth 2 --seed 1
+          node tools/differential_perft.mjs --engine ./Tritium --positions 24 --depth 2 --seed 1
           node tools/core_gate.mjs ./Tritium
 
       - name: Timing stress gate
