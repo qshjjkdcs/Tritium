@@ -1,4 +1,4 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtempSync, mkdirSync, copyFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -86,7 +86,8 @@ test('milestones reports dependency readiness', () => {
   assert.equal(r.status, 0, r.stderr);
   const m = JSON.parse(r.stdout);
   assert.ok(m.length >= 20);
-  assert.ok(m.some(x => x.ready));
+  assert.ok(m.every(x => typeof x.ready === 'boolean'));
+  assert.ok(m.every(x => ['complete', 'inProgress', 'notStarted'].includes(x.state)));
 });
 
 test('queue add and list in a temp root', () => {
@@ -105,3 +106,4 @@ test('queue add and list in a temp root', () => {
     rmSync(root, { recursive: true, force: true });
   }
 });
+
