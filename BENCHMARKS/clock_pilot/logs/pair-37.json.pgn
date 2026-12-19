@@ -1,0 +1,44 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "37.1"]
+[White "new"]
+[Black "old"]
+[Result "0-1"]
+[ECO "E20"]
+[TimeControl "10+0.1"]
+[Termination "checkmate"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 d5 5. cxd5 exd5 6. Bg5 h6 7. Bh4 Nc6 8. e3 g5
+9. Bg3 h5 10. Bb5 h4 11. Be5 O-O 12. Bxf6 Qxf6 13. h3 Ne7 14. Nf3 c6 15. Bd3 Be6
+16. a3 Ba5 17. Ne5 Bc7 18. Nf3 Rab8 19. Nb5 Ba5+ 20. Nc3 Kg7 21. Qa4 Bb6 22. Ne5 Rbe8
+23. O-O Qh6 24. Qc2 f6 25. Ng4 Bxg4 26. hxg4 f5 27. gxf5 Ng8 28. e4 g4 29. exd5 g3
+30. dxc6 Bxd4 31. Kh1 Nf6 32. Ne4 h3 33. Nxg3 Rh8 34. Rfe1 hxg2+ 35. Kxg2 Qh3+
+36. Kf3 Rh4 37. Qd2 Qg4+ 38. Kg2 Reh8 39. Rg1 Rh2+ 40. Kf1 Qh3+ 41. Ke1 Bxf2+
+42. Qxf2 Rxf2 43. Kxf2 bxc6 44. Rac1 Qh2+ 45. Kf3 Rh4 46. Rh1 Qxb2 47. Rb1 Qd4
+48. Rb7+ Kf8 49. Rxh4 Qxh4 50. Rb4 Qg5 51. Ne2 Ke7 52. Rd4 c5 53. Ra4 a5 54. Rf4 Qh5+
+55. Kg2 Kd6 56. Ng3 Qd1 57. Be2 Qc1 58. Ra4 Qe3 59. Bf3 Kc7 60. Ne2 Kb6 61. Rc4 Qd3
+62. Rc3 Qxf5 63. Rb3+ Ka6 64. Re3 Nd7 65. Be4 Qf6 66. a4 c4 67. Rf3 Qe5 68. Nc3 Qd4
+69. Kf1 Kb6 70. Ke2 Ne5 71. Re3 Kc5 72. Bb1 Qg4+ 73. Kf1 Qf4+ 74. Ke2 Nc6 75. Nb5 Qh2+
+76. Kd1 Qg1+ 77. Re1 Qg4+ 78. Kc1 Qf4+ 79. Kd1 Nd4 80. Nxd4 Qxd4+ 81. Ke2 Qb2+
+82. Ke3 Qa3+ 83. Kf4 Qxa4 84. Kg5 Qb4 85. Rd1 Qb3 86. Rf1 Qg3+ 87. Kf6 Qg2 88. Rf5+ Kb4
+89. Re5 Qb2 90. Bf5 a4 91. Bg4 Qxe5+ 92. Kxe5 a3 93. Ke4 c3 94. Be6 c2 95. Kd3 c1=Q
+96. Ke2 Qf4 97. Ba2 Qh2+ 98. Kf3 Qxa2 99. Kf4 Qe6 100. Kg5 a2 101. Kf4 a1=Q 102. Kf3 Qg1
+103. Kf4 Qgg4# 0-1
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "37.2"]
+[White "old"]
+[Black "new"]
+[Result "1/2-1/2"]
+[ECO "E20"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 Nf6 2. c4 e6 3. Nc3 Bb4 4. Qc2 d5 5. cxd5 exd5 6. Bg5 h6 7. Bh4 Nc6 8. e3 g5
+9. Bg3 h5 10. Bb5 h4 11. Be5 O-O 12. h3 Nxe5 13. dxe5 Ne4 14. Bd3 f5 15. a3 Bxc3+
+16. bxc3 Bd7 17. Rb1 Qe7 18. Rxb7 Qxa3 19. Ne2 Rab8 20. Bxe4 fxe4 21. Rxb8 Rxb8
+22. O-O Bb5 23. Rb1 Rb6 24. Qd1 Bxe2 25. Qxd5+ Kf8 26. Qd8+ Kf7 27. Rb4 Rxb4
+28. Qxc7+ Ke8 29. Qc8+ Ke7 30. Qc7+ Ke8 31. Qc8+ Ke7 32. Qc7+ Ke8 1/2-1/2

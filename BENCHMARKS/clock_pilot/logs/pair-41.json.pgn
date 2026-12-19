@@ -1,0 +1,44 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "41.1"]
+[White "new"]
+[Black "old"]
+[Result "1/2-1/2"]
+[ECO "D17"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Nh4 Bd7 7. e4 e6 8. Bxc4 Nxe4
+9. Nxe4 Qxh4 10. Qf3 Bb4+ 11. Kf1 h6 12. Bf4 O-O 13. Be5 f5 14. Ng3 Kh7 15. Nh5 c5
+16. Bxg7 Nc6 17. Qh3 Qxh3 18. gxh3 Rf7 19. Rg1 Rg8 20. Nf6+ Rxf6 21. Bxf6 Rxg1+
+22. Kxg1 Kg6 23. Bh8 Kh7 24. Bf6 Kg6 25. Bh8 Kh7 26. Bf6 1/2-1/2
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "41.2"]
+[White "old"]
+[Black "new"]
+[Result "1/2-1/2"]
+[ECO "D17"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 d5 2. c4 c6 3. Nf3 Nf6 4. Nc3 dxc4 5. a4 Bf5 6. Nh4 Bd7 7. e4 e6 8. Bxc4 Nxe4
+9. Nxe4 Qxh4 10. Qf3 Bb4+ 11. Kf1 h6 12. Bf4 O-O 13. Be5 Kh8 14. Nf6 c5 15. Nh5 Bc6
+16. Bxg7+ Kg8 17. Qe2 Nd7 18. Bxh6 Rfe8 19. Rd1 Nf6 20. Nxf6+ Qxf6 21. Qg4+ Qg6
+22. Qxg6+ fxg6 23. dxc5 Bxc5 24. b3 Rad8 25. Ke2 Bxg2 26. Rxd8 Rxd8 27. Rg1 Be4
+28. Bxe6+ Kh7 29. Bf4 Re8 30. Bc4 Kg7 31. Kf1 Rd8 32. Rg3 Bf5 33. Rc3 Bd4 34. Rf3 Bf6
+35. Re3 Rd4 36. Bg3 Rd2 37. Bf4 Rd4 38. Bg3 Rd2 39. Re8 Bh3+ 40. Ke1 Rb2 41. Be5 Bxe5
+42. Rxe5 Kf6 43. Ra5 a6 44. Bd5 Be6 45. Bxb7 Rb1+ 46. Ke2 Rb2+ 47. Kf1 Rb1+ 48. Kg2 Rxb3
+49. Bf3 Bc8 50. h4 Rb4 51. Kg3 Rb3 52. Kg2 Rb4 53. Kg3 Rb3 54. Kf4 Ra3 55. Be2 Ra2
+56. Kf3 Ra3+ 57. Kf4 Bb7 58. f3 Bc6 59. Bd1 Bb5 60. Ke4 Ra1 61. Bc2 Ra2 62. Bd3 Rxa4+
+63. Rxa4 Bc6+ 64. Kf4 Bxa4 65. Bxa6 Bc6 66. Bd3 Be8 67. Be4 Bd7 68. Bb7 Bb5 69. Be4 Bd7
+70. Bb7 Ba4 71. Ke4 Bd1 72. Ke3 g5 73. hxg5+ Kxg5 74. f4+ Kf6 75. Bc8 Ba4 76. Kd3 Bc6
+77. Bg4 Bb5+ 78. Kd4 Bc6 79. Bc8 Ba4 80. Ke3 Be8 81. Bg4 Bc6 82. Bh3 Ba4 83. Kd3 Bc6
+84. Kd4 Be8 85. Ke3 Bc6 86. Bg4 Ba4 87. Kd4 Bb5 88. Bh3 Ba4 89. Kc5 Be8 90. Kd4 Bb5
+91. Ke3 Ba4 92. Bf1 Bc6 93. Ba6 Ba4 94. Kf3 Be8 95. Ke3 Ba4 96. Bd3 Be8 97. Kf2 Bd7
+98. Kg3 Ba4 99. Be4 Bb5 100. Bf3 Be8 101. Bg2 Ba4 102. Kf2 Bd7 103. Ke3 Be8 104. Be4 Bd7
+105. Bd5 Ba4 106. Kf3 Bd1+ 107. Kf2 Ba4 108. Kg3 Kf5 109. Bf3 Kf6 110. Bd5 Bb5
+111. Bf3 Be8 112. Bd5 Bb5 113. Bf3 1/2-1/2
