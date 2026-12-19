@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets, multiFidelityPlan, pbtPopulation, opponentWeightsFromResults } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets, multiFidelityPlan, pbtPopulation, opponentWeightsFromResults, distillationTargets } from '../tools/selftrain_prepare.mjs';
+
+test('teacher distillation: attaches soft WDL targets from teacher cp', () => {
+  const r = distillationTargets([{ target: 1 }, { target: 0.5 }], [0, 800]);
+  assert.equal(r.length, 2);
+  assert.equal(r[0].teacherWdl.length, 3);
+  assert.ok(r[1].teacherWdl[0] > r[0].teacherWdl[0]);
+});
 
 test('adversarial opponent weights: harder opponent gets more weight', () => {
   const w = opponentWeightsFromResults({ a: { wins: 9, losses: 1 }, b: { wins: 1, losses: 9 } });

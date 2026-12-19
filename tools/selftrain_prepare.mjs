@@ -80,3 +80,9 @@ export { PopulationBasedTraining };
 export function opponentWeightsFromResults(results, opts) {
   return updateOpponentWeights({}, results, opts);
 }
+
+// Teacher distillation: attach soft WDL targets (teacher white-perspective cp)
+// to examples. teacherCp[i] aligns with examples[i].
+export function distillationTargets(examples, teacherCp = []) {
+  return examples.map((e, i) => ({ ...e, teacherWdl: wdlTarget(Number.isFinite(teacherCp[i]) ? teacherCp[i] : 0) }));
+}
