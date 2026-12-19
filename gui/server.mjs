@@ -137,16 +137,17 @@ let streamBusy = false;
 const volunteerCoordinator = new VolunteerCoordinator({ leaseMs: 15000 });
 let volunteer = null;
 // Opt-in training-data donation (default OFF): consent must be explicit.
+import { parseQueue } from '../tools/donation_queue.mjs';
+let needsSeparator = false;
 let donationConsent = false;
 let queued = 0;
 let queueError = '';
 const donationFile = process.env.TRITIUM_DONATIONS_FILE || path.join('data', 'donations.jsonl');
 try {
-  const lines = readFileSync(donationFile, 'utf8').replace(/^\uFEFF/, '').split('\n').filter(Boolean);
-  for (const line of lines) {
-    if (typeof JSON.parse(line).pgn !== 'string') throw new Error('invalid record');
-  }
-  queued = lines.length;
+  const text = readFileSync(donationFile, 'utf8');
+  queued = parseQueue(text).length;
+  needsSeparator = text.length > 0 && !text.endsWith('\n');
+
 } catch (err) {
   if (err.code !== 'ENOENT') queueError = 'Cannot read the local game queue. Check the file before clearing it.';
 }
@@ -258,6 +259,7 @@ const server = http.createServer(async (req, res) => {
         try {
           writeFileSync(donationFile, '', { mode: 0o600 });
           queued = 0;
+          needsSeparator = false;
           queueError = '';
         } catch {
           queueError = 'Sharing off. Could not clear queued games. Retry clearing the queue.';
@@ -273,11 +275,13 @@ const server = http.createServer(async (req, res) => {
       if (b.pgn.length > 1000000) return json(res, 400, { error: 'pgn too large' });
       const rec = { at: new Date().toISOString(), pgn: b.pgn };
       try {
-        appendFileSync(donationFile, JSON.stringify(rec) + '\n', { mode: 0o600 });
+        appendFileSync(donationFile, (needsSeparator ? '\n' : '') + JSON.stringify(rec) + '\n', { mode: 0o600 });
       } catch {
         donationConsent = false;
-        return json(res, 500, { ...donationStatus(), error: 'Save failed. Sharing turned off.' });
+        queueError = 'Save failed. Sharing off. Check the queue before clearing it.';
+        return json(res, 500, donationStatus());
       }
+      needsSeparator = false;
       queued++;
       return json(res, 200, { ok: true, ...donationStatus() });
     }

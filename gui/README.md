@@ -80,3 +80,9 @@ multiple writers are outside this local prototype.
 Regression #58 at 992c6e4 reproduced silent save failure and damaged
 Unicode board symbols. The GUI tests cover I/O errors, retry, restart,
 and all twelve symbols. No manual browser walkthrough was performed.
+
+Use one writer per local queue. Failed appends may leave partial bytes.
+Sharing then stops and the count is unknown until the queue is cleared
+or inspected and repaired offline before restarting. The statistics bridge
+rejects malformed JSONL instead of silently skipping records. It cannot
+establish permission. Verify current consent before any processing.

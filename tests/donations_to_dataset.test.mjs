@@ -18,3 +18,17 @@ test('donations_to_dataset bridge reads jsonl and reports dataset stats', () => 
     assert.equal(j.records, 4);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+test('a partially written queue produces no training statistics or private output', () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'don-'));
+  try {
+    const file = path.join(dir, 'partial.jsonl');
+    for (const bad of ['{"pgn":"private', '{"private":true}', '{"pgn":42}', '{"pgn":" "}']) {
+      writeFileSync(file, JSON.stringify({pgn:'1. e4 e5 *'})+'\n'+bad);
+      const r = spawnSync(process.execPath, ['tools/donations_to_dataset.mjs', file], {encoding:'utf8'});
+      assert.notEqual(r.status,0);
+      assert.equal(r.stdout,'');
+      assert.doesNotMatch(r.stderr,/private/);
+    }
+  } finally { rmSync(dir, {recursive:true,force:true}); }
+});

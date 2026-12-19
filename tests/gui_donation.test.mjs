@@ -78,7 +78,8 @@ test('failed append is not counted and failed withdrawal leaves consent off', as
     mkdirSync(file); // force portable I/O errors, including when CI runs as root
     const failed = await post('/api/donate/game', { pgn: '1. e4 *' });
     assert.equal(failed.status, 500);
-    assert.equal(failed.body.queued, 0);
+    assert.equal(failed.body.queued, null);
+    assert.equal((await post('/api/donate/consent', { consent: true })).status, 409);
     const revoked = await post('/api/donate/consent', { consent: false });
     assert.equal(revoked.status, 500);
     assert.equal(revoked.body.consent, false);
@@ -97,4 +98,18 @@ test('board source retains all twelve Unicode chess symbols', async () => {
   const source = readFileSync(new URL('../gui/app.js', import.meta.url), 'utf8');
   for (let cp = 0x2654; cp <= 0x265f; ++cp)
     assert.ok(source.includes(String.fromCodePoint(cp)), 'missing glyph ' + cp);
+});
+
+test('a final JSON record without LF stays separate on the next append', async () => {
+  const { mkdtempSync, writeFileSync, readFileSync, unlinkSync, rmdirSync } = await import('node:fs');
+  const root = mkdtempSync(path.join(os.tmpdir(), 'tritium-tail-'));
+  const file = path.join(root, 'queue.jsonl');
+  writeFileSync(file, JSON.stringify({pgn:'1. e4 *'}));
+  const {server, post} = await startServer({TRITIUM_DONATIONS_FILE:file});
+  try {
+    assert.equal((await post('/api/donate/consent', {consent:true})).body.queued, 1);
+    assert.equal((await post('/api/donate/game', {pgn:'1. d4 *'})).body.queued, 2);
+    assert.deepEqual(readFileSync(file,'utf8').trim().split('\n').map(line=>JSON.parse(line).pgn),
+      ['1. e4 *','1. d4 *']);
+  } finally { server.kill(); unlinkSync(file); rmdirSync(root); }
 });
