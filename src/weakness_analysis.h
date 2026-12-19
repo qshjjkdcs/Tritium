@@ -2,6 +2,7 @@
 
 #include "opponent.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -17,7 +18,7 @@ GamePhase gamePhaseOf(const std::string& fen);
 struct PhaseWeaknessStat {
   GamePhase phase;
   int count = 0;
-  int totalLossCp = 0;
+  std::int64_t totalLossCp = 0;
 };
 
 // Counts the profile's recorded weaknesses per game phase.
