@@ -61,6 +61,17 @@ async function compare(board, position) {
 try {
   send('uci');
   assert((await until(/^uciok$/)).some(line => /^id name Tritium\b/.test(line)));
+  send('setoption name MultiPV value 2');
+  for (const value of ['invalid', '1.5', 'nan', '1junk', '0', '999999999999999999999']) {
+    send('setoption name MultiPV value ' + value);
+  }
+  send('setoption name UCI_Opponent value none none computer fixture');
+  send('setoption name ContemptOverrides value fixture=oops');
+  send('position startpos');
+  send('go depth 3');
+  const pv = await until(/^bestmove /);
+  assert(pv.some(line => /^info depth 3 .*multipv 2 /.test(line)), 'Invalid input changed MultiPV');
+  send('setoption name MultiPV value 1');
   send('ucinewgame');
   send('isready');
   await until(/^readyok$/);

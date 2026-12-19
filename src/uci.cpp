@@ -173,7 +173,10 @@ namespace {
     if constexpr (doTuning) {
       EngineParam* param = findParam(name);
       if (param) {
-        param->value = std::stoi(value);
+        int parsed;
+        if (!UCI::parseInteger(value, parsed) || parsed < param->min || parsed > param->max)
+          return;
+        param->value = parsed;
         Search::initLmrTable();
         return;
       }
