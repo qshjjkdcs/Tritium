@@ -21,7 +21,7 @@ The long-term ambition (not a guaranteed outcome) is to challenge Stockfish.
 - IMPLEMENTATION_ROADMAP.md - milestone table
 - MILESTONE_FOUNDATION.md - status / next step per milestone
 - DEVELOPMENT_FINDINGS.md, FINDINGS_BULLETS.md, FINDINGS_PLAIN_ENGLISH.md - findings
-- EVIDENCE_LOG.md - matches, holdout numbers, gates
+- EVIDENCE_LOG.md - matches, holdout numbers, gates`n- VALIDATION_MATRIX.md - per-milestone validation evidence`n- NIGHT_REPORT.md - digest of the autonomous night stretch
 - CLOUD_INFRASTRUCTURE.md, VOLUNTEER_RESEARCH.md, SITE_OPERATIONS.md, HUMANLIKE_MODE.md`n- baseline200/README.md - Tritium 200 weak comparison baseline (random-legal UCI engine)
 
 ## Repository workflow
