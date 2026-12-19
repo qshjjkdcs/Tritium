@@ -19,7 +19,7 @@ measurements; advanced items behind flags; no paid cloud without approval.
 
 | # | Technique | Status |
 |---|---|---|
-| 1 | Adaptive search allocation | NOT STARTED (needs training/search harness) |
+| 1 | Adaptive search allocation | **v1 planner implemented** — `tools/search_allocation.mjs` (cheap-signal score, deep budget, random control sample) |
 | 2 | Prioritized experience replay | **v1 sampler implemented** — `tools/replay_priorities.mjs` |
 | 3 | Multi-teacher distillation | NOT STARTED |
 | 4 | Curriculum learning | NOT STARTED |

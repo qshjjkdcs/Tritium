@@ -120,6 +120,9 @@ jobs:
       - name: Prioritized replay sampler tests
         run: node --test tests/replay_priorities.test.mjs
 
+      - name: Adaptive search allocation tests
+        run: node --test tests/search_allocation.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
