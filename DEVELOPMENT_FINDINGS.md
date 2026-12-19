@@ -188,3 +188,5 @@ the same mistakes.
 - New tools/weakness_scan.cpp (+ .mk): reads holdout lines, runs WeaknessDetector on observed opponent moves of test games.
 - 1000-game sample test split: 174 games, 4927 observer moves, 100 flagged (rate 0.0203, i.e. 2.0% of observed moves are SEE-losing captures). Examples stored in output (some seeLossCp=0 flagged captures).
 - Caveat: only a frequency signal; no ground-truth precision/recall yet. seeLossCp=0 examples suggest the detector flags zero-gain captures under SEE - needs review.
+
+- seeLossCp histogram of the 100 flagged: {0:64, 100:27, 300:1, 500:6, 900:2} - most flagged captures are small SEE losses (<100cp bucket); only 9 lose >=300cp.

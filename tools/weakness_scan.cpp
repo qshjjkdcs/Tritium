@@ -8,6 +8,7 @@
 #include "weakness.h"
 
 #include <iostream>
+#include <map>
 #include <set>
 #include <sstream>
 #include <string>
@@ -26,6 +27,7 @@ int main() {
   std::string line;
   size_t row = 0, tests = 0;
   long moves = 0, flagged = 0;
+  std::map<int, long> hist;
   std::vector<std::string> examples;
 
   while (std::getline(std::cin, line)) {
@@ -57,6 +59,7 @@ int main() {
       Weakness w;
       if (WeaknessDetector().analyze(pos, m, w)) {
         ++flagged;
+        ++hist[w.seeLossCp];
         if (examples.size() < 10) {
           examples.push_back(sample.fen + " " + sample.uci + " seeLossCp=" + std::to_string(w.seeLossCp));
         }
@@ -65,7 +68,10 @@ int main() {
   }
   std::cout << "{\"testGames\":" << tests << ",\"observerMoves\":" << moves
             << ",\"flagged\":" << flagged << ",\"rate\":" << (moves ? double(flagged) / moves : 0.0)
-            << ",\"examples\":[";
+            << ",\"seeLossHistogram\":{";
+  bool firstH = true;
+  for (const auto& [v, c] : hist) { std::cout << (firstH ? "" : ",") << "\"" << v << "\":" << c; firstH = false; }
+  std::cout << "},\"examples\":[";
   for (size_t i = 0; i < examples.size(); ++i)
     std::cout << (i ? "," : "") << "\"" << examples[i] << "\"";
   std::cout << "]}\n";
