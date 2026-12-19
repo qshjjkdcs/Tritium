@@ -239,3 +239,4 @@ the same mistakes.
 - gui: checkbox + status; server /api/donate/status, /api/donate/consent (boolean, 400 else), /api/donate/game (403 without consent). default OFF; withdraw consent clears queued games. In-memory queue; no cloud upload yet. tests/gui_donation.test.mjs; 4 GUI tests pass.
 - GUI donation: game-over hook (maybeDonateGame) posts game.pgn() once per finished game when consent is on; reset on new game / FEN load. node --check ok; GUI tests 4 pass.
 - GUI donation queue now persisted to data/donations.jsonl (env TRITIUM_DONATIONS_FILE override); loaded on server start; withdrawing consent clears queue + file; test covers restart persistence (consent false after restart).
+- Bridge: tools/donations_to_dataset.mjs converts data/donations.jsonl (GUI opt-in queue) into training dataset stats via buildDataset.
