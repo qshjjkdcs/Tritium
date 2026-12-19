@@ -108,3 +108,18 @@ interrupt primary evaluation. Share read-only tables, use one primary and
 position per worker, and keep the adapter outside timed search. Results are
 deterministic given the inputs and sufficient budget. The logistic estimate
 remains a separate heuristic. Tests use synthetic tables only.
+
+### 3.3 Search wiring: ModularEval option (DeepSeek)
+
+UCI option ModularEval (check, default false) routes the search evaluation
+through the versioned Tritium::IEvaluator contract (NnueEvaluator v1,
+White perspective) instead of the incremental Eval::evaluate path. It is
+value-identical to the default path while Contempt is 0 (the default);
+with nonzero contempt the two scale differently, so the option falls back to
+the fast path. The modular path rebuilds accumulators per evaluation and is
+therefore much slower — it exists to prove the contract is wired into search,
+not as a performance path.
+
+Equivalence gate: 	ools/modular_eval_gate.mjs compares bestmove, last score
+and node count for default vs ModularEval=true on three positions (depth 4–5):
+identical (e.g. startpos depth 5: e2e4 cp 44 nodes 980).

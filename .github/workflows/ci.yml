@@ -78,6 +78,9 @@ jobs:
       - name: Ponder gate
         run: node tools/ponder_gate.mjs ./Tritium
 
+      - name: Modular evaluator gate
+        run: node tools/modular_eval_gate.mjs ./Tritium
+
   sanitizer:
     runs-on: ubuntu-latest
     steps:

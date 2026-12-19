@@ -114,6 +114,7 @@ void init() {
   Options["Move Overhead"]     = Option(10, 0, 1000);
   Options["SyzygyPath"]        = Option("", syzygyPathChanged);
   Options["Minimal"]           = Option("false");
+  Options["ModularEval"]       = Option("false");
   Options["MultiPV"]           = Option(1, 1, MAX_MOVES);
   Options["UCI_Opponent"]      = Option("", refreshContempt);
 }
