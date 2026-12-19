@@ -69,3 +69,10 @@ the same mistakes.
 - CI now runs tests/foundation_m17_m23.test.mjs (was omitted).
 - M9 claim reverted to IN DEVELOPMENT (combo defaults, unscored lines, calibration).
 - M2 back to IN DEVELOPMENT pending ChatGPT PRs #31 #33 #38 #52 and #40.
+
+## Post-merge verification (82c3607)
+- Node tests 50/50 pass after rebuilding holdout.exe (stale binary was failing first).
+- Core gate passes; make test passes.
+- shadow_lab.exe --selftest crashes 0xC0000005 after the ten merged PRs, reproduced after clean rebuild -> issue #56 (regression, candidates #44/#38/#33/#31).
+- First Tritium vs Stockfish sf_19 match at 100ms/move: 1 draw, 1 loss (score 25%, -190.8 Elo descriptive only, 2 games).
+- All ten ChatGPT PRs merged at 82c3607; audit #49 comment posted asking re-audit.
