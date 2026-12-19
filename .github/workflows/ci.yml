@@ -63,6 +63,11 @@ jobs:
           make -f tools/holdout.mk holdout build=avx2
           node --test tests/holdout.test.mjs
 
+      - name: Weakness scan fixture
+        run: |
+          make -f tools/weakness_scan.mk weakness-scan build=avx2
+          node --test tests/weakness_scan.test.mjs
+
       - name: Evaluator self-test
         run: make test build=avx2
 
