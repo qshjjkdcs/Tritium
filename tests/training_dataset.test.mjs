@@ -106,9 +106,29 @@ test('versioned cache round trips, recovers from truncation and separates seeds'
     fs.writeFileSync(join(cacheDir,fs.readdirSync(cacheDir)[0]), '{');
     assert.deepEqual(buildDataset(game1, { cacheDir }), first);
     buildDataset(game1, { cacheDir, seed: 2 });
-    assert.equal(fs.readdirSync(cacheDir).length, 2);
+    const strict = buildDataset(game1, {cacheDir, disjointPositions:true});
+    assert.equal(strict.stats.schema, 'position-disjoint-v1');
+    assert.equal(fs.readdirSync(cacheDir).length, 3);
   } finally {
     for (const file of fs.readdirSync(cacheDir)) fs.unlinkSync(join(cacheDir,file));
     fs.rmdirSync(cacheDir);
+  }
+});
+
+test('strict position holdout blocks alternate replies without changing training', () => {
+  const a = '[Event "a"]\n\n1. e4 e5 2. Nf3 *';
+  const b = '[Event "b"]\n\n1. e4 c5 2. Nf3 *';
+  const input = a+'\n\n'+b;
+  for (const valFrac of [0,0.5]) {
+    const opts = {seed:1,valFrac,testFrac:0.5-valFrac};
+    const strict = buildDataset(input,{...opts,disjointPositions:true});
+    assert.equal(strict.stats.excludedRows,2);
+    assert.equal(strict.stats.sharedPositionKeys,2);
+    const train = ds => ds.records.filter(r=>r.split==='train');
+    assert.deepEqual(train(strict),train(buildDataset(input,opts)));
+    const keys = new Set(train(strict).map(r=>r.key));
+    const held = strict.records.filter(r=>r.split!=='train');
+    assert.equal(held.length,1);
+    assert.ok(held.every(r=>!keys.has(r.key)));
   }
 });
