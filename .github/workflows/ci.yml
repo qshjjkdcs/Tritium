@@ -25,6 +25,14 @@ jobs:
       - name: Verify binary exists
         run: test -x ./Tritium
 
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Verify NNUE trainer against compiled engine
+        run: |
+          python -m pip install numpy==2.3.5
+          python tests/test_nnue_train.py
+
       - name: Offline interaction and shadow ranking
         run: make -f tools/shadow.mk shadow-check build=avx2
 
