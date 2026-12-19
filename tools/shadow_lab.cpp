@@ -6,7 +6,6 @@
 #include "shadow_rank.h"
 #include <iostream>
 #include <sstream>
-#include <string_view>
 
 using namespace Tritium;
 constexpr auto start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -41,25 +40,6 @@ bool selftest() {
   study.cells[3].flagged = 200;
   if (!study.contrast().supported || study.contrast().lower <= 0) return false;
 
-  using Design = InteractionStudy::Design;
-  const auto positive = study.contrast(Design::TwoPeriods);
-  if (positive.lower >= study.contrast().lower) return false;
-  study.cells[3].flagged = 0;
-  const auto neutral = study.contrast(Design::TwoPeriods);
-  study.cells[1].flagged = 200;
-  const auto negative = study.contrast(Design::TwoPeriods);
-  const auto status = [](auto a, auto b) -> std::string_view {
-    return InteractionStudy::replication(a, b);
-  };
-  if (status(positive, positive) != "positive" || status(negative, negative) != "negative"
-      || status(positive, negative) != "reversed" || status(neutral, positive) != "inconclusive"
-      || status(positive, InteractionStudy::Contrast{}) != "sparse") return false;
-
-  study.cells.fill({20, 0});
-  if (!study.contrast(Design::TwoPeriods).supported) return false;
-  study.cells[2].games = 19;
-  if (study.contrast(Design::TwoPeriods).supported) return false;
-
   pos.setToFen(start);
   const Move a = parse("e2e4"), b = parse("d2d4");
   OpponentProfile p;
@@ -79,20 +59,7 @@ bool selftest() {
       && rankShadow(pos, {{a,100},{MOVE_NONE,90}}, p, true).hypothetical == MOVE_NONE;
 }
 
-InteractionStudy::Contrast report(const char* label, const InteractionStudy& study,
-                                  InteractionStudy::Design design) {
-  const auto c = study.contrast(design);
-  std::cout << label;
-  for (auto cell : study.cells) std::cout << " " << cell.flagged << "/" << cell.games;
-  if (c.supported) std::cout << " effect=" << c.effect << " bounds=" << c.lower << "," << c.upper;
-  else std::cout << " sparse";
-  std::cout << '\n';
-  return c;
-}
-
 bool run(bool confirmed) {
-  InteractionStudy holdout;
-  bool inHoldout = false;
   InteractionStudy study;
   OpponentProfile profile;
   profile.id = "session";
@@ -107,11 +74,7 @@ bool run(bool confirmed) {
     if (!(row >> kind)) continue;
     if (query) return false;
     query = kind == "query";
-    if (kind == "holdout") {
-      if (ids.empty()) return false;
-      inHoldout = true;
-    } else if (!query && (kind != "game" || inHoldout)) return false;
-    if (!query && (!(row >> id >> color >> result)
+    if (!query && (kind != "game" || !(row >> id >> color >> result)
         || !ids.insert(id).second || (color != "w" && color != "b")
         || (result != "-1" && result != "0" && result != "1"))) return false;
     pos.setToFen(start);
@@ -123,8 +86,8 @@ bool run(bool confirmed) {
       if (!m || moveToUci(m) != token || ++ply > 1024) return false;
       if (query) settings.prevPositions.push_back(pos.key);
       else if (pos.sideToMove == (color == "w" ? WHITE : BLACK))
-        (inHoldout ? holdout : study).observe(pos, m, seen);
-      else if (!inHoldout && recorded.insert(positionKey(pos.toFenString())).second)
+        study.observe(pos, m, seen);
+      else if (recorded.insert(positionKey(pos.toFenString())).second)
         recordStrategy(profile, pos.toFenString(), m, result == "-1" ? -1 : result == "1");
       DirtyPieces dp;
       pos.doMove(m, dp);
@@ -152,14 +115,12 @@ bool run(bool confirmed) {
   if (!choice.conventional) return false;
   std::cout << "shadow status=" << choice.reason << " changed="
             << (choice.conventional != choice.hypothetical) << " lines=" << lines.size() << '\n';
-  using Design = InteractionStudy::Design;
-  const auto design = inHoldout ? Design::TwoPeriods : Design::Single;
-  const auto early = report("interaction", study, design);
-  if (inHoldout) {
-    const auto late = report("holdout", holdout, design);
-    std::cout << "replication " << InteractionStudy::replication(early, late) << '\n';
-  }
-  std::cout.flush();
+  const auto c = study.contrast();
+  std::cout << "interaction";
+  for (auto cell : study.cells) std::cout << " " << cell.flagged << "/" << cell.games;
+  if (c.supported) std::cout << " effect=" << c.effect << " bounds=" << c.lower << "," << c.upper;
+  else std::cout << " sparse";
+  std::cout << std::endl;
   return true;
 }
 
