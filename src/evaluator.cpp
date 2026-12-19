@@ -4,6 +4,7 @@
 #include "position.h"
 
 #include <algorithm>
+#include <cmath>
 
 namespace Tritium {
 
@@ -31,5 +32,32 @@ Score NnueEvaluator::evaluate(Position& pos) {
   return pos.sideToMove == WHITE ? score : -score;
 }
 
-} // namespace Tritium
+WdlEstimate wdlFromScore(Score whiteCp) {
+  const double cp = double(whiteCp);
+  const double k = 1.0 / 300.0;
+  const double t = 300.0 * std::log(3.0); // -> draw == 0.5 at cp == 0
+  double w = 1.0 / (1.0 + std::exp(-k * (cp - t)));
+  double l = 1.0 / (1.0 + std::exp(k * (cp + t)));
+  double d = 1.0 - w - l;
+  if (d < 0.0)
+    d = 0.0;
+  const double sum = w + d + l;
+  return WdlEstimate{w / sum, d / sum, l / sum};
+}
 
+Score MaterialEvaluator::evaluate(Position& pos) {
+  Score s = 0;
+  for (Square sq = SQ_A1; sq <= SQ_H8; ++sq) {
+    const Piece pc = pos.board[sq];
+    if (pc == NO_PIECE)
+      continue;
+    const int v = PIECE_VALUE[pc];
+    if (piece_color(pc) == WHITE)
+      s += Score(v);
+    else
+      s -= Score(v);
+  }
+  return s;
+}
+
+} // namespace Tritium

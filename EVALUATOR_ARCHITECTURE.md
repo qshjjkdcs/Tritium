@@ -74,3 +74,19 @@ rules and safe fallback.
   contract is the target for the modular evaluator).
 - WDL head, policy head, opponent-intelligence interface, experimental
   adapters: **NOT STARTED**.
+
+### 3.1 Update: optional WDL estimate and material fallback
+
+- `Tritium::wdlFromScore(Score whiteCp)` returns a `WdlEstimate {win, draw,
+  loss}` (White perspective, sums to 1) from a logistic mapping of the
+  centipawn score (k = 1/300, draw offset 300·ln3 ≈ 329.58 cp → draw = 0.5
+  at 0 cp).
+  It is a **heuristic estimate, not a trained/calibrated WDL head** (the
+  inherited network has no WDL output).
+- `Tritium::MaterialEvaluator` implements `IEvaluator` as a deterministic,
+  dependency-free material-only fallback (White perspective, centipawns from
+  `PIECE_VALUE`). For ablation and paths where the primary NNUE is
+  unavailable.
+- Policy / move-prior head, opponent-intelligence interface and experimental
+  evaluator adapters: still NOT STARTED.
+- Self-tests: `tests/evaluator_heads_selftest.cpp`.
