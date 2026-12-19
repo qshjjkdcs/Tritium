@@ -48,3 +48,7 @@ only on covered development forecasts, with separate calibration games
 for choosing shrinkage. Preserve the total probability and order of
 legal replies. Report calibration and log loss on the untouched final
 period with paired game-level intervals, both covered and overall.
+
+Player windows use inclusive --from and exclusive --to. Supply YYYY-MM-DD
+or UTC timestamps with seconds and Z. Training and test games must finish
+before --to. Missing end times require the same explicit assumption.

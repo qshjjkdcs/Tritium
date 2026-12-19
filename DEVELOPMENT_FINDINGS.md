@@ -241,3 +241,4 @@ the same mistakes.
 - GUI donation queue now persisted to data/donations.jsonl (env TRITIUM_DONATIONS_FILE override); loaded on server start; withdrawing consent clears queue + file; test covers restart persistence (consent false after restart).
 - Bridge: tools/donations_to_dataset.mjs converts data/donations.jsonl (GUI opt-in queue) into training dataset stats via buildDataset.
 - LLM technique #3 synthetic training-data generation: v1 generator tools/synthetic_positions.mjs (deterministic random legal play; fen/uci/side records; test). Register #3 -> UNDER RESEARCH.
+- pgn_to_holdout.mjs gains --from/--to UTC date filters (player mode) so calibration studies can freeze chronological dev/calibration/test boundaries; test added.

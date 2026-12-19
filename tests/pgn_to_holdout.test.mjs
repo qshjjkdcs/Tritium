@@ -51,3 +51,20 @@ test('same source game cannot be relabelled across the split', () => {
   const tagged = input.replaceAll('[White', '[GameId "same"]\n[White');
   assert.throws(()=>convert(tagged,{player:'A'}),/conflicting/);
 });
+
+test('date boundaries filter chronological player games', () => {
+  const rows = [input, early, game('2025.12.03','A','D','1. c4 e5 2. Nc3 Nf6 *')].join('\n\n');
+  const out = convert(rows, {player:'A', from:'2025-12-02T00:00:00Z'});
+  const lines = out.trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].startsWith('train ') && lines[1].startsWith('test '));
+  assert.throws(() => convert(rows, {player:'A', from:'not-a-date'}));
+});
+
+test('UTC windows reject ambiguous dates and games crossing the upper cutoff', () => {
+  for (const from of ['2025-02-30','2025-11-30T00:00:00'])
+    assert.throws(()=>convert(input,{player:'A',from}),/boundary/);
+  assert.throws(()=>convert(input,{legacy:true,side:'w',from:'2025-11-30'}),/boundary/);
+  assert.throws(()=>convert(input,{player:'A',to:'2025-12-02T01:03:00Z'}),/cutoff/);
+  assert.equal(convert(input,{player:'A',to:'2025-12-03'}),convert(input,{player:'A'}));
+});

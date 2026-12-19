@@ -14,10 +14,26 @@ function utcTime(headers) {
   return time;
 }
 
-export function convert(text, { side, player, fraction = 0.8, legacy = false, assumeNonOverlap = false } = {}) {
+function boundaryMs(value) {
+  if (value === null) return null;
+  const m = typeof value === 'string' && value.match(/^(\d{4}-\d{2}-\d{2})(?:T(\d{2}:\d{2}:\d{2})(?:\.(\d{3}))?Z)?$/);
+  if (!m) throw new Error('invalid date boundary');
+  const iso = m[1] + 'T' + (m[2] || '00:00:00') + '.' + (m[3] || '000') + 'Z';
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms) || new Date(ms).toISOString() !== iso)
+    throw new Error('invalid date boundary');
+  return ms;
+}
+
+export function convert(text, { side, player, fraction = 0.8, from = null, to = null,
+    legacy = false, assumeNonOverlap = false } = {}) {
   const personal = player !== undefined;
   if (personal ? legacy !== false : (legacy !== true || !side || assumeNonOverlap))
     throw new Error('specify --player or explicitly request --legacy --side w|b');
+  const fromMs = boundaryMs(from), toMs = boundaryMs(to);
+  if ((!personal && (from !== null || to !== null))
+      || (from !== null && to !== null && fromMs >= toMs))
+    throw new Error('invalid date boundary');
   if (!(Number.isFinite(fraction) && fraction > 0 && fraction < 1)
       || (personal && (side !== undefined || !player.trim() || player.trim() === '?'))
       || (side !== undefined && !['w','b'].includes(side)))
@@ -47,6 +63,12 @@ export function convert(text, { side, player, fraction = 0.8, legacy = false, as
         end = utcTime({ UTCDate:h.UTCEndDate, UTCTime:h.UTCEndTime });
         if (end < time) throw new Error('completion before start');
       }
+      if (fromMs !== null && time < fromMs) continue;
+      if (toMs !== null && time >= toMs) continue;
+      if (toMs !== null && end === null && assumeNonOverlap !== true)
+        throw new Error('missing UTC completion for date window');
+      if (toMs !== null && end !== null && end >= toMs)
+        throw new Error('game overlaps date cutoff');
       const id = JSON.stringify([time, h.White, h.Black, moves]);
       if (h.GameId && h.GameId !== '?') {
         if (sources.has(h.GameId) && sources.get(h.GameId) !== id)
@@ -90,6 +112,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (args[i] === '--side') opts.side = args[i+1];
       else if (args[i] === '--player') opts.player = args[i+1];
       else if (args[i] === '--train-frac') opts.fraction = Number(args[i+1]);
+      else if (args[i] === '--from') opts.from = args[i+1];
+      else if (args[i] === '--to') opts.to = args[i+1];
       else throw new Error('unknown argument');
       i++;
     }

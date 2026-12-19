@@ -151,5 +151,21 @@
       "logLoss": 3.2472,
       "ece": 0.0323
     }
+  },
+  "chronologicalPlayer": {
+    "note": "corrected player benchmark (#64); supersedes file-order numbers",
+    "sample": "german11 max=1000",
+    "decisions": 4283,
+    "covered": 694,
+    "adaptive": {
+      "top1": 0.16671,
+      "logLoss": 2.939058,
+      "ece": 0.037781
+    },
+    "uniform": {
+      "top1": 0.048564,
+      "logLoss": 3.244194,
+      "ece": 0.019088
+    }
   }
 }
