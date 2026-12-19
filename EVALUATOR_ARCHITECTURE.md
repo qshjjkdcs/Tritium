@@ -1,0 +1,73 @@
+# Evaluator Architecture
+
+Status: `DRAFT (Phase 0)` · Owner: DeepSeek · Review: Astra
+
+## 1. Inherited NNUE (Obsidian v16.0)
+
+Inspected from `src/nnue.h` and `src/nnue.cpp`.
+
+### 1.1 Network topology
+
+| Stage | Shape | Notes |
+| --- | --- | --- |
+| Input | 768 features | HalfKAv2-style: 2 colors × 6 piece types × 64 king-relative squares; 13 king buckets |
+| L1 | 1536 → 16 | int8 weights per output bucket, float bias |
+| L1 activation | 16 → 32 | `crelu(x)` concatenated with `crelu(x^2)` |
+| L2 | 32 → 32 | float weights, `crelu` |
+| L3 | 32 → 1 | float weights + bias |
+| Output | 8 buckets | selected by material: `(popcount(pieces)-2)/4` |
+
+Constants: `NetworkScale = 400` (cp per output unit), `NetworkQA = 255`,
+`NetworkQB = 128`, `FtShift = 9`; L1 scale
+`L1Mul = 1/(QA·QA·QB >> FtShift)`.
+
+### 1.2 Feature accumulation
+
+- int16 feature weights (`FeatureWeights[13][2][6][64][1536]`) and biases.
+- Incremental int16 accumulator per color (`Accumulator::colors[2][1536]`),
+  updated by add/remove/move with SIMD (`addEpi16`/`subEpi16`).
+- `DirtyPieces` fast paths: normal (sub+add), capture (sub+add+sub), castling
+  (sub+add+sub+add).
+- King-move refresh: `needRefresh` compares king buckets across the "half"
+  boundary (rank 4/5) and bucket change; `Accumulator::refresh` rebuilds from
+  scratch.
+- `FinnyTable` (`FinnyEntry[2][13]`) caches accumulators and bitboards keyed by
+  king bucket to avoid redundant full refreshes.
+
+### 1.3 Score post-processing (`src/evaluate.cpp`)
+
+- `NNUE::evaluate` returns `l3Out * NetworkScale`.
+- Add/subtract `Contempt` at the root side to move.
+- Phase scaling: `score * (230 + phase) / 330`, where
+  `phase = 2·pawns + 3·(knights+bishops) + 5·rooks + 12·queens`.
+- Clamp to `(SCORE_TB_LOSS_IN_MAX_PLY + 1, SCORE_TB_WIN_IN_MAX_PLY - 1)` so the
+  NNUE score never mixes with guaranteed tablebase win/loss scores.
+
+## 2. Modular evaluator contracts (target)
+
+The production evaluator exposes versioned contracts:
+
+1. **Primary NNUE position evaluator** — authoritative centipawn score used by
+   alpha-beta/PVS. Inherited from Obsidian; preserved first.
+2. **Optional WDL head** — calibrated win/draw/loss probabilities; never
+   confused with centipawns.
+3. **Optional policy / move-prior head** — move-ordering or bounded search
+   guidance only; must never generate an illegal move or bypass the legal move
+   generator.
+4. **Opponent-intelligence interface** — identity confidence, response
+   distributions, evidence-backed weakness estimates and uncertainty; separate
+   from general NNUE weights by default.
+5. **Experimental evaluator adapters** — enable/disable/compare/rollback
+   without rewriting the search core.
+
+Every interface specifies input representation, side-to-move and score
+perspective, units and ranges, output schema, model/schema version, error
+behaviour, determinism, thread-safety, memory, latency budget, compatibility
+rules and safe fallback.
+
+## 3. Status
+
+- Primary NNUE: inherited baseline (Obsidian v16.0), to be imported in Phase 1.
+- WDL head, policy head, opponent-intelligence interface, experimental
+  adapters: **NOT STARTED**.
+

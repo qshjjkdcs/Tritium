@@ -54,3 +54,12 @@ dist/
 build/
 out/
 *.log
+
+# ---- C++ / chess-engine build artifacts ----
+*.o
+*.obj
+*.exe
+*.dll
+obs_pgo/
+*.nnue
+*.bin

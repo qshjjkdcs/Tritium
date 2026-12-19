@@ -1,0 +1,51 @@
+# Implementation Roadmap
+
+Status: `DRAFT (Phase 0)` · Owner: DeepSeek · Review: Astra
+
+Ordered milestones. "Done" requires code + tests + docs merged and evidence
+linked. Status is honest: nothing below is complete until it is implemented
+and tested.
+
+| # | Milestone | Status | Acceptance criteria (summary) | Depends on |
+| --- | --- | --- | --- | --- |
+| M0 | Phase 0 — baseline inspection & architecture | IN PROGRESS | Obsidian v16.0 inspected; architecture/interfaces/roadmap/register docs written and reviewed; ADR-0001 approved | — |
+| M1 | Phase 1 — baseline engine (import Obsidian v16.0) | NOT STARTED | Obsidian v16.0 imported as Tritium baseline; reproducible build; UCI works; perft/bench baseline recorded | M0 |
+| M2 | Chess-core correctness gate | NOT STARTED | Perft suites, differential testing, fuzz, sanitizers, UCI conformance pass | M1 |
+| M3 | Modular evaluator contracts | NOT STARTED | Primary NNUE authoritative; versioned evaluator interfaces + fallback; ablation baseline | M1, M2 |
+| M4 | GUI | NOT STARTED | Basic GUI with board, UCI, settings; High-Adaptivity mode controls | M3 |
+| M5 | Persistent human opponent intelligence | NOT STARTED | Profile store (private by default), weakness profiles, identity separation, import/export | M3 |
+| M6 | Advanced modelling & response prediction | NOT STARTED | Calibrated response prediction; uncertainty; feature pipeline | M5 |
+| M7 | Hidden-weakness discovery & active probing | NOT STARTED | Weakness-interaction discovery; safe probing among objectively sound moves | M6 |
+| M8 | Human opponent-specific strategy | NOT STARTED | Strategy memory; adaptive candidate ranking within safety margin | M7 |
+| M9 | Human-like mode & fair-play safeguards | NOT STARTED | Independent HumanLikeMode; presets; skill calibration; no anti-detection | M4 |
+| M10 | AutonomousDeveloper executable | NOT STARTED | Separate executable; repo analysis, experiments, validation, bounded self-modification | M2, M3 |
+| M11 | Volunteer distributed research | NOT STARTED | Opt-in signed/sandboxed workers; leases; result validation; non-interference | M10 |
+| M12 | Cloud-first central infrastructure | NOT STARTED | Managed DB + object store + coordinator; offline queues; spend caps | M10 |
+| M13 | Central coordination & community services | NOT STARTED | API, auth, shared research, task coordination, release distribution | M12 |
+| M14 | Autonomous global software improvement | NOT STARTED | Versioned releases, signed updates, staged rollout, rollback | M13 |
+| M15 | Opposing-engine detection & error intelligence | NOT STARTED | Probabilistic engine detection; error recording with provenance; micro-error mining | M6 |
+| M16 | Engine Opponent Adaptation System (high priority) | NOT STARTED | Engine-specific profiles; strategy adaptation; cross-version/generalisation | M15 |
+| M17 | Dedicated engine adaptation training & benchmarking | NOT STARTED | Engine match harness (incl. Stockfish); ablations; statistical gates | M16 |
+| M18 | Website & optional funding | NOT STARTED | Downloads, docs, benchmarks, volunteer registration | M13 |
+| M19 | Autonomous domain & website management | NOT STARTED | Domain/DNS/SSL/backups/deploy monitoring and recovery | M18 |
+| M20 | Advanced meta-learning & continuous adaptive improvement | NOT STARTED | Recursive meta-learning; technique register continuously improved | M10, M17 |
+| M21 | Live + Background High-Adaptivity modes | NOT STARTED | Independent modes with resource budgets, metrics, combined-mode safety tests | M16, M20 |
+| M22 | Cloud distribution of validated engine-weakness research | NOT STARTED | Versioned weakness packages; incremental sync; verified distribution | M12, M16 |
+| M23 | Full clean autonomous upgrade & release lifecycle | NOT STARTED | Clean install/upgrade, migrations, verification, rollback, no LLM dependency | M14, M21 |
+
+## Audit deliverables (from the audit addendum)
+
+Each accepted audit requirement needs an owner, dependency, measurable
+acceptance criteria, test evidence and status. See the individual documents:
+`EVALUATOR_ARCHITECTURE.md`, `TEACHER_ENGINES.md`,
+`CHESS_CORE_CORRECTNESS_TEST_PLAN.md`, `FAIR_PLAY_AND_DATA_GOVERNANCE.md`,
+`TABLEBASE_INTEGRATION_DECISION.md`, `LIVE_LATENCY_AND_RESOURCE_BUDGETS.md`.
+
+## Risks
+
+- Baseline is GPL-3.0: Tritium must remain compliant; separate MIT Fathom.
+- No local C++ toolchain yet: Phase 1 needs a build environment (record in
+  `HUMAN_ACTION_QUEUE`/`KNOWN_ISSUES`; no paid provisioning without approval).
+- Adaptive features must not regress the conventional baseline; every
+  subsystem ships behind an evidence gate.
+
