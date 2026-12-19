@@ -61,3 +61,12 @@ Condensed digest of the autonomous stretch after the audit/PR integrations.
 - Strength estimate with CI recorded (54 games: -227 Elo relative; 95% CI about -375..-129; absolute 3000-3300 ballpark only).
 - KNOWN_ISSUES: K3 updated with the baseline; K6 calibration gap, K7 re-audit pending, K8 LLM techniques not started added.
 - LLM training techniques register: 45 methods, all NOT STARTED.
+
+## Meaningful M5/M6 improvements (late stretch)
+- M6: adopted validated temperature T=1.1 as ResponsePredictor default (logLoss up on 4 human samples; ECE on 3).
+- M6: positionKey normalization (halfmove/fullmove counters dropped) -> coverage 14.96%->15.47%, top1 13.54%->13.66%, logLoss 3.040->3.036, ECE .0284->.0277 (1000-game).
+- M6: prefix-compare fix after normalization (scan 3835us -> 37.7us; was a 240x regression).
+- M5: weakness_scan real-game tool; 2.03% of observed human moves flagged (1000-game test split), consistent 1.8-2.5% across samples.
+- M5: precise seeLossCp via binary search (histogram 20cp:64 .. 1110cp:2); optional min-loss threshold (100cp -> 0.73% flagged).
+- Tests: 65 node tests; new prediction/normalization/weakness selftests; weakness_scan CI fixture; make test exit 0.
+- Negative results kept: alpha sweep, logistic calibration, bin calibration from 400 -> 1000, drift mixture on real data (do not generalise).
