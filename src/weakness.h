@@ -25,9 +25,16 @@ struct Weakness {
 // weakness signal; richer signals (positional, time-pressure, etc.) come later.
 class WeaknessDetector {
 public:
+  // Optional minimum SEE loss (centipawns) for a flagged weakness.
+  // The default 0 keeps the existing behaviour (any SEE-losing capture).
+  explicit WeaknessDetector(int minLossCp = 0) : minLossCp_(minLossCp < 0 ? 0 : minLossCp) {}
+
   // Returns true (and fills `out`) when `move` is a capture that loses
   // material for the side to move.
   bool analyze(const Position& before, Move move, Weakness& out) const;
+
+private:
+  int minLossCp_;
 };
 
 } // namespace Tritium

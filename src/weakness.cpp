@@ -36,6 +36,8 @@ bool WeaknessDetector::analyze(const Position& before, Move move, Weakness& out)
     }
     out.seeLossCp = -lo;
   }
+  if (out.seeLossCp < minLossCp_)
+    return false;
   return true;
 }
 

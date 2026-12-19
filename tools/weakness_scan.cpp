@@ -7,6 +7,7 @@
 #include "uci.h"
 #include "weakness.h"
 
+#include <cstdlib>
 #include <iostream>
 #include <map>
 #include <set>
@@ -22,6 +23,9 @@ int main() {
   Zobrist::init();
   Bitboards::init();
   positionInit();
+  int minLoss = 0;
+  if (const char* e = std::getenv("WEAKNESS_MIN_LOSS")) minLoss = std::atoi(e);
+  WeaknessDetector detector(minLoss);
 
   std::set<std::string> ids;
   std::string line;
@@ -57,7 +61,7 @@ int main() {
       if (m == MOVE_NONE) { std::cerr << "Bad uci at row " << row << '\n'; return 1; }
       ++moves;
       Weakness w;
-      if (WeaknessDetector().analyze(pos, m, w)) {
+      if (detector.analyze(pos, m, w)) {
         ++flagged;
         ++hist[w.seeLossCp];
         if (examples.size() < 10) {

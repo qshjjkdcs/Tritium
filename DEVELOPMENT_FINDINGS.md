@@ -195,3 +195,7 @@ the same mistakes.
 - WeaknessDetector now finds the largest threshold t<=0 with seeGe(move,t) true; loss=-t (cap 2000).
 - 1000-game flagged histogram now: {20:64, 120:1, 140:1, 170:2, 190:1, 220:2, 240:3, 270:9, 290:8, 410:1, 510:1, 600:2, 820:2, 840:1, 1110:2} (was coarse {0:64,...}). 64 flagged losses are only 20cp.
 - make test exit 0.
+
+## M5: WeaknessDetector optional minimum-loss threshold
+- WeaknessDetector(int minLossCp=0) - default unchanged (any SEE-losing capture); weakness_scan reads WEAKNESS_MIN_LOSS.
+- 1000-game sample: minLoss 0 -> 100 flagged (2.03%), 100 -> 36 (0.73%), 300 -> 9 (0.18%). Precision/review knob, not a default change. make test exit 0.
