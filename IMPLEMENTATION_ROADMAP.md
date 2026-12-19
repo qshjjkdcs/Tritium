@@ -16,7 +16,7 @@ and tested.
 | M5 | Persistent human opponent intelligence | FUNCTIONAL PROTOTYPE (v1, #11) | Private profile store (`src/opponent.*`), SEE tactical weakness detector (`src/weakness.*`, loss magnitude), weakness persistence, `kind` identity separation, import/export, game recording (`src/game_record.*`); self-tests | M3 |
 | M6 | Advanced modelling & response prediction | FUNCTIONAL PROTOTYPE (v1) | Laplace-smoothed legal-move response predictor (`src/prediction.*`) with observation count and `best()`; `evaluatePredictor` top-1/log-loss metrics; calibrated uncertainty and feature pipeline still pending | M5 |
 | M7 | Hidden-weakness discovery & active probing | IN DEVELOPMENT | ActiveProber v1 (safe probing within a score margin toward recorded weakness positions) + game-phase weakness analysis / hotspots; full weakness-interaction discovery pending | M6 |
-| M8 | Human opponent-specific strategy | NOT STARTED | Strategy memory; adaptive candidate ranking within safety margin | M7 |
+| M8 | Human opponent-specific strategy | IN DEVELOPMENT | Strategy memory (`StrategyRecord` persisted in profile) + AdaptiveStrategy v1: adaptive candidate ranking within a score safety margin; live search integration pending | M7 |
 | M9 | Human-like mode & fair-play safeguards | NOT STARTED | Independent HumanLikeMode; presets; skill calibration; no anti-detection | M4 |
 | M10 | AutonomousDeveloper executable | NOT STARTED | Separate executable; repo analysis, experiments, validation, bounded self-modification | M2, M3 |
 | M11 | Volunteer distributed research | NOT STARTED | Opt-in signed/sandboxed workers; leases; result validation; non-interference | M10 |

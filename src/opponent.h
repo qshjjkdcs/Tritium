@@ -17,6 +17,14 @@ struct RecordedMove {
   std::string fen;
 };
 
+// A remembered outcome for an (opponent, position, move) triple (strategy
+// memory). `positionKey` is the FEN without the move counters.
+struct StrategyRecord {
+  std::string positionKey;
+  std::string moveUci;
+  double outcome = 0.0; // e.g. +1 win, 0 draw, -1 loss
+};
+
 // Persistent per-opponent profile.
 struct OpponentProfile {
   std::string id;
@@ -28,6 +36,7 @@ struct OpponentProfile {
   int losses = 0;
   std::vector<RecordedMove> moves;
   std::vector<Weakness> weaknesses;
+  std::vector<StrategyRecord> strategies;
 };
 
 // UCI move <-> internal Move conversion (normal, promotion, castling).
