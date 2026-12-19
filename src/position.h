@@ -181,3 +181,9 @@ struct alignas(32) Position {
 };
 
 std::ostream& operator<<(std::ostream& stream, Position& sqr);
+
+// Validation for untrusted FEN input before Position::setToFen.
+// Requires 4-6 fields: 8 ranks of 8 squares, exactly one king per side,
+// side 'w'/'b', a valid castling field, a valid en-passant square and
+// non-negative numeric clocks when present.
+bool isValidFen(const std::string& fen);

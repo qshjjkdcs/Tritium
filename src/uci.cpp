@@ -40,6 +40,11 @@ namespace {
     else
       return;
 
+    if (!isValidFen(fen)) {
+      std::cout << "info string invalid fen" << std::endl;
+      return;
+    }
+
     pos.setToFen(fen);
 
     prevPositions.clear();
