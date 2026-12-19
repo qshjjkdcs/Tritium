@@ -144,3 +144,7 @@ the same mistakes.
 
 ## Human-game holdout, 1000-game sample
 - 868 usable Lichess blitz games: 694/174, 4927 positions, coverage 15.0%; adaptive top1 13.54% vs uniform 4.16%, logLoss 3.047 vs 3.297, ECE 0.0336 vs 0.0206 (calibration worse, consistent).
+
+## M6 temperature calibration sweep (1000-game holdout, 4927 positions)
+- p' ~ p^T normalized. T=0.6: logLoss 3.1057 ECE .0492; 0.75: 3.0776/.0432; 0.9: 3.0573/.0351; 1.0: 3.0475/.03356; 1.1: 3.0401/.02838; 1.25: 3.0330/.02958; 1.5: 3.0288/.03244.
+- T=1.1 best ECE (0.0284, still above uniform 0.0206); logLoss/Brier improve up to 1.5. Tuned on the test set (optimistic) -> no default change; hook TRITIUM_HOLDOUT_TEMP.

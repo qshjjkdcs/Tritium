@@ -258,8 +258,19 @@ struct Evaluation {
       if (original.moves[i].uci != shadow.moves[i].uci ||
           original.moves[i].probability != shadow.moves[i].probability) return false;
     if (original.best()) ++covered;
+    std::vector<PredictedMove> calibrated = original.moves;
+    const char* tempEnv = std::getenv("TRITIUM_HOLDOUT_TEMP");
+    const double temp = tempEnv ? std::atof(tempEnv) : 1.0;
+    if (temp > 0 && temp != 1.0 && !calibrated.empty()) {
+      double sum = 0;
+      for (auto& m : calibrated) {
+        m.probability = std::pow(std::max(1e-12, m.probability), temp);
+        sum += m.probability;
+      }
+      for (auto& m : calibrated) m.probability /= sum;
+    }
     return uniform.add(prior, record.uci, legal)
-        && adaptive.add(original.best() ? original.moves : prior, record.uci, legal)
+        && adaptive.add(original.best() ? calibrated : prior, record.uci, legal)
         && (!online || online->score(record, pos, legal));
   }
 };
