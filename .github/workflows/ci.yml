@@ -147,6 +147,9 @@ jobs:
       - name: Active learning acquisition tests
         run: node --test tests/active_learning.test.mjs
 
+      - name: Successive halving tests
+        run: node --test tests/successive_halving.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
