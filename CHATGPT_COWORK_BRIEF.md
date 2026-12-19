@@ -1,0 +1,44 @@
+# ChatGPT co-work brief (01:03 NZDT, 2026-12-20)
+
+Prepared for the scheduled app message. After the collaboration, ChatGPT can
+be used again only 6 hours later — schedule the next co-work 6h after this one.
+
+## State snapshot (main at the time of writing)
+
+- Main/develop CI green; latest commits: T=1.1 calibration default (159a958),
+  positionKey normalization (1d2acf0) + prefix-compare perf (39da9f2),
+  weakness_scan real-game tool (8e7cfc2, 2600a42), exact seeLoss binary
+  search (8f9e8a8), min-loss threshold (6f55215), selftests/CI (6f336be,
+  c4298ef).
+- 64 Node tests pass; make test exit 0; gates all green (core, differential
+  24/24, timing, ponder, modular, humanlike, shadow, fuzz, weakness_scan CI).
+- Audit #49: M2/M9 re-audit pending. PRs #53/#54 (M16 signal/gate) merged.
+  #56 fixed & closed; M11 audit defects fixed.
+- Real-data evidence: 1000-game human holdout (868 usable) adaptive top-1
+  13.66% vs uniform 4.16%, logLoss 3.036 vs 3.297, ECE 0.0277 vs 0.0206.
+- Weakness scan: 2.03% of observed human moves flagged (SEE-losing captures);
+  100cp min-loss -> 0.73%; SEE loss histogram 20cp:64 .. 1110cp:2.
+- Stockfish sf_19 baseline: 54 games 0W 31L 23D -> ~ -227 Elo (SPRT continue).
+- Tritium 200 comparison baseline engine added (baseline200/).
+
+## Asks for ChatGPT (milestones, especially opponent modelling M5–M8 / M16)
+
+1. Re-audit the M2/M9 fixes and the M5/M6 changes above (issue #49).
+2. Review the positionKey normalization + T=1.1 calibration default and the
+   measurement approach; any leakage / overfitting concerns?
+3. Next calibration step: the ECE gap persists; bins show underconfidence in
+   the mid range and overconfidence in the lowest bin (global temperature can't
+   fix both). Suggest a per-range calibration (isotonic/logistic) with an
+   honest train/validation split.
+4. M16: what is the next concrete step after #53/#54 (signal + gate)? Real
+   engine matches need evidence; propose an experiment.
+5. Any remaining audit defects?
+
+## LLM training techniques (priority, per owner)
+
+- TRAINING_METHODS_REGISTER.md: 45 techniques, all NOT STARTED (DRAFT).
+- No training pipeline yet (M17). Need: a first-stage dependency graph; pick
+  the smallest practical first technique (candidates: synthetic training-data
+  generation #3, rejection sampling #17) and a minimal data/manifest design.
+- Ask ChatGPT to co-design the first implementation + acceptance criteria;
+  DeepSeek implements; keep it offline/evidence-gated.
