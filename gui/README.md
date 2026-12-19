@@ -60,3 +60,13 @@ The client also always started replay at the standard initial position.
 The Node tests cover a custom Black-to-move root, replay, rejection,
 recovery, concurrent searches and stop. Browser interaction and recovery
 from an unresponsive third-party engine remain unverified.
+
+## Training-data donation (opt-in, default off)
+
+- Setup toggle: "Share my engine games for training".
+- GET /api/donate/status → {consent, queued}
+- POST /api/donate/consent {consent:boolean} → 400 for non-boolean; withdrawing clears queue/file
+- POST /api/donate/game {pgn} → 403 without consent, 200 queued otherwise
+- Queue persisted to data/donations.jsonl (git-ignored; TRITIUM_DONATIONS_FILE overrides the path)
+- Finished engine-vs-human games are auto-queued once when consent is on. No cloud upload yet.
+- See FAIR_PLAY_AND_DATA_GOVERNANCE.md.
