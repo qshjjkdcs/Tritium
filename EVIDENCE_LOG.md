@@ -78,3 +78,7 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## Calibrated temperature default (round 50)
 - Default T=1.1 adopted in ResponsePredictor; holdout default rebuilt: 1000-game logLoss 3.040146, ECE 0.028376 (was 3.047459 / 0.033555). make test exit 0.
+
+## Post-M6 gate sweep (round 57)
+- core gate, differential 24/24, timing 18 OK, ponder OK, modular 5 OK, humanlike OK, fuzz 120 OK, shadow-check OK, make test exit 0, 64 node tests pass.
+- BENCHMARKS/HOLDOUT_REAL_DATA.json updated with post-positionKey numbers.

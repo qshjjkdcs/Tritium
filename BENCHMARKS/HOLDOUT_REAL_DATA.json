@@ -4,40 +4,152 @@
   "tool": "tools/pgn_to_holdout.mjs -> holdout.exe",
   "samples": [
     {
-      "name": "german11 max=100", "usable": 90, "trainGames": 72, "testGames": 18,
-      "positions": 474, "covered": 48, "coverage": 0.101266,
-      "uniform": { "top1": 0.031646, "logLoss": 3.395435, "brier": 0.952555, "ece": 0.024590 },
-      "adaptive": { "top1": 0.088608, "logLoss": 3.251365, "brier": 0.918879, "ece": 0.023890 }
+      "name": "german11 max=100",
+      "usable": 90,
+      "trainGames": 72,
+      "testGames": 18,
+      "positions": 474,
+      "covered": 48,
+      "coverage": 0.101266,
+      "uniform": {
+        "top1": 0.031646,
+        "logLoss": 3.395435,
+        "brier": 0.952555,
+        "ece": 0.02459
+      },
+      "adaptive": {
+        "top1": 0.088608,
+        "logLoss": 3.251365,
+        "brier": 0.918879,
+        "ece": 0.02389
+      }
     },
     {
-      "name": "german11 max=400", "usable": 348, "trainGames": 278, "testGames": 70,
-      "positions": 1938, "covered": 248, "coverage": 0.127967,
-      "uniform": { "top1": 0.036636, "logLoss": 3.340089, "brier": 0.947225, "ece": 0.025427 },
-      "adaptive": { "top1": 0.122291, "logLoss": 3.127534, "brier": 0.899448, "ece": 0.037684 }
+      "name": "german11 max=400",
+      "usable": 348,
+      "trainGames": 278,
+      "testGames": 70,
+      "positions": 1938,
+      "covered": 248,
+      "coverage": 0.127967,
+      "uniform": {
+        "top1": 0.036636,
+        "logLoss": 3.340089,
+        "brier": 0.947225,
+        "ece": 0.025427
+      },
+      "adaptive": {
+        "top1": 0.122291,
+        "logLoss": 3.127534,
+        "brier": 0.899448,
+        "ece": 0.037684
+      }
     },
     {
-      "name": "german11 max=1000", "usable": 868, "trainGames": 694, "testGames": 174,
-      "positions": 4927, "covered": 737, "coverage": 0.149584,
-      "uniform": { "top1": 0.041607, "logLoss": 3.296659, "brier": 0.941516, "ece": 0.020575 },
-      "adaptive": { "top1": 0.135376, "logLoss": 3.047459, "brier": 0.886374, "ece": 0.033555 }
+      "name": "german11 max=1000",
+      "usable": 868,
+      "trainGames": 694,
+      "testGames": 174,
+      "positions": 4927,
+      "covered": 737,
+      "coverage": 0.149584,
+      "uniform": {
+        "top1": 0.041607,
+        "logLoss": 3.296659,
+        "brier": 0.941516,
+        "ece": 0.020575
+      },
+      "adaptive": {
+        "top1": 0.135376,
+        "logLoss": 3.047459,
+        "brier": 0.886374,
+        "ece": 0.033555
+      }
     }
   ],
   "temperature": {
     "sample": "german11 max=1000",
-    "T=1.0": { "logLoss": 3.047459, "ece": 0.033555, "brier": 0.886374 },
-    "T=1.1": { "logLoss": 3.040146, "ece": 0.028376, "brier": 0.884129 }
+    "T=1.0": {
+      "logLoss": 3.047459,
+      "ece": 0.033555,
+      "brier": 0.886374
+    },
+    "T=1.1": {
+      "logLoss": 3.040146,
+      "ece": 0.028376,
+      "brier": 0.884129
+    }
   },
   "independentPlayer": {
-    "name": "DrNykterstein max=300", "usable": 300, "coverage": 0.086257,
-    "T=1.0": { "top1": 0.090643, "logLoss": 3.138611, "ece": 0.024401, "brier": 0.920856 },
-    "T=1.1": { "top1": 0.090643, "logLoss": 3.133235, "ece": 0.024332, "brier": 0.919255 }
+    "name": "DrNykterstein max=300",
+    "usable": 300,
+    "coverage": 0.086257,
+    "T=1.0": {
+      "top1": 0.090643,
+      "logLoss": 3.138611,
+      "ece": 0.024401,
+      "brier": 0.920856
+    },
+    "T=1.1": {
+      "top1": 0.090643,
+      "logLoss": 3.133235,
+      "ece": 0.024332,
+      "brier": 0.919255
+    }
   },
   "alphaSweep400": {
-    "0.25": { "logLoss": 3.111508, "ece": 0.040218, "brier": 0.895000 },
-    "0.5": { "logLoss": 3.127534, "ece": 0.037684, "brier": 0.899448 },
-    "1": { "logLoss": 3.147124, "ece": 0.030579, "brier": 0.904122 },
-    "2": { "logLoss": 3.169035, "ece": 0.032319, "brier": 0.908920 },
-    "5": { "ece": 0.041993 },
-    "10": { "ece": 0.051434 }
+    "1": {
+      "logLoss": 3.147124,
+      "ece": 0.030579,
+      "brier": 0.904122
+    },
+    "2": {
+      "logLoss": 3.169035,
+      "ece": 0.032319,
+      "brier": 0.90892
+    },
+    "5": {
+      "ece": 0.041993
+    },
+    "10": {
+      "ece": 0.051434
+    },
+    "0.25": {
+      "logLoss": 3.111508,
+      "ece": 0.040218,
+      "brier": 0.895
+    },
+    "0.5": {
+      "logLoss": 3.127534,
+      "ece": 0.037684,
+      "brier": 0.899448
+    }
+  },
+  "afterPositionKeyNormalization": {
+    "note": "T=1.1 default + positionKey matching (counters dropped)",
+    "german11_1000": {
+      "coverage": 0.154658,
+      "top1": 0.136594,
+      "logLoss": 3.035945,
+      "ece": 0.027724
+    },
+    "german11_400": {
+      "coverage": 0.1347,
+      "top1": 0.1254,
+      "logLoss": 3.1173,
+      "ece": 0.0326
+    },
+    "independent300": {
+      "coverage": 0.0892,
+      "top1": 0.0914,
+      "logLoss": 3.1314,
+      "ece": 0.0251
+    },
+    "german11_100": {
+      "coverage": 0.1055,
+      "top1": 0.0886,
+      "logLoss": 3.2472,
+      "ece": 0.0323
+    }
   }
 }
