@@ -23,13 +23,19 @@ bool WeaknessDetector::analyze(const Position& before, Move move, Weakness& out)
   out.fen = before.toFenString();
   out.move = move;
   out.category = WeaknessCategory::TacticalBlunder;
-  // Lower bound of the material loss: the largest step S for which
-  // SEE < -S still holds.
-  int loss = 0;
-  for (int s : {100, 300, 500, 900, 1200})
-    if (!before.seeGe(move, -s))
-      loss = s;
-  out.seeLossCp = loss;
+  // SEE loss in centipawns: find the largest threshold t (<= 0) with
+  // seeGe(move, t) true; the loss is -t. (Previously a coarse lower bound
+  // from five fixed thresholds.)
+  if (!before.seeGe(move, -2000)) {
+    out.seeLossCp = 2000;
+  } else {
+    int lo = -2000, hi = 0; // P(lo) true, P(hi=0) false (checked above)
+    while (lo < hi) {
+      const int mid = lo + (hi - lo + 1) / 2;
+      if (before.seeGe(move, mid)) lo = mid; else hi = mid - 1;
+    }
+    out.seeLossCp = -lo;
+  }
   return true;
 }
 

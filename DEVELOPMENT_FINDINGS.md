@@ -190,3 +190,8 @@ the same mistakes.
 - Caveat: only a frequency signal; no ground-truth precision/recall yet. seeLossCp=0 examples suggest the detector flags zero-gain captures under SEE - needs review.
 
 - seeLossCp histogram of the 100 flagged: {0:64, 100:27, 300:1, 500:6, 900:2} - most flagged captures are small SEE losses (<100cp bucket); only 9 lose >=300cp.
+
+## M5 seeLossCp precision: binary search replaced the coarse threshold lower bound
+- WeaknessDetector now finds the largest threshold t<=0 with seeGe(move,t) true; loss=-t (cap 2000).
+- 1000-game flagged histogram now: {20:64, 120:1, 140:1, 170:2, 190:1, 220:2, 240:3, 270:9, 290:8, 410:1, 510:1, 600:2, 820:2, 840:1, 1110:2} (was coarse {0:64,...}). 64 flagged losses are only 20cp.
+- make test exit 0.

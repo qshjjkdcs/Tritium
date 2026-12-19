@@ -17,7 +17,7 @@ struct Weakness {
   std::string fen; // position before the move (opponent to move)
   Move move;       // the move played
   WeaknessCategory category;
-  int seeLossCp = 0; // lower bound of material lost under SEE (centipawns)
+  int seeLossCp = 0; // SEE loss in centipawns (largest L with SEE >= -L)
 };
 
 // Detects simple, reproducible tactical weaknesses using Static Exchange
