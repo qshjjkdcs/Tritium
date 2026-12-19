@@ -26,7 +26,7 @@ int main() {
   profile.moves.push_back({"c7c5", fen});
   profile.moves.push_back({"e7e5", fen});
 
-  Tritium::ResponsePredictor predictor; // default alpha = 0.5
+  Tritium::ResponsePredictor predictor(0.5, 1.0); // exact alpha formula check at T=1
   const Tritium::ResponsePrediction pred = predictor.predict(profile, afterE4);
   std::printf("observations = %d, moves = %zu\n", pred.observations, pred.moves.size());
 
@@ -64,7 +64,7 @@ int main() {
   if (invalid.observations || invalid.best()) return 1;
   profile.moves = {{"e7e5", fen}};
   for (double alphaValue : {0.0, -1.0, std::nan(""), HUGE_VAL}) {
-    const auto fallback = Tritium::ResponsePredictor(alphaValue).predict(profile, afterE4);
+    const auto fallback = Tritium::ResponsePredictor(alphaValue, 1.0).predict(profile, afterE4);
     if (!fallback.best() || !std::isfinite(fallback.best()->probability)
         || fallback.best()->probability != 1.5 / 11.0) return 1;
   }
@@ -75,7 +75,7 @@ int main() {
 
   // Temperature (M6): T>1 sharpens, distribution stays normalised; invalid -> 1.
   profile.moves = {{"e7e5", fen}, {"c7c5", fen}, {"e7e5", fen}};
-  const auto plain = Tritium::ResponsePredictor().predict(profile, afterE4);
+  const auto plain = Tritium::ResponsePredictor(0.5, 1.0).predict(profile, afterE4);
   const auto warm = Tritium::ResponsePredictor(0.5, 1.1).predict(profile, afterE4);
   double warmSum = 0.0;
   for (const auto& m : warm.moves) warmSum += m.probability;

@@ -158,3 +158,6 @@ the same mistakes.
 - 400 games: T=1.0 logLoss 3.12753 ECE .03768; T=1.1 3.12095/.03305 (both improve).
 - 100 games: T=1.0 3.25137/.02389; T=1.1 3.24762/.03127 (logLoss up, ECE worse).
 - 1000 games: 3.04746/.03356 -> 3.04015/.02838. Mixed on ECE but logLoss improves in all 3 samples. Default stays 1.0; T=1.1 is a candidate.
+
+## M6: calibrated temperature default adopted
+- ResponsePredictor default temperature is now 1.1 (validated: logLoss improves on all 4 samples, ECE on 3); T=1.0 still available explicitly. holdout default temp 1.1; TRITIUM_HOLDOUT_TEMP overrides. Selftests updated; make test exit 0; holdout 1000 sample default now logLoss 3.040146 ECE 0.028376.

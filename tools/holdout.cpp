@@ -1,4 +1,4 @@
-// Offline M6 evaluator. Each invocation represents one isolated opponent.
+﻿// Offline M6 evaluator. Each invocation represents one isolated opponent.
 // Input is chronological, one game per line: train|test game_id w|b uci...
 #include "game_record.h"
 #include <cstdlib>
@@ -220,7 +220,7 @@ struct Evaluation {
   }
   static double tempFromEnv() {
     const char* e = std::getenv("TRITIUM_HOLDOUT_TEMP");
-    return e ? std::atof(e) : 1.0;
+    return e ? std::atof(e) : 1.1;
   }
   ResponsePredictor predictor = ResponsePredictor(alphaFromEnv(), tempFromEnv());
   Metrics uniform, adaptive;
