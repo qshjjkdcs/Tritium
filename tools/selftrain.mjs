@@ -13,6 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { selfPlayGame } from './selfplay.mjs';
 import { buildDataset } from './training_dataset.mjs';
 import { candidatePairScores, acceptance } from './promotion_gate.mjs';
+import { prepareTraining } from './selftrain_prepare.mjs';
 
 export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1 } = {}) {
   if (!dir) throw new Error('dir required');
@@ -62,6 +63,8 @@ function parseArgs(argv) {
     else if (k === '--movetime') a.movetime = Number(argv[i + 1]);
     else if (k === '--max-plies') a.maxPlies = Number(argv[i + 1]);
     else if (k === '--seed') a.seed = Number(argv[i + 1]);
+    else if (k === '--focus') a.focus = JSON.parse(argv[i + 1]);
+    else if (k === '--floor') a.floor = Number(argv[i + 1]);
     else if (k === '--champion') a.champion = argv[i + 1];
     else if (k === '--candidate') a.candidate = argv[i + 1];
     else throw new Error('unknown argument: ' + k);
@@ -74,6 +77,16 @@ async function main() {
   if (a.cmd === 'evaluate') {
     const r = evaluateMatch({ champion: a.champion, candidate: a.candidate, dir: a.dir, games: a.games, movetime: a.movetime, seed: a.seed });
     console.log(JSON.stringify({ accepted: r.accepted, score: r.score, elo: r.elo, elo95: r.elo95 }));
+    return;
+  }
+  if (a.cmd === 'prepare') {
+    if (!a.dir) throw new Error('--dir required');
+    const ds = readFileSync(join(a.dir, 'dataset.jsonl'), 'utf8').split('\n').filter(Boolean).map(JSON.parse);
+    const metas = JSON.parse(readFileSync(join(a.dir, 'selfplay.meta.json'), 'utf8'));
+    const r = prepareTraining(ds, metas, { focus: a.focus || {}, floor: a.floor ?? 0.2 });
+    writeFileSync(join(a.dir, 'training.jsonl'), r.examples.map(e => JSON.stringify(e)).join('\n') + '\n');
+    writeFileSync(join(a.dir, 'recipe.json'), JSON.stringify({ focus: a.focus || {}, floor: a.floor ?? 0.2, phaseCounts: r.phaseCounts }, null, 1));
+    console.log(JSON.stringify(r.phaseCounts));
     return;
   }
   if (a.cmd !== 'cycle') throw new Error('usage: selftrain.mjs cycle ... | evaluate ...');
