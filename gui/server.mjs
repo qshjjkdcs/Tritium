@@ -7,7 +7,7 @@
 // UCI engine process (start, setoption, go, stop, quit).
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -138,7 +138,14 @@ const volunteerCoordinator = new VolunteerCoordinator({ leaseMs: 15000 });
 let volunteer = null;
 // Opt-in training-data donation (default OFF): consent must be explicit.
 let donationConsent = false;
-const donatedGames = [];
+let donatedGames = [];
+const donationFile = process.env.TRITIUM_DONATIONS_FILE || path.join('data', 'donations.jsonl');
+function loadDonations() {
+  try {
+    if (existsSync(donationFile)) donatedGames = readFileSync(donationFile, 'utf8').split('\n').filter(Boolean).map(l => JSON.parse(l));
+  } catch { donatedGames = []; }
+}
+loadDonations();
 
 function volunteerStatus() {
   const base = volunteer
@@ -236,7 +243,7 @@ const server = http.createServer(async (req, res) => {
       const b = await body(req);
       if (typeof b.consent !== 'boolean') return json(res, 400, { error: 'consent (boolean) required' });
       donationConsent = b.consent;
-      if (!donationConsent) donatedGames.length = 0; // withdraw consent -> drop queued games
+      if (!donationConsent) { donatedGames.length = 0; try { writeFileSync(donationFile, ''); } catch {} } // withdraw consent -> drop queued games
       return json(res, 200, { consent: donationConsent, queued: donatedGames.length });
     }
     if (url.pathname === '/api/donate/game' && req.method === 'POST') {
@@ -244,7 +251,9 @@ const server = http.createServer(async (req, res) => {
       if (!donationConsent) return json(res, 403, { error: 'consent required' });
       if (typeof b.pgn !== 'string' || !b.pgn.trim()) return json(res, 400, { error: 'pgn required' });
       if (b.pgn.length > 1000000) return json(res, 400, { error: 'pgn too large' });
-      donatedGames.push({ at: new Date().toISOString(), pgn: b.pgn });
+      const rec = { at: new Date().toISOString(), pgn: b.pgn };
+      donatedGames.push(rec);
+      try { appendFileSync(donationFile, JSON.stringify(rec) + '\n'); } catch {}
       return json(res, 200, { ok: true, queued: donatedGames.length });
     }
     if (url.pathname === '/api/volunteer/status') {

@@ -83,3 +83,4 @@ tools/engines/
 data/*.pgn
 data/*.txt
 .cache/
+data/donations.jsonl

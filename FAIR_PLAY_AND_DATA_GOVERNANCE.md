@@ -37,3 +37,4 @@ access control, consent records, retention/deletion).
 - GUI setup toggle 'Share my engine games for training' (default OFF, explicit consent checkbox).
 - API: GET /api/donate/status (consent, queued); POST /api/donate/consent {consent:boolean} (400 on non-boolean; withdrawing consent drops the in-memory queue); POST /api/donate/game {pgn} -> 403 without consent, 200 queued otherwise.
 - v1 stores donated games in memory only (no cloud upload endpoint yet); consent default off; no games submitted without consent. Tests: tests/gui_donation.test.mjs (CI).
+- Donation queue persisted to data/donations.jsonl (git-ignored; TRITIUM_DONATIONS_FILE override); loaded at start; consent never assumed after restart; withdraw clears the queue/file.
