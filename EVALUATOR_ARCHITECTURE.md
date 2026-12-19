@@ -90,3 +90,21 @@ rules and safe fallback.
 - Policy / move-prior head, opponent-intelligence interface and experimental
   evaluator adapters: still NOT STARTED.
 - Self-tests: `tests/evaluator_heads_selftest.cpp`.
+
+### 3.2 Versioned optional WDL adapter (issue #4)
+
+Use evaluateWithWdl in offline evaluation. Its non-null primary computes the
+White score exactly once. Optional table schema 1 maps that evaluator's raw
+White scores into inclusive bins of win, draw and loss probabilities. Never
+pass UCI-normalized scores to a table fitted on internal engine units.
+The caller must match the approved model ID to a verified network, calibration
+dataset and configuration. Zero disables WDL. No calibrated table ships here.
+
+The bounded scan checks up to 64 bins without allocation. Unknown evaluator,
+wrong version, missing model, invalid probabilities, insufficient support,
+out-of-range score or expired steady-clock deadline yield no WDL and preserve
+the original score. Deadline checks discard late optional results and cannot
+interrupt primary evaluation. Share read-only tables, use one primary and
+position per worker, and keep the adapter outside timed search. Results are
+deterministic given the inputs and sufficient budget. The logistic estimate
+remains a separate heuristic. Tests use synthetic tables only.

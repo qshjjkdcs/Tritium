@@ -15,8 +15,11 @@ namespace Tritium {
 //
 // Optional WDL, policy/move-prior and opponent-intelligence outputs are
 // separate interfaces and must never be confused with this centipawn score.
+enum class EvaluatorKind { Unknown, Nnue, Material };
+
 class IEvaluator {
 public:
+  virtual EvaluatorKind kind() const { return EvaluatorKind::Unknown; }
   virtual ~IEvaluator() = default;
   virtual Score evaluate(Position& pos) = 0;
   virtual int version() const = 0;
@@ -25,6 +28,7 @@ public:
 // Primary NNUE evaluator (the inherited Obsidian v16.0 network).
 class NnueEvaluator final : public IEvaluator {
 public:
+  EvaluatorKind kind() const override { return EvaluatorKind::Nnue; }
   Score evaluate(Position& pos) override;
   int version() const override { return 1; }
 };
@@ -45,6 +49,7 @@ WdlEstimate wdlFromScore(Score whiteCp);
 // NNUE is unavailable.
 class MaterialEvaluator final : public IEvaluator {
 public:
+  EvaluatorKind kind() const override { return EvaluatorKind::Material; }
   Score evaluate(Position& pos) override;
   int version() const override { return 1; }
 };
