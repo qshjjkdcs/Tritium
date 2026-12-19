@@ -2,6 +2,37 @@
 
 All notable changes to Tritium are recorded here, newest first.
 
+## [Unreleased] — Milestones M2–M8
+
+### Added
+- M2: perft + ASan/UBSan + position-invariant fuzz; chess.js differential perft
+  (fixed + random positions); core gate (depth-2 move breakdown, special moves,
+  interactive UCI); FEN validation (isValidFen, UCI rejects malformed FEN);
+  UCI limit/depth validation; timing stress gate; UCI ponder/ponderhit/stop;
+  incremental NNUE accumulator parity test.
+- M3: versioned IEvaluator contract (NnueEvaluator), WDL estimate
+  (wdlFromScore), MaterialEvaluator fallback, versioned optional WDL table
+  adapter (evaluateWithWdl, WdlTable, WdlPolicy, EvaluatorKind).
+- M5: opponent profile store, SEE tactical weakness detector, weakness
+  persistence, identity kind, import/export, game recording, atomic saves.
+- M6: Laplace-smoothed response predictor, evaluatePredictor metrics,
+  chronological holdout evaluator with calibration metrics, drift-aware
+  reply mixture (offline).
+- M7: ActiveProber (safe probing within score margin), game-phase weakness
+  analysis/hotspots, conditional SEE interaction study.
+- M8: strategy memory (StrategyRecord), AdaptiveStrategy within safety margin,
+  shadow ranking experiment after MultiPV.
+- Tooling: UCI match harness (chess.js arbitration), holdout tools, shadow lab,
+  timing/ponder/core gates.
+
+### Fixed
+- Evaluator Black-to-move sign (white-perspective boundary), zero-time perft
+  crash, UCI parser accepting illegal king moves, terminal-root crashes,
+  malformed FEN/limit handling, profile path traversal, forced-score
+  displacement in probe/strategy, strategy precision loss, header-dependency
+  rebuilds, plus review fixes from independent audits.
+
+
 ## [Unreleased] — Phase 0
 
 ### Changed
