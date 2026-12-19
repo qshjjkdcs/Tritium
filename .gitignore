@@ -63,3 +63,7 @@ out/
 obs_pgo/
 *.nnue
 *.bin
+
+# Private opponent profiles (never commit)
+*.profile
+opponent_data/
