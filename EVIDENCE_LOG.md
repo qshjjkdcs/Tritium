@@ -123,3 +123,10 @@ calibration remains an open problem. Coverage is low because the data is small.
 ## ChatGPT PRs #67, #72, #73 integrated (round 9)
 - #67 M5/M6 explicit target + training cutoff check; #72 M7/M8 baseline move + objective cost reporting; #73 local synthetic teacher workload measurement vs full acceptance.
 - After merge: make test exit 0; 124 node tests pass (holdout rebuilt); core gate OK; main=develop=ba62aa1+docs.
+
+## ChatGPT M6 calibration pre-score lock (logged 07:25 NZDT)
+- New untouched public corpus: CC0 Lichess January 2013 standard archive, SHA256 8963b6a1620a0e9c77e5515a0744ec133e86869487188af047bb0a74400dee37.
+- Jan 1-10 UTC history only; 180/300/600+0; top 60 accounts by history volume (lexical ties); round-robin 3 disjoint cohorts; prior two targets excluded; freeze each target history.
+- Development Jan 12-17, shrinkage Jan 19-23, untouched final Jan 25-31 (+1-day embargoes). No final outcomes inspected.
+- Fit top-hit isotonic PAVA on covered development predictions only; preserve ties/rank with uniform/top-group mixtures; weight {0,.25,.5,.75,1} chosen by covered calibration log loss (ties prefer lower). Compare frozen T=1.1 alpha=.5 and lexical uniform on identical final decisions. Report fixed 10-bin top ECE, natural log loss, paired differences with 2,000 whole-game percentile bootstrap replicates (seed 1927), covered and overall. No tuning on final, no promotion.
+- ChatGPT reserved tools/holdout.cpp forecast export and tools/m6_calibration.mjs for this study (offline only, no production changes).
