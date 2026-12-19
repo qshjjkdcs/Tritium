@@ -55,3 +55,8 @@ acceptance criteria, test evidence and status. See the individual documents:
 
 ## Training acceleration (owner prompt, 2026-12-19)
 - TRAINING_ACCELERATION_PROMPT.md (issue #57) + TRAINING_ACCELERATION_PLAN.md; v1 modules for dataset filtering, adaptive search allocation, prioritized replay, teacher score normalisation, curriculum weights, bounded async queue, targeted self-play targets, warm-start helpers (tests + CI). Mixed precision deferred (no trainer).
+
+## Final delivery requirements (owner, 2026-12-20)
+- After project completion the engine must be at least fully compatible with at least all platforms Stockfish is compatible with (Stockfish ships for Windows, macOS, Linux, Android, iOS; web/WASM via stockfish.js) - same platform coverage at minimum.
+- The engine itself must be ready to download as an exe file (release artifact: Windows .exe, versioned download link, checksum, README how-to-run).
+- These are completion criteria added to the goal at 08:10 NZDT (goal revision 11).
