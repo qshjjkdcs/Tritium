@@ -66,6 +66,10 @@ export class VolunteerCoordinator {
     }
     if (!t.lease || t.lease.workerId !== workerId)
       return { accepted: false, reason: 'no lease' };
+    if (t.lease.expires <= now) {
+      this.expire(now); // requeue for another worker
+      return { accepted: false, reason: 'lease expired' };
+    }
 
     t.results[workerId] = result;
     t.lease = null;

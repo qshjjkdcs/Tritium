@@ -69,3 +69,20 @@ test('only whitelisted task kinds execute', () => {
   assert.throws(() => runWhitelistedTask({ kind: 'rm -rf /', payload: {} }), /not whitelisted/);
   assert.deepEqual(runWhitelistedTask({ kind: 'noop', payload: {} }), { ok: true });
 });
+
+test('audit #49: setBudget does not duplicate worker loops', async () => {
+  const c = new VolunteerCoordinator({ leaseMs: 5000 });
+  const w = new VolunteerWorker(c, { workerId: 'w-gen', cores: 1, percent: 100 });
+  w.start();
+  await sleep(60);
+  assert.equal(w._active, 1);
+  w.setBudget(2, 100);
+  await sleep(100);
+  assert.equal(w._active, 2);
+  w.setBudget(1, 100);
+  await sleep(100);
+  assert.equal(w._active, 1);
+  w.stop();
+  await sleep(80);
+  assert.equal(w._active, 0);
+});

@@ -60,3 +60,16 @@ test('capability-aware leasing and no-lease rejection', () => {
   assert.equal(t.id, id);
   assert.equal(c.submitResult('w2', id, { v: 1 }, 0).reason, 'no lease');
 });
+
+test('audit #49: results from an expired lease are rejected and the task requeued', () => {
+  const c = new VolunteerCoordinator({ leaseMs: 100 });
+  const id = c.submit({ kind: 'noop', replicas: 1 });
+  assert.equal(c.lease('w1', [], 0).id, id);
+  const r = c.submitResult('w1', id, { ok: true }, 200);
+  assert.equal(r.accepted, false);
+  assert.equal(r.reason, 'lease expired');
+  assert.equal(c.tasks.get(id).status, 'queued');
+  assert.equal(Object.keys(c.tasks.get(id).results).length, 0);
+  assert.equal(c.lease('w2', [], 200).id, id);
+  assert.equal(c.submitResult('w2', id, { ok: true }, 250).accepted, true);
+});

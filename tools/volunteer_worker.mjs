@@ -56,6 +56,8 @@ export class VolunteerWorker {
     this.paused = false;
     this.stats = { leased: 0, completed: 0, errors: 0, restMs: 0 };
     this._loops = [];
+    this._generation = 0;
+    this._active = 0;
   }
 
   setBudget(cores, percent) {
@@ -79,25 +81,31 @@ export class VolunteerWorker {
   resume() { this.paused = false; }
 
   _spawnLoops() {
+    this._generation++;
     this._loops = [];
     const n = this.budget.concurrency();
-    for (let i = 0; i < n; i++) this._loops.push(this._loop(i));
+    for (let i = 0; i < n; i++) this._loops.push(this._loop(i, this._generation));
   }
 
-  async _loop(slot) {
-    while (this.running) {
-      if (this.paused) { await delay(30); continue; }
-      const task = this.coordinator.lease(this.workerId, this.caps);
-      if (!task) { await delay(30); continue; }
-      this.stats.leased++;
-      const t0 = Date.now();
-      let result;
-      try { result = runWhitelistedTask(task); this.stats.completed++; }
-      catch (e) { result = { error: String(e && e.message || e) }; this.stats.errors++; }
-      this.coordinator.submitResult(this.workerId, task.id, result);
-      const rest = this.budget.restAfter(Date.now() - t0);
-      this.stats.restMs += rest;
-      if (rest > 0) await delay(rest);
+  async _loop(slot, gen) {
+    this._active++;
+    try {
+      while (this.running && gen === this._generation) {
+        if (this.paused) { await delay(30); continue; }
+        const task = this.coordinator.lease(this.workerId, this.caps);
+        if (!task) { await delay(30); continue; }
+        this.stats.leased++;
+        const t0 = Date.now();
+        let result;
+        try { result = runWhitelistedTask(task); this.stats.completed++; }
+        catch (e) { result = { error: String(e && e.message || e) }; this.stats.errors++; }
+        this.coordinator.submitResult(this.workerId, task.id, result);
+        const rest = this.budget.restAfter(Date.now() - t0);
+        this.stats.restMs += rest;
+        if (rest > 0) await delay(rest);
+      }
+    } finally {
+      this._active--;
     }
     return slot;
   }

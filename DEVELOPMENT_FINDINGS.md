@@ -128,3 +128,8 @@ the same mistakes.
 
 ## Stockfish evidence 54 games
 - seed 11, 6 games 30ms: 0W 3L 3D. Aggregate 54 games: 0W 31L 23D (score 0.213). SPRT continues.
+
+## M11 audit #49 defect fixes
+- Worker loop duplication: _spawnLoops now bumps a generation; old _loop iterations exit when the generation changes; _active tracks live loops (setBudget no longer leaves old loops running).
+- Expired lease acceptance: submitResult rejects with reason 'lease expired' and requeues the task via expire(now); regression test added.
+- Tests: tests/volunteer.test.mjs + tests/volunteer_worker.test.mjs (12 pass in those files).
