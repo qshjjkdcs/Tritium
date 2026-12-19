@@ -99,3 +99,48 @@ On the original 600-decision fixture the expanding and mixture arms scored
 Joint state updates took 1.31/0.6/1.2. Single run, same WinLibs build as above.
 State grows with the stream. The stable regression and lack of independent
 human or engine tests preclude deployment. No Elo inference.
+
+## M6 offline change monitoring (#45)
+
+Run `node tools/drift_trials.mjs [path-to-prior-holdout]` after building
+holdout. With the prior executable, the runner also checks equality of
+all four arms' reported prediction metrics per stream. No alarm affects
+learning, search or profile storage.
+
+In `--online`, each exact FEN needs 20 prior nonforced observations.
+After scoring each test decision and before updating counts, add the
+natural log of recent probability divided by expanding probability to
+a running sum (`drift`). The guarded variant (`guardedDrift`) floors the
+denominator at the uniform probability for that move. This is a
+conservative diagnostic score, not a normalized forecast. Clip each
+increment to [-1.5, 1.5], floor each sum at zero and latch it at the
+first crossing of 4. These are exploratory thresholds. Each monitor
+reports eligible decisions including those after a crossing, distinct
+flagged contexts and the first one-based test decision across contexts
+(null if absent). The two sums cost two doubles per context.
+
+Each row uses 32 synthetic streams with the same opening and 80 training
+and 120 test observations. Reweighting changes e4/d4/c4 from 80/15/5 to
+35/60/5 percent after test decision 60. Delay counts changed decisions
+through the alarm. Quantiles include only detections. A premature alarm
+counts as both a false alarm and a miss. None occurred before a switch.
+After seeing the first uniform control, we added the guard and repeated
+the comparison on fresh seed indices 1001-1032.
+
+| Seed indices | Scenario | Raw / guarded false alarms | Raw / guarded detections | Raw / guarded median (p95) delay |
+|---|---|---|---|---|
+| 1-32 | Stable | 0 / 0 | - | - |
+| 1-32 | Uniform | 13 / 0 | - | - |
+| 1-32 | Switch | 0 / 0 | 32 / 32 | 4 (6) / 7 (11) |
+| 1-32 | Reweight | 0 / 0 | 6 / 6 | 28 (49) / 28 (49) |
+| 1001-1032 | Stable | 0 / 0 | - | - |
+| 1001-1032 | Uniform | 12 / 1 | - | - |
+| 1001-1032 | Switch | 0 / 0 | 32 / 32 | 3 (6) / 7 (9) |
+| 1001-1032 | Reweight | 0 / 0 | 3 / 3 | 25 (27) / 25 (27) |
+
+All 256 streams matched 35fd4c5 on reported prediction metrics. Joint
+monitor time averaged 0.051-0.085 microseconds per decision across rows
+(local Windows AVX2 -O2, near timer resolution). The guard reduced false
+alarms at the cost of slower detection. Both missed 29 of 32 reweightings
+on fresh seeds. Rare positions may never qualify. Keep both offline
+pending independent opponent and position tests and calibration.
