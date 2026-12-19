@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
-function run(input, valid = true) {
+function run(input, valid = true, args = []) {
   const cmd = process.platform === 'win32' ? './holdout.exe' : './holdout';
-  const r = spawnSync(cmd, [], { input, encoding: 'utf8', timeout: 10000 });
+  const r = spawnSync(cmd, args, { input, encoding: 'utf8', timeout: 10000 });
   assert.ifError(r.error);
   assert.equal(r.status, valid ? 0 : 1, r.stderr);
   if (!valid) {
@@ -51,4 +51,46 @@ test('invalid games, reused ids, reversed splits and missing tests fail closed',
     'train a w e2e4\ntest a w d2d4', 'test a w e2e4\ntrain b w d2d4',
     'test a x d2d4', 'test a w e2e4 e7e3',
   ]) run(rows, false);
+});
+
+const stream = input => run(input, true, ['--online']);
+
+test('forecast precedes update and frozen mode is unchanged', () => {
+  const rows = 'test first w e2e4\ntest second w e2e4';
+  const frozen = run(rows);
+  const r = stream(rows);
+  assert(!('online' in frozen));
+  assert.deepEqual(r.adaptive, frozen.adaptive);
+  assert.equal(r.covered, 0);
+  assert.equal(r.online.covered, 1);
+  const p = 1.5 / 11;
+  near(r.online.expanding.logLoss, -(Math.log(0.05) + Math.log(p))/2);
+  near(r.online.mixture.logLoss, -(Math.log(0.05) + Math.log((0.05 + 2*p)/3))/2);
+});
+
+test('history and recent evidence diverge after a counterexample', () => {
+  const { online } = stream('train a w e2e4\ntrain b w d2d4\ntest c w d2d4');
+  const norm = 1/20 + 2 * 0.5/11;
+  const uniform = 0.98 * (1/20) / norm + 0.02/3;
+  const other = 0.98 * (0.5/11) / norm + 0.02/3;
+  near(online.mixture.logLoss, -Math.log(uniform/20 + other*(1.5/12 + 1.5/11.85)));
+  assert.equal(online.mixture.top1, 1);
+});
+
+test('unseen contexts stay isolated and training never resumes', () => {
+  const r = stream('train a b e2e4 e7e5\ntest b b d2d4 d7d5');
+  assert.equal(r.online.contexts, 2);
+  assert.equal(r.online.covered, 0);
+  assert.deepEqual(r.online.mixture, r.uniform);
+  run('test a w d2d4\ntrain b w d2d4', false, ['--online']);
+  run('test a w d2d4', false, ['--onlien']);
+});
+
+test('new evidence can overturn a long-running preference', () => {
+  const rows = Array.from({ length: 180 }, (_, i) =>
+    i < 150 ? 'train ' + i + ' w e2e4' : 'test ' + i + ' w d2d4').join('\n');
+  const { online } = stream(rows);
+  assert.equal(online.expanding.top1, 0);
+  assert(online.mixture.top1 > 0.5);
+  assert(online.mixture.logLoss < online.expanding.logLoss);
 });

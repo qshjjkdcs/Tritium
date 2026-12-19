@@ -71,3 +71,31 @@ Keep this offline. More top-choice hits coincided with worse probability
 quality under drift. Test confidence shrinkage and change detection on new
 chronological and opponent-disjoint data before adoption. These timings cover
 one workload. Neither these games nor this uniform control measure Elo.
+
+## Optional online experiment, issue #22
+
+Run `node tools/drift_trials.mjs` after building holdout. For arbitrary local
+inputs use `./holdout --online`. Frozen results remain unchanged. Two separate
+online arms predict before learning each reply, using a fresh exact-FEN index
+for one opponent per process. The expanding arm uses the current Laplace
+predictor. The mixture starts at equal weights for uniform, all history and
+recent counts (retention 0.85 per visit, both count models use alpha 0.5).
+After scoring, update weights by reply likelihood and redistribute 2% equally.
+Forced replies do not change mixture weights. These are experimental defaults.
+
+Synthetic first moves, 32 streams per condition, 80 initial observations and
+120 scored per stream. Lower mean natural log loss is better. Intervals are
+approximate paired 95% t intervals across seed-level differences only.
+
+| Condition | Uniform | Frozen | Expanding | Mixture | Mixture minus expanding |
+|---|---:|---:|---:|---:|---:|
+| Stable | 2.996 | 0.712 | 0.669 | 0.683 | +0.01333 to +0.01340 |
+| Switch halfway | 2.996 | 2.685 | 1.483 | 1.129 | -0.371 to -0.337 |
+| Uniform | 2.996 | 3.089 | 3.061 | 3.005 | -0.064 to -0.048 |
+
+On the original 600-decision fixture the expanding and mixture arms scored
+3.193 and 2.984. Local mean/median/p95 query times in microseconds were
+7.50/4.5/24.1 and 4.75/3.9/8.4 respectively, including legal generation.
+Joint state updates took 1.31/0.6/1.2. Single run, same WinLibs build as above.
+State grows with the stream. The stable regression and lack of independent
+human or engine tests preclude deployment. No Elo inference.
