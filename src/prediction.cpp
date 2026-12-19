@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <map>
 
 namespace Tritium {
@@ -47,6 +48,7 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
   }
   if (result.observations == 0) return result;
 
+  constexpr double floorWeight = std::numeric_limits<double>::min();
   const double scale = std::max(1.0, alpha_);
   const double denom = result.observations / scale + (alpha_ / scale) * legal.size();
   result.moves.reserve(legal.size());
@@ -54,7 +56,7 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
     const std::string uci = moveToUci(legal[i].move);
     const auto it = freq.find(uci);
     const int count = (it == freq.end()) ? 0 : it->second;
-    result.moves.push_back(PredictedMove{uci, (count / scale + alpha_ / scale) / denom});
+    result.moves.push_back(PredictedMove{uci, std::max(floorWeight, (count / scale + alpha_ / scale) / denom)});
   }
 
   std::sort(result.moves.begin(), result.moves.end(),
@@ -64,9 +66,12 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
               return a.uci < b.uci;
             });
   if (temperature_ != 1.0) {
+    // The largest relative weight is exactly one even when every raw
+    // power would underflow. Keep all legal alternatives scoreable.
+    const double peak = result.moves.front().probability;
     double sum = 0;
     for (auto& m : result.moves) {
-      m.probability = std::pow(m.probability, temperature_);
+      m.probability = std::max(floorWeight, std::pow(m.probability / peak, temperature_));
       sum += m.probability;
     }
     for (auto& m : result.moves) m.probability /= sum;
