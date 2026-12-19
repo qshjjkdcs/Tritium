@@ -86,7 +86,7 @@ Condensed digest of the autonomous stretch after the audit/PR integrations.
 State at round 170: main=develop=99a2d87; 93 node tests pass; CI queue catching up (latest completed success); no new ChatGPT PRs yet (until 01:03).
 
 ## Current status (2026-12-20 ~09:05 NZDT)
-- main=develop=38a7b8f; 144/144 node tests pass; make test exit 0; core + humanlike gates OK.
+- main=develop=de7ea0f; 148/148 node tests pass; make test exit 0 (last run); core + humanlike gates OK.
 - CI BLOCKED: GitHub Actions billing ('recent account payments have failed or your spending limit needs to be increased') since the PR #75 merge; jobs fail at runner allocation (runner_id 0). Owner action: Settings > Billing & plans. Push trigger now main-only.
 - Today: PR #74 M6 isotonic calibration study (mixed: better logLoss, ECE worse than uniform -> no promotion); PR #75 Elo tournament controller + 100-game registered pilot (0.025->0.032 cap: -10.43 Elo, CI -31.35..+10.43 -> keep old); PR #76 fresh M6 2014 account-disjoint transfer plan (design only); 10 advanced training-acceleration techniques now have v1 helpers (all off by default).
 - New owner requirements: platform parity with Stockfish + downloadable exe (PLATFORM_SUPPORT.md); frozen Obsidian 16.0 comparison baseline + measurable strength gains through controlled testing (BENCHMARKS/OBSIDIAN_BASELINE.md, IMPROVEMENT_PROGRAM.md).
