@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 // Tritium AutonomousDeveloper v0 (M10) â€” separate executable.
 //
 // Subcommands:
@@ -90,6 +90,7 @@ function experiment(args) {
     'humanlike': () => runShell(`${node} tools/humanlike_gate.mjs "${exePath}"`),
     'modular': () => runShell(`${node} tools/modular_eval_gate.mjs "${exePath}"`),
     'shadow': () => runShell(`${node} tests/shadow.test.mjs`),
+    'history': () => runShell(`${node} tools/history_gate.mjs "${exePath}"`),
     'bench-determinism': () => {
       const a = benchOnce(), b = benchOnce();
       const ok = !!a && !!b && a.nodes === b.nodes;
