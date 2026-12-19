@@ -381,7 +381,7 @@ else {
   console.log('Tritium AutonomousDeveloper (M10 v0)');
   console.log('  analyze | verify [--cmd CMD]... | bench');
   console.log('  selfmod --file F --from A --to B --verify CMD [--dry-run]');
-  console.log('  experiment <core-gate|differential|timing|ponder|fuzz|humanlike|modular|shadow|bench-determinism>');
+  console.log('  experiment <core-gate|differential|timing|ponder|fuzz|humanlike|modular|shadow|history|bench-determinism>');
   console.log('  cycle | history | compare | proposals | milestones | plan | queue ... | undo');
   process.exitCode = cmd ? 1 : 0;
 }
