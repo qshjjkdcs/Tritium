@@ -1,6 +1,6 @@
-# Implementation Roadmap
+﻿# Implementation Roadmap
 
-Status: `DRAFT (Phase 0)` Â· Owner: DeepSeek Â· Review: Astra
+Status: `DRAFT (Phase 0)` Ã‚Â· Owner: DeepSeek Ã‚Â· Review: Astra
 
 Ordered milestones. "Done" requires code + tests + docs merged and evidence
 linked. Status is honest: nothing below is complete until it is implemented
@@ -8,8 +8,8 @@ and tested.
 
 | # | Milestone | Status | Acceptance criteria (summary) | Depends on |
 | --- | --- | --- | --- | --- |
-| M0 | Phase 0 â€” baseline inspection & architecture | COMPLETE | Obsidian v16.0 inspected; architecture/interfaces/roadmap/register docs + ADR-0001 on main | â€” |
-| M1 | Phase 1 â€” baseline engine (import Obsidian v16.0) | COMPLETE | Obsidian v16.0 imported; CI green (build, bench, UCI, perft); local WinLibs build verified | M0 |
+| M0 | Phase 0 Ã¢â‚¬â€ baseline inspection & architecture | COMPLETE | Obsidian v16.0 inspected; architecture/interfaces/roadmap/register docs + ADR-0001 on main | Ã¢â‚¬â€ |
+| M1 | Phase 1 Ã¢â‚¬â€ baseline engine (import Obsidian v16.0) | COMPLETE | Obsidian v16.0 imported; CI green (build, bench, UCI, perft); local WinLibs build verified | M0 |
 | M2 | Chess-core correctness gate | IN DEVELOPMENT (audit #49: fixes #31 #33 #38 #52; M4 #40 pending) | Perft, ASan/UBSan, invariant fuzz, chess.js differential perft, core gate, terminal-root/perft-0/depth/limit validation, FEN validation, timing stress gate, UCI ponder, incremental NNUE parity, draw-policy selftest, UCI robustness fuzz gate (120 malformed commands): all in CI | M1 |
 | M3 | Modular evaluator contracts | IN DEVELOPMENT | Versioned IEvaluator (primary NNUE), WDL estimate (heuristic), MaterialEvaluator fallback, versioned optional WDL table adapter with validation/fallback (PR #25), search wiring via UCI ModularEval option (value-identical gate), optional policy/move-prior head contract IMovePrior + HeuristicMovePrior baseline (legal-only, normalized); trained heads and opponent-intelligence interface pending | M1, M2 |
 | M4 | GUI | IN DEVELOPMENT | Local web GUI (`gui/`): interactive board with legal moves (chess.js), UCI engine control (start/go/stop/options), settings panel from UCI options, High-Adaptivity mode controls (disabled pending evidence gates); Node test in CI | M3 |
@@ -21,9 +21,9 @@ and tested.
 | M10 | AutonomousDeveloper executable | IN DEVELOPMENT | tools/autodev.mjs v0: analyze, verify, bench, experiment registry, cycle, history/compare, proposals, milestones (dependency-readiness graph: ready M9,M11,M12,M15), plan (work orders for not-started milestones), queue add/list/run, bounded selfmod (whitelist, single match, verify, auto-revert, dry-run, backup+undo); Node tests | M2, M3 |
 | M11 | Volunteer distributed research | IN DEVELOPMENT | coordinator core (leases, heartbeat, capability matching, idempotent results, redundant agreement/dispute) + worker with CpuBudget (cores concurrency, duty-cycle %, pause/resume) + GUI Volunteer panel/API (consent opt-in, cores, CPU%, start/pause/stop, status); Node tests; Fishtest comparison doc | M10 |
 | M12 | Cloud-first central infrastructure | IN DEVELOPMENT | local provider-agnostic v1 (tools/cloud.mjs): content-addressed ObjectStore, SpendCap USD ledger, OfflineQueue (persisted volunteer coordinator); Node tests; CLOUD_INFRASTRUCTURE.md | M10 |
-| M13 | Central coordination & community services | IN DEVELOPMENT | v1 core (tools/community.mjs): hashed API tokens (TokenAuth), shared research store with suspected→probable→validated/rejected ladder + history (ResearchStore); Node tests | M12 |
-| M14 | Autonomous global software improvement | IN DEVELOPMENT | v1 core (tools/release.mjs): release manifest, HMAC signing/verification, staged rollout staging→canary→stable with rollback; Node tests | M13 |
-| M15 | Opposing-engine detection & error intelligence | IN DEVELOPMENT | v1 core (tools/engine_intel.mjs): BayesianDetector (log-likelihood ratios → posterior), error records with provenance, micro-error mining (10-50 cp) + summary; Node tests | M6 |
+| M13 | Central coordination & community services | IN DEVELOPMENT | v1 core (tools/community.mjs): hashed API tokens (TokenAuth), shared research store with suspectedâ†’probableâ†’validated/rejected ladder + history (ResearchStore); Node tests | M12 |
+| M14 | Autonomous global software improvement | IN DEVELOPMENT | v1 core (tools/release.mjs): release manifest, HMAC signing/verification, staged rollout stagingâ†’canaryâ†’stable with rollback; Node tests | M13 |
+| M15 | Opposing-engine detection & error intelligence | IN DEVELOPMENT | v1 core (tools/engine_intel.mjs): BayesianDetector (log-likelihood ratios â†’ posterior), error records with provenance, micro-error mining (10-50 cp) + summary; Node tests | M6 |
 | M16 | Engine Opponent Adaptation System (high priority) | IN DEVELOPMENT | v1 core (tools/engine_adapt.mjs): version-keyed EngineProfileStore (engineId|version|config), adaptationSummary hot positions; Node tests | M15 |
 | M17 | Dedicated engine adaptation training & benchmarking | IN DEVELOPMENT | foundation: chess.js-arbitrated match harness + tools/bench_stats.mjs (Elo from score, logistic SPRT); Node tests | M16 |
 | M18 | Website & optional funding | IN DEVELOPMENT | static website skeleton (website/index.html) + SITE_OPERATIONS.md runbook; no domain yet (owner needed) | M13 |

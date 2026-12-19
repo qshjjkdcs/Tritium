@@ -70,3 +70,5 @@ validation yet. Self-test: `tests/humanlike_selftest.cpp`.
   present; beginner caps depth at 2; master caps at 12; active-mode info
   string emitted; bestmove legal; same position gives the same bestmove
   (deterministic); disabling restores the requested depth (5).
+
+- Audit #49 note: the synthetic spread check is an internal temperature-ordering sanity check only. It does NOT establish calibration to human play strength.
