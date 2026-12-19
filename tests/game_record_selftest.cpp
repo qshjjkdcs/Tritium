@@ -44,6 +44,26 @@ int main() {
     }
   }
 
+  {
+    Tritium::OpponentProfile profile;
+    profile.games = 5;
+    const std::string broken = "4k3/8/8/8/8/8/8/4K3 w K - 0 1";
+    if (Tritium::recordOpponentGame(profile, broken, WHITE, {"e1g1"}) != -1
+        || Tritium::recordOpponentGame(profile, "", WHITE, {}) != -1
+        || profile.games != 5 || !profile.moves.empty() || !profile.weaknesses.empty())
+      return 1;
+    Position pos;
+    if (!tryLoadFen(pos, "4k3/8/8/8/8/8/8/4K3 b - - 000000000012")
+        || pos.halfMoveClock != 12 || pos.gamePly != 1) return 1;
+    // FEN permits the target of a double push even with no available capture.
+    if (Tritium::recordOpponentGame(profile, "  4k3/8/8/3p4/8/8/8/4K3  w - d6  ",
+                                    WHITE, {"e1e2"}) != 0 || profile.moves.size() != 1)
+      return 1;
+    const auto m = Tritium::evaluatePredictor(Tritium::ResponsePredictor(), profile,
+        {{"e1g1", broken}, {"e1e2", "bad"}, profile.moves.front()});
+    if (m.invalidPositions != 2 || m.positions != 1 || m.top1Hits != 1) return 1;
+  }
+
   // 2) evaluatePredictor on the after-1.e4 distribution.
   {
     Position afterE4;

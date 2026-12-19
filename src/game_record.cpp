@@ -10,7 +10,7 @@ namespace Tritium {
 int recordOpponentGame(OpponentProfile& profile, const std::string& startFen,
                        Color opponentColor, const std::vector<std::string>& moves) {
   Position pos;
-  pos.setToFen(startFen);
+  if (!tryLoadFen(pos, startFen)) return -1;
 
   OpponentProfile pending;
   int weaknesses = 0;
@@ -46,7 +46,10 @@ PredictionMetrics evaluatePredictor(const ResponsePredictor& predictor,
   PredictionMetrics metrics;
   for (const auto& o : observed) {
     Position pos;
-    pos.setToFen(o.fen);
+    if (!tryLoadFen(pos, o.fen)) {
+      ++metrics.invalidPositions;
+      continue;
+    }
     const ResponsePrediction pred = predictor.predict(profile, pos);
     if (pred.moves.empty())
       continue;

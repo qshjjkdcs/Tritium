@@ -90,6 +90,34 @@ await engine.waitFor(l => l === 'readyok');
   if (dt > 3000) throw new Error('stop during ponder too slow: ' + dt + 'ms');
 }
 
+// Finished work must sleep until released, including terminal roots.
+// Register before sending so a fast response cannot escape detection.
+engine.send('setoption name Threads value 2');
+for (const [position, limit, release, expected] of [
+  ['startpos', 'depth 1', 'ponderhit', /^bestmove [a-h][1-8][a-h][1-8]$/],
+  ['startpos', 'nodes 1', 'stop', /^bestmove [a-h][1-8][a-h][1-8]$/],
+  ['fen 7k/6Q1/6K1/8/8/8/8/8 b - - 0 1', 'depth 1', 'ponderhit', /^bestmove 0000$/],
+]) {
+  engine.send('position ' + position);
+  const pending = engine.waitFor(l => l.startsWith('bestmove '), 3000);
+  engine.send('go ponder ' + limit);
+  const early = await Promise.race([pending, delay(150)]);
+  if (early) throw new Error('premature ' + limit + ' ' + early);
+  const ready = engine.waitFor(l => l === 'readyok', 3000);
+  engine.send('isready');
+  await ready;
+  engine.send(release);
+  const result = await pending;
+  if (!expected.test(result)) throw new Error('bad result ' + result);
+}
+
+// Quit must wake a completed ponder even without a hit.
+engine.send('position startpos');
+engine.send('go ponder depth 1');
+await delay(100);
 engine.send('quit');
-await new Promise(r => engine.child.on('close', r));
+const timeout = setTimeout(() => engine.child.kill(), 3000);
+const code = await new Promise(r => engine.child.on('close', r));
+clearTimeout(timeout);
+if (code !== 0) throw new Error('unclean ponder shutdown');
 console.log('ponder_gate: OK');

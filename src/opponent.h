@@ -66,6 +66,8 @@ public:
 
   std::string pathFor(const std::string& id) const;
   bool exists(const std::string& id) const;
+  // Replace one snapshot. False includes contention. Reload and reconcile
+  // evidence before retrying. A save does not merge concurrent edits.
   bool save(const OpponentProfile& p);
   bool load(const std::string& id, OpponentProfile& out);
 

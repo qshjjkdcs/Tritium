@@ -61,6 +61,9 @@ namespace Search {
     volatile uint64_t nodesSearched;
     volatile uint64_t tbHits;
 
+    // Published by the controller before waking the worker.
+    bool useModularEval = false;
+
     Thread();
 
     void resetHistories();

@@ -83,15 +83,37 @@ class Engine {
     return { name: this.name, options };
   }
   async go(positionCmd, depth, movetime) {
+    if (!this.proc) throw new Error('engine not running');
+    if (typeof positionCmd !== 'string' || /[\r\n]/.test(positionCmd)
+        || !/^position (?:startpos(?: moves .+)?|fen .+)$/.test(positionCmd))
+      return { error: 'invalid position command' };
+
+    if (depth != null && (!Number.isSafeInteger(depth) || depth < 1))
+      return { error: 'invalid depth' };
+    if (movetime != null && (!Number.isSafeInteger(movetime) || movetime < 0))
+      return { error: 'invalid movetime' };
+
+    // A rejected FEN leaves the old board in place. Read the diagnostic and
+    // drain through readyok before deciding whether this search can start.
     this.send(positionCmd);
+    this.send('isready');
+    let rejected = false;
+    for (;;) {
+      const line = await this.nextLine();
+      if (line === 'readyok') break;
+      if (line.startsWith('info string invalid ')) rejected = true;
+    }
+    if (rejected) return { error: 'invalid position' };
     let cmd = 'go';
     if (depth) cmd += ' depth ' + depth;
-    else if (movetime) cmd += ' movetime ' + movetime;
+    else if (movetime != null) cmd += ' movetime ' + movetime;
     else cmd += ' depth 10';
     this.send(cmd);
+    if (this.stopRequested) this.send('stop');
     let lastInfo = null;
     for (;;) {
       const line = await this.nextLine(movetime ? movetime + 15000 : 60000);
+      if (line.startsWith('info string invalid ')) return { error: line.slice(12) };
       if (line.startsWith('info ')) lastInfo = line;
       else if (line.startsWith('bestmove ')) {
         return { bestmove: line.split(/\s+/)[1], info: lastInfo };
@@ -108,6 +130,7 @@ class Engine {
 }
 
 const engine = new Engine();
+let streamBusy = false;
 
 // Volunteer compute (M11): opt-in only; the worker runs whitelisted tasks
 // with a CPU budget (cores = concurrent loops, percent = duty-cycle cap).
@@ -135,11 +158,13 @@ async function body(req) {
 const STATIC = {
   '/': ['index.html', 'text/html'],
   '/index.html': ['index.html', 'text/html'],
+  '/position.mjs': ['position.mjs', 'text/javascript'],
   '/app.js': ['app.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
 };
 
 const server = http.createServer(async (req, res) => {
+  let ownsStream = false;
   try {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/vendor/chess.js') {
@@ -160,6 +185,13 @@ const server = http.createServer(async (req, res) => {
         engineDefault, exists: existsSync(engineDefault),
       });
     }
+    // Only one request can consume this engine's stdout at a time.
+    // Stop remains available while the search request owns the stream.
+    if (req.method === 'POST' && /^\/api\/engine\/(start|go|newgame|option|quit)$/.test(url.pathname)) {
+      if (streamBusy) return json(res, 409, { error: 'engine busy' });
+      streamBusy = ownsStream = true;
+      engine.stopRequested = false;
+    }
     if (url.pathname === '/api/engine/start' && req.method === 'POST') {
       const b = await body(req);
       const command = b.path || engineDefault;
@@ -176,9 +208,11 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/engine/go' && req.method === 'POST') {
       const b = await body(req);
       const r = await engine.go(b.position, b.depth, b.movetime);
+      if (r.error) return json(res, 400, r);
       return json(res, 200, { ok: true, ...r });
     }
     if (url.pathname === '/api/engine/stop' && req.method === 'POST') {
+      engine.stopRequested = true;
       engine.send('stop');
       return json(res, 200, { ok: true });
     }
@@ -237,6 +271,8 @@ const server = http.createServer(async (req, res) => {
     json(res, 404, { error: 'not found' });
   } catch (e) {
     json(res, 500, { error: String(e && e.message || e) });
+  } finally {
+    if (ownsStream) streamBusy = false;
   }
 });
 

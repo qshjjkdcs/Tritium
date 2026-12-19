@@ -41,3 +41,22 @@ Open the printed URL (default <http://127.0.0.1:8765>).
 ```sh
 node --test tests/gui.test.mjs
 ```
+
+## Position and request handling
+
+The client sends the game's initial FEN followed by the move history. This
+keeps the loaded side, castling rights and repetition history. Stop the
+current search before resetting or loading a different position.
+
+The server waits for readyok after sending the position. A Tritium invalid
+position or search limit diagnostic returns HTTP 400 without a move.
+A competing request for the same engine stream returns HTTP 409. Stop
+remains available. The extra local round trip avoids searching the previous
+board on rejection. Engines that silently ignore invalid positions cannot
+be checked by this diagnostic.
+
+Astra review of 35fd4c5 for #39 reproduced HTTP 200 after a rejected FEN.
+The client also always started replay at the standard initial position.
+The Node tests cover a custom Black-to-move root, replay, rejection,
+recovery, concurrent searches and stop. Browser interaction and recovery
+from an unresponsive third-party engine remain unverified.

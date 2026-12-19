@@ -1,5 +1,6 @@
 #include "threads.h"
 #include "nnue.h"
+#include "uci.h"
 #include <atomic>
 
 namespace Threads {
@@ -11,6 +12,24 @@ namespace Threads {
 
   std::atomic<bool> searchStopped;
 
+  // The UCI controller publishes the hit time once per search. Workers
+  // never read it until the acquire load observes the release.
+  static std::atomic<bool> pendingHit{false};
+  static int64_t hitTime;
+  static std::mutex hitMutex;
+  static std::condition_variable hitReady;
+
+  int64_t budgetElapsed() {
+    if (!searchSettings.ponder) return timeMillis() - searchSettings.startTime;
+    if (pendingHit.load(std::memory_order_acquire)) return -1;
+    return timeMillis() - hitTime;
+  }
+
+  void waitForPonderRelease() {
+    if (!searchSettings.ponder) return;
+    std::unique_lock lock(hitMutex);
+    hitReady.wait(lock, [] { return !pendingHit.load(std::memory_order_acquire); });
+  }
   Search::Thread* mainThread() {
     return searchThreads[0];
   }
@@ -50,9 +69,13 @@ namespace Threads {
 
   void startSearch(Search::Settings& settings) {
     searchSettings = settings;
+    pendingHit.store(settings.ponder, std::memory_order_release);
     searchStopped = false;
+    // Keep case-insensitive option lookup out of the evaluation hot path.
+    const bool modular = UCI::contemptValue == 0 && int(UCI::Options.at("ModularEval"));
     for (int i = 0; i < searchThreads.size(); i++) {
       Search::Thread* st = searchThreads[i];
+      st->useModularEval = modular;
       st->nodesSearched = 0;
       st->tbHits = 0;
       st->completeDepth = 0;
@@ -70,10 +93,11 @@ namespace Threads {
   }
 
   void ponderhit() {
-    if (!searchSettings.ponder)
-      return;
-    searchSettings.ponder = false;
-    searchSettings.startTime = timeMillis();
+    std::lock_guard lock(hitMutex);
+    if (!pendingHit.load(std::memory_order_relaxed)) return;
+    hitTime = timeMillis();
+    pendingHit.store(false, std::memory_order_release);
+    hitReady.notify_all();
   }
 
   std::atomic<int> startedThreadsCount;

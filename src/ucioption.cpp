@@ -114,7 +114,7 @@ void init() {
   Options["Move Overhead"]     = Option(10, 0, 1000);
   Options["SyzygyPath"]        = Option("", syzygyPathChanged);
   Options["Minimal"]           = Option("false");
-  Options["ModularEval"]       = Option("false");
+  Options["ModularEval"]       = Option(false);
   Options["HumanLike"]         = Option(false);
   Options["HumanSkill"]        = Option("beginner casual intermediate advancedclub expert master", "casual");
   Options["HumanStyle"]        = Option("balanced aggressive conservative positional material-oriented risk-taking simplification complication", "balanced");
@@ -179,7 +179,7 @@ void Option::set(const string& v) {
 
   if (   (type != "button" && type != "string" && v.empty())
       || (type == "check" && v != "true" && v != "false")
-      || (type == "spin" && (!parseInteger(v, parsed) || parsed < min || parsed > max)))
+      || (type == "spin" && (!parseInteger(v, parsed) || !acceptsSpin(parsed))))
       return;
 
   if (type == "combo")

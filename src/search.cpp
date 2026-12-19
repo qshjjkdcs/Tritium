@@ -330,7 +330,7 @@ namespace Search {
     // the versioned Tritium::IEvaluator contract (NnueEvaluator v1). It is
     // value-identical to Eval::evaluate when Contempt is 0 (the default); a
     // nonzero Contempt scales differently and falls back to the fast path.
-    if (std::string(UCI::Options["ModularEval"]) == "true" && UCI::contemptValue == 0) {
+    if (useModularEval) {
       static Tritium::NnueEvaluator evaluator;
       const Score white = evaluator.evaluate(pos);
       return pos.sideToMove == BLACK ? -white : white;
@@ -382,7 +382,7 @@ namespace Search {
 
   Score Thread::adjustEval(Position &pos, Score eval) {
     // 50 move rule scaling
-    eval = (eval * (200 - pos.halfMoveClock)) / 200;
+    eval = (eval * (200 - std::min(pos.halfMoveClock, 100))) / 200;
 
     // Pawn correction history
     eval += PawnChWeight * pawnCorrhist[ChIndex(pos.pawnKey)][pos.sideToMove] / 512;
@@ -525,7 +525,7 @@ namespace Search {
       return pos.checkers ? SCORE_DRAW : adjustEval(pos, doEvaluation(pos));
 
     // Probe TT
-    const Key posTtKey = pos.key ^ ZOBRIST_50MR[pos.halfMoveClock];
+    const Key posTtKey = pos.key ^ Zobrist::rule50Key(pos.halfMoveClock);
     bool ttHit;
     TT::Entry* ttEntry = TT::probe(posTtKey, ttHit);
     TT::Flag ttBound = TT::NO_FLAG;
@@ -692,7 +692,7 @@ namespace Search {
     ++maxTimeCounter;
     if ( this == Threads::mainThread()
       && (maxTimeCounter & 4095) == 0
-      && elapsedTime() >= maxTime)
+      && Threads::budgetElapsed() >= maxTime)
         Threads::stopSearch();
 
     if (Threads::isSearchStopped())
@@ -728,7 +728,7 @@ namespace Search {
       return alpha;
 
     // Probe TT
-    const Key posTtKey = pos.key ^ ZOBRIST_50MR[pos.halfMoveClock];
+    const Key posTtKey = pos.key ^ Zobrist::rule50Key(pos.halfMoveClock);
     bool ttHit;
     TT::Entry* ttEntry = TT::probe(posTtKey, ttHit);
 
@@ -1274,22 +1274,23 @@ namespace Search {
           finny[i][j].reset();
 
     keyStackHead = 0;
-    for (int i = 0; i < settings.prevPositions.size(); i++)
+    // Preserve MAX_PLY slots for the current search, even on long UCI replays.
+    const size_t historySlots = std::size(keyStack) - MAX_PLY;
+    const size_t count = settings.prevPositions.size();
+    for (size_t i = count - std::min(count, historySlots); i < count; ++i)
       keyStack[keyStackHead++] = settings.prevPositions[i];
 
     maxTime = 999999999999LL;
 
-    // While pondering no time limit applies; ponderhit() switches to normal
-    // time management with the clock starting at the hit.
-    if (!settings.ponder) {
-      if (settings.standardTimeLimit()) {
-        int64_t stdMaxTime;
-        TimeMan::calcOptimumTime(settings, rootPos.sideToMove, &optimumTime, &stdMaxTime);
-        maxTime = std::min(maxTime, stdMaxTime);
-      }
-      if (settings.movetime)
-        maxTime = std::min(maxTime, settings.movetime - int64_t(UCI::Options["Move Overhead"]));
+    // Compute limits once. Only elapsed budget time depends on ponderhit.
+    if (settings.standardTimeLimit()) {
+      int64_t stdMaxTime;
+      TimeMan::calcOptimumTime(settings, rootPos.sideToMove, &optimumTime, &stdMaxTime);
+      maxTime = std::min(maxTime, stdMaxTime);
     }
+    if (settings.movetime)
+      maxTime = std::min(maxTime, settings.movetime - int64_t(UCI::Options["Move Overhead"]));
+    maxTime = std::max<int64_t>(0, maxTime);
 
     ply = 0;
     maxTimeCounter = 0;
@@ -1312,7 +1313,6 @@ namespace Search {
 
     bool naturalExit = true;
     bool fullDepth = false;
-    bool pondering = settings.ponder;
 
     // TM variables
     Move idPrevMove = MOVE_NONE;
@@ -1337,6 +1337,7 @@ namespace Search {
     if (rootMoves.size() == 0) {
       if (this == Threads::mainThread()) {
         Threads::waitForSearch(false);
+        Threads::waitForPonderRelease();
         std::cout << "bestmove 0000" << std::endl;
       }
       return;
@@ -1438,26 +1439,12 @@ namespace Search {
       if (this != Threads::mainThread())
         continue;
 
-      const int64_t elapsed = elapsedTime();
-
       if (std::string(UCI::Options["Minimal"]) != "true")
         for (int i = 0; i < multiPV; i++)
           printInfo(completeDepth, i+1, rootMoves[i].score, getPvString(rootMoves[i]));
 
-      if (pondering && !settings.ponder) {
-        pondering = false;
-        maxTime = 999999999999LL;
-        optimumTime = 999999999999LL;
-        if (settings.standardTimeLimit()) {
-          int64_t stdMaxTime;
-          TimeMan::calcOptimumTime(settings, rootPos.sideToMove, &optimumTime, &stdMaxTime);
-          maxTime = std::min(maxTime, stdMaxTime);
-        }
-        if (settings.movetime)
-          maxTime = std::min(maxTime, settings.movetime - int64_t(UCI::Options["Move Overhead"]));
-      }
-
-      if (elapsedTime() >= maxTime)
+      const int64_t elapsed = Threads::budgetElapsed();
+      if (elapsed >= maxTime)
         goto bestMoveDecided;
 
       const Move bestMove = rootMoves[0].move;
@@ -1468,7 +1455,7 @@ namespace Search {
       else
         searchStability = 0;
 
-      if (!pondering && settings.standardTimeLimit() && rootDepth >= 4) {
+      if (elapsed >= 0 && settings.standardTimeLimit() && rootDepth >= 4) {
         int bmNodes = rootMoves[0].nodes;
         double notBestNodes = 1.0 - (bmNodes / double(nodesSearched));
         double nodesFactor     = (tm1/100.0) + notBestNodes * (tm0/100.0);
@@ -1544,7 +1531,7 @@ namespace Search {
         for (int i = 0; i < multiPV; i++)
           printInfo(bestThread->completeDepth, i+1, bestThread->rootMoves[i].score, getPvString(bestThread->rootMoves[i]));
 
-    if (naturalExit && fullDepth && bestThread == this && !tbBestMove && completeDepth == settings.depth
+    if (!settings.ponder && naturalExit && fullDepth && bestThread == this && !tbBestMove && completeDepth == settings.depth
         && Threads::searchThreads.size() == 1 && !settings.nodes && !settings.movetime
         && !settings.standardTimeLimit())
       finishedLines = multiPV;
@@ -1569,6 +1556,7 @@ namespace Search {
       if (h != MOVE_NONE)
         chosenMove = h;
     }
+    Threads::waitForPonderRelease();
     printBestMove(chosenMove);
   }
 

@@ -43,12 +43,10 @@ namespace {
     else
       return;
 
-    if (!isValidFen(fen)) {
+    if (!tryLoadFen(pos, fen)) {
       std::cout << "info string invalid fen" << std::endl;
       return;
     }
-
-    pos.setToFen(fen);
 
     prevPositions.clear();
     prevPositions.push_back(pos.key);
@@ -125,10 +123,16 @@ namespace {
 
   void benccch(std::istringstream& is) {
 
+    // Validate the entire command before touching either resource.
     int movetime, hash, threads;
-    is >> movetime;
-    is >> hash;
-    is >> threads;
+    std::string timeText, hashText, threadText, extra;
+    if (!(is >> timeText >> hashText >> threadText) || (is >> extra)
+        || !UCI::parseInteger(timeText, movetime) || movetime <= 0
+        || !UCI::parseInteger(hashText, hash) || !UCI::Options.at("Hash").acceptsSpin(hash)
+        || !UCI::parseInteger(threadText, threads) || !UCI::Options.at("Threads").acceptsSpin(threads)) {
+      std::cout << "info string invalid benccch arguments" << std::endl;
+      return;
+    }
 
     Threads::setThreadCount(threads);
     TT::resize(hash);
@@ -316,6 +320,7 @@ void UCI::loop(int argc, char* argv[]) {
       || token == "stop") {
 
       Threads::stopSearch();
+      Threads::ponderhit(); // stop/quit also releases a finished ponder
       Threads::waitForSearch();
     }
     else if (token == "ponderhit")
@@ -345,9 +350,10 @@ void UCI::loop(int argc, char* argv[]) {
       Score eval = NNUE::evaluate(pos, tempAcc);
       if (pos.sideToMove == BLACK)
         eval = -eval;
-      std::cout << "Evaluation: " << UCI::normalizeToCp(eval)
+      const int whiteCp = UCI::normalizeToCp(eval);
+      std::cout << "Evaluation: " << whiteCp
                 << "  (not normalized: " << eval << ")" << std::endl;
-      const Tritium::WdlEstimate wdl = Tritium::wdlFromScore(eval);
+      const Tritium::WdlEstimate wdl = Tritium::wdlFromScore(whiteCp);
       std::cout << "WDL (White): win " << wdl.win << " draw " << wdl.draw
                 << " loss " << wdl.loss << " (heuristic estimate)" << std::endl;
     }

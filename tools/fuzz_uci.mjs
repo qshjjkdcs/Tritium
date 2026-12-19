@@ -40,6 +40,19 @@ for (;;) if ((await e.nextLine()) === 'uciok') break;
 e.send('isready');
 for (;;) if ((await e.nextLine()) === 'readyok') break;
 
+// Require explicit rejection before a malformed benchmark can start a search.
+for (const args of ['1 1 1x', '', '1', '1 1', '0 1 1', '-1 1 1', '1 0 1',
+                    '1 1 0', '1 1 -1', '1 -1 1', '1 1 1025', '1 33554433 1',
+                    '2147483648 1 1', '1 1 1 extra']) {
+  e.send('benccch ' + args);
+  e.send('isready');
+  if (await e.nextLine() !== 'info string invalid benccch arguments'
+      || await e.nextLine() !== 'readyok') {
+    e.child.kill();
+    throw new Error('benchmark rejection failed for ' + args);
+  }
+}
+
 const fuzz = [
   'foobar', 'xyzzy 123', '## comment',
   'go depth x', 'go depth -1', 'go movetime -1', 'go wtime abc', 'go nodes 0',

@@ -94,3 +94,35 @@ test('new evidence can overturn a long-running preference', () => {
   assert(online.mixture.top1 > 0.5);
   assert(online.mixture.logLoss < online.expanding.logLoss);
 });
+
+test('drift support counts only prior visits to the exact position', () => {
+  const rows = Array.from({length: 20}, (_, i) => 'test a' + i + ' w e2e4');
+  const early = stream(rows.join('\n')).online.drift;
+  assert.equal(early.eligible, 0);
+  rows.push('test b b e2e4 e7e5', 'test c w e2e4');
+  const report = stream(rows.join('\n')).online.drift;
+  assert.equal(report.eligible, 1);
+  assert.equal(report.flaggedContexts, 0);
+  assert.equal(report.firstDecision, null);
+});
+
+test('a persistent switch flags once without changing the forecast stream', () => {
+  const rows = Array.from({length: 80}, (_, i) => 'train a' + i + ' w e2e4');
+  rows.push('test early w g1f3');
+  assert.equal(stream(rows.join('\n')).online.drift.firstDecision, null);
+  for (let i = 0; i < 19; ++i) rows.push('test b' + i + ' w g1f3');
+  const r = stream(rows.join('\n'));
+  assert.equal(r.online.drift.firstDecision, 3);
+  assert.deepEqual(r.online.guardedDrift, {eligible: 20, flaggedContexts: 1, firstDecision: 5});
+  assert.equal(r.online.drift.flaggedContexts, 1);
+  assert.equal(r.online.drift.eligible, 20);
+  assert.equal(r.online.expanding.top1, 0);
+  assert.equal(r.adaptive.top1, 0);
+  assert(r.online.driftUs.p95 >= r.online.driftUs.median);
+});
+
+test('one surprise cannot trip the monitor even with extensive history', () => {
+  const rows = Array.from({length: 1200}, (_, i) => 'train a' + i + ' w e2e4');
+  rows.push('test counterexample w d2d4');
+  assert.equal(stream(rows.join('\n')).online.drift.flaggedContexts, 0);
+});
