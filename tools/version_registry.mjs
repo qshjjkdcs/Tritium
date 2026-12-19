@@ -1,6 +1,8 @@
 // Version registry for the self-training pipeline: candidates, champion pointer,
 // promote / reject / rollback. Artifacts are referenced by name + sha256.
 import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 
 export function createRegistry() {
   return { schema: 1, nextId: 1, champion: null, versions: {} };
@@ -59,3 +61,21 @@ export function rollback(registry) {
 export function history(registry) {
   return Object.keys(registry.versions);
 }
+
+function cli() {
+  const [file, cmd, ...rest] = process.argv.slice(2);
+  if (!file || !cmd) throw new Error('usage: version_registry.mjs <state.json> register|promote|reject|rollback|status [id]');
+  const reg = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : createRegistry();
+  let out;
+  if (cmd === 'register') out = register(reg, { kind: rest[0] || 'engine', note: rest[1] || '' });
+  else if (cmd === 'promote') out = promote(reg, rest[0]);
+  else if (cmd === 'reject') out = reject(reg, rest[0]);
+  else if (cmd === 'rollback') out = rollback(reg);
+  else if (cmd === 'status') out = reg;
+  else throw new Error('unknown command: ' + cmd);
+  writeFileSync(file, JSON.stringify(reg, null, 1));
+  console.log(typeof out === 'string' ? out : JSON.stringify(out));
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  try { cli(); } catch (e) { console.error(e.message); process.exitCode = 1; }
