@@ -234,3 +234,6 @@ the same mistakes.
 - Advanced training: populationBasedTraining v1 helper (tools/population_based.mjs; copy+perturb worst, flag off).
 - Advanced training: adaptiveLossWeighting v1 helper (tools/adaptive_loss_weights.mjs; bounded, validation-nudged; flag off).
 - Advanced training: auxiliaryObjectives v1 target helpers (tools/auxiliary_targets.mjs: WDL vector, normalized entropy, expected score; flag off).
+
+## GUI training-data donation opt-in v1 (owner request)
+- gui: checkbox + status; server /api/donate/status, /api/donate/consent (boolean, 400 else), /api/donate/game (403 without consent). default OFF; withdraw consent clears queued games. In-memory queue; no cloud upload yet. tests/gui_donation.test.mjs; 4 GUI tests pass.

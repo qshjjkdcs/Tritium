@@ -1,4 +1,4 @@
-// Tritium web GUI (M4) — board, moves, UCI engine control, settings.
+﻿// Tritium web GUI (M4) â€” board, moves, UCI engine control, settings.
 import { positionCommand } from './position.mjs';
 import { Chess } from '/vendor/chess.js';
 
@@ -10,8 +10,8 @@ let engineRunning = false;
 let optionDefs = [];
 let busy = false;
 
-const PIECES = { wp: '♙', wn: '♘', wb: '♗', wr: '♖', wq: '♕', wk: '♔',
-                 bp: '♟', bn: '♞', bb: '♝', br: '♜', bq: '♛', bk: '♚' };
+const PIECES = { wp: 'â™™', wn: 'â™˜', wb: 'â™—', wr: 'â™–', wq: 'â™•', wk: 'â™”',
+                 bp: 'â™Ÿ', bn: 'â™ž', bb: 'â™', br: 'â™œ', bq: 'â™›', bk: 'â™š' };
 
 const boardEl = document.getElementById('board');
 const statusEl = document.getElementById('status');
@@ -44,8 +44,8 @@ function updateStatus(extra) {
   if (game.isCheckmate()) s = 'Checkmate';
   else if (game.isStalemate()) s = 'Stalemate';
   else if (game.isDraw()) s = 'Draw';
-  else if (game.inCheck()) s += ' — check';
-  if (extra) s += ' — ' + extra;
+  else if (game.inCheck()) s += ' â€” check';
+  if (extra) s += ' â€” ' + extra;
   statusEl.textContent = s;
   fenEl.value = game.fen();
   movesEl.textContent = game.history().join(' ');
@@ -82,7 +82,7 @@ async function engineMove() {
   try {
     const position = positionCommand(game);
     const depth = Number(document.getElementById('depth').value) || 10;
-    updateStatus('thinking…');
+    updateStatus('thinkingâ€¦');
     const r = await fetch('/api/engine/go', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ position, depth }),
@@ -156,7 +156,7 @@ async function applySettings() {
 
 document.getElementById('start-engine').addEventListener('click', async () => {
   const path = document.getElementById('engine-path').value;
-  updateStatus('starting engine…');
+  updateStatus('starting engineâ€¦');
   try {
     const r = await fetch('/api/engine/start', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -194,11 +194,11 @@ document.getElementById('copy-fen').addEventListener('click', () => {
 function renderVolunteer(s) {
   const el = document.getElementById('vol-status');
   if (!s || !s.running) {
-    const c = s && s.coordinator ? ` · coordinator queued ${s.coordinator.queued} leased ${s.coordinator.leased} done ${s.coordinator.done} disputed ${s.coordinator.disputed}` : '';
+    const c = s && s.coordinator ? ` Â· coordinator queued ${s.coordinator.queued} leased ${s.coordinator.leased} done ${s.coordinator.done} disputed ${s.coordinator.disputed}` : '';
     el.textContent = 'volunteer: stopped' + c;
     return;
   }
-  el.textContent = `volunteer: ${s.paused ? 'paused' : 'running'} · cores ${s.budget.cores}/${s.budget.totalCores} · ${s.budget.percent}% duty · completed ${s.stats.completed} · queued ${s.coordinator.queued} done ${s.coordinator.done}`;
+  el.textContent = `volunteer: ${s.paused ? 'paused' : 'running'} Â· cores ${s.budget.cores}/${s.budget.totalCores} Â· ${s.budget.percent}% duty Â· completed ${s.stats.completed} Â· queued ${s.coordinator.queued} done ${s.coordinator.done}`;
 }
 
 async function volunteerPost(pathname, bodyObj) {
@@ -228,6 +228,24 @@ document.getElementById('vol-seed').addEventListener('click', () => volunteerPos
 setInterval(async () => {
   try { renderVolunteer(await fetch('/api/volunteer/status').then(r => r.json())); } catch {}
 }, 1000);
+
+function renderDonation(s) {
+  const el = document.getElementById('donate-status');
+  const cb = document.getElementById('donate-consent');
+  if (el) el.textContent = s.consent ? ('training data sharing: on · queued ' + s.queued) : 'training data sharing: off';
+  if (cb && document.activeElement !== cb) cb.checked = !!s.consent;
+}
+async function refreshDonation() {
+  try { renderDonation(await fetch('/api/donate/status').then(r => r.json())); } catch {}
+}
+document.getElementById('donate-consent').addEventListener('change', async (e) => {
+  const r = await fetch('/api/donate/consent', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ consent: e.target.checked }),
+  }).then(x => x.json());
+  renderDonation(r);
+});
+refreshDonation();
 
 async function init() {
   try {

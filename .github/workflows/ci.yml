@@ -90,6 +90,9 @@ jobs:
       - name: GUI server test
         run: node --test tests/gui.test.mjs
 
+      - name: GUI training-data consent test
+        run: node --test tests/gui_donation.test.mjs
+
       - name: UCI robustness fuzz gate
         run: node tools/fuzz_uci.mjs ./Tritium
 

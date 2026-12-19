@@ -1,4 +1,4 @@
-<!doctype html>
+﻿<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -53,7 +53,12 @@
       <h2>High-Adaptivity modes</h2>
       <label class="disabled"><input type="checkbox" disabled> Live High-Adaptivity</label>
       <label class="disabled"><input type="checkbox" disabled> Background improvement</label>
-      <p class="note">Not wired into live search yet — adaptive modules are offline and evidence-gated (M5–M8). These controls are placeholders until the gates pass.</p>
+      <p class="note">Not wired into live search yet â€” adaptive modules are offline and evidence-gated (M5â€“M8). These controls are placeholders until the gates pass.</p>
+
+      <h2>Training data sharing <small>(opt-in)</small></h2>
+      <label class="inline"><input type="checkbox" id="donate-consent"> Share my engine games for training</label>
+      <div class="note">Off by default. Games you play against this engine are sent to the Tritium cloud for training only when you consent. See FAIR_PLAY_AND_DATA_GOVERNANCE.md.</div>
+      <div id="donate-status" class="note">training data sharing: off</div>
 
       <h2>Position</h2>
       <h2>Volunteer compute <small>(M11, opt-in)</small></h2>

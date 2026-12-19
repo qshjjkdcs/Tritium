@@ -1,4 +1,4 @@
-// Tritium local web GUI (M4): Node HTTP server (no external dependencies).
+﻿// Tritium local web GUI (M4): Node HTTP server (no external dependencies).
 //
 //   node gui/server.mjs [--port 8765] [--engine path/to/Tritium(.exe)]
 //
@@ -136,6 +136,9 @@ let streamBusy = false;
 // with a CPU budget (cores = concurrent loops, percent = duty-cycle cap).
 const volunteerCoordinator = new VolunteerCoordinator({ leaseMs: 15000 });
 let volunteer = null;
+// Opt-in training-data donation (default OFF): consent must be explicit.
+let donationConsent = false;
+const donatedGames = [];
 
 function volunteerStatus() {
   const base = volunteer
@@ -226,6 +229,23 @@ const server = http.createServer(async (req, res) => {
       engine.quit();
       return json(res, 200, { ok: true });
     }
+    if (url.pathname === '/api/donate/status') {
+      return json(res, 200, { consent: donationConsent, queued: donatedGames.length });
+    }
+    if (url.pathname === '/api/donate/consent' && req.method === 'POST') {
+      const b = await body(req);
+      if (typeof b.consent !== 'boolean') return json(res, 400, { error: 'consent (boolean) required' });
+      donationConsent = b.consent;
+      if (!donationConsent) donatedGames.length = 0; // withdraw consent -> drop queued games
+      return json(res, 200, { consent: donationConsent, queued: donatedGames.length });
+    }
+    if (url.pathname === '/api/donate/game' && req.method === 'POST') {
+      const b = await body(req);
+      if (!donationConsent) return json(res, 403, { error: 'consent required' });
+      if (!b.pgn || typeof b.pgn !== 'string') return json(res, 400, { error: 'pgn required' });
+      donatedGames.push({ at: new Date().toISOString(), pgn: b.pgn });
+      return json(res, 200, { ok: true, queued: donatedGames.length });
+    }
     if (url.pathname === '/api/volunteer/status') {
       return json(res, 200, volunteerStatus());
     }
@@ -279,5 +299,5 @@ const server = http.createServer(async (req, res) => {
 server.listen(port, '127.0.0.1', () => {
   const actual = server.address().port;
   console.log(`Tritium GUI: http://127.0.0.1:${actual}`);
-  console.log(`Engine default: ${engineDefault} (${existsSync(engineDefault) ? 'found' : 'missing — build it first'})`);
+  console.log(`Engine default: ${engineDefault} (${existsSync(engineDefault) ? 'found' : 'missing â€” build it first'})`);
 });
