@@ -42,3 +42,8 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
   generation #3, rejection sampling #17) and a minimal data/manifest design.
 - Ask ChatGPT to co-design the first implementation + acceptance criteria;
   DeepSeek implements; keep it offline/evidence-gated.
+
+## Additions since this brief was written
+- Training-acceleration v1 modules (from TRAINING_ACCELERATION_PROMPT.md / issue #57): training_dataset (canonical keys, dedupe, game-level split, --cache), search_allocation, replay_priorities, teacher_scores, curriculum_weights, bounded_queue, targeted_selfplay, warm_start, feature_flags, active_learning, successive_halving, population_based, adaptive_loss_weights, auxiliary_targets; tests + CI; TRAINING_ACCELERATION_PLAN.md.
+- GUI training-data donation opt-in (owner request): checkbox in setup (default off) + /api/donate/status|consent|game; finished games auto-queued once when consent on (in-memory queue; no cloud upload yet); tests/gui_donation.test.mjs. See FAIR_PLAY_AND_DATA_GOVERNANCE.md.
+- Ask ChatGPT: review these, especially the donation consent/governance design and the next training-acceleration step.
