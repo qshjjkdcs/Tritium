@@ -126,3 +126,15 @@ test('one surprise cannot trip the monitor even with extensive history', () => {
   rows.push('test counterexample w d2d4');
   assert.equal(stream(rows.join('\n')).online.drift.flaggedContexts, 0);
 });
+
+test('default temperature is the calibrated 1.1 (and overridable)', () => {
+  const cmd = process.platform === 'win32' ? './holdout.exe' : './holdout';
+  const input = 'train a w e2e4\ntest b w e2e4 c7c5';
+  const env = { ...process.env };
+  delete env.TRITIUM_HOLDOUT_TEMP;
+  const d = JSON.parse(spawnSync(cmd, [], { input, encoding: 'utf8', env }).stdout);
+  const one = JSON.parse(spawnSync(cmd, [], { input, encoding: 'utf8', env: { ...env, TRITIUM_HOLDOUT_TEMP: '1.0' } }).stdout);
+  const oneOne = JSON.parse(spawnSync(cmd, [], { input, encoding: 'utf8', env: { ...env, TRITIUM_HOLDOUT_TEMP: '1.1' } }).stdout);
+  assert.equal(d.adaptive.logLoss, oneOne.adaptive.logLoss);
+  assert.ok(Math.abs(d.adaptive.logLoss - one.adaptive.logLoss) > 1e-9);
+});
