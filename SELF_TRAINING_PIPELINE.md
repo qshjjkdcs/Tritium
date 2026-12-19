@@ -56,3 +56,13 @@ separate comparison baseline).
 - 2026-12-20: cycle stage 1 (tools/selftrain.mjs cycle) - self-play -> training_dataset -> dataset.jsonl + stats; tiny run: 1 game/10 plies -> 10 records.
 - Still missing: trainer (NNUE), evaluation gate wiring, promote/rollback orchestration, unattended scheduling.
 - 2026-12-20: promotion gate (tools/promotion_gate.mjs) + selftrain evaluate subcommand (uci_match -> pair scores -> acceptance); same-engine 4-game smoke: accepted false (score 0.5).
+
+## LLM-technique integration status (round 240)
+- WDL labels: dataset_labels.mjs -> selftrain prepare (target 1/0.5/0).
+- Curriculum-weighted sampling: curriculum_weights.mjs -> sampleWeight in training.jsonl.
+- Prioritized replay: replay_priorities.PrioritizedReplay -> replayProbability per example (alpha .6 beta .4 uniformFraction .1).
+- Warm-start LR: warm_start.lrAt -> recipe.lr (warmup+cosine samples).
+- Adaptive loss weights: adaptive_loss_weights -> recipe.lossWeights + nextLossWeights().
+- Active learning: active_learning.selectForLabeling -> selectActiveLearning(examples,k) with derived uncertainty/novelty features.
+- Still to wire: teacher distillation, auxiliary targets, successive halving/PBT, adversarial/targeted self-play, best-of-N/verifier/iterative helpers.
+- ALL of these remain heuristics until the NNUE trainer exists; nothing is measured in a trainer yet.
