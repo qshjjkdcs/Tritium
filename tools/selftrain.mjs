@@ -13,7 +13,7 @@ import { pathToFileURL } from 'node:url';
 import { selfPlayGame } from './selfplay.mjs';
 import { buildDataset } from './training_dataset.mjs';
 import { candidatePairScores, acceptance } from './promotion_gate.mjs';
-import { prepareTraining } from './selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe } from './selftrain_prepare.mjs';
 
 export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1 } = {}) {
   if (!dir) throw new Error('dir required');
@@ -85,7 +85,7 @@ async function main() {
     const metas = JSON.parse(readFileSync(join(a.dir, 'selfplay.meta.json'), 'utf8'));
     const r = prepareTraining(ds, metas, { focus: a.focus || {}, floor: a.floor ?? 0.2 });
     writeFileSync(join(a.dir, 'training.jsonl'), r.examples.map(e => JSON.stringify(e)).join('\n') + '\n');
-    writeFileSync(join(a.dir, 'recipe.json'), JSON.stringify({ focus: a.focus || {}, floor: a.floor ?? 0.2, phaseCounts: r.phaseCounts }, null, 1));
+    writeFileSync(join(a.dir, 'recipe.json'), JSON.stringify({ focus: a.focus || {}, floor: a.floor ?? 0.2, phaseCounts: r.phaseCounts, lr: warmStartRecipe() }, null, 1));
     console.log(JSON.stringify(r.phaseCounts));
     return;
   }

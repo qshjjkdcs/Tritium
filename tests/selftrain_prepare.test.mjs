@@ -1,6 +1,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe } from '../tools/selftrain_prepare.mjs';
+
+test('warm-start LR recipe: warmup then cosine decay', () => {
+  const r = warmStartRecipe({ totalSteps: 1000, baseLr: 1e-3, warmupSteps: 100 });
+  const at = s => r.samples.find(x => x.step === s).lr;
+  assert.ok(at(0) > 0 && at(0) < 1e-3);
+  assert.ok(Math.abs(at(100) - 1e-3) < 1e-12);
+  assert.ok(at(999) < 1e-3);
+});
 
 test('selftrain prepare: WDL labels + curriculum-weighted samples', () => {
   const fenOpening = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
