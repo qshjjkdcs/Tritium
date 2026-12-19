@@ -91,6 +91,9 @@ nopgo: download-net $(OBJS)
 clean:
 	rm -f $(OBJS)
 	
+.PHONY: download-net
+src/nnue.o: | download-net
+
 download-net:
 ifdef DOWNLOAD_NET
 	@if test -f "$(EVALFILE)"; then \

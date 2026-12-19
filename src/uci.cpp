@@ -109,7 +109,7 @@ namespace {
       totalNodes += Threads::totalNodes();
     }
 
-    std::cout << totalNodes << " nodes " << (totalNodes * 1000 / elapsed) << " nps" << std::endl;
+    std::cout << totalNodes << " nodes " << (elapsed > 0 ? totalNodes * 1000 / elapsed : 0) << " nps" << std::endl;
 
     UCI::Options["Minimal"].set(oldMinimal);
   }
@@ -154,7 +154,7 @@ namespace {
       totalNodes += Threads::totalNodes();
     }
 
-    std::cout << totalNodes << " nodes " << (totalNodes * 1000 / elapsed) << " nps" << std::endl;
+    std::cout << totalNodes << " nodes " << (elapsed > 0 ? totalNodes * 1000 / elapsed : 0) << " nps" << std::endl;
 
     UCI::Options["Minimal"].set(oldMinimal);
   }
@@ -215,7 +215,7 @@ namespace {
 
       std::cout << "nodes: " << nodes << std::endl;
       std::cout << "time: " << took << std::endl;
-      std::cout << "nps: " << int(nodes * 1000 / took) << std::endl;
+      std::cout << "nps: " << (took > 0 ? nodes * 1000 / took : 0) << std::endl;
       return;
     }
     else {
