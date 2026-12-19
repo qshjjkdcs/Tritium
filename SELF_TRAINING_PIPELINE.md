@@ -102,3 +102,4 @@ First numpy trainer for the Obsidian net. Forward matches the engine bit-for-bit
 - NOT strength-validated (367 records only, likely too little). Next: more self-play data,
   better LR schedule (recipe.lr), replay/curriculum weights, validation loss, and a proper
   paired-match gate before any promotion.
+- Trainer validation run (round 283): 20 self-play games (20 ms, pilot openings) -> 30.2 s, 2,728 records (opening 869 / middlegame 776 / endgame 1083); 5 epochs SGD lr .002: train loss .7822 -> .6997, val loss (10%, 272 rows) 1.0022 -> .7075, best-val checkpoint; candidate eval startpos -17 vs champion 76; 8-game 10 ms match champion 4W 4D 0L (descriptive only, not a gate).

@@ -164,6 +164,7 @@ def main():
     ap.add_argument('--lr-feature', type=float, default=0.0002)
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--val-frac', type=float, default=0.1)
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
@@ -183,8 +184,31 @@ def main():
         se[0] += r['target']; se[1] += 1
     print('mean target %.3f' % (se[0] / se[1]))
     print('startpos cp before: %.1f' % eval_fen(f, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'))
+    n = len(rows)
+    val_idx = []
+    if args.val_frac > 0 and n >= 10:
+        perm = rng.permutation(n)
+        val_idx = list(perm[:max(1, int(n * args.val_frac))])
+        vs = set(val_idx)
+        train_idx = [i for i in range(n) if i not in vs]
+    else:
+        train_idx = list(range(n))
+
+    def val_loss():
+        if not val_idx:
+            return float('nan')
+        tot = 0.0
+        for i in val_idx:
+            out, _ = forward(f, feats[i], bkts[i])
+            p = 1.0 / (1.0 + np.exp(-out))
+            tot += -(rows[i]['target'] * np.log(max(p, 1e-9)) + (1 - rows[i]['target']) * np.log(max(1 - p, 1e-9)))
+        return tot / len(val_idx)
+
+    best_val = val_loss()
+    best_f = None
+    print('val rows %d, val loss before %.4f' % (len(val_idx), best_val))
     for ep in range(args.epochs):
-        order = rng.permutation(len(rows))
+        order = rng.permutation(train_idx)
         loss = 0.0
         for i in order:
             r = rows[i]
@@ -202,7 +226,14 @@ def main():
             for keys, dacc in grads['FW']:
                 f['FW'][keys] -= args.lr_feature * dacc
             f['FB'] -= args.lr_feature * grads['FB']
-        print('epoch %d loss %.4f' % (ep + 1, loss / len(rows)))
+        vl = val_loss()
+        if vl < best_val:
+            best_val = vl
+            best_f = {k: v.copy() for k, v in f.items()}
+        print('epoch %d loss %.4f val %.4f%s' % (ep + 1, loss / len(train_idx), vl, ' *best' if best_f is not None and vl == best_val else ''))
+    if best_f is not None:
+        f = best_f
+        print('using best-val checkpoint (val %.4f)' % best_val)
     print('startpos cp after: %.1f' % eval_fen(f, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'))
     # quantise back
     out = {'FW': np.clip(np.rint(f['FW']), -32768, 32767).astype(np.int16).reshape(13, 2, 6, 64, 1536),
