@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets, multiFidelityPlan } from '../tools/selftrain_prepare.mjs';
+
+test('multi-fidelity plan: successive halving shrinks candidates, grows budget', () => {
+  const p = multiFidelityPlan(12);
+  assert.equal(p[0].candidates, 12);
+  assert.equal(p[p.length - 1].candidates, 1);
+  assert.ok(p[p.length - 1].budget > p[0].budget);
+});
 
 test('auxiliary targets: WDL vector, entropy, expected score from teacher cp', () => {
   const a = auxiliaryTargets(0);

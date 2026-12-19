@@ -9,6 +9,7 @@ import { lrAt } from './warm_start.mjs';
 import { adaptLossWeights } from './adaptive_loss_weights.mjs';
 import { selectForLabeling } from './active_learning.mjs';
 import { wdlTarget, normalizedEntropy, expectedScore } from './auxiliary_targets.mjs';
+import { successiveHalving } from './successive_halving.mjs';
 
 export function prepareTraining(records, metas,
   { focus = {}, floor = 0.2, alpha = 0.6, beta = 0.4, uniformFraction = 0.1 } = {}) {
@@ -58,4 +59,9 @@ export function selectActiveLearning(examples, k, opts = {}) {
 export function auxiliaryTargets(teacherWhiteCp) {
   const wdl = wdlTarget(teacherWhiteCp);
   return { wdl, entropy: normalizedEntropy(wdl), expected: expectedScore(wdl) };
+}
+
+// Successive-halving (multi-fidelity) screening plan for candidate configs.
+export function multiFidelityPlan(candidates = 12, opts = {}) {
+  return successiveHalving(candidates, opts);
 }
