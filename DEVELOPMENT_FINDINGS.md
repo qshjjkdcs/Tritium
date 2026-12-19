@@ -86,3 +86,7 @@ the same mistakes.
 - 100ms/move, 2 games: 1 draw 1 loss (score 0.25).
 - 30ms/move, 4 games: 0 wins 4 losses.
 - Aggregate 6 games: 1 draw 5 losses (score 0.083, descriptive Elo about -416, SPRT still 'continue' - tiny sample). No strength claim.
+
+## Shadow crash (#56) root cause and re-land
+- It was intermittent: 7-9 / 20 runs of shadow_lab --selftest crashed with 0xC0000005; pre-#48 binary 0/20.
+- Replacing the #48 generic lambda returning std::string_view with a typed lambda returning std::string gives 0/40 failures; make test passes. PR #48 re-landed with this fix.
