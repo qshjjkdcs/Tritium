@@ -57,12 +57,17 @@ class Engine {
 
 const engine = new Engine(process.argv[2] || './Tritium');
 engine.send('uci');
+const option = await engine.waitFor(l => l.startsWith('option name ModularEval ') || l === 'uciok');
+if (option !== 'option name ModularEval type check default false')
+  throw new Error('unexpected ModularEval declaration: ' + option);
 await engine.waitFor(l => l === 'uciok');
 engine.send('isready');
 await engine.waitFor(l => l === 'readyok');
 
 const cases = [
   ['startpos', 5],
+  ['startpos moves e2e4', 5],
+  ['startpos', 5, 120],
   ['fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', 4],
   ['fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1', 5],
 ];
@@ -70,11 +75,13 @@ const cases = [
 function digest(r) {
   const score = r.info ? (r.info.match(/score (\S+ -?\d+)/) || [])[1] : null;
   const nodes = r.info ? (r.info.match(/ nodes (\d+)/) || [])[1] : null;
+  if (!score || !(Number(nodes) > 0)) throw new Error('missing search result: ' + r.info);
   return { bestmove: r.bestmove, score, nodes };
 }
 
 let checked = 0;
-for (const [cmd, depth] of cases) {
+for (const [cmd, depth, contempt = 0] of cases) {
+  engine.send('setoption name Contempt value ' + contempt);
   engine.send('ucinewgame');
   engine.send('isready');
   await engine.waitFor(l => l === 'readyok');
@@ -91,7 +98,7 @@ for (const [cmd, depth] of cases) {
   if (base.bestmove !== mod.bestmove || base.score !== mod.score || base.nodes !== mod.nodes) {
     throw new Error('mismatch for ' + cmd + '\n' + JSON.stringify(base) + '\n' + JSON.stringify(mod));
   }
-  console.log(`${cmd.slice(0, 40)} depth ${depth}: ${mod.bestmove} score ${mod.score} nodes ${mod.nodes} (same)`);
+  console.log(`${cmd.slice(0, 40)} depth ${depth} contempt ${contempt}: ${mod.bestmove} score ${mod.score} nodes ${mod.nodes} (same)`);
   checked++;
 }
 

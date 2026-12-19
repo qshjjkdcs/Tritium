@@ -330,7 +330,7 @@ namespace Search {
     // the versioned Tritium::IEvaluator contract (NnueEvaluator v1). It is
     // value-identical to Eval::evaluate when Contempt is 0 (the default); a
     // nonzero Contempt scales differently and falls back to the fast path.
-    if (std::string(UCI::Options["ModularEval"]) == "true" && UCI::contemptValue == 0) {
+    if (useModularEval) {
       static Tritium::NnueEvaluator evaluator;
       const Score white = evaluator.evaluate(pos);
       return pos.sideToMove == BLACK ? -white : white;

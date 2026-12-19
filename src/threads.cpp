@@ -1,5 +1,6 @@
 #include "threads.h"
 #include "nnue.h"
+#include "uci.h"
 #include <atomic>
 
 namespace Threads {
@@ -51,8 +52,11 @@ namespace Threads {
   void startSearch(Search::Settings& settings) {
     searchSettings = settings;
     searchStopped = false;
+    // Keep case-insensitive option lookup out of the evaluation hot path.
+    const bool modular = UCI::contemptValue == 0 && int(UCI::Options.at("ModularEval"));
     for (int i = 0; i < searchThreads.size(); i++) {
       Search::Thread* st = searchThreads[i];
+      st->useModularEval = modular;
       st->nodesSearched = 0;
       st->tbHits = 0;
       st->completeDepth = 0;
