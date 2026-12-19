@@ -163,3 +163,7 @@ the same mistakes.
 - ResponsePredictor default temperature is now 1.1 (validated: logLoss improves on all 4 samples, ECE on 3); T=1.0 still available explicitly. holdout default temp 1.1; TRITIUM_HOLDOUT_TEMP overrides. Selftests updated; make test exit 0; holdout 1000 sample default now logLoss 3.040146 ECE 0.028376.
 
 - After the T=1.1 default: holdout.test exact-Laplace expectations pinned via TRITIUM_HOLDOUT_TEMP=1.0; the --online arm now also uses the env alpha/temp (was ResponsePredictor() default) so the env override is consistent. All 63 node tests pass again.
+
+## M6 calibration bin analysis after T=1.1 (1000-game sample)
+- adaptive ECE 0.02838 vs uniform 0.02058. Bins: bin0 n=3904 actual .022 pred .033 (overconfident); bin1 n=195 actual .323 pred .142; bin2 .356/.236; bin3 .508/.342; bin4 .553/.439; bin5 .576/.520; bin6 .765/.653; bin7 .802/.786; bin8 .814/.811; bin9 1/1.
+- Mid-probability predictions are underconfident (actual >> predicted), lowest bin overconfident -> simple global temperature cannot fix both; a per-range calibration (logistic/isotonic) is the next step.
