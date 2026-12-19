@@ -186,6 +186,44 @@ document.getElementById('copy-fen').addEventListener('click', () => {
   fenEl.select(); document.execCommand('copy');
 });
 
+function renderVolunteer(s) {
+  const el = document.getElementById('vol-status');
+  if (!s || !s.running) {
+    const c = s && s.coordinator ? ` · coordinator queued ${s.coordinator.queued} leased ${s.coordinator.leased} done ${s.coordinator.done} disputed ${s.coordinator.disputed}` : '';
+    el.textContent = 'volunteer: stopped' + c;
+    return;
+  }
+  el.textContent = `volunteer: ${s.paused ? 'paused' : 'running'} · cores ${s.budget.cores}/${s.budget.totalCores} · ${s.budget.percent}% duty · completed ${s.stats.completed} · queued ${s.coordinator.queued} done ${s.coordinator.done}`;
+}
+
+async function volunteerPost(pathname, bodyObj) {
+  const r = await fetch(pathname, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(bodyObj || {}),
+  }).then(res => res.json());
+  if (r.error) { updateStatus('volunteer: ' + r.error); return r; }
+  renderVolunteer(r);
+  return r;
+}
+
+document.getElementById('vol-start').addEventListener('click', async () => {
+  if (!document.getElementById('vol-consent').checked) {
+    updateStatus('volunteer: tick the consent checkbox first');
+    return;
+  }
+  const cores = Number(document.getElementById('vol-cores').value) || 1;
+  const percent = Number(document.getElementById('vol-percent').value) || 100;
+  await volunteerPost('/api/volunteer/start', { consent: true, cores, percent });
+});
+document.getElementById('vol-pause').addEventListener('click', () => volunteerPost('/api/volunteer/pause'));
+document.getElementById('vol-resume').addEventListener('click', () => volunteerPost('/api/volunteer/resume'));
+document.getElementById('vol-stop').addEventListener('click', () => volunteerPost('/api/volunteer/stop'));
+document.getElementById('vol-seed').addEventListener('click', () => volunteerPost('/api/volunteer/seed', { count: 4 }));
+
+setInterval(async () => {
+  try { renderVolunteer(await fetch('/api/volunteer/status').then(r => r.json())); } catch {}
+}, 1000);
+
 async function init() {
   try {
     const s = await fetch('/api/status').then(r => r.json());

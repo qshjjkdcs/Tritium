@@ -56,6 +56,22 @@
       <p class="note">Not wired into live search yet — adaptive modules are offline and evidence-gated (M5–M8). These controls are placeholders until the gates pass.</p>
 
       <h2>Position</h2>
+      <h2>Volunteer compute <small>(M11, opt-in)</small></h2>
+      <label class="inline"><input type="checkbox" id="vol-consent"> I opt in to donate local CPU (prototype)</label>
+      <div class="row">
+        <label>cores <input id="vol-cores" type="number" min="1" max="64" value="1"></label>
+        <label>CPU % <input id="vol-percent" type="number" min="1" max="100" value="100"></label>
+      </div>
+      <div class="row">
+        <button id="vol-start">Start</button>
+        <button id="vol-pause">Pause</button>
+        <button id="vol-resume">Resume</button>
+        <button id="vol-stop">Stop</button>
+        <button id="vol-seed">Seed tasks</button>
+      </div>
+      <div id="vol-status" class="note">volunteer: stopped</div>
+
+      <h2>Position</h2>
       <input id="fen" type="text">
       <div class="row">
         <button id="load-fen">Load FEN</button>

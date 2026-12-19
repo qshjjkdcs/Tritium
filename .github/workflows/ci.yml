@@ -93,6 +93,9 @@ jobs:
       - name: Volunteer coordinator tests
         run: node --test tests/volunteer.test.mjs
 
+      - name: Volunteer worker + GUI volunteer tests
+        run: node --test tests/volunteer_worker.test.mjs tests/gui_volunteer.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

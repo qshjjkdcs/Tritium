@@ -49,3 +49,21 @@ heartbeat, disagreement, idempotency, capability/no-lease).
 Voluntary opt-in only. Private opponent profiles are never sent to
 volunteers. Contributions grant no data/strength privileges. Results flow to
 the trusted coordinator and still pass the normal evaluation gates.
+
+## v2 worker + GUI controls (implemented)
+
+- `tools/volunteer_worker.mjs`: `VolunteerWorker` — pulls tasks from the
+  coordinator, runs only whitelisted kinds (`hash-v1`, `noop`), submits
+  results. `CpuBudget`: `cores` = concurrent task loops (clamped to the
+  machine's core count), `percent` = duty-cycle cap (after busyMs of work it
+  rests busyMs*(100-percent)/percent). pause/resume/stop and live setBudget.
+- GUI: **Volunteer compute** panel — opt-in consent checkbox (required),
+  cores and CPU % inputs, Start / Pause / Resume / Stop / Seed tasks buttons,
+  and a live status line (cores, duty %, completed, coordinator counts).
+- GUI API: `GET /api/volunteer/status`; `POST /api/volunteer/start`
+  (`consent:true` required, 400 otherwise), `stop`, `pause`, `resume`,
+  `config`, `seed`.
+- Tests: `tests/volunteer_worker.test.mjs` (5), `tests/gui_volunteer.test.mjs`.
+- Limits: local in-process coordinator; `hash-v1`/`noop` are prototype
+  task kinds (no engine work yet); the duty-cycle approximates CPU share;
+  OS process-priority lowering and idle-only detection are not applied yet.
