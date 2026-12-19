@@ -45,3 +45,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 - After match6g (seed 10, 0W 2L 4D): aggregate 48 games 0W 28L 20D, score 0.208, SPRT continues.
 
 - After match6h (seed 11, 0W 3L 3D): aggregate 54 games 0W 31L 23D, score 0.213, SPRT continues.
+
+## Validation sweep (round 13, after M11 fixes + M6 alpha hook)
+- 62 Node tests pass; make test exit 0; shadow-check 'Offline shadow regression passed'; core gate OK.
