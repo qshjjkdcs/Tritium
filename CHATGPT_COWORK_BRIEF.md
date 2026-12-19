@@ -69,3 +69,8 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
 - Next measurable strength candidate: propose a pre-registered pilot (e.g. Contempt 0->20 via paired_clock with per-arm settings + fresh openings). Time-allocation 0.025->0.032 was negative (keep old).
 - CI is billing-blocked since #75 merge (owner action); note push trigger is main-only now.
 - Ask whether fresh M6 2014 study (PR #76 design) should start.
+
+### 13:35 top ask: NNUE trainer for the self-training pipeline
+- We built: version registry (promote/rollback), self-play generator (UCI self-play + PGN provenance), selftrain cycle (self-play -> dataset), prepare (WDL labels, curriculum sampleWeight, replayProbability, warm-start LR recipe, adaptive loss weights, active learning selection, auxiliary targets, multi-fidelity plan), promotion gate (paired bootstrap accept), evaluate subcommand.
+- MISSING: the trainer. Obsidian NNUE: FeatureWeights[13][2][6][64][1536] int16, FeatureBiases[1536]; L1Weights[8][1536][16] int8, L1Biases[8][16] float; L2Weights[8][32][32] float, L2Biases[8][32]; L3Weights[8][32] float, L3Biases[8] (net87perm.bin ~30.9 MB). Forward: int16 accumulator -> [0,255] clamps -> mulhi -> uint8 ftOut -> int8 dpbusd -> clipped ReLU + square (L1->L2=16) -> ReLU (L2->L3=32) -> dot -> *400.
+- Ask ChatGPT: design + implement an NNUE trainer for this architecture (features/king buckets, quantisation, loss, data pipeline from training.jsonl), or a compatible existing trainer config; plan GPU use (RTX 5060 8GB).
