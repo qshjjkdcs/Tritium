@@ -96,3 +96,19 @@ WinLibs 16.2 AVX2 -O2 with net87perm.bin passed nine test programs and
 bench counted 3125283 nodes. M8 remains offline. A single historical result
 can still outweigh a small search advantage. Require calibrated evidence
 thresholds, timing measurements and paired games before live use.
+
+## 2026-12-19 | Match tool audit #17 | 0765544 through 0f4b015
+
+The original check detector missed a black pawn on b2 checking a1. The
+runner assumed White starts, switched openings between colors and missed
+mate on the last ply. It also trusted engine terminal reports and required
+the nonstandard d command. The replacement uses chess.js 1.4.0 only in
+the Node runner. Install with npm ci --prefix tools --ignore-scripts.
+
+Five Node test groups passed. Two reversed-color Tritium self-play pairs
+at 40 ms per move with a four-ply limit produced two Black mates after
+f3 e5 g4 and two marked cutoffs after e4. Repeated the mate pair with a
+one-ply limit. These are harness tests. Strength comparisons still need
+controlled hash and thread settings, pinned binaries and nets, adequate
+opening samples, measured time compliance and paired uncertainty estimates.
+Do not use earlier match scores as promotion evidence.
