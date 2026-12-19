@@ -199,3 +199,7 @@ the same mistakes.
 ## M5: WeaknessDetector optional minimum-loss threshold
 - WeaknessDetector(int minLossCp=0) - default unchanged (any SEE-losing capture); weakness_scan reads WEAKNESS_MIN_LOSS.
 - 1000-game sample: minLoss 0 -> 100 flagged (2.03%), 100 -> 36 (0.73%), 300 -> 9 (0.18%). Precision/review knob, not a default change. make test exit 0.
+
+## M6 temperature re-sweep after positionKey normalization (1000-game)
+- T=1.0 logLoss 3.0436 ECE .0335; 1.05 3.0395/.0304; 1.1 3.0359/.0277; 1.15 3.0330/.0278; 1.2 3.0305/.0277; 1.3 3.0268/.0305; 1.4 3.0245/.0303.
+- T=1.2: better logLoss everywhere but ECE worse on 400 (.0366 vs .0326) and independent (.0257 vs .0251), slightly better on 100. Keep default T=1.1 (best ECE compromise).
