@@ -1,4 +1,4 @@
-// Obsidian.cpp : This file contains the 'main' function. Program execution begins and ends there.
+// Tritium.cpp : main entry point (baseline imported from Obsidian).
 //
 
 #include "cuckoo.h"
@@ -13,7 +13,7 @@
 
 int main(int argc, char** argv)
 {
-  std::cout << "Obsidian " << engineVersion << " by Gabriele Lombardo" << std::endl;
+  std::cout << "Tritium " << engineVersion << " (based on Obsidian 16.0 by Gabriele Lombardo)" << std::endl;
 
   Zobrist::init();
 
