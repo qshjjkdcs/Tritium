@@ -181,6 +181,9 @@ jobs:
       - name: Quantisation-aware training helper tests
         run: node --test tests/quantization_aware.test.mjs
 
+      - name: Opponent curriculum helper tests
+        run: node --test tests/opponent_curriculum.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
