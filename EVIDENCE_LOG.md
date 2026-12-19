@@ -167,3 +167,10 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Account-level issue for owner (Evan) to check: GitHub Settings > Billing & plans > Actions spending limit/minutes. Not a code failure.
 - Local gates still pass: make test exit 0; 137/137 node tests; core gate OK.
 - Mitigation: push trigger now main only (was develop+main) to halve duplicate Actions usage; PRs still trigger CI.
+
+## CI FIXED via self-hosted Windows runner (09:30 NZDT, ae6c722)
+- GitHub-hosted Actions blocked by billing ('account payments failed or spending limit'). Fix without paying: registered a self-hosted runner (tritium-local) at C:\\Users\\ihfie\\actions-runner (v2.339.1) with labels self-hosted,Windows,X64; running via run.cmd background process.
+- New workflow .github/workflows/ci-selfhosted.yml (runs-on self-hosted Windows; powershell steps): checkout -> MinGW PATH -> npm ci -> nopgo build -> shadow/holdout/weakness builds -> make test -> 148 node tests -> core gate -> humanlike gate.
+- Old Linux ci.yml set to workflow_dispatch only while billing is blocked.
+- First run 50535617894: build-and-test completed success on tritium-local.
+- Runner is a user-level background process; after reboot it must be restarted (run.cmd) or installed as a service.
