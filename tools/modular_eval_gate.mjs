@@ -61,6 +61,23 @@ await engine.waitFor(l => l === 'uciok');
 engine.send('isready');
 await engine.waitFor(l => l === 'readyok');
 
+// Check the public White-perspective heuristic against displayed centipawns.
+// This tests units and rounding, not calibration.
+for (const position of ['startpos', 'startpos moves e2e4', 'startpos moves f2f3 e7e5']) {
+  engine.send('position ' + position);
+  engine.send('eval');
+  const score = await engine.waitFor(l => l.startsWith('Evaluation: '));
+  const cp = Number(score.split(/\s+/)[1]);
+  const line = await engine.waitFor(l => l.startsWith('WDL (White): '));
+  const match = /^WDL \(White\): win (\S+) draw (\S+) loss (\S+) \(heuristic estimate\)$/.exec(line);
+  if (!match || !Number.isFinite(cp)) throw new Error('invalid eval output ' + score + ' ' + line);
+  const win = 1 / (1 + 3 * Math.exp(-cp / 300));
+  const loss = 1 / (1 + 3 * Math.exp(cp / 300));
+  const expected = [win, 1 - win - loss, loss];
+  if (!expected.every((p, i) => Math.abs(p - Number(match[i + 1])) <= 1e-6))
+    throw new Error('WDL disagrees with displayed centipawns: ' + score + ' ' + line);
+}
+
 const cases = [
   ['startpos', 5],
   ['fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1', 4],

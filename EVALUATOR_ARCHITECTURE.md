@@ -135,3 +135,15 @@ It is a legal ordering baseline for experiments, not a trained policy head.
 Self-test: 	ests/move_prior_selftest.cpp (20 legal startpos moves sum 1;
 e4d5 top after 1.e4 d5; a7a8q top in a promotion position).
 Still open: a trained policy head and search use of priors (move ordering).
+
+### Diagnostic WDL units (#34)
+
+At 35fd4c5 the eval command displayed White centipawns but passed raw NNUE
+units to the heuristic. With net87perm.bin, startpos gave 76 raw units,
+31 displayed cp and a heuristic win value of 0.300424. Reusing the displayed
+31 cp gives 0.269871. This changes only diagnostic output. The modular
+evaluation gate now checks all three components against the documented
+formula on both sides to move. It failed before the fix and passed after
+it on Windows AVX2 GCC -O2. All three search comparisons retained matching
+scores, moves and node counts. Bench stayed at 3,125,283 nodes.
+Calibration against held-out games remains open.
