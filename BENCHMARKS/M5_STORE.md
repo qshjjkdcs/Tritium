@@ -29,4 +29,10 @@ on the baseline. The fix passed 320 conflicting human/engine first-write
 pairs across 20 runs with separate store objects in two threads. The final
 test also fills all staging slots and checks that the committed profile
 survives. Local make test passed and bench stayed at 3,125,283 nodes.
-Separate-process stress and forced power interruption remain untested.
+A follow-up Windows process test at d655d28 used 24 fresh synthetic IDs.
+For each ID, start one engine writer and one human writer, wait for both
+processes to signal readiness, then release both via a shared marker.
+Each calls save once with a 32,768-character name containing the first
+letter of its kind. All 24 pairs had exactly one success and the final name
+and kind matched the winning process. This was a local experiment outside
+CI. Forced power interruption remains untested.
