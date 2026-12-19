@@ -8,19 +8,21 @@
 /// <summary>
 /// What castling rights can remain, once a piece goes from, or to the given square
 /// </summary>
-CastlingRights ROOK_SQR_TO_CR[SQUARE_NB];
+// Tritium: stored as `int` because these hold bit-complement masks (e.g. ~WHITE_OOO);
+// storing such values in a `CastlingRights` enum is out-of-range (UB, caught by UBSan).
+int ROOK_SQR_TO_CR[SQUARE_NB];
 
 void positionInit() {
   for (Square sq = SQ_A1; sq <= SQ_H8; ++sq)
     ROOK_SQR_TO_CR[sq] = ALL_CASTLING;
 
-  ROOK_SQR_TO_CR[SQ_A1] = ~WHITE_OOO;
-  ROOK_SQR_TO_CR[SQ_H1] = ~WHITE_OO;
-  ROOK_SQR_TO_CR[SQ_A8] = ~BLACK_OOO;
-  ROOK_SQR_TO_CR[SQ_H8] = ~BLACK_OO;
+  ROOK_SQR_TO_CR[SQ_A1] = ~int(WHITE_OOO);
+  ROOK_SQR_TO_CR[SQ_H1] = ~int(WHITE_OO);
+  ROOK_SQR_TO_CR[SQ_A8] = ~int(BLACK_OOO);
+  ROOK_SQR_TO_CR[SQ_H8] = ~int(BLACK_OO);
 
-  ROOK_SQR_TO_CR[SQ_E1] = ~WHITE_CASTLING;
-  ROOK_SQR_TO_CR[SQ_E8] = ~BLACK_CASTLING;
+  ROOK_SQR_TO_CR[SQ_E1] = ~int(WHITE_CASTLING);
+  ROOK_SQR_TO_CR[SQ_E8] = ~int(BLACK_CASTLING);
 }
 
 Bitboard Position::attackersTo(Square s, Bitboard occupied) const {
