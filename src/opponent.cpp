@@ -3,6 +3,7 @@
 #include "move.h"
 
 #include <charconv>
+#include <filesystem>
 #include <fstream>
 #include <iomanip>
 #include <limits>
@@ -188,12 +189,20 @@ bool OpponentStore::save(const OpponentProfile& p) {
     OpponentProfile previous;
     if (!load(p.id, previous) || previous.kind != p.kind) return false;
   }
-  std::ofstream f(path);
-  if (!f)
-    return false;
-  f << serializeProfile(p);
-  f.close();
-  return static_cast<bool>(f);
+  // Atomic replace: write the full profile to a temp file, then rename over
+  // the target. A crash leaves either the old or the new complete profile.
+  const std::string tmp = path + ".tmp";
+  {
+    std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
+    if (!f) return false;
+    f << serializeProfile(p);
+    f.flush();
+    if (!f) { std::remove(tmp.c_str()); return false; }
+  }
+  std::error_code ec;
+  std::filesystem::rename(tmp, path, ec);
+  if (ec) { std::remove(tmp.c_str()); return false; }
+  return true;
 }
 
 bool OpponentStore::load(const std::string& id, OpponentProfile& out) {

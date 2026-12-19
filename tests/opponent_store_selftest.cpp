@@ -5,6 +5,7 @@
 
 #include <cstdio>
 #include <cstdlib>
+#include <fstream>
 #include <string>
 
 int main() {
@@ -40,6 +41,10 @@ int main() {
   if (Tritium::uciToMove("d7d4") != w.move) { std::printf("FAIL: uciToMove\n"); return 1; }
 
   if (!store.save(p)) { std::printf("FAIL: save\n"); return 1; }
+  {
+    std::ifstream tmp((store.pathFor("test-opponent") + ".tmp").c_str());
+    if (tmp.good()) { std::printf("FAIL: temporary file left behind\n"); return 1; }
+  }
   if (!store.exists("test-opponent")) { std::printf("FAIL: exists\n"); return 1; }
 
   Tritium::OpponentProfile q;
@@ -78,6 +83,7 @@ int main() {
   mismatch.kind = "human";
   if (store.save(mismatch)) { std::printf("FAIL: cross-kind overwrite\n"); return 1; }
   if (!store.load(p.id, q) || q.kind != "engine") return 1;
+  if (!store.save(q)) { std::printf("FAIL: overwrite save\n"); return 1; }
 
   Tritium::OpponentProfile precise;
   precise.strategies.push_back({sr.positionKey, "e2e4", 1.0 / 3.0});
