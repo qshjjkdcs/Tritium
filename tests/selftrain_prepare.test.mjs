@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets } from '../tools/selftrain_prepare.mjs';
+
+test('auxiliary targets: WDL vector, entropy, expected score from teacher cp', () => {
+  const a = auxiliaryTargets(0);
+  assert.equal(a.wdl.length, 3);
+  assert.ok(a.entropy >= 0 && a.entropy <= 1);
+  assert.ok(Math.abs(a.expected - (a.wdl[0] + 0.5 * a.wdl[1])) < 1e-12);
+  const pos = auxiliaryTargets(800);
+  assert.ok(pos.expected > a.expected);
+});
 
 test('active learning: draw (uncertain) example ranks first', () => {
   const ex = [{ target: 1, ply: 0, sampleWeight: 1 }, { target: 0.5, ply: 0, sampleWeight: 1 }, { target: 0, ply: 0, sampleWeight: 1 }];
