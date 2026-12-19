@@ -70,3 +70,8 @@ Condensed digest of the autonomous stretch after the audit/PR integrations.
 - M5: precise seeLossCp via binary search (histogram 20cp:64 .. 1110cp:2); optional min-loss threshold (100cp -> 0.73% flagged).
 - Tests: 65 node tests; new prediction/normalization/weakness selftests; weakness_scan CI fixture; make test exit 0.
 - Negative results kept: alpha sweep, logistic calibration, bin calibration from 400 -> 1000, drift mixture on real data (do not generalise).
+
+## Late additions: training acceleration + GUI donation (rounds 80-136)
+- Owner prompt TRAINING_ACCELERATION_PROMPT.md / issue #57; plan in TRAINING_ACCELERATION_PLAN.md; v1 modules: training_dataset (+cache 11s->0.2s), search_allocation, replay_priorities, teacher_scores, curriculum_weights, bounded_queue, targeted_selfplay, warm_start, feature_flags, active_learning, successive_halving, population_based, adaptive_loss_weights, auxiliary_targets.
+- GUI training-data donation opt-in (owner request): toggle default off, /api/donate/status|consent|game, finished games queued once when consent on, persisted data/donations.jsonl, withdraw clears, donations_to_dataset bridge.
+- 92 node tests pass; CI queue green where completed. Scheduled: 01:03 ChatGPT app message; 07:00 cooldown follow-up.
