@@ -29,3 +29,12 @@ test('equal timestamps never straddle the split', () => {
   const rows = convert([early,late,game('2025.12.02','A','D')].join('\n\n'),{player:'A'});
   assert.equal(rows.match(/^test /gm).length,2);
 });
+
+test('date boundaries filter chronological player games', () => {
+  const rows = [input, early, game('2025.12.03','A','D','1. c4 e5 2. Nc3 Nf6 *')].join('\n\n');
+  const out = convert(rows, {player:'A', from:'2025-12-02T00:00:00Z'});
+  const lines = out.trim().split('\n');
+  assert.equal(lines.length, 2);
+  assert.ok(lines[0].startsWith('train ') && lines[1].startsWith('test '));
+  assert.throws(() => convert(rows, {player:'A', from:'not-a-date'}));
+});

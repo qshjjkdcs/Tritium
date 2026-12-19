@@ -14,8 +14,12 @@ function utcTime(headers) {
   return time;
 }
 
-export function convert(text, { side, player, fraction = 0.8 } = {}) {
+export function convert(text, { side, player, fraction = 0.8, from = null, to = null } = {}) {
   const personal = player !== undefined;
+  const fromMs = from == null ? null : Date.parse(from);
+  const toMs = to == null ? null : Date.parse(to);
+  if ((fromMs !== null && !Number.isFinite(fromMs)) || (toMs !== null && !Number.isFinite(toMs)))
+    throw new Error('invalid date boundary');
   if (!(Number.isFinite(fraction) && fraction > 0 && fraction < 1)
       || (personal && (side !== undefined || !player.trim() || player.trim() === '?'))
       || (side !== undefined && !['w','b'].includes(side)))
@@ -39,6 +43,8 @@ export function convert(text, { side, player, fraction = 0.8 } = {}) {
     if (moves.length < 4) continue;
     const time = personal ? utcTime(h) : null;
     if (personal) {
+      if (fromMs !== null && time < fromMs) continue;
+      if (toMs !== null && time >= toMs) continue;
       const id = JSON.stringify([time, h.White, h.Black, moves]);
       if (seen.has(id)) continue;
       seen.add(id);
@@ -64,6 +70,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (args[i] === '--side') opts.side = args[i+1];
       else if (args[i] === '--player') opts.player = args[i+1];
       else if (args[i] === '--train-frac') opts.fraction = Number(args[i+1]);
+      else if (args[i] === '--from') opts.from = args[i+1];
+      else if (args[i] === '--to') opts.to = args[i+1];
       else throw new Error('unknown argument');
     }
     if (!file) throw new Error('expected PGN file [--side w|b | --player name] [--train-frac fraction]');
