@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -112,6 +112,12 @@ jobs:
 
       - name: Build with ASan/UBSan
         run: make -j2 nopgo build=avx2 OPTIMIZE="-O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all"
+
+      - name: Repetition history and FEN clocks under sanitizers
+        env:
+          ASAN_OPTIONS: halt_on_error=1:detect_leaks=0
+          UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
+        run: node tools/history_gate.mjs ./Tritium
 
       - name: Perft under sanitizers
         env:
