@@ -79,3 +79,20 @@ strength. Keep probing offline pending exposure-normalized weakness rates,
 independent evidence across games, latency bounds and paired matches against
 the incumbent and a pinned Stockfish build. Raw counts can reflect opportunity
 frequency. Tied forced outcomes require a separate distance policy.
+
+## 2026-12-19 | M8 review #15 | cdcd491 through 5666802
+
+Both push checks on b2cf7c3 passed. Independent regressions reproduced a
+synthetic 31745 tablebase win displaced by a remembered 31744 candidate
+and precision loss saving one third. M7 and M8 now share legal candidate
+and forced-result checks. Strategy outcomes use a normalized [-1,1] range.
+
+After the #14 merge, make reused an object older than its changed phase
+statistics header. The phase test crashed with Windows status 0xC0000005.
+Compiler dependency files now trigger recompilation on header edits.
+Verified a header timestamp change rebuilt weakness_analysis.o.
+
+WinLibs 16.2 AVX2 -O2 with net87perm.bin passed nine test programs and
+bench counted 3125283 nodes. M8 remains offline. A single historical result
+can still outweigh a small search advantage. Require calibrated evidence
+thresholds, timing measurements and paired games before live use.

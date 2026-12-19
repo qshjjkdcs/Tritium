@@ -79,6 +79,16 @@ int main() {
   if (store.save(mismatch)) { std::printf("FAIL: cross-kind overwrite\n"); return 1; }
   if (!store.load(p.id, q) || q.kind != "engine") return 1;
 
+  Tritium::OpponentProfile precise;
+  precise.strategies.push_back({sr.positionKey, "e2e4", 1.0 / 3.0});
+  Tritium::OpponentProfile loaded;
+  if (!Tritium::deserializeProfile(Tritium::serializeProfile(precise), loaded)
+      || loaded.strategies.size() != 1 || loaded.strategies.front().outcome != 1.0 / 3.0) {
+    std::printf("FAIL: fractional outcome changed\n"); return 1;
+  }
+  if (Tritium::deserializeProfile("strat 2 e2e4 " + sr.positionKey, loaded)) return 1;
+  if (Tritium::deserializeProfile("strat 1 z9z0 " + sr.positionKey, loaded)) return 1;
+
   std::remove(store.pathFor("test-opponent").c_str());
   std::printf("opponent_store_selftest: OK\n");
   return 0;

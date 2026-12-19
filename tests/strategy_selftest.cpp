@@ -5,6 +5,8 @@
 #include "position.h"
 #include "zobrist.h"
 
+#include <climits>
+#include <cmath>
 #include <cstdio>
 #include <vector>
 
@@ -54,6 +56,27 @@ int main() {
     Tritium::recordStrategy(profile, start.toFenString(), d4, -1.0);
     const auto ch = strategy.choose(start, cands, profile);
     if (ch.move != e4 || ch.adapted) { std::printf("FAIL: negative memory\n"); return 1; }
+  }
+
+  {
+    Tritium::OpponentProfile profile;
+    Tritium::recordStrategy(profile, start.toFenString(), d4, 1.0);
+    const Score win = SCORE_TB_WIN_IN_MAX_PLY, loss = SCORE_TB_LOSS_IN_MAX_PLY;
+    for (Score best : {win, loss + 1, SCORE_MATE - 1, loss}) {
+      const auto ch = strategy.choose(start, {{e4, best}, {d4, best - 1}}, profile);
+      if (ch.move != e4 || ch.objective != best || ch.adapted) {
+        std::printf("FAIL: forced score %d displaced\n", best); return 1;
+      }
+    }
+    const Move illegal = createMove(SQ_A2, SQ_A5, MT_NORMAL);
+    if (strategy.choose(start, {{illegal, 500}, {d4, SCORE_NONE}, {e4, 0}}, profile).move != e4)
+      return 1;
+    if (strategy.choose(start, {{MOVE_NONE, 1}, {d4, -SCORE_INFINITE}}, profile).move != MOVE_NONE)
+      return 1;
+    if (Tritium::AdaptiveStrategy(INT_MAX).choose(start, {{e4, -10}, {d4, -40}}, profile).move != d4)
+      return 1;
+    if (Tritium::AdaptiveStrategy(30, NAN).choose(start, {{d4, 90}, {e4, 100}}, profile).move != e4)
+      return 1;
   }
 
   std::printf("strategy_selftest: OK\n");

@@ -58,6 +58,7 @@ out/
 # ---- C++ / chess-engine build artifacts ----
 *.o
 *.obj
+/src/**/*.d
 *.exe
 *.dll
 obs_pgo/

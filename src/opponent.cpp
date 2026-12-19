@@ -4,6 +4,8 @@
 
 #include <charconv>
 #include <fstream>
+#include <iomanip>
+#include <limits>
 #include <sstream>
 #include <utility>
 
@@ -88,6 +90,7 @@ std::string serializeProfile(const OpponentProfile& p) {
     const char* cat = w.category == WeaknessCategory::TacticalBlunder ? "tactical_blunder" : "tactical_blunder";
     os << "weak " << moveToUci(w.move) << " " << cat << " " << w.seeLossCp << " " << w.fen << "\n";
   }
+  os << std::setprecision(std::numeric_limits<double>::max_digits10);
   for (const auto& s : p.strategies)
     os << "strat " << s.outcome << " " << s.moveUci << " " << s.positionKey << "\n";
   return os.str();
@@ -154,7 +157,7 @@ bool deserializeProfile(const std::string& text, OpponentProfile& out) {
       if (!(is >> s.outcome >> s.moveUci)) return false;
       std::getline(is, s.positionKey);
       trim(s.positionKey);
-      if (s.moveUci.empty() || s.positionKey.empty()) return false;
+      if (!validOutcome(s.outcome) || uciToMove(s.moveUci) == MOVE_NONE || s.positionKey.empty()) return false;
       out.strategies.push_back(s);
     }
   }
@@ -179,6 +182,8 @@ bool OpponentStore::exists(const std::string& id) const {
 bool OpponentStore::save(const OpponentProfile& p) {
   const auto path = pathFor(p.id);
   if (path.empty() || (p.kind != "human" && p.kind != "engine")) return false;
+  for (const auto& s : p.strategies)
+    if (!validOutcome(s.outcome) || uciToMove(s.moveUci) == MOVE_NONE || s.positionKey.empty()) return false;
   if (exists(p.id)) {
     OpponentProfile previous;
     if (!load(p.id, previous) || previous.kind != p.kind) return false;
