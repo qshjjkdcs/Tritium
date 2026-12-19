@@ -43,12 +43,10 @@ namespace {
     else
       return;
 
-    if (!isValidFen(fen)) {
+    if (!tryLoadFen(pos, fen)) {
       std::cout << "info string invalid fen" << std::endl;
       return;
     }
-
-    pos.setToFen(fen);
 
     prevPositions.clear();
     prevPositions.push_back(pos.key);

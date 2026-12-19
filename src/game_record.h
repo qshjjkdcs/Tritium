@@ -12,8 +12,8 @@ namespace Tritium {
 
 // Process a game given as UCI moves from `startFen`, recording the moves of
 // `opponentColor` into `profile` (and running weakness analysis on them).
-// An illegal move returns -1 without changing the profile. On success this
-// increments profile.games by one. Returns the number of weaknesses detected.
+// An invalid starting position or illegal move returns -1 without changing
+// the profile. Success increments profile.games and returns the weakness count.
 int recordOpponentGame(OpponentProfile& profile, const std::string& startFen,
                        Color opponentColor, const std::vector<std::string>& moves);
 
@@ -22,6 +22,7 @@ struct PredictionMetrics {
   int positions = 0;   // observed positions that produced a prediction
   int top1Hits = 0;    // cases where the most likely move was the observed move
   double logLoss = 0.0; // mean negative log-likelihood of the observed move
+  int invalidPositions = 0; // malformed or inconsistent FEN, excluded from scores
 };
 
 // Score the predictor's move distributions against observed opponent moves
