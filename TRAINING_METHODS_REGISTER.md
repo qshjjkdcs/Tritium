@@ -38,7 +38,7 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | 14 | RLVR | 1 | NOT STARTED |
 | 15 | Process Reward Models | 2 | NOT STARTED |
 | 16 | Outcome Reward Models | 2 | NOT STARTED |
-| 17 | Rejection sampling | 1 | NOT STARTED |
+| 17 | Rejection sampling | 1 | UNDER RESEARCH |
 | 18 | Reward-model-guided policy optimisation | 3 | NOT STARTED |
 
 ## Group C — Self-improvement and independent learning
@@ -91,3 +91,18 @@ compatible combinations, and implement in controlled stages. Some methods
 is never marked IMPLEMENTED/VALIDATED on the basis of a placeholder or
 interface alone.
 
+
+### Offline synthetic proposals and rejection sampling (#3, #17, #57)
+
+Use teacherCandidates in tools/synthetic_positions.mjs with a frozen
+reservedFens array containing all validation and test positions. An explicit
+empty array is for isolated experiments only. Replay generated games, exclude
+reserved boards and deduplicate before a single seeded acceptance draw per
+board. Rates are probabilities by game phase. Store the returned manifest
+with the code revision. Only send accepted FENs to an offline teacher.
+Reconstruct history from the seed, game and ply when needed for draws.
+
+Compare all-one rates against fixed phase rates on identical proposals.
+Measure wall time including replay, teacher calls, phase coverage and
+held-out loss before adoption. The queue saves no compute unless avoided
+labelling costs exceed filtering overhead. No training or deployment enabled.
