@@ -1,0 +1,75 @@
+{
+  "args": {
+    "engineA": "./Tritium.exe",
+    "engineB": "node baseline200/tritium200.mjs",
+    "games": 2,
+    "movetime": 50,
+    "seed": 21,
+    "openings": [
+      "startpos"
+    ],
+    "maxPlies": 300,
+    "out": "match200.json"
+  },
+  "winsA": 2,
+  "winsB": 0,
+  "draws": 0,
+  "scoreA": 1,
+  "records": [
+    {
+      "i": 0,
+      "aIsWhite": true,
+      "opening": "startpos",
+      "result": "1-0",
+      "plies": 25,
+      "moves": [
+        "e2e4",
+        "h7h5",
+        "d2d4",
+        "c7c5",
+        "d4c5",
+        "a7a5",
+        "b1c3",
+        "a8a7",
+        "g1f3",
+        "h5h4",
+        "c1e3",
+        "b8a6",
+        "d1d4",
+        "h4h3",
+        "g2g4",
+        "g8f6",
+        "e4e5",
+        "f6e4",
+        "d4e4",
+        "b7b5",
+        "e5e6",
+        "c8b7",
+        "f3e5",
+        "f7e6",
+        "e4g6"
+      ],
+      "reason": "checkmate"
+    },
+    {
+      "i": 1,
+      "aIsWhite": false,
+      "opening": "startpos",
+      "result": "0-1",
+      "plies": 10,
+      "moves": [
+        "d2d4",
+        "d7d5",
+        "h2h4",
+        "c7c5",
+        "e1d2",
+        "c5d4",
+        "b2b3",
+        "d8a5",
+        "b1c3",
+        "a5c3"
+      ],
+      "reason": "checkmate"
+    }
+  ]
+}

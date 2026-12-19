@@ -72,3 +72,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Round 38: all 62 Node tests pass after the M6 temperature changes + autodev edits.
 
 - Round 42: 63 Node tests pass (incl. tests/baseline200.test.mjs: UCI handshake, legal-move checks, checkmate -> 0000).
+
+## Tritium 200 baseline sanity match
+- node tools/uci_match.mjs --engine-a ./Tritium.exe --engine-b 'node baseline200/tritium200.mjs' --games 2 --movetime 50 --seed 21: Tritium +2 -0 =0 (100%). Baseline works in the match harness (matched file match200.json).
