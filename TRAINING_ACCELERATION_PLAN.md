@@ -26,7 +26,7 @@ measurements; advanced items behind flags; no paid cloud without approval.
 | 5 | Warm-start / incremental training | NOT STARTED |
 | 6 | Intelligent dataset filtering | **v1 implemented** — `tools/training_dataset.mjs` |
 | 7 | Targeted self-play | NOT STARTED |
-| 8 | Asynchronous pipeline | NOT STARTED |
+| 8 | Asynchronous pipeline | **v1 primitive implemented** — `tools/bounded_queue.mjs` (BoundedQueue backpressure, runPool) |
 | 9 | Mixed precision / hardware | NOT STARTED |
 
 ## v1: intelligent dataset filtering (`tools/training_dataset.mjs`)

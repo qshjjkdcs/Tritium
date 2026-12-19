@@ -129,6 +129,9 @@ jobs:
       - name: Curriculum weights tests
         run: node --test tests/curriculum_weights.test.mjs
 
+      - name: Bounded async queue tests
+        run: node --test tests/bounded_queue.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
