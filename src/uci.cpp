@@ -1,6 +1,7 @@
 #include "uci.h"
 #include "bench.h"
 #include "evaluate.h"
+#include "evaluator.h"
 #include "move.h"
 #include "movegen.h"
 #include "nnue.h"
@@ -346,6 +347,9 @@ void UCI::loop(int argc, char* argv[]) {
         eval = -eval;
       std::cout << "Evaluation: " << UCI::normalizeToCp(eval)
                 << "  (not normalized: " << eval << ")" << std::endl;
+      const Tritium::WdlEstimate wdl = Tritium::wdlFromScore(eval);
+      std::cout << "WDL (White): win " << wdl.win << " draw " << wdl.draw
+                << " loss " << wdl.loss << " (heuristic estimate)" << std::endl;
     }
     else if (!token.empty() && token[0] != '#')
       std::cout << "Unknown command: '" << cmd << "'." << std::endl;

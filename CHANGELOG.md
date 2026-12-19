@@ -52,3 +52,20 @@ All notable changes to Tritium are recorded here, newest first.
   (`main` protected, `develop` integration, `feature/*`, `experiment/*`,
   `fix/*`).
 
+
+## [Unreleased] — Milestones M9–M23 foundations
+
+- M9 human-like mode: 6 skill levels, 8 style presets, UCI options,
+  calibration selftest + UCI gate. Complete (pending audit).
+- M4 GUI: local web GUI (board, engine control, settings, volunteer panel,
+  promotion picker).
+- M10 AutonomousDeveloper: analyze / verify / bench / experiment / cycle /
+  history / compare / proposals / milestones / plan / queue / selfmod + undo.
+- M11 volunteer: coordinator, worker + CpuBudget, GUI panel + API.
+- M12 cloud: ObjectStore, SpendCap, OfflineQueue.
+- M13 tokens + research store; M14 manifest signing + rollout;
+  M15 Bayesian engine detection + error intel; M16 engine profile store.
+- M17 bench stats (Elo, SPRT); M18/M19 website skeleton + site ops;
+  M20 UCB bandit; M21 high-adaptivity mode controller; M22 weakness
+  packages; M23 lifecycle ledger.
+- UCI eval now also prints the heuristic WDL estimate (White perspective).
