@@ -168,6 +168,7 @@ def main():
     ap.add_argument('--lr-schedule', choices=['constant', 'cosine'], default='constant')
     ap.add_argument('--recipe', default=None)
     ap.add_argument('--sample-replay', action='store_true')
+    ap.add_argument('--decisive-boost', type=float, default=1.0)
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
@@ -254,7 +255,8 @@ def main():
                      'L1W': np.zeros_like(f['L1W']), 'L1B': np.zeros_like(f['L1B']),
                      'L2W': np.zeros_like(f['L2W']), 'L2B': np.zeros_like(f['L2B']),
                      'L3W': np.zeros_like(f['L3W']), 'L3B': np.zeros_like(f['L3B'])}
-            backward(f, bkts[i], r['target'], float(r.get('sampleWeight', 1.0)), out, cache, grads)
+            w = float(r.get('sampleWeight', 1.0)) * (args.decisive_boost if r['target'] != 0.5 else 1.0)
+            backward(f, bkts[i], r['target'], w, out, cache, grads)
             sc = sched(step); step += 1
             f['L3W'] -= args.lr * sc * grads['L3W']; f['L3B'] -= args.lr * sc * grads['L3B']
             f['L2W'] -= args.lr * sc * grads['L2W']; f['L2B'] -= args.lr * sc * grads['L2B']
