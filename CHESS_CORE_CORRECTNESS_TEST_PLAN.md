@@ -85,3 +85,12 @@ Windows AVX2 GCC -O2, net87perm.bin. The gate failed first on the malformed
 clock before the change. Afterward 110 positions, 3,060 branches, 91,005
 leaves and interactive checks passed. Differential seed 1 matched 16/16
 at depth two. Bench stayed at 3,125,283 nodes.
+
+### FEN validation (DeepSeek implementation)
+
+`isValidFen()` (src/position.cpp) validates untrusted FEN before
+`Position::setToFen`: 4-6 fields, 8 ranks of exactly 8 squares, exactly one
+king per side, side w/b, non-duplicate castling letters, valid en-passant
+square, numeric clocks and no trailing tokens. UCI `position fen` now prints
+`info string invalid fen` and leaves the previous position unchanged.
+Self-test: tests/fen_validation_selftest.cpp (4 valid + 8 invalid cases).
