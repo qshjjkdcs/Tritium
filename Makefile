@@ -96,15 +96,17 @@ ifeq ($(OS),Windows_NT)
 	TESTEXE3 := tritium_opponent.exe
 	TESTEXE4 := tritium_weakness.exe
 	TESTEXE5 := tritium_prediction.exe
+	TESTEXE6 := tritium_game_record.exe
 else
 	TESTEXE := tritium_test
 	TESTEXE2 := tritium_invariants
 	TESTEXE3 := tritium_opponent
 	TESTEXE4 := tritium_weakness
 	TESTEXE5 := tritium_prediction
+	TESTEXE6 := tritium_game_record
 endif
 
-test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp
+test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp tests/game_record_selftest.cpp
 	g++ $(FLAGS) -Isrc tests/evaluator_selftest.cpp $(TESTOBJS) -o $(TESTEXE)
 	./$(TESTEXE)
 	g++ $(FLAGS) -Isrc tests/position_invariants.cpp $(TESTOBJS) -o $(TESTEXE2)
@@ -115,6 +117,8 @@ test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invar
 	./$(TESTEXE4)
 	g++ $(FLAGS) -Isrc tests/prediction_selftest.cpp $(TESTOBJS) -o $(TESTEXE5)
 	./$(TESTEXE5)
+	g++ $(FLAGS) -Isrc tests/game_record_selftest.cpp $(TESTOBJS) -o $(TESTEXE6)
+	./$(TESTEXE6)
 
 clean:
 	rm -f $(OBJS)
