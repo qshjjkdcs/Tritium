@@ -86,3 +86,8 @@ All notable changes to Tritium are recorded here, newest first.
   adaptive top-1 13.5% vs uniform 4.2%, logLoss 3.047 vs 3.297 (ECE worse).
 - Stockfish sf_19 baseline: 54 games, 0W 31L 23D (SPRT continue).
 - Added tools/pgn_to_holdout.mjs, EVIDENCE_LOG.md, TRITIUM_HOLDOUT_ALPHA hook.
+
+### Added: Tritium 200 comparison baseline (baseline200/)
+- A weak (~200-Elo class) UCI engine playing uniformly random legal moves (vendored chess.js rules, no search/evaluation).
+- Node.js ESM engine + Windows (tritium200.cmd) and macOS/Linux (tritium200.sh) launchers + README.
+- tests/baseline200.test.mjs: UCI handshake, legal moves on startpos/FEN/promotion, checkmate -> bestmove 0000; CI step.
