@@ -99,3 +99,5 @@ calibration remains an open problem. Coverage is low because the data is small.
 - coverage 14.0% (679), top1 12.87%, logLoss 3.0735, ECE 0.0458 (white: 15.47%, 13.66%, 3.0359, 0.0277).
 - weakness_scan black: 94 flagged of 4849 (1.94%) vs white 100/4927 (2.03%).
 - Note: black-side calibration is worse; a side-specific temperature may be a future experiment.
+
+- Round 97: 86 node tests pass; make test exit 0 (after training-acceleration v1 modules).
