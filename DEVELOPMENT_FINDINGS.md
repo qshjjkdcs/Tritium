@@ -203,3 +203,7 @@ the same mistakes.
 ## M6 temperature re-sweep after positionKey normalization (1000-game)
 - T=1.0 logLoss 3.0436 ECE .0335; 1.05 3.0395/.0304; 1.1 3.0359/.0277; 1.15 3.0330/.0278; 1.2 3.0305/.0277; 1.3 3.0268/.0305; 1.4 3.0245/.0303.
 - T=1.2: better logLoss everywhere but ECE worse on 400 (.0366 vs .0326) and independent (.0257 vs .0251), slightly better on 100. Keep default T=1.1 (best ECE compromise).
+
+## M6 online drift-aware mixture on real human games (1000-game sample, --online)
+- online covered=777, contexts=20255. expanding: top1 13.84%, logLoss 3.0308, brier .8823, ece .02755. mixture: top1 13.90%, logLoss 3.0457, brier .8862, ece .02825.
+- Drift mixture slightly worse here (consistent with synthetic stable-stream finding); keep mixture optional/off by default.
