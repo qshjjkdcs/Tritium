@@ -1,0 +1,55 @@
+# Training Acceleration — status & plan
+
+Owner-provided prompt: `TRAINING_ACCELERATION_PROMPT.md` (GitHub issue #57).
+Rule: profile + baseline first; never claim a speedup or Elo gain without
+measurements; advanced items behind flags; no paid cloud without approval.
+
+## Baselines we already have (2026-12-19/20)
+
+- Bench node count: 3,125,283 (deterministic, `bench`).
+- Human-game holdout: 1000-game sample, 868 usable, coverage 15.47%,
+  adaptive top-1 13.66% vs uniform 4.16%, logLoss 3.036 vs 3.297,
+  ECE 0.0277 vs uniform 0.0206.
+- Matches: Stockfish sf_19 54 games 0W 31L 23D (~-227 Elo, SPRT continue);
+  Tritium 200 baseline: Tritium 2-0.
+- Data pipeline: `tools/pgn_to_holdout.mjs`, `tools/holdout.exe`,
+  `tools/weakness_scan.exe` (2.03% of observed moves flagged).
+
+## Technique status
+
+| # | Technique | Status |
+|---|---|---|
+| 1 | Adaptive search allocation | NOT STARTED (needs training/search harness) |
+| 2 | Prioritized experience replay | NOT STARTED |
+| 3 | Multi-teacher distillation | NOT STARTED |
+| 4 | Curriculum learning | NOT STARTED |
+| 5 | Warm-start / incremental training | NOT STARTED |
+| 6 | Intelligent dataset filtering | **v1 implemented** — `tools/training_dataset.mjs` |
+| 7 | Targeted self-play | NOT STARTED |
+| 8 | Asynchronous pipeline | NOT STARTED |
+| 9 | Mixed precision / hardware | NOT STARTED |
+
+## v1: intelligent dataset filtering (`tools/training_dataset.mjs`)
+
+- canonical position keys (board, side, castling, ep — move counters dropped)
+- skips invalid games, non-Standard variants, FEN setups
+- dedupes by (canonical position, played move)
+- deterministic GAME-LEVEL train/val/test split (sha1(seed:index:prefix))
+- emits per-record `{game, ply, split, key, fen, uci, side}` + provenance stats
+
+Run on the 1000-game PGN:
+
+```
+inputGames 1000  skippedVariant 92  invalidGames 37  keptGames 871
+duplicates 5221  records 41611  train 33280  val 3625  test 4706  uniqueKeys 40507
+```
+
+Tests: `tests/training_dataset.test.mjs`; CI step added.
+
+## Next (in prompt priority order)
+
+1. Replay/priority sampler v1 (uniform-mixture sampling, capped weights,
+   correction) — no training run exists yet, so a library + tests first.
+2. Adaptive search allocation plan: needs search-budget data from future
+   training runs; keep the API/design small.
+3. Once a training pipeline exists (M17), wire dataset -> training -> gates.

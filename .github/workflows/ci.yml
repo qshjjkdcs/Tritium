@@ -114,6 +114,9 @@ jobs:
       - name: Tritium 200 baseline engine test
         run: node --test tests/baseline200.test.mjs
 
+      - name: Training dataset filtering tests
+        run: node --test tests/training_dataset.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
