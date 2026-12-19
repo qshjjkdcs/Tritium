@@ -11,6 +11,8 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
+import { VolunteerCoordinator } from '../tools/volunteer.mjs';
+import { VolunteerWorker } from '../tools/volunteer_worker.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
@@ -107,6 +109,18 @@ class Engine {
 
 const engine = new Engine();
 
+// Volunteer compute (M11): opt-in only; the worker runs whitelisted tasks
+// with a CPU budget (cores = concurrent loops, percent = duty-cycle cap).
+const volunteerCoordinator = new VolunteerCoordinator({ leaseMs: 15000 });
+let volunteer = null;
+
+function volunteerStatus() {
+  const base = volunteer
+    ? volunteer.snapshot()
+    : { workerId: null, running: false, paused: false, budget: null, stats: null };
+  return { ...base, coordinator: volunteerCoordinator.summary() };
+}
+
 function json(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify(obj));
@@ -177,6 +191,48 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/engine/quit' && req.method === 'POST') {
       engine.quit();
       return json(res, 200, { ok: true });
+    }
+    if (url.pathname === '/api/volunteer/status') {
+      return json(res, 200, volunteerStatus());
+    }
+    if (url.pathname === '/api/volunteer/seed' && req.method === 'POST') {
+      const b = await body(req);
+      const count = Math.max(1, Math.min(20, Number(b.count) || 4));
+      const ids = [];
+      for (let i = 0; i < count; i++)
+        ids.push(volunteerCoordinator.submit({
+          kind: 'hash-v1', payload: { iterations: 20000 + i * 5000, seed: i + 1 },
+          replicas: Number(b.replicas) || 1,
+        }));
+      return json(res, 200, { ok: true, tasks: ids, coordinator: volunteerCoordinator.summary() });
+    }
+    if (url.pathname === '/api/volunteer/start' && req.method === 'POST') {
+      const b = await body(req);
+      if (b.consent !== true) return json(res, 400, { error: 'explicit consent required' });
+      if (!volunteer) volunteer = new VolunteerWorker(volunteerCoordinator, {
+        workerId: 'gui-worker', cores: b.cores || 1, percent: b.percent || 100,
+      });
+      else volunteer.setBudget(b.cores || 1, b.percent || 100);
+      volunteer.start();
+      return json(res, 200, volunteerStatus());
+    }
+    if (url.pathname === '/api/volunteer/stop' && req.method === 'POST') {
+      if (volunteer) volunteer.stop();
+      volunteer = null;
+      return json(res, 200, volunteerStatus());
+    }
+    if (url.pathname === '/api/volunteer/pause' && req.method === 'POST') {
+      if (volunteer) volunteer.pause();
+      return json(res, 200, volunteerStatus());
+    }
+    if (url.pathname === '/api/volunteer/resume' && req.method === 'POST') {
+      if (volunteer) volunteer.resume();
+      return json(res, 200, volunteerStatus());
+    }
+    if (url.pathname === '/api/volunteer/config' && req.method === 'POST') {
+      const b = await body(req);
+      if (volunteer) volunteer.setBudget(b.cores || 1, b.percent || 100);
+      return json(res, 200, volunteerStatus());
     }
     json(res, 404, { error: 'not found' });
   } catch (e) {
