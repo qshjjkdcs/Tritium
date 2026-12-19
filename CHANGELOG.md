@@ -112,3 +112,11 @@ All notable changes to Tritium are recorded here, newest first.
   donations_to_dataset bridge; tests + CI.
 - CI flake fix: EPIPE tolerated for expected-failure holdout test input.
 - synthetic_positions.mjs: deterministic random legal-play training-position generator (LLM technique #3 v1; register #3 UNDER RESEARCH).
+
+### 2026-12-20 additions
+- PR #74: frozen isotonic calibration study (spent Lichess Jan 2013 data) - logLoss better, ECE worse than uniform; no promotion; BENCHMARKS/M6_ISOTONIC.md + PAIRED_ELO.md.
+- PR #75: Elo tournament controller + registered 100-game time-allocation pilot - new 4W 89D 7L, -10.43 Elo (95% CI -31.35..+10.43); keep old; BENCHMARKS/clock_pilot/.
+- PR #76: fresh M6 account-disjoint transfer plan (2014 windows; design only).
+- PR #67/#72/#73: M5/M6 explicit target + training cutoff; M7/M8 baseline move + objective cost; local synthetic-teacher capacity measurement.
+- New owner requirements: platform parity with Stockfish + downloadable exe (PLATFORM_SUPPORT.md); Obsidian 16.0 frozen comparison baseline + measurable strength gains through controlled testing (BENCHMARKS/OBSIDIAN_BASELINE.md).
+- CI: push trigger reduced to main only; GitHub Actions billing block recorded (owner action needed).
