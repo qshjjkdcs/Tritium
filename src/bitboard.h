@@ -15,7 +15,8 @@ inline Square popLsb(Bitboard& bbPtr) {
 }
 
 inline Bitboard getLsb_bb(Bitboard bb) {
-  return bb & (-int64_t(bb));
+  // Tritium: unsigned negation avoids UB on the top bit (bit 63).
+  return bb & -bb;
 }
 
 inline Bitboard squareBB(Square sq) {
