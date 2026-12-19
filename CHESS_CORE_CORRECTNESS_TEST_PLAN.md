@@ -64,3 +64,24 @@ ordinary search. Missing, negative, oversized or partially parsed depths
 are rejected with an info string. Search depth starts at one and the upper
 bound follows the existing MAX_PLY - 4 search limit. Clock and ponder
 semantics need separate coverage.
+
+### UCI search limits (Astra implementation, #28)
+
+Reviewed 739100b. Its roadmap matches the merged scope of #26 and #27.
+The merged source at b935085 matched the previously tested combined tree.
+On that source, go wtime bad depth 7 dropped the depth limit and still
+searched after 750 ms. Both go movetime 0 depth 7 and go wtime 0 btime 0
+depth 7 reached 5,854 nodes from startpos.
+
+The interactive gate now rejects malformed numeric limits before search.
+Clocks and increments are bounded to INT64_MAX / 50 because TimeMan adds
+up to 49 increments. Zero own clock or movetime requests one emergency
+iteration. This preserves legal root selection at the cost of some latency.
+A zero opponent clock alone must not shorten a positive own budget.
+Use completed depth and legal replies as deterministic checks. Absolute
+deadline overshoot under load and ponder transitions remain unmeasured.
+
+Windows AVX2 GCC -O2, net87perm.bin. The gate failed first on the malformed
+clock before the change. Afterward 110 positions, 3,060 branches, 91,005
+leaves and interactive checks passed. Differential seed 1 matched 16/16
+at depth two. Bench stayed at 3,125,283 nodes.

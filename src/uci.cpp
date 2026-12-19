@@ -13,6 +13,7 @@
 #include <charconv>
 #include <cmath>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -199,29 +200,54 @@ namespace {
     searchSettings.position = pos;
     searchSettings.prevPositions = prevPositions;
 
-    while (is >> token)
-      if (token == "wtime")     is >> searchSettings.time[WHITE];
-      else if (token == "btime")     is >> searchSettings.time[BLACK];
-      else if (token == "winc")      is >> searchSettings.inc[WHITE];
-      else if (token == "binc")      is >> searchSettings.inc[BLACK];
-      else if (token == "movestogo") is >> searchSettings.movestogo;
-      else if (token == "nodes")     is >> searchSettings.nodes;
-      else if (token == "movetime")  is >> searchSettings.movetime;
+    // TimeMan adds up to 49 increments to the remaining clock.
+    constexpr int64_t clockLimit = std::numeric_limits<int64_t>::max() / 50;
+    bool ownClock = false, fixedTime = false;
+    auto readLimit = [&](auto& target, uint64_t low, uint64_t high) {
+      std::string value;
+      if (!(is >> value)) return false;
+      uint64_t n = 0;
+      const auto end = value.data() + value.size();
+      const auto parsed = std::from_chars(value.data(), end, n);
+      if (parsed.ec != std::errc{} || parsed.ptr != end || n < low || n > high)
+        return false;
+      target = n;
+      return true;
+    };
+
+    while (is >> token) {
+      bool valid = true;
+      if (token == "wtime" || token == "btime") {
+        const Color side = token == "wtime" ? WHITE : BLACK;
+        ownClock |= side == pos.sideToMove;
+        valid = readLimit(searchSettings.time[side], 0, clockLimit);
+      }
+      else if (token == "winc" || token == "binc")
+        valid = readLimit(searchSettings.inc[token == "winc" ? WHITE : BLACK], 0, clockLimit);
+      else if (token == "movestogo")
+        valid = readLimit(searchSettings.movestogo, 0, std::numeric_limits<int>::max());
+      else if (token == "nodes")
+        valid = readLimit(searchSettings.nodes, 1, std::numeric_limits<uint64_t>::max());
+      else if (token == "movetime") {
+        fixedTime = true;
+        valid = readLimit(searchSettings.movetime, 0, clockLimit);
+      }
       else if (token == "perft" || token == "depth") {
         const bool perft = token == "perft";
-        std::string value;
-        is >> value;
-        int depth = 0;
-        const auto end = value.data() + value.size();
-        const auto parsed = std::from_chars(value.data(), end, depth);
-        if (parsed.ec != std::errc{} || parsed.ptr != end ||
-            depth < (perft ? 0 : 1) || depth > MAX_PLY - 4) {
+        if (!readLimit(perft ? perftPlies : searchSettings.depth, perft ? 0 : 1, MAX_PLY - 4)) {
           std::cout << "info string invalid depth" << std::endl;
           return;
         }
-        if (perft) perftPlies = depth;
-        else searchSettings.depth = depth;
       }
+      if (!valid) {
+        std::cout << "info string invalid search limit" << std::endl;
+        return;
+      }
+    }
+
+    // Explicit zero is an exhausted budget. Omitted timers still allow analysis.
+    if ((ownClock && !searchSettings.time[pos.sideToMove]) || (fixedTime && !searchSettings.movetime))
+      searchSettings.depth = 1;
 
     Threads::waitForSearch();
 
