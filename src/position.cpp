@@ -438,6 +438,63 @@ int readNumberTillSpace(const std::string& str, int& i) {
   return num;
 }
 
+bool isValidFen(const std::string& fen) {
+  std::istringstream is(fen);
+  std::string board, side, castling, ep;
+  if (!(is >> board >> side >> castling >> ep))
+    return false;
+
+  int rankCount = 0, squares = 0;
+  int kings[2] = {0, 0};
+  for (char c : board) {
+    if (c == '/') {
+      if (squares != 8) return false;
+      ++rankCount;
+      squares = 0;
+    } else if (c >= '1' && c <= '8') {
+      squares += c - '0';
+      if (squares > 8) return false;
+    } else if (c == 'K' || c == 'Q' || c == 'R' || c == 'B' || c == 'N' || c == 'P'
+               || c == 'k' || c == 'q' || c == 'r' || c == 'b' || c == 'n' || c == 'p') {
+      if (++squares > 8) return false;
+      if (c == 'K') kings[0]++;
+      if (c == 'k') kings[1]++;
+    } else {
+      return false;
+    }
+  }
+  if (squares != 8 || rankCount != 7) return false;
+  if (kings[0] != 1 || kings[1] != 1) return false;
+
+  if (side != "w" && side != "b") return false;
+
+  if (castling != "-") {
+    bool seen[4] = {false, false, false, false};
+    for (char c : castling) {
+      const int idx = c == 'K' ? 0 : c == 'Q' ? 1 : c == 'k' ? 2 : c == 'q' ? 3 : -1;
+      if (idx < 0 || seen[idx]) return false;
+      seen[idx] = true;
+    }
+  }
+
+  if (ep != "-") {
+    if (ep.size() != 2) return false;
+    if (ep[0] < 'a' || ep[0] > 'h') return false;
+    if (ep[1] < '1' || ep[1] > '8') return false;
+  }
+
+  std::string half, full;
+  if (is >> half)
+    for (char c : half)
+      if (c < '0' || c > '9') return false;
+  if (is >> full)
+    for (char c : full)
+      if (c < '0' || c > '9') return false;
+  std::string extra;
+  if (is >> extra) return false;
+  return true;
+}
+
 void Position::setToFen(const std::string& fen) {
 
   memset(this, 0, sizeof(Position));
