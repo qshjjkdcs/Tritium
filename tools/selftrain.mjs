@@ -14,6 +14,7 @@ import { selfPlayGame } from './selfplay.mjs';
 import { buildDataset } from './training_dataset.mjs';
 import { candidatePairScores, acceptance } from './promotion_gate.mjs';
 import { prepareTraining, warmStartRecipe, INITIAL_LOSS_WEIGHTS, multiFidelityPlan, pbtPopulation } from './selftrain_prepare.mjs';
+import { promote, reject } from './version_registry.mjs';
 
 export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1, openings = null } = {}) {
   if (!dir) throw new Error('dir required');
@@ -71,6 +72,8 @@ function parseArgs(argv) {
     else if (k === '--openings') a.openings = argv[i + 1];
     else if (k === '--champion') a.champion = argv[i + 1];
     else if (k === '--candidate') a.candidate = argv[i + 1];
+    else if (k === '--state') a.state = argv[i + 1];
+    else if (k === '--id') a.id = argv[i + 1];
     else throw new Error('unknown argument: ' + k);
   }
   return a;
@@ -81,6 +84,12 @@ async function main() {
   if (a.cmd === 'evaluate') {
     const r = evaluateMatch({ champion: a.champion, candidate: a.candidate, dir: a.dir, games: a.games, movetime: a.movetime, seed: a.seed });
     console.log(JSON.stringify({ accepted: r.accepted, score: r.score, elo: r.elo, elo95: r.elo95 }));
+    if (a.state && a.id) {
+      const reg = JSON.parse(readFileSync(a.state, 'utf8'));
+      if (r.accepted) promote(reg, a.id); else reject(reg, a.id);
+      writeFileSync(a.state, JSON.stringify(reg, null, 1));
+      console.log('registry ' + a.id + ' -> ' + (r.accepted ? 'champion' : 'rejected'));
+    }
     return;
   }
   if (a.cmd === 'prepare') {
