@@ -349,9 +349,10 @@ void UCI::loop(int argc, char* argv[]) {
       Score eval = NNUE::evaluate(pos, tempAcc);
       if (pos.sideToMove == BLACK)
         eval = -eval;
-      std::cout << "Evaluation: " << UCI::normalizeToCp(eval)
+      const int whiteCp = UCI::normalizeToCp(eval);
+      std::cout << "Evaluation: " << whiteCp
                 << "  (not normalized: " << eval << ")" << std::endl;
-      const Tritium::WdlEstimate wdl = Tritium::wdlFromScore(eval);
+      const Tritium::WdlEstimate wdl = Tritium::wdlFromScore(whiteCp);
       std::cout << "WDL (White): win " << wdl.win << " draw " << wdl.draw
                 << " loss " << wdl.loss << " (heuristic estimate)" << std::endl;
     }
