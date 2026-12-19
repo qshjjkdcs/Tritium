@@ -1,4 +1,5 @@
 // Tritium web GUI (M4) — board, moves, UCI engine control, settings.
+import { positionCommand } from './position.mjs';
 import { Chess } from '/vendor/chess.js';
 
 const game = new Chess();
@@ -77,9 +78,9 @@ async function engineMove() {
   if (!engineRunning) { updateStatus('engine not started'); return; }
   if (busy) return;
   busy = true;
+  let error = '';
   try {
-    const hist = game.history({ verbose: true }).map(m => m.lan).join(' ');
-    const position = 'position startpos' + (hist ? ' moves ' + hist : '');
+    const position = positionCommand(game);
     const depth = Number(document.getElementById('depth').value) || 10;
     updateStatus('thinking…');
     const r = await fetch('/api/engine/go', {
@@ -90,13 +91,14 @@ async function engineMove() {
     evalEl.textContent = r.info || '';
     if (r.bestmove && r.bestmove !== '0000' && r.bestmove !== '(none)') {
       try { lastMove = game.move(r.bestmove); }
-      catch { updateStatus('engine returned illegal move ' + r.bestmove); }
+      catch { error = 'engine returned illegal move ' + r.bestmove; }
     }
   } catch (e) {
-    updateStatus('engine error: ' + e.message);
+    error = 'engine error: ' + e.message;
   } finally {
     busy = false;
     afterAnyMove();
+    if (error) updateStatus(error);
   }
 }
 
@@ -143,10 +145,11 @@ function renderSettings() {
 async function applySettings() {
   for (const input of document.querySelectorAll('#settings input[data-opt]')) {
     const value = input.dataset.type === 'check' ? (input.checked ? 'true' : 'false') : input.value;
-    await fetch('/api/engine/option', {
+    const response = await fetch('/api/engine/option', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ name: input.dataset.opt, value }),
     });
+    if (!response.ok) return updateStatus('settings interrupted: ' + (await response.json()).error);
   }
   updateStatus('settings applied');
 }
@@ -174,11 +177,13 @@ document.getElementById('start-engine').addEventListener('click', async () => {
 document.getElementById('apply-settings').addEventListener('click', applySettings);
 document.getElementById('engine-move').addEventListener('click', engineMove);
 document.getElementById('new-game').addEventListener('click', () => {
+  if (busy) return;
   game.reset(); selected = null; lastMove = null; afterAnyMove();
 });
 document.getElementById('flip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
 document.getElementById('stop').addEventListener('click', () => fetch('/api/engine/stop', { method: 'POST' }));
 document.getElementById('load-fen').addEventListener('click', () => {
+  if (busy) return;
   try { game.load(fenEl.value.trim()); selected = null; lastMove = null; afterAnyMove(); }
   catch (e) { updateStatus('invalid FEN'); }
 });
