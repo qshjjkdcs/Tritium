@@ -38,3 +38,12 @@
 
 ## Timeline
 - ~6–18 months with modest cloud budget; see `FINDINGS_PLAIN_ENGLISH.md`.
+
+## M17-M23 foundation cores
+- M17: Elo from score + logistic SPRT (tools/bench_stats.mjs).
+- M18/M19: static website skeleton + SITE_OPERATIONS.md runbook.
+- M20: UCB1 bandit arm selector (tools/meta_learning.mjs).
+- M21: HighAdaptivityController - evidence gate for live, combined CPU budget (tools/modes.mjs).
+- M22: hashed weakness packages + incremental update (tools/weakness_packages.mjs).
+- M23: LifecycleLedger install/upgrade/rollback (tools/release.mjs).
+- tests/foundation_m17_m23.test.mjs (5 groups); all local prototypes.

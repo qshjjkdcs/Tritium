@@ -25,13 +25,13 @@ and tested.
 | M14 | Autonomous global software improvement | IN DEVELOPMENT | v1 core (tools/release.mjs): release manifest, HMAC signing/verification, staged rollout staging→canary→stable with rollback; Node tests | M13 |
 | M15 | Opposing-engine detection & error intelligence | IN DEVELOPMENT | v1 core (tools/engine_intel.mjs): BayesianDetector (log-likelihood ratios → posterior), error records with provenance, micro-error mining (10-50 cp) + summary; Node tests | M6 |
 | M16 | Engine Opponent Adaptation System (high priority) | IN DEVELOPMENT | v1 core (tools/engine_adapt.mjs): version-keyed EngineProfileStore (engineId|version|config), adaptationSummary hot positions; Node tests | M15 |
-| M17 | Dedicated engine adaptation training & benchmarking | NOT STARTED | Engine match harness (incl. Stockfish); ablations; statistical gates | M16 |
-| M18 | Website & optional funding | NOT STARTED | Downloads, docs, benchmarks, volunteer registration | M13 |
-| M19 | Autonomous domain & website management | NOT STARTED | Domain/DNS/SSL/backups/deploy monitoring and recovery | M18 |
-| M20 | Advanced meta-learning & continuous adaptive improvement | NOT STARTED | Recursive meta-learning; technique register continuously improved | M10, M17 |
-| M21 | Live + Background High-Adaptivity modes | NOT STARTED | Independent modes with resource budgets, metrics, combined-mode safety tests | M16, M20 |
-| M22 | Cloud distribution of validated engine-weakness research | NOT STARTED | Versioned weakness packages; incremental sync; verified distribution | M12, M16 |
-| M23 | Full clean autonomous upgrade & release lifecycle | NOT STARTED | Clean install/upgrade, migrations, verification, rollback, no LLM dependency | M14, M21 |
+| M17 | Dedicated engine adaptation training & benchmarking | IN DEVELOPMENT | foundation: chess.js-arbitrated match harness + tools/bench_stats.mjs (Elo from score, logistic SPRT); Node tests | M16 |
+| M18 | Website & optional funding | IN DEVELOPMENT | static website skeleton (website/index.html) + SITE_OPERATIONS.md runbook; no domain yet (owner needed) | M13 |
+| M19 | Autonomous domain & website management | IN DEVELOPMENT | SITE_OPERATIONS.md runbook (DNS/TLS/backup/monitor/rollback); automation not wired | M18 |
+| M20 | Advanced meta-learning & continuous adaptive improvement | IN DEVELOPMENT | foundation: UcbBandit (UCB1 arm selection) in tools/meta_learning.mjs; Node tests | M10, M17 |
+| M21 | Live + Background High-Adaptivity modes | IN DEVELOPMENT | foundation: HighAdaptivityController (evidence gate for live, combined CPU budget) in tools/modes.mjs; Node tests | M16, M20 |
+| M22 | Cloud distribution of validated engine-weakness research | IN DEVELOPMENT | foundation: versioned weakness packages (sha256 hash, verify, incremental update) in tools/weakness_packages.mjs; Node tests | M12, M16 |
+| M23 | Full clean autonomous upgrade & release lifecycle | IN DEVELOPMENT | foundation: LifecycleLedger install/upgrade/rollback in tools/release.mjs; Node tests | M14, M21 |
 
 > **Owner instruction (2026-12-19):** when M20 (advanced meta-learning) is
 > reached, send a help request to ChatGPT **via the app** asking it to
