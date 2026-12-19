@@ -143,3 +143,9 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## Elo pilot pre-game registration frozen (07:38 NZDT)
 - Frozen at cc73a146, registration.json SHA256 63b903842ba5a4d9144dc0bdafd776ee9537a995e3d63a96532f08db7e80c7cf. Old 40d8a197 = 0.025 standard optimum cap; new 6704ad8f = 0.032. Preflight UCI decision differed (old Bd3 vs new Nc3). 50 paired families, 10+0.1, single concurrency, no result-based stops, no promotion.
+
+## Elo pilot result - PR #75 (owner-directed, registered cc73a146)
+- Treatment: optimum-time cap 0.025 -> 0.032; 50 families x 2 reversed games at 10+0.1, serial, pre-registered.
+- Result: new 4W 89D 7L (48.5%); pair counts [0,6,41,3,0]; -10.43 Elo, whole-pair 95% interval -31.35 to +10.43. No flags/illegal/crashes/missing telemetry. 84 repetition draws.
+- Old 1,468.608 s / 1,822,057,811 nodes; new 1,509.039 s / 1,838,586,691 nodes.
+- Pilot only - no basis to increase the cap; keep old. No production engine change. Tooling separate from live policy.
