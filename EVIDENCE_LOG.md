@@ -92,3 +92,5 @@ calibration remains an open problem. Coverage is low because the data is small.
 - 100-sample: 18 games, 474 moves, 12 flagged, 2.53% (hist {0:11,100:1}).
 - independent player: 60 games, 2736 moves, 50 flagged, 1.83% (hist {0:26,100:20,500:3,900:1}).
 - Flag rate consistent ~1.8-2.5%; mostly small SEE losses.
+
+- Round 72: 65 node tests pass (incl. weakness_scan fixture); humanlike gate OK; clock 22:11.
