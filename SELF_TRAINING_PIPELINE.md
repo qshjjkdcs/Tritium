@@ -49,3 +49,9 @@ separate comparison baseline).
 1. Self-play runner (UCI games → PGN with provenance).
 2. Trainer integration (the main missing component).
 3. Orchestrator on the self-hosted Windows runner (generate → train → evaluate → promote).
+
+## Progress
+- 2026-12-20: version registry (tools/version_registry.mjs) + tests.
+- 2026-12-20: self-play generator (tools/selfplay.mjs) - UCI self-play, PGN provenance, test; tiny real game verified.
+- 2026-12-20: cycle stage 1 (tools/selftrain.mjs cycle) - self-play -> training_dataset -> dataset.jsonl + stats; tiny run: 1 game/10 plies -> 10 records.
+- Still missing: trainer (NNUE), evaluation gate wiring, promote/rollback orchestration, unattended scheduling.
