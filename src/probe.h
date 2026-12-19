@@ -20,6 +20,11 @@ struct ProbeChoice {
   Move move = MOVE_NONE;
   double probeValue = 0.0;
   bool isProbe = false;
+
+  // First legal maximum in input order. Cost uses the input score units.
+  Move baseline = MOVE_NONE;
+  Score objectiveCost = 0;
+  bool changedMove() const { return baseline != MOVE_NONE && move != baseline; }
 };
 
 // Chooses a "safe probe": among candidates objectively within marginCp of the

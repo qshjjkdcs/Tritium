@@ -23,7 +23,8 @@ ProbeChoice ActiveProber::select(const Position& root,
                                  const OpponentProfile& profile) const {
   ProbeChoice choice;
   const RootCandidates ranked(root, candidates, &ProbeCandidate::score);
-  choice.move = ranked.best.move;
+  choice.baseline = ranked.best.move;
+  choice.move = choice.baseline;
   if (!ranked.canAdapt() || profile.weaknesses.empty())
     return choice;
 
@@ -45,7 +46,10 @@ ProbeChoice ActiveProber::select(const Position& root,
     const double value = double(it->second);
     if (value > choice.probeValue || (value == choice.probeValue && c.score > selectedScore)) {
       selectedScore = c.score;
-      choice = {c.move, value, true};
+      choice.move = c.move;
+      choice.probeValue = value;
+      choice.isProbe = true;
+      choice.objectiveCost = ranked.best.score - c.score;
     }
   }
   return choice;
