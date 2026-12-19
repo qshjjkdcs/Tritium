@@ -119,3 +119,7 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Dev temperature sweep (logLoss / ECE): T=1.0 2.9643/.0452; 1.1 2.9530/.0471; 1.2 2.9436/.0469; 1.4 2.9294/.0438; 1.6 2.9201/.0396; 1.8 2.9142/.0384; 2.0 2.9110/.0350; 2.4 2.9103/.0322.
 - Final-period check: T=1.0 3.0589/.0435; 1.1 3.0512/.0508; 1.2 3.0452/.0431; 1.4 3.0371/.0338; 1.8 3.0315/.0366; 2.0/2.4 similar. Uniform ECE .0324.
 - Interpretation: higher temperature helps on both dev and the small final period (logLoss), ECE on final ~.034-.037 ~ uniform .032; test period tiny (80 covered) -> exploratory only. No default temperature change made; need larger independent period + paired intervals before changing the default from 1.1.
+
+## ChatGPT PRs #67, #72, #73 integrated (round 9)
+- #67 M5/M6 explicit target + training cutoff check; #72 M7/M8 baseline move + objective cost reporting; #73 local synthetic teacher workload measurement vs full acceptance.
+- After merge: make test exit 0; 124 node tests pass (holdout rebuilt); core gate OK; main=develop=ba62aa1+docs.
