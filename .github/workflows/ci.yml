@@ -150,6 +150,9 @@ jobs:
       - name: Successive halving tests
         run: node --test tests/successive_halving.test.mjs
 
+      - name: Population-based training tests
+        run: node --test tests/population_based.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

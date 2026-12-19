@@ -231,3 +231,4 @@ the same mistakes.
 - main run for 048fbf8 failed at holdout.test 'unseen contexts stay isolated...': spawnSync ./holdout EPIPE (engine exits on expected-invalid input before stdin is fully written; develop run of same SHA passed). Fixed run() to tolerate EPIPE only when valid=false; holdout tests 12/12 pass.
 - Advanced training: activeLearning acquisition scoring v1 (tools/active_learning.mjs; weighted score, top-k + exploration; flag off).
 - Advanced training: multiFidelity successive halving v1 (tools/successive_halving.mjs; flag off).
+- Advanced training: populationBasedTraining v1 helper (tools/population_based.mjs; copy+perturb worst, flag off).

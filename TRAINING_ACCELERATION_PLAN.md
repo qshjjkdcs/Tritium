@@ -76,7 +76,7 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 | Auxiliary learning objectives | auxiliaryObjectives | NOT STARTED |
 | Active learning | activeLearning | v1 acquisition scoring (	ools/active_learning.mjs) |
 | Meta-learning / adaptive opponent curriculum | metaLearning | NOT STARTED |
-| Population-based training | populationBasedTraining | NOT STARTED |
+| Population-based training | populationBasedTraining | v1 helper (`tools/population_based.mjs`) |
 | Continual learning | continualLearning | NOT STARTED |
 | Adversarial self-play | adversarialSelfPlay | NOT STARTED |
 | Targeted search control | targetedSearchControl | NOT STARTED |
