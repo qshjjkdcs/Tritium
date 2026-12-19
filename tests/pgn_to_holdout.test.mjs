@@ -4,7 +4,7 @@ import { convert } from '../tools/pgn_to_holdout.mjs';
 
 function game(date, white, black, moves = '1. e4 e5 2. Nf3 Nc6 *') {
   return ['[White "' + white + '"]', '[Black "' + black + '"]',
-    '[UTCDate "' + date + '"]', '[UTCTime "01:00:00"]', '', moves].join('\n');
+    '[UTCDate "' + date + '"]', '[UTCTime "01:00:00"]', '[UTCEndDate "' + date + '"]', '[UTCEndTime "01:04:00"]', '', moves].join('\n');
 }
 const early = game('2025.12.01','B','A');
 const late = game('2025.12.02','A','C','1. d4 d5 2. c4 e6 *');
@@ -14,7 +14,7 @@ test('target player follows colour and time, excluding duplicates and strangers'
   const rows = [input,early,game('2025.12.03','Other','Another')].join('\n\n');
   assert.equal(convert(rows,{player:'A'}),
     'train g1 b e2e4 e7e5 g1f3 b8c6\ntest g0 w d2d4 d7d5 c2c4 e7e6\n');
-  assert.match(convert(input), /^train g0 w .*?\ntest g1 w /);
+  assert.match(convert(input,{legacy:true,side:'w'}), /^train g0 w .*?\ntest g1 w /);
 });
 
 test('reject ambiguous identity, unusable dates and unsafe splits', () => {
@@ -28,4 +28,26 @@ test('reject ambiguous identity, unusable dates and unsafe splits', () => {
 test('equal timestamps never straddle the split', () => {
   const rows = convert([early,late,game('2025.12.02','A','D')].join('\n\n'),{player:'A'});
   assert.equal(rows.match(/^test /gm).length,2);
+});
+
+test('implicit or side-only mixed-player evaluation is disabled', () => {
+  for (const opts of [{},{side:'w'},{legacy:true},{legacy:true,player:'A'}])
+    assert.throws(()=>convert(input,opts));
+});
+
+test('require training completion before the first test decision', () => {
+  const missing = input.replaceAll(/^\[UTCEnd.*\]\n/gm,'');
+  assert.throws(()=>convert(missing,{player:'A'}), /completion/);
+  assert.equal(convert(missing,{player:'A',assumeNonOverlap:true}),convert(input,{player:'A'}));
+  for (const end of ['00:30:00','01:00:00','02:00:00']) {
+    const overlap = input.replace('UTCEndDate "2025.12.01"', 'UTCEndDate "2025.12.02"')
+      .replaceAll('01:04:00',end);
+    if (end === '00:30:00') assert.throws(()=>convert(overlap,{player:'A'}),/before start/);
+    else assert.throws(()=>convert(overlap,{player:'A',assumeNonOverlap:true}),/overlap/);
+  }
+});
+
+test('same source game cannot be relabelled across the split', () => {
+  const tagged = input.replaceAll('[White', '[GameId "same"]\n[White');
+  assert.throws(()=>convert(tagged,{player:'A'}),/conflicting/);
 });

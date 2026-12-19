@@ -14,15 +14,17 @@ function utcTime(headers) {
   return time;
 }
 
-export function convert(text, { side, player, fraction = 0.8 } = {}) {
+export function convert(text, { side, player, fraction = 0.8, legacy = false, assumeNonOverlap = false } = {}) {
   const personal = player !== undefined;
+  if (personal ? legacy !== false : (legacy !== true || !side || assumeNonOverlap))
+    throw new Error('specify --player or explicitly request --legacy --side w|b');
   if (!(Number.isFinite(fraction) && fraction > 0 && fraction < 1)
       || (personal && (side !== undefined || !player.trim() || player.trim() === '?'))
       || (side !== undefined && !['w','b'].includes(side)))
     throw new Error('invalid player, side or training fraction');
 
   const raw = text.split(/\r?\n\s*\r?\n(?=\[)/).map(s => s.trim()).filter(Boolean);
-  const games = [], seen = new Set();
+  const games = [], seen = new Map(), sources = new Map();
   for (const [index, pgn] of raw.entries()) {
     const chess = new Chess();
     try { chess.loadPgn(pgn); } catch { continue; }
@@ -38,12 +40,26 @@ export function convert(text, { side, player, fraction = 0.8 } = {}) {
     const moves = chess.history({ verbose: true }).map(m => m.lan);
     if (moves.length < 4) continue;
     const time = personal ? utcTime(h) : null;
+    let end = null;
     if (personal) {
+      // Only explicitly UTC completion tags can be compared to UTC starts.
+      if (h.UTCEndDate !== undefined || h.UTCEndTime !== undefined) {
+        end = utcTime({ UTCDate:h.UTCEndDate, UTCTime:h.UTCEndTime });
+        if (end < time) throw new Error('completion before start');
+      }
       const id = JSON.stringify([time, h.White, h.Black, moves]);
-      if (seen.has(id)) continue;
-      seen.add(id);
+      if (h.GameId && h.GameId !== '?') {
+        if (sources.has(h.GameId) && sources.get(h.GameId) !== id)
+          throw new Error('conflicting source game ID');
+        sources.set(h.GameId,id);
+      }
+      if (seen.has(id)) {
+        if (seen.get(id) !== end) throw new Error('conflicting completion times');
+        continue;
+      }
+      seen.set(id,end);
     }
-    games.push({ id: 'g' + index, moves, color, time });
+    games.push({ id: 'g' + index, moves, color, time, end });
   }
   if (personal) games.sort((a,b) => a.time - b.time);
   let boundary = Math.max(1, Math.floor(games.length * fraction));
@@ -52,6 +68,14 @@ export function convert(text, { side, player, fraction = 0.8 } = {}) {
     while (boundary && games[boundary - 1].time === games[boundary].time) boundary--;
   }
   if (!boundary || boundary >= games.length) throw new Error('need distinct train and test games');
+  if (personal) {
+    for (let i = 0; i < boundary; ++i) {
+      if (games[i].end === null && assumeNonOverlap !== true)
+        throw new Error('missing UTC completion; verify non-overlap before using --assume-non-overlap');
+      if (games[i].end !== null && games[i].end >= games[boundary].time)
+        throw new Error('training game overlaps test period');
+    }
+  }
   return games.map((g,i) => [i < boundary ? 'train' : 'test', g.id, g.color, ...g.moves].join(' ')).join('\n') + '\n';
 }
 
@@ -59,14 +83,17 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const [file, ...args] = process.argv.slice(2);
   try {
     const opts = {};
-    for (let i = 0; i < args.length; i += 2) {
-      if (args[i+1] === undefined) throw new Error('missing argument');
+    for (let i = 0; i < args.length; i++) {
+      if (args[i] === '--legacy') { opts.legacy = true; continue; }
+      if (args[i] === '--assume-non-overlap') { opts.assumeNonOverlap = true; continue; }
+      if (args[i+1] === undefined || args[i+1].startsWith('--')) throw new Error('missing argument');
       if (args[i] === '--side') opts.side = args[i+1];
       else if (args[i] === '--player') opts.player = args[i+1];
       else if (args[i] === '--train-frac') opts.fraction = Number(args[i+1]);
       else throw new Error('unknown argument');
+      i++;
     }
-    if (!file) throw new Error('expected PGN file [--side w|b | --player name] [--train-frac fraction]');
+    if (!file) throw new Error('expected PGN file [--legacy --side w|b | --player name [--assume-non-overlap]] [--train-frac fraction]');
     process.stdout.write(convert(readFileSync(file, 'utf8'), opts));
   } catch (err) {
     console.error(err.code ? 'Cannot read PGN' : err.message);

@@ -10,7 +10,13 @@ evidence for personalization.
 For local offline reproduction run node tools/pgn_to_holdout.mjs with
 the sample path and --player followed by the exact verified account tag.
 Pipe directly to holdout or weakness_scan. Keep moves private. The
-default or --side w reproduces the historical aggregate in file order.
+explicit --legacy --side w mode reproduces the mixed historical aggregate
+in file order. Side alone and implicit player selection are disabled.
+For a strict split supply UTCEndDate and UTCEndTime in UTC for each
+training game. The sample lacks completion times. Reproduce these exploratory
+numbers with --assume-non-overlap only after checking that assumption.
+Known overlaps are rejected even with this option. Conflicting GameId
+records are rejected within the account namespace.
 Use only one verified account namespace. Confirm the timestamps refer
 to non-overlapping games. The converter does not establish identity
 or licensing. It rejects ambiguous colours and missing UTC timestamps
