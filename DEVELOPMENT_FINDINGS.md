@@ -107,3 +107,6 @@ the same mistakes.
 - 348 usable Lichess blitz games: 278 train / 70 test, 1938 positions, covered 248 (12.8%).
 - uniform top1 3.66%, logLoss 3.340, brier 0.947, ECE 0.0254; adaptive top1 12.23%, logLoss 3.128, brier 0.899, ECE 0.0377.
 - Adaptive top1/logLoss improve on real games; ECE slightly worsens -> calibration is still an open problem (matches synthetic finding).
+
+## Stockfish evidence 18 games
+- seed 5, 6 games 30ms: 0W 3L 3D. Aggregate 18 games: 0W 12L 6D (score 0.167, descriptive Elo -280). SPRT continues (logistic elo0=-1.5 elo1=1.5).
