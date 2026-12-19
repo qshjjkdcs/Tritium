@@ -138,6 +138,9 @@ jobs:
       - name: Warm-start helper tests
         run: node --test tests/warm_start.test.mjs
 
+      - name: Training acceleration integration test
+        run: node --test tests/training_pipeline_integration.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
