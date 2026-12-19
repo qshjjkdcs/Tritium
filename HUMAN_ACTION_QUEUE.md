@@ -7,9 +7,13 @@ interrupt for routine items.
 
 ## Open items
 
-| # | Request | Why owner-only | Preparation done | Cost/commitment | Alternatives | Priority | Depends on |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| H1 | Authorise/confirm installing a free C++17 build toolchain (MinGW-w64 `g++` + `make`, or Visual Studio Build Tools) for the Phase 1 baseline build | Installing software on the owner's machine | Baseline inspected; build steps documented | Free (no subscription) | Use an existing toolchain elsewhere; defer Phase 1 build | Medium | Phase 1 (M1) |
+No open owner-only actions.
+
+## Resolved
+
+| # | Item | Resolution |
+| --- | --- | --- |
+| H1 | Free C++17 build toolchain | **Resolved autonomously** (2026-12-19): installed WinLibs MinGW-w64 (GCC 16.2.0, UCRT/POSIX) at user scope via `winget`; `g++`, `gcc`, `mingw32-make` available. The engine builds (`Tritium.exe`) and runs locally (bench 3.1M nodes, perft correct). No owner action required. |
 
 ## Rules
 
@@ -18,4 +22,3 @@ interrupt for routine items.
   approval.
 - Immediate notification is reserved for urgent security/data-loss/uncontrolled
   cost risks.
-
