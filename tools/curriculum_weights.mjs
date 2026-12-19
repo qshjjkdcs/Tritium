@@ -27,10 +27,16 @@ export function curriculumWeights(records, { focus = {}, floor = 0.2 } = {}) {
   const n = records.length;
   if (n === 0) return { weights: [], phases: [], phaseCounts: {} };
   const phases = records.map(r => r.phase || gamePhase(r.fen));
-  const focusW = phases.map(p => Math.max(0, Number(focus[p] ?? 1)));
-  const sum = focusW.reduce((a, b) => a + b, 0);
+  const focusW = phases.map(p => Number(focus[p] ?? 1));
+  if (!Number.isFinite(floor) || !focusW.every(w => Number.isFinite(w) && w >= 0))
+    throw new RangeError('Expected finite nonnegative weights and finite floor');
+  // Scale before summing. With no mass on any represented phase, sample uniformly.
+  const peak = focusW.reduce((a, b) => Math.max(a, b), 0);
+  if (peak === 0) focusW.fill(1);
+  const scale = peak || 1;
+  const sum = focusW.reduce((a, b) => a + b / scale, 0);
   const f = Math.max(0, Math.min(1, floor));
-  const weights = focusW.map(w => (1 - f) * (w / sum) + f / n);
+  const weights = focusW.map(w => (1 - f) * (w / scale / sum) + f / n);
   const phaseCounts = {};
   for (const p of phases) phaseCounts[p] = (phaseCounts[p] || 0) + 1;
   return { weights, phases, phaseCounts };

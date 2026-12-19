@@ -22,3 +22,12 @@ test('curriculumWeights: focus boosts a phase, floor keeps uniform mixture', () 
   assert.equal(r.phaseCounts.opening, 2);
   assert.equal(r.phaseCounts.endgame, 2);
 });
+
+test('curriculum stays normalised for zero mass and overflowing totals', () => {
+  const rows = [{ phase: 'opening' }, { phase: 'opening' }];
+  for (const opening of [0, Number.MAX_VALUE])
+    assert.deepEqual(curriculumWeights(rows, { focus: { opening } }).weights, [0.5, 0.5]);
+  for (const opening of [NaN, Infinity, -1])
+    assert.throws(() => curriculumWeights(rows, { focus: { opening } }), RangeError);
+  assert.throws(() => curriculumWeights(rows, { floor: NaN }), RangeError);
+});

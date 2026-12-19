@@ -37,12 +37,19 @@ export function wdlFromWhiteCp(cp) {
 
 // Agreement of two teacher scores for the same position (white perspective).
 export function compareTeachers(a, b, { toleranceCp = 50 } = {}) {
-  const n = Math.min(a.length, b.length);
+  if (!Number.isSafeInteger(a.length) || a.length < 0 || a.length !== b.length)
+    throw new RangeError('Teacher scores must have equal lengths');
+  if (!Number.isFinite(toleranceCp) || toleranceCp < 0)
+    throw new RangeError('Expected a finite nonnegative tolerance');
+  const n = a.length;
   let agree = 0, total = 0;
   const disagree = [];
   for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(a[i]) || !Number.isFinite(b[i]))
+      throw new RangeError('Expected finite teacher scores');
     const d = Math.abs(a[i] - b[i]);
     total += d;
+    if (!Number.isFinite(total)) throw new RangeError('Teacher difference overflow');
     if (d <= toleranceCp) agree++;
     else disagree.push({ i, a: a[i], b: b[i], diff: d });
   }
