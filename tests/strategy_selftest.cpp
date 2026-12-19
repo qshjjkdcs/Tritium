@@ -42,6 +42,21 @@ int main() {
     if (ch.move != d4 || !ch.adapted || ch.objective != 90) { std::printf("FAIL: adapted choice\n"); return 1; }
   }
 
+  // A tie break changes the move without conceding objective score.
+  {
+    Tritium::OpponentProfile profile;
+    Tritium::recordStrategy(profile, start.toFenString(), d4, 1.0);
+    const auto tie = strategy.choose(start, {{e4, 100}, {d4, 100}}, profile);
+    const auto lower = strategy.choose(start, cands, profile);
+    const auto same = strategy.choose(start, cands, {});
+    if (!tie.changedMove() || tie.baseline != e4 || tie.move != d4 || tie.adapted
+        || tie.objectiveCost || !lower.changedMove() || lower.objectiveCost != 10
+        || same.changedMove() || same.objectiveCost || same.baseline != e4) {
+      std::printf("FAIL: strategy decision audit\n");
+      return 1;
+    }
+  }
+
   // Memory favours a3, but a3 is outside the safety margin -> ignore.
   {
     Tritium::OpponentProfile profile;

@@ -21,6 +21,11 @@ struct StrategyChoice {
   Score objective = 0;
   double practicalValue = 0.0; // mean remembered outcome of the chosen line
   bool adapted = false;        // chosen move has a lower objective score than the best
+
+  // First legal maximum in input order. Cost uses the input score units.
+  Move baseline = MOVE_NONE;
+  Score objectiveCost = 0;
+  bool changedMove() const { return baseline != MOVE_NONE && move != baseline; }
 };
 
 // Opponent-specific adaptive candidate ranking within a safety margin.

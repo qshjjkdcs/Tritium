@@ -19,7 +19,8 @@ StrategyChoice AdaptiveStrategy::choose(const Position& root,
   StrategyChoice choice;
   const RootCandidates ranked(root, candidates, &StrategyCandidate::objective);
   if (ranked.best.move == MOVE_NONE) return choice;
-  choice.move = ranked.best.move;
+  choice.baseline = ranked.best.move;
+  choice.move = choice.baseline;
   choice.objective = ranked.best.score;
   if (!ranked.canAdapt() || profile.strategies.empty()) return choice;
 
@@ -52,7 +53,8 @@ StrategyChoice AdaptiveStrategy::choose(const Position& root,
     }
   }
 
-  choice.adapted = choice.objective < ranked.best.score;
+  choice.objectiveCost = ranked.best.score - choice.objective;
+  choice.adapted = choice.objectiveCost > 0;
   return choice;
 }
 
