@@ -190,6 +190,9 @@ jobs:
       - name: Best-of-N candidate helper tests
         run: node --test tests/best_of_n.test.mjs
 
+      - name: Verifier-guided training helper tests
+        run: node --test tests/verifier_guided.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
