@@ -14,4 +14,7 @@ test('selftrain prepare: WDL labels + curriculum-weighted samples', () => {
   const sum = r.examples.reduce((a, e) => a + e.sampleWeight, 0);
   assert.ok(Math.abs(sum - 2) < 1e-9);
   assert.equal(r.phaseCounts.endgame, 1);
+  const psum = r.examples.reduce((a, e) => a + e.replayProbability, 0);
+  assert.ok(Math.abs(psum - 1) < 1e-9);
+  assert.ok(r.examples[1].replayProbability > r.examples[0].replayProbability);
 });
