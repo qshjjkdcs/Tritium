@@ -9,6 +9,7 @@
 // Seed selects the first opening, then each pair swaps colors on the same line.
 // Odd game counts leave one unpaired game. Ply-limit draws are adjudications.
 import { openingFor, playLine } from './match_rules.mjs';
+import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 
@@ -40,7 +41,7 @@ function parseArgs(argv) {
   return a;
 }
 
-class UciEngine {
+export class UciEngine {
   constructor(command) {
     const parts = existsSync(command) ? [command] : command.trim().split(/\s+/);
     this.child = spawn(parts[0], parts.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
@@ -153,4 +154,5 @@ async function main() {
   if (args.out) writeFileSync(args.out, JSON.stringify({ args, winsA, winsB, draws, scoreA, records }, null, 2));
 }
 
-main().catch((e) => { console.error(e); process.exitCode = 1; });
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+  main().catch((e) => { console.error(e); process.exitCode = 1; });

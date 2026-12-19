@@ -166,7 +166,9 @@ jobs:
         run: node --test tests/auxiliary_targets.test.mjs
 
       - name: Synthetic training-position generator tests
-        run: node --test tests/synthetic_positions.test.mjs
+        run: |
+          node --test tests/synthetic_positions.test.mjs tests/local_capacity.test.mjs
+          node tools/local_capacity.mjs ./Tritium
 
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
