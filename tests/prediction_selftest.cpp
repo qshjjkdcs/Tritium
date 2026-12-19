@@ -73,6 +73,20 @@ int main() {
   const Tritium::ResponsePrediction none = predictor.predict(profile, start);
   if (none.observations != 0 || !none.moves.empty() || none.best() != nullptr) { std::printf("FAIL: unseen position\n"); return 1; }
 
+  // Temperature (M6): T>1 sharpens, distribution stays normalised; invalid -> 1.
+  profile.moves = {{"e7e5", fen}, {"c7c5", fen}, {"e7e5", fen}};
+  const auto plain = Tritium::ResponsePredictor().predict(profile, afterE4);
+  const auto warm = Tritium::ResponsePredictor(0.5, 1.1).predict(profile, afterE4);
+  double warmSum = 0.0;
+  for (const auto& m : warm.moves) warmSum += m.probability;
+  if (std::fabs(warmSum - 1.0) > 1e-9) { std::printf("FAIL: temperature sum\n"); return 1; }
+  if (!warm.best() || warm.best()->uci != plain.best()->uci) { std::printf("FAIL: temperature order\n"); return 1; }
+  if (!(warm.best()->probability > plain.best()->probability)) { std::printf("FAIL: temperature sharpening\n"); return 1; }
+  for (double badT : {0.0, -1.0, std::nan(""), HUGE_VAL}) {
+    const auto fb = Tritium::ResponsePredictor(0.5, badT).predict(profile, afterE4);
+    if (!fb.best() || fb.best()->probability != plain.best()->probability) { std::printf("FAIL: temperature fallback\n"); return 1; }
+  }
+
   std::printf("prediction_selftest: OK\n");
   return 0;
 }

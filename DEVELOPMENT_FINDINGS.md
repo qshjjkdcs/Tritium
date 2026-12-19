@@ -151,3 +151,5 @@ the same mistakes.
 
 ## M6: temperature is now a ResponsePredictor parameter
 - ResponsePredictor(laplaceAlpha=0.5, temperature=1.0); predict applies p ~ p^T normalised. Holdout passes TRITIUM_HOLDOUT_TEMP into it (float). T=1.1 reproduces logLoss 3.0401461386, ECE 0.0283760962536 exactly; T=1.0 default unchanged. make test exit 0.
+
+- Added prediction_selftest temperature checks (T>1 sharpens, normalised, invalid -> 1.0 fallback). make test exit 0.
