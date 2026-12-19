@@ -70,3 +70,5 @@ calibration remains an open problem. Coverage is low because the data is small.
 - T=1.1 slightly better on both logLoss and ECE on an independent player -> consistent small benefit; defaults still 1.0 (not tuned on data).
 
 - Round 38: all 62 Node tests pass after the M6 temperature changes + autodev edits.
+
+- Round 42: 63 Node tests pass (incl. tests/baseline200.test.mjs: UCI handshake, legal-move checks, checkmate -> 0000).
