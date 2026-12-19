@@ -46,6 +46,9 @@ excluded family in training. Store the plan and generated order together.
 For scheduled plans, submit results in that order with the generated game
 IDs. The schedule contains no invented moves, clock or resource readings.
 Older plans without either new field remain replayable without order checks.
+Their scheduleVerified flag is false. They always return inconclusive even
+when both numerical bounds clear the margin. A matching schedule proves
+record consistency only. Archive the fixed plan before running games.
 
 The planner rejects terminal roots and groups exact transpositions by board,
 side, castling and en passant. This conservative exclusion ignores counters
