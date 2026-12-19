@@ -6,10 +6,24 @@
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
+#include <filesystem>
+#include <chrono>
+#include <atomic>
+#include <thread>
 #include <string>
 
 int main() {
-  Tritium::OpponentStore store(".");
+  // Never touch a real profile in the current working directory.
+  namespace fs = std::filesystem;
+  const auto root = fs::path("store-selftest-" + std::to_string(
+      std::chrono::steady_clock::now().time_since_epoch().count()));
+  std::error_code ec;
+  if (!fs::create_directory(root, ec)) return 1;
+  struct Cleanup {
+    fs::path root;
+    ~Cleanup() { std::error_code ignored; fs::remove_all(root, ignored); }
+  } cleanup{root};
+  Tritium::OpponentStore store(root.string());
 
   Tritium::OpponentProfile p;
   p.id = "test-opponent";
@@ -95,7 +109,52 @@ int main() {
   if (Tritium::deserializeProfile("strat 2 e2e4 " + sr.positionKey, loaded)) return 1;
   if (Tritium::deserializeProfile("strat 1 z9z0 " + sr.positionKey, loaded)) return 1;
 
-  std::remove(store.pathFor("test-opponent").c_str());
+  // Preserve data left by a prior writer, even when starting a new snapshot.
+  const auto abandoned = store.pathFor(p.id) + ".tmp";
+  { std::ofstream old(abandoned); old << "previous"; }
+  { std::ofstream old(abandoned + ".0"); old << "interrupted"; }
+  if (!store.save(p)) return 1;
+  if (fs::exists(abandoned + ".1")) return 1;
+  std::string preserved;
+  if (!(std::ifstream(abandoned + ".0") >> preserved) || preserved != "interrupted")
+    return 1;
+  std::string marker;
+  if (!(std::ifstream(abandoned) >> marker) || marker != "previous") {
+    std::printf("FAIL: previous staging file overwritten\n"); return 1;
+  }
+
+  // Exhausted staging must fail without replacing the committed profile.
+  for (int i = 1; i < 64; ++i) {
+    std::ofstream old(abandoned + "." + std::to_string(i));
+    if (!(old << "pending")) return 1;
+  }
+  auto modified = p;
+  ++modified.games;
+  if (store.save(modified) || !store.load(p.id, q)
+      || Tritium::serializeProfile(p) != Tritium::serializeProfile(q)) return 1;
+
+  // Separate stores racing on a fresh ID must never publish both kinds.
+  for (int i = 0; i < 16; ++i) {
+    auto a = p, b = p;
+    a.id = b.id = "race-" + std::to_string(i);
+    b.kind = "human";
+    std::atomic<int> ready{0};
+    bool first = false, second = false;
+    auto save = [&](const Tritium::OpponentProfile& profile, bool& result) {
+      Tritium::OpponentStore other(root.string());
+      ++ready;
+      while (ready.load() < 2) std::this_thread::yield();
+      result = other.save(profile);
+    };
+    std::thread left([&] { save(a, first); });
+    std::thread right([&] { save(b, second); });
+    left.join();
+    right.join();
+    if (first == second || !store.load(a.id, q)
+        || Tritium::serializeProfile(q) != Tritium::serializeProfile(first ? a : b)) {
+      std::printf("FAIL: conflicting first writes\n"); return 1;
+    }
+  }
   std::printf("opponent_store_selftest: OK\n");
   return 0;
 }
