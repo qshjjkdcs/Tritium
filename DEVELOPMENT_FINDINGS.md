@@ -207,3 +207,7 @@ the same mistakes.
 ## M6 online drift-aware mixture on real human games (1000-game sample, --online)
 - online covered=777, contexts=20255. expanding: top1 13.84%, logLoss 3.0308, brier .8823, ece .02755. mixture: top1 13.90%, logLoss 3.0457, brier .8862, ece .02825.
 - Drift mixture slightly worse here (consistent with synthetic stable-stream finding); keep mixture optional/off by default.
+
+## M6 bin calibration experiment (fit on 400 sample, test on 1000 sample)
+- 400-sample adaptive bins actual rates: bin0 .0215, b1 .3718, b2 .507, b3 .4286, b4 .6111, b5 .5, b7 .8036, b9 1 (b6,b8 missing -> midpoints).
+- Applying TRITIUM_HOLDOUT_CALIB_BINS to 1000-game sample: logLoss 3.0638 vs baseline 3.0359; ECE .0387 vs .0277 - worse. Does not generalise; not adopted.

@@ -1,4 +1,4 @@
-﻿// Offline M6 evaluator. Each invocation represents one isolated opponent.
+// Offline M6 evaluator. Each invocation represents one isolated opponent.
 // Input is chronological, one game per line: train|test game_id w|b uci...
 #include "game_record.h"
 #include "probe.h"
@@ -282,6 +282,29 @@ struct Evaluation {
           const double p = std::min(1.0 - 1e-9, std::max(1e-9, m.probability));
           const double z = a * std::log(p / (1.0 - p)) + b;
           m.probability = 1.0 / (1.0 + std::exp(-z));
+          sum += m.probability;
+        }
+        if (sum > 0.0) for (auto& m : calib) m.probability /= sum;
+      }
+    }
+    const char* binsEnv = std::getenv("TRITIUM_HOLDOUT_CALIB_BINS");
+    if (binsEnv && original.best() && !calib.empty()) {
+      double rates[10];
+      int n = 0;
+      const char* p = binsEnv;
+      while (n < 10) {
+        char* end = nullptr;
+        const double v = std::strtod(p, &end);
+        if (end == p) break;
+        rates[n++] = v;
+        p = end;
+        if (*p == ',') ++p;
+      }
+      if (n == 10) {
+        double sum = 0.0;
+        for (auto& m : calib) {
+          const int bin = std::min(9, std::max(0, int(m.probability * 10.0)));
+          m.probability = rates[bin];
           sum += m.probability;
         }
         if (sum > 0.0) for (auto& m : calib) m.probability /= sum;
