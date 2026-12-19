@@ -32,6 +32,25 @@ incremental NNUE updates must pass this suite before playing-strength testing.
 
 ## 4. Status
 
-**NOT STARTED.** Will be implemented in Phase 1/2 once the baseline is imported
-and a toolchain is available.
+**In development.** Run the existing perft and invariant suites plus the
+interactive gate after building a fresh binary. Use Node 22 or later.
 
+```sh
+npm ci --prefix tools --ignore-scripts
+node tools/core_gate.mjs ./Tritium
+```
+
+The gate compares the complete depth-two move breakdown with chess.js 1.4.0.
+It covers direct FEN loading, deterministic legal walks through UCI, castling,
+en passant including a pin, underpromotion, checks, mate and stalemate.
+It also rejects a king move into check and exercises readiness during
+infinite search, stop, legal bestmove and clean exit. Failure blocks this
+workflow. The branch protection policy is managed separately.
+
+Local verification on 40ce582 plus the patch (WinLibs 16.2, AVX2, -O2,
+net87perm.bin) matched 110 positions, 3060 root moves and 91005 replies.
+The previous parser accepted d1e1 under a rook attack. The new parser
+applies the generator's legality check before applying any matching move.
+Nine native tests and five match-tool tests passed. Bench counted 3125283
+nodes. Repetition and draw policy, malformed FEN, ponder, timing stress and
+incremental NNUE parity still require dedicated verification.

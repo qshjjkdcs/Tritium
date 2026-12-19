@@ -173,7 +173,10 @@ namespace {
     if constexpr (doTuning) {
       EngineParam* param = findParam(name);
       if (param) {
-        param->value = std::stoi(value);
+        int parsed;
+        if (!UCI::parseInteger(value, parsed) || parsed < param->min || parsed > param->max)
+          return;
+        param->value = parsed;
         Search::initLmrTable();
         return;
       }
@@ -329,13 +332,13 @@ std::string UCI::moveToString(Move m) {
 Move UCI::stringToMove(const Position& pos, std::string& str) {
 
   if (str.length() == 5)
-    str[4] = char(tolower(str[4]));
+    str[4] = char(tolower(static_cast<unsigned char>(str[4])));
 
   MoveList moves;
   getStageMoves(pos, ADD_ALL_MOVES, &moves);
 
   for (const auto& m : moves)
-    if (str == UCI::moveToString(m.move))
+    if (str == UCI::moveToString(m.move) && pos.isLegal(m.move))
       return m.move;
 
   return MOVE_NONE;

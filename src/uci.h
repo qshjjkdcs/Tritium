@@ -51,6 +51,8 @@ namespace UCI {
     OnChange on_change;
   };
 
+  bool parseInteger(const std::string& text, int& result);
+
   void init();
 
   void loop(int argc, char* argv[]);

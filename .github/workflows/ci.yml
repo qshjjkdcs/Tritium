@@ -62,6 +62,7 @@ jobs:
         run: |
           npm ci --prefix tools --ignore-scripts
           node tools/differential_perft.mjs --engine ./Tritium --positions 16 --depth 2 --seed 1
+          node tools/core_gate.mjs ./Tritium
 
   sanitizer:
     runs-on: ubuntu-latest

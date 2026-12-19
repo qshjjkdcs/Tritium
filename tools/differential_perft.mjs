@@ -85,9 +85,10 @@ function main() {
   const res = spawnSync(args.engine, [], { input, encoding: 'utf8', timeout: 600000,
                                             maxBuffer: 256 * 1024 * 1024 });
   if (res.error) throw res.error;
+  if (res.status !== 0) throw new Error('Tritium failed: ' + (res.signal ?? res.status));
   const nodes = [];
   for (const line of res.stdout.split(/\r?\n/)) {
-    const m = /^nodes: (\d+)/.exec(line);
+    const m = /^nodes: (\d+)$/.exec(line);
     if (m) nodes.push(Number(m[1]));
   }
   if (nodes.length !== positions.length)

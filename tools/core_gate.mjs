@@ -1,0 +1,140 @@
+// Run after npm ci --prefix tools --ignore-scripts and a fresh engine build.
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { createInterface } from 'node:readline';
+import { Chess } from 'chess.js';
+
+const engine = spawn(process.argv[2] || './Tritium', [], { stdio: ['pipe', 'pipe', 'inherit'] });
+const closed = once(engine, 'close');
+const lines = createInterface({ input: engine.stdout })[Symbol.asyncIterator]();
+let command = '';
+let expired = false;
+const watchdog = setTimeout(() => {
+  expired = true;
+  console.error('UCI gate timeout after', command);
+  engine.kill();
+}, 90000);
+
+function send(text) {
+  command = text;
+  engine.stdin.write(text + '\n');
+}
+
+async function until(pattern) {
+  const output = [];
+  for (;;) {
+    const { value, done } = await lines.next();
+    assert(!done, 'Unexpected EOF after ' + command);
+    output.push(value);
+    if (pattern.test(value)) return output;
+  }
+}
+
+let positions = 0, branches = 0, leaves = 0;
+async function compare(board, position) {
+  const expected = new Map();
+  for (const move of board.moves({ verbose: true })) {
+    board.move(move);
+    expected.set(move.lan, board.moves().length);
+    board.undo();
+  }
+  send('position ' + position);
+  send('go perft 2');
+  const output = await until(/^nodes: /);
+  const actual = new Map();
+  for (const line of output.slice(0, -1)) {
+    if (!line.includes('->')) continue;
+    const match = /^([a-h][1-8][a-h][1-8][qrbn]?) -> (\d+)$/.exec(line);
+    assert(match, line);
+    assert(!actual.has(match[1]), 'Duplicate move ' + line);
+    actual.set(match[1], Number(match[2]));
+  }
+  const total = [...expected.values()].reduce((a,b) => a+b, 0);
+  assert.deepEqual(actual, expected, position + ' / ' + board.fen());
+  assert.equal(output.at(-1), 'nodes: ' + total, position);
+  positions++;
+  branches += expected.size;
+  leaves += total;
+}
+
+try {
+  send('uci');
+  assert((await until(/^uciok$/)).some(line => /^id name Tritium\b/.test(line)));
+  send('setoption name MultiPV value 2');
+  for (const value of ['invalid', '1.5', 'nan', '1junk', '0', '999999999999999999999']) {
+    send('setoption name MultiPV value ' + value);
+  }
+  send('setoption name UCI_Opponent value none none computer fixture');
+  send('setoption name ContemptOverrides value fixture=oops');
+  send('position startpos');
+  send('go depth 3');
+  const pv = await until(/^bestmove /);
+  assert(pv.some(line => /^info depth 3 .*multipv 2 /.test(line)), 'Invalid input changed MultiPV');
+  send('setoption name MultiPV value 1');
+  send('ucinewgame');
+  send('isready');
+  await until(/^readyok$/);
+
+  const king = '4r1k1/8/8/8/8/8/8/3K4 w - - 0 1';
+  send('position fen ' + king + ' moves d1e1');
+  send('d');
+  assert.equal((await until(/^FEN: /)).at(-1), 'FEN: ' + king, 'King entered check');
+
+  for (const fen of [
+    king,
+    'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1',
+    'r3k2r/8/8/8/8/8/5R2/4K3 b kq - 0 1',
+    '4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2',
+    '4r1k1/8/8/3pP3/8/8/8/4K3 w - d6 0 2',
+    '1r2k3/P7/8/8/8/8/7p/4K3 w - - 0 1',
+    '4k3/8/8/8/1b6/8/4r3/4K3 w - - 0 1',
+    '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1',
+    '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1',
+    '4k3/8/8/8/8/8/8/4K3 b - - 99 90',
+  ]) await compare(new Chess(fen), 'fen ' + fen);
+
+  for (const [fen, uci] of [
+    ['r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1c1'],
+    ['4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', 'e5d6'],
+    ['1r2k3/P7/8/8/8/8/7p/4K3 w - - 0 1', 'a7b8n'],
+  ]) {
+    const board = new Chess(fen);
+    board.move(uci);
+    await compare(board, 'fen ' + fen + ' moves ' + uci);
+  }
+
+  // Check both direct FEN loading and replay through the UCI parser.
+  for (let seed of [17, 271, 65537]) {
+    const board = new Chess();
+    const history = [];
+    for (let ply = 0; ply < 32; ++ply) {
+      const legal = board.moves({ verbose: true });
+      if (!legal.length) break;
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      const move = legal[seed % legal.length];
+      board.move(move);
+      history.push(move.lan);
+      await compare(board, 'startpos moves ' + history.join(' '));
+      if (ply % 4 === 3) await compare(board, 'fen ' + board.fen());
+    }
+  }
+
+  const legal = new Set(new Chess().moves({ verbose: true }).map(m => m.lan));
+  send('position startpos');
+  send('go infinite');
+  await until(/^info depth /);
+  send('isready');
+  assert(!(await until(/^readyok$/)).some(s => s.startsWith('bestmove ')));
+  send('stop');
+  assert(legal.has((await until(/^bestmove /)).at(-1).split(' ')[1]));
+  send('isready');
+  assert(!(await until(/^readyok$/)).some(s => s.startsWith('bestmove ')));
+  send('quit');
+  assert.deepEqual(await closed, [0, null]);
+  assert(!expired);
+  console.log({ positions, branches, leaves, interactiveUci: 'passed' });
+} finally {
+  clearTimeout(watchdog);
+  if (engine.exitCode === null) engine.kill();
+}

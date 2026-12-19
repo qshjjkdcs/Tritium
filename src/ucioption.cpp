@@ -5,6 +5,7 @@
 #include "tt.h"
 
 #include <cassert>
+#include <charconv>
 #include <ostream>
 #include <sstream>
 
@@ -13,6 +14,18 @@ using std::string;
 namespace UCI {
 
 OptionsMap Options;
+
+bool parseInteger(const string& text, int& result) {
+  if (text.empty()) return false;
+  const char* start = text.data();
+  const char* end = start + text.size();
+  if (*start == '+' && (++start == end || *start == '-')) return false;
+  int value;
+  const auto parsed = std::from_chars(start, end, value);
+  if (parsed.ec != std::errc{} || parsed.ptr != end) return false;
+  result = value;
+  return true;
+}
 
 int contemptValue = 0;
 
@@ -66,7 +79,10 @@ void refreshContemptImpl() {
     std::string key = pair.substr(0, pair.find('='));
     std::string value = pair.substr(pair.find('=') + 1);
     if (key == opponent) {
-      contemptValue = std::stoi(value);
+      int parsed;
+      if (pair.find('=') != string::npos && parseInteger(value, parsed)
+          && parsed >= -512 && parsed <= 512)
+        contemptValue = parsed;
       break;
     }
   }
@@ -82,7 +98,7 @@ void refreshContempt(const Option&) {
 bool CaseInsensitiveLess::operator() (const string& s1, const string& s2) const {
 
   return std::lexicographical_compare(s1.begin(), s1.end(), s2.begin(), s2.end(),
-         [](char c1, char c2) { return tolower(c1) < tolower(c2); });
+         [](unsigned char c1, unsigned char c2) { return tolower(c1) < tolower(c2); });
 }
 
 
@@ -155,10 +171,11 @@ bool Option::operator==(const char* s) const {
 void Option::set(const string& v) {
 
   assert(!type.empty());
+  int parsed;
 
   if (   (type != "button" && type != "string" && v.empty())
       || (type == "check" && v != "true" && v != "false")
-      || (type == "spin" && (stof(v) < min || stof(v) > max)))
+      || (type == "spin" && (!parseInteger(v, parsed) || parsed < min || parsed > max)))
       return;
 
   if (type == "combo")
