@@ -183,3 +183,8 @@ the same mistakes.
 
 ## M6 speed fix after key normalization
 - positionKey() per recorded move made holdout scanUs mean jump ~15.9 -> 3835 us (240x). Fixed by prefix comparison (key is a prefix of the full FEN): scanUs mean 37.7 us, p95 57.7 (extra vs baseline because more positions cover). Metrics unchanged: coverage .15466 top1 .13659 logLoss 3.03595 ece .02772.
+
+## M5 real-game weakness scan (weakness_scan tool)
+- New tools/weakness_scan.cpp (+ .mk): reads holdout lines, runs WeaknessDetector on observed opponent moves of test games.
+- 1000-game sample test split: 174 games, 4927 observer moves, 100 flagged (rate 0.0203, i.e. 2.0% of observed moves are SEE-losing captures). Examples stored in output (some seeLossCp=0 flagged captures).
+- Caveat: only a frequency signal; no ground-truth precision/recall yet. seeLossCp=0 examples suggest the detector flags zero-gain captures under SEE - needs review.

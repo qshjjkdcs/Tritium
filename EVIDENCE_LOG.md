@@ -82,3 +82,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 ## Post-M6 gate sweep (round 57)
 - core gate, differential 24/24, timing 18 OK, ponder OK, modular 5 OK, humanlike OK, fuzz 120 OK, shadow-check OK, make test exit 0, 64 node tests pass.
 - BENCHMARKS/HOLDOUT_REAL_DATA.json updated with post-positionKey numbers.
+
+## M5 weakness scan, real human games (1000-game sample test split)
+- 174 test games, 4927 observer moves, flagged 100 (2.03%). Tool: tools/weakness_scan.cpp (build: mingw32-make -f tools/weakness_scan.mk weakness-scan build=avx2).
