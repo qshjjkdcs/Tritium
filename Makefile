@@ -104,6 +104,7 @@ ifeq ($(OS),Windows_NT)
 	TESTEXE11 := tritium_fen_validation.exe
 	TESTEXE12 := tritium_nnue_parity.exe
 	TESTEXE13 := tritium_draw_policy.exe
+	TESTEXE14 := tritium_move_prior.exe
 else
 	TESTEXE := tritium_test
 	TESTEXE2 := tritium_invariants
@@ -118,9 +119,10 @@ else
 	TESTEXE11 := tritium_fen_validation
 	TESTEXE12 := tritium_nnue_parity
 	TESTEXE13 := tritium_draw_policy
+	TESTEXE14 := tritium_move_prior
 endif
 
-test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp tests/game_record_selftest.cpp tests/probe_selftest.cpp tests/weakness_analysis_selftest.cpp tests/strategy_selftest.cpp tests/evaluator_heads_selftest.cpp tests/fen_validation_selftest.cpp tests/nnue_incremental_parity_selftest.cpp tests/draw_policy_selftest.cpp
+test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp tests/game_record_selftest.cpp tests/probe_selftest.cpp tests/weakness_analysis_selftest.cpp tests/strategy_selftest.cpp tests/evaluator_heads_selftest.cpp tests/fen_validation_selftest.cpp tests/nnue_incremental_parity_selftest.cpp tests/draw_policy_selftest.cpp tests/move_prior_selftest.cpp
 	g++ $(FLAGS) -Isrc tests/evaluator_selftest.cpp $(TESTOBJS) -o $(TESTEXE)
 	./$(TESTEXE)
 	g++ $(FLAGS) -Isrc tests/position_invariants.cpp $(TESTOBJS) -o $(TESTEXE2)
@@ -147,6 +149,8 @@ test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invar
 	./$(TESTEXE12)
 	g++ $(FLAGS) -Isrc tests/draw_policy_selftest.cpp $(TESTOBJS) -o $(TESTEXE13)
 	./$(TESTEXE13)
+	g++ $(FLAGS) -Isrc tests/move_prior_selftest.cpp $(TESTOBJS) -o $(TESTEXE14)
+	./$(TESTEXE14)
 
 clean:
 	rm -f $(OBJS) $(OBJS:.o=.d)
