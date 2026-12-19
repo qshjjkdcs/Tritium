@@ -14,3 +14,13 @@ test('selectSurvivors keeps top scores, stable on ties', () => {
   assert.deepEqual(selectSurvivors(s, 2).map(x => x.id), ['a', 'b']);
   assert.equal(selectSurvivors(s, 0).length, 0);
 });
+
+test('successive halving rejects stalled schedules and invalid budgets', () => {
+  assert.deepEqual(successiveHalving(0), []);
+  assert.throws(() => successiveHalving(Infinity), RangeError);
+  for (const reductionFactor of [1, 0, NaN, Infinity])
+    assert.throws(() => successiveHalving(3, { reductionFactor }), /reductionFactor/);
+  assert.throws(() => successiveHalving(3, { minKeep: 0 }), RangeError);
+  assert.throws(() => successiveHalving(3, { budgetPerCandidate: 0 }), RangeError);
+  assert.throws(() => successiveHalving(3, { budgetPerCandidate: Number.MAX_VALUE }), /overflow/);
+});

@@ -23,3 +23,10 @@ test('teacher agreement: tolerance-based comparison', () => {
   assert.equal(r.disagreed.length, 1);
   assert.ok(Math.abs(r.meanAbsDiff - (10 + 300 + 10) / 3) < 1e-9);
 });
+
+test('teacher comparison cannot silently drop unmatched or invalid scores', () => {
+  assert.throws(() => compareTeachers([1, 2], [1]), /equal lengths/);
+  assert.throws(() => compareTeachers([NaN], [0]), /finite/);
+  assert.throws(() => compareTeachers([0], [0], { toleranceCp: -1 }), /tolerance/);
+  assert.throws(() => compareTeachers([Number.MAX_VALUE], [-Number.MAX_VALUE]), /overflow/);
+});

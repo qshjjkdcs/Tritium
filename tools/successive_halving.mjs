@@ -6,6 +6,12 @@
 // budgets only to promising candidates.
 
 export function successiveHalving(n, { budgetPerCandidate = 1, reductionFactor = 3, minKeep = 1 } = {}) {
+  if (!Number.isSafeInteger(n) || n < 0 || !Number.isSafeInteger(minKeep) || minKeep < 1)
+    throw new RangeError('Invalid candidate counts');
+  if (!Number.isFinite(reductionFactor) || reductionFactor < 2)
+    throw new RangeError('Expected reductionFactor >= 2');
+  if (!Number.isFinite(budgetPerCandidate) || budgetPerCandidate <= 0)
+    throw new RangeError('Expected a finite positive budget');
   const rounds = [];
   if (n < 1) return rounds;
   let candidates = n;
@@ -14,6 +20,7 @@ export function successiveHalving(n, { budgetPerCandidate = 1, reductionFactor =
     rounds.push({ candidates, budget });
     candidates = Math.max(minKeep, Math.floor(candidates / reductionFactor));
     budget *= reductionFactor;
+    if (!Number.isFinite(budget)) throw new RangeError('Round budget overflow');
   }
   rounds.push({ candidates, budget });
   return rounds;
