@@ -67,7 +67,10 @@ rules and safe fallback.
 
 ## 3. Status
 
-- Primary NNUE: inherited baseline (Obsidian v16.0), to be imported in Phase 1.
+- Primary NNUE: inherited baseline; now exposed behind the versioned
+  `Tritium::IEvaluator` contract (`src/evaluator.h` / `src/evaluator.cpp`,
+  `NnueEvaluator` v1) with a passing self-test (`tests/evaluator_selftest.cpp`).
+  Status: **IN DEVELOPMENT** (search still uses its incremental path; the
+  contract is the target for the modular evaluator).
 - WDL head, policy head, opponent-intelligence interface, experimental
   adapters: **NOT STARTED**.
-

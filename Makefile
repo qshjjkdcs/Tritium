@@ -88,6 +88,18 @@ endif
 nopgo: download-net $(OBJS)
 	g++ $(FLAGS) $(OBJS) -o $(EXE)
 
+TESTOBJS = $(filter-out src/main.o,$(OBJS))
+
+ifeq ($(OS),Windows_NT)
+	TESTEXE := tritium_test.exe
+else
+	TESTEXE := tritium_test
+endif
+
+test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp
+	g++ $(FLAGS) -Isrc tests/evaluator_selftest.cpp $(TESTOBJS) -o $(TESTEXE)
+	./$(TESTEXE)
+
 clean:
 	rm -f $(OBJS)
 	
