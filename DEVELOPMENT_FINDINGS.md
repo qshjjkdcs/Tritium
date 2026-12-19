@@ -141,3 +141,6 @@ the same mistakes.
 
 ## M2 / #55: option string access in debug builds
 - Option::operator std::string() asserted type == 'string'; go() reads check (Minimal, HumanLike) and combo (HumanSkill, HumanStyle) options as strings -> assert would fire in non-NDEBUG builds. Now accepts string/check/combo/spin.
+
+## Human-game holdout, 1000-game sample
+- 868 usable Lichess blitz games: 694/174, 4927 positions, coverage 15.0%; adaptive top1 13.54% vs uniform 4.16%, logLoss 3.047 vs 3.297, ECE 0.0336 vs 0.0206 (calibration worse, consistent).

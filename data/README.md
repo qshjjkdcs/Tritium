@@ -19,3 +19,9 @@ The PGN/txt files are git-ignored; data/README.md records provenance.
 - uniform top1 3.66%, logLoss 3.340, brier 0.947, ECE 0.0254.
 - adaptive top1 12.23%, logLoss 3.128, brier 0.899, ECE 0.0377.
 - Adaptive top-1/logLoss improve; calibration (ECE) is slightly worse. Still a small sample; no strength claim.
+
+## 1000-game sample (2026-12-19)
+- Lichess API max=1000 rated blitz -> 868 usable. 694 train / 174 test, 4927 positions, covered 737 (15.0%).
+- uniform top1 4.16%, logLoss 3.297, brier 0.9415, ECE 0.0206.
+- adaptive top1 13.54%, logLoss 3.047, brier 0.886, ECE 0.0336.
+- Same trend as smaller samples: accuracy/logloss improve, ECE worsens; still no strength/calibration claim.
