@@ -52,3 +52,20 @@ period with paired game-level intervals, both covered and overall.
 Player windows use inclusive --from and exclusive --to. Supply YYYY-MM-DD
 or UTC timestamps with seconds and Z. Training and test games must finish
 before --to. Missing end times require the same explicit assumption.
+
+### Fixed profile cutoff
+
+Use --test-from 2026-12-18 with --player to freeze all earlier history and
+score every later game. This replaces --train-frac. Appending future games
+cannot shift the cutoff. The sample lacks completion times, so this local
+replay used --assume-non-overlap. This differs from fitting a second model
+inside the final window. The cutoff and exponents were already explored.
+No independent validation or default change is implied.
+
+726 training games, 142 test games, 3,592 decisions, 568 covered.
+
+| Method | Top 1 | Log loss | Brier | ECE |
+|---|---:|---:|---:|---:|
+| Uniform | 0.04733 | 3.24533 | 0.93817 | 0.01829 |
+| Exponent 1.1 | 0.16175 | 2.94635 | 0.86647 | 0.03374 |
+| Exponent 2.4 | 0.16175 | 2.92491 | 0.85372 | 0.03154 |

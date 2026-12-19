@@ -25,7 +25,7 @@ function boundaryMs(value) {
   return ms;
 }
 
-export function convert(text, { side, player, fraction = 0.8, from = null, to = null,
+export function convert(text, { side, player, fraction, testFrom = null, from = null, to = null,
     legacy = false, assumeNonOverlap = false } = {}) {
   const personal = player !== undefined;
   if (personal ? legacy !== false : (legacy !== true || !side || assumeNonOverlap))
@@ -34,6 +34,10 @@ export function convert(text, { side, player, fraction = 0.8, from = null, to = 
   if ((!personal && (from !== null || to !== null))
       || (from !== null && to !== null && fromMs >= toMs))
     throw new Error('invalid date boundary');
+  const cutoff = boundaryMs(testFrom);
+  if (cutoff !== null && (!personal || fraction !== undefined))
+    throw new Error('test cutoff requires player and excludes training fraction');
+  if (fraction === undefined) fraction = 0.8;
   if (!(Number.isFinite(fraction) && fraction > 0 && fraction < 1)
       || (personal && (side !== undefined || !player.trim() || player.trim() === '?'))
       || (side !== undefined && !['w','b'].includes(side)))
@@ -85,16 +89,17 @@ export function convert(text, { side, player, fraction = 0.8, from = null, to = 
   }
   if (personal) games.sort((a,b) => a.time - b.time);
   let boundary = Math.max(1, Math.floor(games.length * fraction));
+  if (cutoff !== null) boundary = games.findIndex(g => g.time >= cutoff);
   // Keep simultaneous games in the same fold.
-  if (personal && boundary < games.length) {
+  if (personal && boundary > 0 && boundary < games.length) {
     while (boundary && games[boundary - 1].time === games[boundary].time) boundary--;
   }
-  if (!boundary || boundary >= games.length) throw new Error('need distinct train and test games');
+  if (boundary <= 0 || boundary >= games.length) throw new Error('need distinct train and test games');
   if (personal) {
     for (let i = 0; i < boundary; ++i) {
       if (games[i].end === null && assumeNonOverlap !== true)
         throw new Error('missing UTC completion; verify non-overlap before using --assume-non-overlap');
-      if (games[i].end !== null && games[i].end >= games[boundary].time)
+      if (games[i].end !== null && games[i].end >= (cutoff ?? games[boundary].time))
         throw new Error('training game overlaps test period');
     }
   }
@@ -112,12 +117,13 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
       if (args[i] === '--side') opts.side = args[i+1];
       else if (args[i] === '--player') opts.player = args[i+1];
       else if (args[i] === '--train-frac') opts.fraction = Number(args[i+1]);
+      else if (args[i] === '--test-from') opts.testFrom = args[i+1];
       else if (args[i] === '--from') opts.from = args[i+1];
       else if (args[i] === '--to') opts.to = args[i+1];
       else throw new Error('unknown argument');
       i++;
     }
-    if (!file) throw new Error('expected PGN file [--legacy --side w|b | --player name [--assume-non-overlap]] [--train-frac fraction]');
+    if (!file) throw new Error('expected PGN file [--legacy --side w|b | --player name [--assume-non-overlap]] [--train-frac fraction | --test-from UTC] [--from UTC] [--to UTC]');
     process.stdout.write(convert(readFileSync(file, 'utf8'), opts));
   } catch (err) {
     console.error(err.code ? 'Cannot read PGN' : err.message);

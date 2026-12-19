@@ -68,3 +68,15 @@ test('UTC windows reject ambiguous dates and games crossing the upper cutoff', (
   assert.throws(()=>convert(input,{player:'A',to:'2025-12-02T01:03:00Z'}),/cutoff/);
   assert.equal(convert(input,{player:'A',to:'2025-12-03'}),convert(input,{player:'A'}));
 });
+
+test('a fixed cutoff holds out the entire later period and never moves as games arrive', () => {
+  const opts = {player:'A',testFrom:'2025-12-02'};
+  const more = input+'\n\n'+game('2025.12.03','A','B');
+  assert.equal(convert(more,opts).split('\n')[0],convert(input,opts).split('\n')[0]);
+  assert.equal(convert(more,opts).match(/^test /gm).length,2);
+  for (const patch of [{fraction:0.8},{testFrom:'2025-12-04'},{testFrom:'2025-12-01'}])
+    assert.throws(()=>convert(more,{...opts,...patch}));
+  const cross = input.replace('UTCEndDate "2025.12.01"','UTCEndDate "2025.12.02"')
+    .replaceAll('01:04:00','00:20:00');
+  assert.throws(()=>convert(cross.replace('00:20:00','01:04:00'),opts),/overlap/);
+});
