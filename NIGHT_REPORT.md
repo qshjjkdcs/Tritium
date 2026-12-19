@@ -49,3 +49,8 @@ Condensed digest of the autonomous stretch after the audit/PR integrations.
 - M2/M9 remain IN DEVELOPMENT pending re-audit.
 - Larger real-data validation / honest calibration split; more Stockfish SPRT
   games if wanted.
+
+## LLM training techniques (priority after ChatGPT returns)
+- Register: TRAINING_METHODS_REGISTER.md - 45 techniques, all NOT STARTED (DRAFT phase 0).
+- Plan: at 01:03 NZDT send ChatGPT the app message; co-work on a first-stage dependency graph and the easiest technique (synthetic data generation / rejection sampling candidates) - no training pipeline exists yet (M17).
+- No technique may be marked IMPLEMENTED/VALIDATED on a placeholder.
