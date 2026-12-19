@@ -8,13 +8,13 @@ and tested.
 
 | # | Milestone | Status | Acceptance criteria (summary) | Depends on |
 | --- | --- | --- | --- | --- |
-| M0 | Phase 0 — baseline inspection & architecture | IN PROGRESS | Obsidian v16.0 inspected; architecture/interfaces/roadmap/register docs written and reviewed; ADR-0001 approved | — |
-| M1 | Phase 1 — baseline engine (import Obsidian v16.0) | NOT STARTED | Obsidian v16.0 imported as Tritium baseline; reproducible build; UCI works; perft/bench baseline recorded | M0 |
-| M2 | Chess-core correctness gate | NOT STARTED | Perft suites, differential testing, fuzz, sanitizers, UCI conformance pass | M1 |
+| M0 | Phase 0 — baseline inspection & architecture | COMPLETE | Obsidian v16.0 inspected; architecture/interfaces/roadmap/register docs + ADR-0001 on main | — |
+| M1 | Phase 1 — baseline engine (import Obsidian v16.0) | COMPLETE | Obsidian v16.0 imported; CI green (build, bench, UCI, perft); local WinLibs build verified | M0 |
+| M2 | Chess-core correctness gate | IN DEVELOPMENT | Perft + ASan/UBSan + position-invariant fuzz done; differential testing and fuller UCI conformance pending | M1 |
 | M3 | Modular evaluator contracts | IN DEVELOPMENT | Primary NNUE behind versioned `Tritium::IEvaluator` contract + self-test; WDL/policy/opponent heads and fallback still pending | M1, M2 |
 | M4 | GUI | NOT STARTED | Basic GUI with board, UCI, settings; High-Adaptivity mode controls | M3 |
-| M5 | Persistent human opponent intelligence | IN DEVELOPMENT | Profile store (`src/opponent.*`) + SEE-based tactical weakness detector (`src/weakness.*`) added with self-tests; weakness persistence into profiles, identity separation, import/export still pending | M3 |
-| M6 | Advanced modelling & response prediction | NOT STARTED | Calibrated response prediction; uncertainty; feature pipeline | M5 |
+| M5 | Persistent human opponent intelligence | COMPLETE (v1) | Private profile store (`src/opponent.*`), SEE tactical weakness detector (`src/weakness.*`), weakness persistence, `kind` identity separation, serialize/deserialize import/export; self-tests | M3 |
+| M6 | Advanced modelling & response prediction | FUNCTIONAL PROTOTYPE (v1) | Position-conditioned frequency response predictor (`src/prediction.*`) with observation-count confidence; calibrated uncertainty and feature pipeline still pending | M5 |
 | M7 | Hidden-weakness discovery & active probing | NOT STARTED | Weakness-interaction discovery; safe probing among objectively sound moves | M6 |
 | M8 | Human opponent-specific strategy | NOT STARTED | Strategy memory; adaptive candidate ranking within safety margin | M7 |
 | M9 | Human-like mode & fair-play safeguards | NOT STARTED | Independent HumanLikeMode; presets; skill calibration; no anti-detection | M4 |

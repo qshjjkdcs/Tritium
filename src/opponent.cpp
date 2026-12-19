@@ -1,11 +1,14 @@
 #include "opponent.h"
 
+#include "move.h"
+
 #include <fstream>
 #include <sstream>
 
 namespace Tritium {
 
 namespace {
+
 void trim(std::string& s) {
   const std::size_t b = s.find_first_not_of(" \t");
   if (b == std::string::npos) {
@@ -15,7 +18,120 @@ void trim(std::string& s) {
   const std::size_t e = s.find_last_not_of(" \t");
   s = s.substr(b, e - b + 1);
 }
+
+char promoChar(PieceType pt) {
+  switch (pt) {
+  case KNIGHT: return 'n';
+  case BISHOP: return 'b';
+  case ROOK: return 'r';
+  case QUEEN: return 'q';
+  default: return 'q';
+  }
+}
+
+PieceType promoFromChar(char c) {
+  switch (c) {
+  case 'n': return KNIGHT;
+  case 'b': return BISHOP;
+  case 'r': return ROOK;
+  case 'q': return QUEEN;
+  default: return QUEEN;
+  }
+}
+
 } // namespace
+
+std::string moveToUci(Move move) {
+  std::string s;
+  s += char('a' + fileOf(move_from(move)));
+  s += char('1' + rankOf(move_from(move)));
+  s += char('a' + fileOf(move_to(move)));
+  s += char('1' + rankOf(move_to(move)));
+  if (move_type(move) == MT_PROMOTION)
+    s += promoChar(promo_type(move));
+  return s;
+}
+
+Move uciToMove(const std::string& uci) {
+  if (uci.size() < 4)
+    return MOVE_NONE;
+  const Square from = makeSquare(File(uci[0] - 'a'), Rank(uci[1] - '1'));
+  const Square to = makeSquare(File(uci[2] - 'a'), Rank(uci[3] - '1'));
+  if (uci.size() >= 5)
+    return createPromoMove(from, to, promoFromChar(uci[4]));
+  // Castling is encoded in UCI as king -> destination square.
+  if (from == SQ_E1 && to == SQ_G1) return createMove(SQ_E1, SQ_G1, MT_CASTLING, 0);
+  if (from == SQ_E1 && to == SQ_C1) return createMove(SQ_E1, SQ_C1, MT_CASTLING, 1);
+  if (from == SQ_E8 && to == SQ_G8) return createMove(SQ_E8, SQ_G8, MT_CASTLING, 2);
+  if (from == SQ_E8 && to == SQ_C8) return createMove(SQ_E8, SQ_C8, MT_CASTLING, 3);
+  return createMove(from, to, MT_NORMAL);
+}
+
+std::string serializeProfile(const OpponentProfile& p) {
+  std::ostringstream os;
+  os << "# Tritium opponent profile v1\n";
+  os << "id " << p.id << "\n";
+  os << "name " << p.name << "\n";
+  os << "kind " << p.kind << "\n";
+  os << "games " << p.games << "\n";
+  os << "wins " << p.wins << "\n";
+  os << "draws " << p.draws << "\n";
+  os << "losses " << p.losses << "\n";
+  for (const auto& m : p.moves)
+    os << "move " << m.uci << " " << m.fen << "\n";
+  for (const auto& w : p.weaknesses) {
+    const char* cat = w.category == WeaknessCategory::TacticalBlunder ? "tactical_blunder" : "tactical_blunder";
+    os << "weak " << moveToUci(w.move) << " " << cat << " " << w.fen << "\n";
+  }
+  return os.str();
+}
+
+bool deserializeProfile(const std::string& text, OpponentProfile& out) {
+  out = OpponentProfile{};
+  std::istringstream all(text);
+  std::string line;
+  while (std::getline(all, line)) {
+    if (!line.empty() && line.back() == '\r')
+      line.pop_back();
+    if (line.empty() || line[0] == '#')
+      continue;
+    std::istringstream is(line);
+    std::string key;
+    is >> key;
+    if (key == "id") {
+      is >> out.id;
+    } else if (key == "name") {
+      std::getline(is, out.name);
+      trim(out.name);
+    } else if (key == "kind") {
+      is >> out.kind;
+    } else if (key == "games") {
+      is >> out.games;
+    } else if (key == "wins") {
+      is >> out.wins;
+    } else if (key == "draws") {
+      is >> out.draws;
+    } else if (key == "losses") {
+      is >> out.losses;
+    } else if (key == "move") {
+      RecordedMove m;
+      is >> m.uci;
+      std::getline(is, m.fen);
+      trim(m.fen);
+      out.moves.push_back(m);
+    } else if (key == "weak") {
+      std::string uci, cat;
+      is >> uci >> cat;
+      Weakness w;
+      w.move = uciToMove(uci);
+      w.category = WeaknessCategory::TacticalBlunder;
+      std::getline(is, w.fen);
+      trim(w.fen);
+      out.weaknesses.push_back(w);
+    }
+  }
+  return true;
+}
 
 OpponentStore::OpponentStore(const std::string& dir) : dir_(dir) {}
 
@@ -32,15 +148,7 @@ bool OpponentStore::save(const OpponentProfile& p) {
   std::ofstream f(pathFor(p.id));
   if (!f)
     return false;
-  f << "# Tritium opponent profile v1\n";
-  f << "id " << p.id << "\n";
-  f << "name " << p.name << "\n";
-  f << "games " << p.games << "\n";
-  f << "wins " << p.wins << "\n";
-  f << "draws " << p.draws << "\n";
-  f << "losses " << p.losses << "\n";
-  for (const auto& m : p.moves)
-    f << "move " << m.uci << " " << m.fen << "\n";
+  f << serializeProfile(p);
   return static_cast<bool>(f);
 }
 
@@ -48,40 +156,12 @@ bool OpponentStore::load(const std::string& id, OpponentProfile& out) {
   std::ifstream f(pathFor(id));
   if (!f)
     return false;
-
-  out = OpponentProfile{};
-  out.id = id;
-
-  std::string line;
-  while (std::getline(f, line)) {
-    if (line.empty() || line[0] == '#')
-      continue;
-    std::istringstream is(line);
-    std::string key;
-    is >> key;
-    if (key == "id") {
-      is >> out.id;
-    } else if (key == "name") {
-      std::getline(is, out.name);
-      trim(out.name);
-    } else if (key == "games") {
-      is >> out.games;
-    } else if (key == "wins") {
-      is >> out.wins;
-    } else if (key == "draws") {
-      is >> out.draws;
-    } else if (key == "losses") {
-      is >> out.losses;
-    } else if (key == "move") {
-      RecordedMove m;
-      is >> m.uci;
-      std::getline(is, m.fen);
-      trim(m.fen);
-      out.moves.push_back(m);
-    }
-  }
-  return true;
+  std::ostringstream ss;
+  ss << f.rdbuf();
+  const bool ok = deserializeProfile(ss.str(), out);
+  if (out.id.empty())
+    out.id = id;
+  return ok;
 }
 
 } // namespace Tritium
-

@@ -1,6 +1,7 @@
 // Self-test for the SEE-based tactical weakness detector.
 #include "weakness.h"
 
+#include "opponent.h"
 #include "move.h"
 #include "position.h"
 #include "zobrist.h"
@@ -49,7 +50,17 @@ int main() {
     if (flagged) { std::printf("FAIL: quiet move flagged\n"); return 1; }
   }
 
+  // analyzeAndRecord persists a detected weakness into an opponent profile.
+  {
+    Tritium::OpponentProfile profile;
+    Position p;
+    p.setToFen("4k3/3r4/8/8/3P4/8/8/3RK3 b - - 0 1");
+    const Move rxd4 = createMove(SQ_D7, SQ_D4, MT_NORMAL);
+    const bool recorded = Tritium::analyzeAndRecord(profile, p, rxd4);
+    std::printf("analyzeAndRecord recorded = %d, weaknesses = %zu\n", recorded ? 1 : 0, profile.weaknesses.size());
+    if (!recorded || profile.weaknesses.size() != 1) { std::printf("FAIL: analyzeAndRecord\n"); return 1; }
+  }
+
   std::printf("weakness_selftest: OK\n");
   return 0;
 }
-
