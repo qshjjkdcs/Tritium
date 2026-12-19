@@ -33,6 +33,10 @@ and tested.
 | M22 | Cloud distribution of validated engine-weakness research | NOT STARTED | Versioned weakness packages; incremental sync; verified distribution | M12, M16 |
 | M23 | Full clean autonomous upgrade & release lifecycle | NOT STARTED | Clean install/upgrade, migrations, verification, rollback, no LLM dependency | M14, M21 |
 
+> **Owner instruction (2026-12-19):** when M20 (advanced meta-learning) is
+> reached, send a help request to ChatGPT **via the app** asking it to
+> actively work on the code together for that specific section.
+
 ## Audit deliverables (from the audit addendum)
 
 Each accepted audit requirement needs an owner, dependency, measurable
