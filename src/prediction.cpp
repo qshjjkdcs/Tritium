@@ -1,7 +1,8 @@
-#include "prediction.h"
+﻿#include "prediction.h"
 
 #include "movegen.h"
 #include "position.h"
+#include "probe.h"
 
 #include <algorithm>
 #include <cmath>
@@ -16,11 +17,11 @@ ResponsePredictor::ResponsePredictor(double laplaceAlpha, double temperature)
 ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
                                               const Position& pos) const {
   ResponsePrediction result;
-  const std::string fen = pos.toFenString();
+  const std::string fen = positionKey(pos.toFenString());
 
   std::map<std::string, int> freq;
   for (const auto& m : profile.moves) {
-    if (m.fen == fen) {
+    if (positionKey(m.fen) == fen) {
       freq[m.uci]++;
     }
   }

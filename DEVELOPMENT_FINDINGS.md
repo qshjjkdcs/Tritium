@@ -172,3 +172,11 @@ the same mistakes.
 - Baseline T=1.1 default: logLoss 3.1209, ECE .0330.
 - Grid a in 1..2, b in -0.5..0.5: best logLoss 3.1068 at a=1.4 b=0.5 (ECE .0393 worse); no grid point beats baseline ECE.
 - Not adopted; hook TRITIUM_HOLDOUT_CALIB='a,b' left for future experiments. ECE gap remains open.
+
+## M6: normalized position key for prediction matching (real improvement)
+- ResponsePredictor matched full toFenString() (incl. halfmove clock/fullmove number); now normalizes via positionKey (board, side, castling, ep). Holdout index/contexts use the same key.
+- 1000-game: coverage .14958->.15466 (737->762), top1 .13538->.13659, logLoss 3.04015->3.03595, ECE .02838->.02772.
+- 400: cov .128->.1347, top1 .1223->.1254, logLoss 3.1209->3.1173, ece .0330->.0326.
+- other player (300): cov .0863->.0892, top1 .09064->.0914, logLoss 3.1332->3.1314, ece .02433->.0251.
+- 100-game: cov .1013->.1055, logLoss 3.2476->3.2472, ece .0313->.0323 (slight worsening on tiny sample).
+- All 64 node tests pass.

@@ -1,6 +1,7 @@
-// Offline M6 evaluator. Each invocation represents one isolated opponent.
+﻿// Offline M6 evaluator. Each invocation represents one isolated opponent.
 // Input is chronological, one game per line: train|test game_id w|b uci...
 #include "game_record.h"
+#include "probe.h"
 #include <cstdlib>
 #include "reply_mixture.h"
 #include "movegen.h"
@@ -148,13 +149,13 @@ struct Online {
   size_t covered = 0;
 
   void learn(const RecordedMove& sample, size_t legal) {
-    auto& state = contexts[sample.fen];
+    auto& state = contexts[positionKey(sample.fen)];
     state.mixture.observe(sample.uci, legal);
     state.history.moves.push_back(sample);
   }
 
   void checkDrift(const RecordedMove& sample, size_t legal) {
-    const auto it = contexts.find(sample.fen);
+    const auto it = contexts.find(positionKey(sample.fen));
     if (it == contexts.end()) return;
     auto& state = it->second;
     double logRatio, guarded;
@@ -170,14 +171,14 @@ struct Online {
     std::vector<PredictedMove> mixed;
     auto baseline = [&] {
       const auto start = Clock::now();
-      const auto it = contexts.find(pos.toFenString());
+      const auto it = contexts.find(positionKey(pos.toFenString()));
       if (it != contexts.end()) current = ResponsePredictor(holdoutAlpha(), holdoutTemp()).predict(it->second.history, pos);
       if (!current.best()) current.moves = uniformPrior(legalMoves(pos));
       expandingUs.us.push_back(micros(start));
     };
     auto forecast = [&] {
       const auto start = Clock::now();
-      const auto it = contexts.find(pos.toFenString());
+      const auto it = contexts.find(positionKey(pos.toFenString()));
       auto prior = uniformPrior(legalMoves(pos));
       mixed = it == contexts.end() ? std::move(prior) : it->second.mixture.predict(std::move(prior));
       mixtureUs.us.push_back(micros(start));
@@ -239,7 +240,7 @@ struct Evaluation {
 
   void freeze() {
     const auto begin = Clock::now();
-    for (const auto& m : training.moves) index[m.fen].moves.push_back(m);
+    for (const auto& m : training.moves) index[positionKey(m.fen)].moves.push_back(m);
     buildUs = micros(begin);
   }
 
@@ -258,7 +259,7 @@ struct Evaluation {
     };
     auto runIndex = [&] {
       const auto begin = Clock::now();
-      const auto it = index.find(pos.toFenString());
+      const auto it = index.find(positionKey(pos.toFenString()));
       if (it != index.end()) shadow = predictor.predict(it->second, pos);
       indexed.us.push_back(micros(begin));
     };
