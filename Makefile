@@ -1,7 +1,7 @@
 ifeq ($(OS),Windows_NT)
-	EXE := Obsidian.exe
+	EXE := Tritium.exe
 else
-	EXE := Obsidian
+	EXE := Tritium
 endif
 
 DEFAULT_NET = net87perm.bin
