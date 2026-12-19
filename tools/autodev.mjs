@@ -88,6 +88,8 @@ function experiment(args) {
     'ponder': () => runShell(`${node} tools/ponder_gate.mjs "${exePath}"`),
     'fuzz': () => runShell(`${node} tools/fuzz_uci.mjs "${exePath}"`),
     'humanlike': () => runShell(`${node} tools/humanlike_gate.mjs "${exePath}"`),
+    'modular': () => runShell(`${node} tools/modular_eval_gate.mjs "${exePath}"`),
+    'shadow': () => runShell(`${node} tests/shadow.test.mjs`),
     'bench-determinism': () => {
       const a = benchOnce(), b = benchOnce();
       const ok = !!a && !!b && a.nodes === b.nodes;
