@@ -81,7 +81,7 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | 42 | Best-of-N candidate generation | 2 | UNDER RESEARCH |
 | 43 | Search-augmented reasoning | 1 | NOT STARTED |
 | 44 | Verifier-guided training | 1 | UNDER RESEARCH |
-| 45 | Iterative generate-evaluate-update training | 2 | NOT STARTED |
+| 45 | Iterative generate-evaluate-update training | 2 | UNDER RESEARCH |
 
 ## Implementation rule
 
@@ -120,3 +120,5 @@ All seven remain UNDER RESEARCH until measured in the actual trainer.
 - #42 best-of-N -> tools/best_of_n.mjs (v1 pick/topK with scorer; not yet used in a trainer).
 
 - #44 verifier-guided training -> tools/verifier_guided.mjs (v1 filterVerified + verifierAgreement; no trainer yet).
+
+- #45 iterative generate-evaluate-update -> tools/iterative_geu.mjs (generic rounds loop over generate/evaluate/update callbacks).

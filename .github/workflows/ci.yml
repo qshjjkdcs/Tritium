@@ -193,6 +193,9 @@ jobs:
       - name: Verifier-guided training helper tests
         run: node --test tests/verifier_guided.test.mjs
 
+      - name: Iterative generate-evaluate-update helper tests
+        run: node --test tests/iterative_geu.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
