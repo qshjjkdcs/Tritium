@@ -1,0 +1,41 @@
+﻿# Evidence log
+
+Numbers gathered so far (as of 2026-12-19 night goal, round 7). Descriptive
+only â€” no strength or calibration claim is made from these small samples.
+
+## Stockfish sf_19 matches (paired openings, chess.js adjudication)
+
+Tritium.exe vs stockfish-windows-x86-64-universal.exe, 30 ms/move unless noted.
+
+| batch | movetime | games | W | L | D | score |
+|---|---|---|---|---|---|---|
+| initial | 100 ms | 2 | 0 | 1 | 1 | 0.25 |
+| match4 (seed 3) | 30 ms | 4 | 0 | 4 | 0 | 0.00 |
+| match6 (seed 4) | 30 ms | 6 | 0 | 4 | 2 | 0.167 |
+| match6b (seed 5) | 30 ms | 6 | 0 | 3 | 3 | 0.25 |
+| match6c (seed 6) | 30 ms | 6 | 0 | 3 | 3 | 0.25 |
+| match6d (seed 7) | 30 ms | 6 | 0 | 3 | 3 | 0.25 |
+| match6e (seed 8) | 30 ms | 6 | 0 | 3 | 3 | 0.25 |
+
+**Aggregate: 36 games â€” 0W, 21L, 15D â†’ score 0.208, descriptive Elo â‰ˆ âˆ’232,
+SPRT LLR âˆ’0.181 (bounds Â±2.944) â†’ continue.** (SPRT preset elo0=âˆ’1.5,
+elo1=+1.5, alpha=beta=0.05; see `tools/bench_stats.mjs`.)
+
+## Holdout prediction on real human games
+
+Lichess public API, rated blitz sample from one account; non-standard variants
+and FEN setups skipped. Tool: `tools/pgn_to_holdout.mjs` â†’ `holdout.exe`.
+
+| sample | usable | train / test | positions | coverage | uniform top1 / logLoss / ECE | adaptive top1 / logLoss / ECE |
+|---|---|---|---|---|---|---|
+| max=100 | 90 | 72 / 18 | 474 | 10.1% | 3.16% / 3.395 / 0.0246 | 8.86% / 3.251 / 0.0239 |
+| max=400 | 348 | 278 / 70 | 1938 | 12.8% | 3.66% / 3.340 / 0.0254 | 12.23% / 3.128 / 0.0377 |
+
+Adaptive top-1 / log loss improve on real games; ECE slightly worsens â€”
+calibration remains an open problem. Coverage is low because the data is small.
+
+## Gates (same day, after #48 re-land)
+
+- make test passes; 60 Node tests pass; differential perft 24/24; timing
+  stress 18 runs OK; fuzz 120 malformed commands OK; core/ponder/modular/
+  humanlike/shadow gates OK.
