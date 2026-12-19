@@ -108,3 +108,11 @@ See [EVALUATOR_ARCHITECTURE.md](EVALUATOR_ARCHITECTURE.md).
 - Phase 1 imports the Obsidian v16.0 baseline as the initial conventional core
   and establishes a reproducible build + correctness baseline.
 
+
+## As-built status (2026-12-19)
+
+- **Conventional core**: inherited Obsidian v16.0 NNUE + PVS alpha-beta search, unchanged; guarded by 16 C++ self-tests plus Node gates in CI.
+- **Evaluator layer**: Tritium::IEvaluator (NnueEvaluator v1), wdlFromScore heuristic estimate, MaterialEvaluator fallback, versioned optional WdlTable adapter (evaluateWithWdl), UCI ModularEval option wiring the contract into search (value-equivalence gated).
+- **Opponent intelligence**: private opponent profile store (atomic saves, kind separation), SEE weakness detector + game-phase analysis + interaction study, Laplace response predictor, chronological holdout evaluator, drift-aware ReplyMixture, ActiveProber, AdaptiveStrategy + shadow ranking.
+- **Tooling**: chess.js differential perft, core gate, timing / ponder / modular-eval gates, UCI match harness, holdout lab, shadow lab.
+- **Not started**: trained WDL/policy heads, live adaptive search integration (evidence-gated), all 45 LLM-inspired training techniques (TRAINING_METHODS_REGISTER.md, NOT STARTED), cloud training (M12+).
