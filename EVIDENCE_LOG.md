@@ -103,3 +103,8 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Round 97: 86 node tests pass; make test exit 0 (after training-acceleration v1 modules).
 
 - Round 106: 89 node tests pass (time 22:27).
+
+## Six ChatGPT PRs integrated (07:00 NZDT 2026-12-20, develop/main 0b56c39)
+- #59 M4 board pieces + donation storage failures; #61 training splits/dedup; #62 M6 probability underflow; #64 future leakage + mixed-player holdouts; #65 M16 preflight; #66 training guards/curriculum/teacher comparisons. All six passed CI (108 combined Node tests).
+- IMPORTANT correction (#64): the previous player-benchmark evaluated games backwards and sometimes the wrong player. Corrected prediction accuracy 16.67% vs 4.86% uniform baseline. Calibration still needs improvement. Treat old holdout numbers as superseded.
+- Local after merge: make test exit 0; 108 node tests pass after rebuilding holdout.
