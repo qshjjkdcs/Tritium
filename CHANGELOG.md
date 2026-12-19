@@ -94,3 +94,7 @@ All notable changes to Tritium are recorded here, newest first.
 
 ### M6 calibration default adopted
 - ResponsePredictor default temperature is now 1.1 (validated: logLoss improved on all 4 human-game samples; ECE on 3). T=1.0 still available explicitly; TRITIUM_HOLDOUT_TEMP overrides. Predicted-probability calibration remains an open issue (ECE still above uniform prior).
+
+### Training acceleration v1 (owner prompt)
+- New modules + tests (CI): training_dataset.mjs, search_allocation.mjs, replay_priorities.mjs, teacher_scores.mjs, curriculum_weights.mjs, bounded_queue.mjs, targeted_selfplay.mjs, warm_start.mjs; integration test.
+- TRAINING_ACCELERATION_PROMPT.md, TRAINING_ACCELERATION_PLAN.md; dataset filtering on 1000-game PGN -> 41,611 records (5,221 duplicates removed); timing baselines recorded.

@@ -215,3 +215,10 @@ the same mistakes.
 ## M6 black-side temperature sweep (1000-game, side b)
 - T=1.0 logLoss 3.0806 ECE .0379; 1.1 3.0735/.0458; 1.2 3.0682/.0477; 1.3 3.0643/.0477; 1.5 3.0602/.0441; 1.8 3.0617/.0430; 2.2 3.0734/.0435.
 - Black side best ECE at T=1.0 while logLoss improves to ~1.5; conflicts with white side (T=1.1). No global change; side-specific calibration is an open experiment.
+
+## Training acceleration v1 (owner prompt, 2026-12-19 night)
+- Prompt: TRAINING_ACCELERATION_PROMPT.md (issue #57). Plan/status: TRAINING_ACCELERATION_PLAN.md.
+- v1 toolchain modules (all with tests + CI): training_dataset.mjs (dataset filtering: 1000-game PGN -> 41,611 records, 5,221 dupes removed, train 33,280/val 3,625/test 4,706; game-level split); search_allocation.mjs (signal score, deep budget, random control); replay_priorities.mjs (capped priorities, uniform mixture, IS weights); teacher_scores.mjs (white-perspective normalisation, mate, WDL, agreement); curriculum_weights.mjs (phase focus + uniform floor); bounded_queue.mjs (backpressure + runPool); targeted_selfplay.mjs (weakness-cluster targets); warm_start.mjs (architecture signature + warmup/cosine LR).
+- Integration test: tests/training_pipeline_integration.test.mjs.
+- Timing baselines (1000-game PGN): training_dataset 5.2s, pgn_to_holdout 2.6s, holdout 0.68s.
+- #9 mixed precision/hardware deferred (no trainer/GPU yet).

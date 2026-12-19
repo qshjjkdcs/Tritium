@@ -52,3 +52,6 @@ acceptance criteria, test evidence and status. See the individual documents:
   `HUMAN_ACTION_QUEUE`/`KNOWN_ISSUES`; no paid provisioning without approval).
 - Adaptive features must not regress the conventional baseline; every
   subsystem ships behind an evidence gate.
+
+## Training acceleration (owner prompt, 2026-12-19)
+- TRAINING_ACCELERATION_PROMPT.md (issue #57) + TRAINING_ACCELERATION_PLAN.md; v1 modules for dataset filtering, adaptive search allocation, prioritized replay, teacher score normalisation, curriculum weights, bounded async queue, targeted self-play targets, warm-start helpers (tests + CI). Mixed precision deferred (no trainer).
