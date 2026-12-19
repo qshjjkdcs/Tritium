@@ -4,6 +4,8 @@
 #include "uci.h"
 
 #include <sstream>
+#include <charconv>
+#include <limits>
 
 /// <summary>
 /// What castling rights can remain, once a piece goes from, or to the given square
@@ -423,14 +425,14 @@ Key Position::keyAfter(Move move) const {
 
   const int newHMC = (capturedPc || piece_type(movedPc) == PAWN) 
                         ? 0 : halfMoveClock + 1;
-  newKey ^= ZOBRIST_50MR[newHMC];
+  newKey ^= Zobrist::rule50Key(newHMC);
 
   return newKey;
 }
 
 int readNumberTillSpace(const std::string& str, int& i) {
   int num = 0;
-  while (str[i] && str[i] != ' ') {
+  while (i < str.size() && str[i] && str[i] != ' ') {
     num *= 10;
     num += str[i] - '0';
     i++;
@@ -483,13 +485,17 @@ bool isValidFen(const std::string& fen) {
     if (ep[1] < '1' || ep[1] > '8') return false;
   }
 
+  // Leave headroom for conversion to plies, replay and search.
+  auto validCounter = [](const std::string& text) {
+    unsigned value = 0;
+    const auto end = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), end, value);
+    return result.ec == std::errc{} && result.ptr == end
+        && value <= std::numeric_limits<int>::max() / 4;
+  };
   std::string half, full;
-  if (is >> half)
-    for (char c : half)
-      if (c < '0' || c > '9') return false;
-  if (is >> full)
-    for (char c : full)
-      if (c < '0' || c > '9') return false;
+  if ((is >> half) && !validCounter(half)) return false;
+  if ((is >> full) && !validCounter(full)) return false;
   std::string extra;
   if (is >> extra) return false;
   return true;

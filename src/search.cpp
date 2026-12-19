@@ -382,7 +382,7 @@ namespace Search {
 
   Score Thread::adjustEval(Position &pos, Score eval) {
     // 50 move rule scaling
-    eval = (eval * (200 - pos.halfMoveClock)) / 200;
+    eval = (eval * (200 - std::min(pos.halfMoveClock, 100))) / 200;
 
     // Pawn correction history
     eval += PawnChWeight * pawnCorrhist[ChIndex(pos.pawnKey)][pos.sideToMove] / 512;
@@ -525,7 +525,7 @@ namespace Search {
       return pos.checkers ? SCORE_DRAW : adjustEval(pos, doEvaluation(pos));
 
     // Probe TT
-    const Key posTtKey = pos.key ^ ZOBRIST_50MR[pos.halfMoveClock];
+    const Key posTtKey = pos.key ^ Zobrist::rule50Key(pos.halfMoveClock);
     bool ttHit;
     TT::Entry* ttEntry = TT::probe(posTtKey, ttHit);
     TT::Flag ttBound = TT::NO_FLAG;
@@ -728,7 +728,7 @@ namespace Search {
       return alpha;
 
     // Probe TT
-    const Key posTtKey = pos.key ^ ZOBRIST_50MR[pos.halfMoveClock];
+    const Key posTtKey = pos.key ^ Zobrist::rule50Key(pos.halfMoveClock);
     bool ttHit;
     TT::Entry* ttEntry = TT::probe(posTtKey, ttHit);
 
@@ -1274,7 +1274,10 @@ namespace Search {
           finny[i][j].reset();
 
     keyStackHead = 0;
-    for (int i = 0; i < settings.prevPositions.size(); i++)
+    // Preserve MAX_PLY slots for the current search, even on long UCI replays.
+    const size_t historySlots = std::size(keyStack) - MAX_PLY;
+    const size_t count = settings.prevPositions.size();
+    for (size_t i = count - std::min(count, historySlots); i < count; ++i)
       keyStack[keyStackHead++] = settings.prevPositions[i];
 
     maxTime = 999999999999LL;

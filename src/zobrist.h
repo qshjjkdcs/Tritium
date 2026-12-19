@@ -12,4 +12,10 @@ namespace Zobrist {
 
   void init();
 
+  // All clocks at or beyond the claim threshold share the final bucket.
+  // Keep the actual clock in Position for adjudication and FEN round trips.
+  inline uint64_t rule50Key(int clock) {
+    return ZOBRIST_50MR[clock < 100 ? clock : 100];
+  }
+
 }
