@@ -46,3 +46,7 @@ Status mirrors `IMPLEMENTATION_ROADMAP.md` after the M0â€“M16 work. This is
 - **Training compute (M17 / LLM techniques)** â€” cloud servers are needed for
   real NNUE/WDL/policy training; not yet (no training pipeline run needs
   them so far).
+
+## Later additions (2026-12-19 night)
+- Training acceleration v1 (owner prompt TRAINING_ACCELERATION_PROMPT.md / issue #57): dataset filtering + cache, adaptive search allocation, prioritized replay, teacher normalisation, curriculum weights, async bounded queue, targeted self-play, warm-start helpers, advanced flags + active learning/successive halving/PBT/loss weighting/auxiliary targets (see TRAINING_ACCELERATION_PLAN.md).
+- GUI training-data donation opt-in (owner request): setup checkbox default off, /api/donate/{status,consent,game}, finished games queued once with consent, persisted data/donations.jsonl, withdraw clears; donations_to_dataset bridge (FAIR_PLAY_AND_DATA_GOVERNANCE.md).
