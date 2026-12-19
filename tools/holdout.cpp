@@ -1,6 +1,7 @@
 // Offline M6 evaluator. Each invocation represents one isolated opponent.
 // Input is chronological, one game per line: train|test game_id w|b uci...
 #include "game_record.h"
+#include <cstdlib>
 #include "reply_mixture.h"
 #include "movegen.h"
 #include "position.h"
@@ -213,7 +214,11 @@ struct Online {
 struct Evaluation {
   OpponentProfile training;
   std::unordered_map<std::string, OpponentProfile> index;
-  ResponsePredictor predictor;
+  static double alphaFromEnv() {
+    const char* e = std::getenv("TRITIUM_HOLDOUT_ALPHA");
+    return e ? std::atof(e) : 0.5;
+  }
+  ResponsePredictor predictor = ResponsePredictor(alphaFromEnv());
   Metrics uniform, adaptive;
   Times scan, indexed;
   size_t covered = 0;

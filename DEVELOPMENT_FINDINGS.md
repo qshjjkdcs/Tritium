@@ -133,3 +133,8 @@ the same mistakes.
 - Worker loop duplication: _spawnLoops now bumps a generation; old _loop iterations exit when the generation changes; _active tracks live loops (setBudget no longer leaves old loops running).
 - Expired lease acceptance: submitResult rejects with reason 'lease expired' and requeues the task via expire(now); regression test added.
 - Tests: tests/volunteer.test.mjs + tests/volunteer_worker.test.mjs (12 pass in those files).
+
+## M6 Laplace alpha sweep (real 400-game holdout, 1938 positions)
+- alpha=0.25: logLoss 3.1115, brier 0.8950, ECE 0.0402; alpha=0.5 (default): 3.1275 / 0.8994 / 0.0377; alpha=1: 3.1471 / 0.9041 / 0.0306; alpha=2: 3.1690 / 0.9089 / 0.0323; alpha=5: 0.0420 ECE; alpha=10: 0.0514 ECE.
+- Best ECE at alpha=1 (near uniform 0.0254); best logLoss/Brier at alpha=0.25. No alpha dominates; calibration remains open (tiny sample). Default stays 0.5.
+- Added TRITIUM_HOLDOUT_ALPHA env override in tools/holdout.cpp for these sweeps.
