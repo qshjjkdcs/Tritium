@@ -65,11 +65,11 @@ else ifeq ($(findstring pext, $(build)), pext)
 	FLAGS += -DUSE_PEXT -mbmi2
 endif
 
-%.o: %.cpp
-	g++ $(FLAGS) -c $< -o $@
+%.o: %.cpp Makefile
+	g++ $(FLAGS) -MMD -MP -c $< -o $@
 
-%.o: %.c
-	gcc $(FLAGS) -c $< -o $@
+%.o: %.c Makefile
+	gcc $(FLAGS) -MMD -MP -c $< -o $@
 
 make: download-net $(FILES)
 	g++ $(FLAGS) $(FILES) -o $(EXE) -fprofile-generate="obs_pgo"
@@ -133,7 +133,7 @@ test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invar
 	./$(TESTEXE9)
 
 clean:
-	rm -f $(OBJS)
+	rm -f $(OBJS) $(OBJS:.o=.d)
 	
 .PHONY: download-net
 src/nnue.o: | download-net
@@ -147,3 +147,5 @@ ifdef DOWNLOAD_NET
 		curl -sOL https://github.com/gab8192/Obsidian-nets/releases/download/nets/$(EVALFILE); \
 	fi
 endif
+
+-include $(OBJS:.o=.d)

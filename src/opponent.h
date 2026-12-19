@@ -17,6 +17,8 @@ struct RecordedMove {
   std::string fen;
 };
 
+inline bool validOutcome(double value) { return value >= -1.0 && value <= 1.0; }
+
 // A remembered outcome for an (opponent, position, move) triple (strategy
 // memory). `positionKey` is the FEN without the move counters.
 struct StrategyRecord {

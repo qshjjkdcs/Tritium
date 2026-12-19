@@ -25,6 +25,7 @@ struct StrategyChoice {
 
 // Opponent-specific adaptive candidate ranking within a safety margin.
 //
+// Ignore illegal and unscored candidates. Preserve forced results.
 // Among the candidates objectively within `marginCp` of the best score,
 // prefer the move with the best expected practical value taken from the
 // opponent's strategy memory (the mean outcome of the same move in the same
@@ -41,7 +42,7 @@ private:
   double weight_;
 };
 
-// Record an outcome (e.g. +1 win / 0 draw / -1 loss) for `move` played from
+// Record a normalized outcome in [-1, 1] (e.g. +1 win / 0 draw / -1 loss) for `move` played from
 // `fen` against the opponent into the profile's strategy memory.
 void recordStrategy(OpponentProfile& profile, const std::string& fen, Move move, double outcome);
 

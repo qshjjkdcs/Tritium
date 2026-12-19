@@ -1,6 +1,6 @@
 #include "probe.h"
 
-#include "movegen.h"
+#include "root_candidates.h"
 #include "position.h"
 
 #include <sstream>
@@ -22,40 +22,18 @@ ProbeChoice ActiveProber::select(const Position& root,
                                  const std::vector<ProbeCandidate>& candidates,
                                  const OpponentProfile& profile) const {
   ProbeChoice choice;
-  if (candidates.empty())
-    return choice;
-
-  MoveList generated;
-  getStageMoves(root, ADD_ALL_MOVES, &generated);
-  std::vector<ProbeCandidate> valid;
-  Score best = -SCORE_INFINITE;
-  for (const auto& c : candidates) {
-    if (c.score <= -SCORE_INFINITE || c.score >= SCORE_INFINITE)
-      continue;
-    for (int i = 0; i < generated.size(); ++i) {
-      if (generated[i].move != c.move || !root.isLegal(c.move))
-        continue;
-      valid.push_back(c);
-      if (c.score > best) {
-        best = c.score;
-        choice.move = c.move;
-      }
-      break;
-    }
-  }
-
-  // Mate and tablebase distances are not centipawns.
-  if (choice.move == MOVE_NONE || best >= SCORE_TB_WIN_IN_MAX_PLY
-      || best <= SCORE_TB_LOSS_IN_MAX_PLY || profile.weaknesses.empty())
+  const RootCandidates ranked(root, candidates, &ProbeCandidate::score);
+  choice.move = ranked.best.move;
+  if (!ranked.canAdapt() || profile.weaknesses.empty())
     return choice;
 
   std::unordered_map<std::string, std::size_t> counts;
   for (const auto& w : profile.weaknesses)
     ++counts[positionKey(w.fen)];
 
-  Score selectedScore = best;
-  for (const auto& c : valid) {
-    if (c.score <= SCORE_TB_LOSS_IN_MAX_PLY || best - c.score > margin_)
+  Score selectedScore = ranked.best.score;
+  for (const auto& c : ranked.legal) {
+    if (!ranked.withinMargin(c.score, margin_))
       continue;
 
     Position p = root;

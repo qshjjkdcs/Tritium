@@ -3,59 +3,61 @@
 #include "move.h"
 #include "position.h"
 #include "probe.h"
+#include "root_candidates.h"
 
-#include <algorithm>
+#include <cmath>
 
 namespace Tritium {
 
 AdaptiveStrategy::AdaptiveStrategy(Score marginCp, double outcomeWeightCp)
-    : margin_(marginCp < 0 ? 0 : marginCp), weight_(outcomeWeightCp < 0.0 ? 0.0 : outcomeWeightCp) {}
+    : margin_(marginCp < 0 ? 0 : marginCp),
+      weight_(!std::isfinite(outcomeWeightCp) || outcomeWeightCp < 0.0 ? 0.0 : outcomeWeightCp) {}
 
 StrategyChoice AdaptiveStrategy::choose(const Position& root,
                                         const std::vector<StrategyCandidate>& candidates,
                                         const OpponentProfile& profile) const {
   StrategyChoice choice;
-  if (candidates.empty())
-    return choice;
-
-  Score best = candidates.front().objective;
-  for (const auto& c : candidates)
-    best = std::max(best, c.objective);
+  const RootCandidates ranked(root, candidates, &StrategyCandidate::objective);
+  if (ranked.best.move == MOVE_NONE) return choice;
+  choice.move = ranked.best.move;
+  choice.objective = ranked.best.score;
+  if (!ranked.canAdapt() || profile.strategies.empty()) return choice;
 
   const std::string key = positionKey(root.toFenString());
 
   bool have = false;
   double bestTotal = 0.0;
-  for (const auto& c : candidates) {
-    if (c.objective < best - margin_)
+  for (const auto& c : ranked.legal) {
+    if (!ranked.withinMargin(c.score, margin_))
       continue; // outside the safety margin: not eligible
 
     double sum = 0.0;
-    int n = 0;
+    std::size_t n = 0;
     const std::string uci = moveToUci(c.move);
     for (const auto& s : profile.strategies) {
-      if (s.positionKey == key && s.moveUci == uci) {
+      if (s.positionKey == key && s.moveUci == uci && validOutcome(s.outcome)) {
         sum += s.outcome;
         n++;
       }
     }
     const double value = n > 0 ? sum / n : 0.0;
-    const double total = double(c.objective) + weight_ * value;
+    const double total = double(c.score) + weight_ * value;
 
-    if (!have || total > bestTotal || (total == bestTotal && c.objective > choice.objective)) {
+    if (!have || total > bestTotal || (total == bestTotal && c.score > choice.objective)) {
       have = true;
       bestTotal = total;
       choice.move = c.move;
-      choice.objective = c.objective;
+      choice.objective = c.score;
       choice.practicalValue = value;
     }
   }
 
-  choice.adapted = choice.objective < best;
+  choice.adapted = choice.objective < ranked.best.score;
   return choice;
 }
 
 void recordStrategy(OpponentProfile& profile, const std::string& fen, Move move, double outcome) {
+  if (!validOutcome(outcome) || move == MOVE_NONE) return;
   StrategyRecord r;
   r.positionKey = positionKey(fen);
   r.moveUci = moveToUci(move);
