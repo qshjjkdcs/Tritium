@@ -26,12 +26,30 @@ function fixture(n = 1, scores = [0, 0, 1]) {
   return [plan,records];
 }
 
+function scheduledFixture(n, scores) {
+  const [plan, rows] = fixture(n, scores);
+  Object.assign(plan, {seed:17, trainingOpenings:['startpos moves e2e4']});
+  const records = schedule(plan).games.map(slot => ({
+    ...rows.find(r=>r.family===slot.family && r.arm===slot.arm && r.aIsWhite===slot.aIsWhite),
+    ...slot
+  }));
+  return [plan,records];
+}
+
+test('historical results without a frozen schedule cannot advance', async () => {
+  const report = await assess(...fixture(8));
+  assert.ok(report.conventional.lower > report.margin);
+  assert.equal(report.scheduleVerified, false);
+  assert.equal(report.decision, 'inconclusive');
+});
+
 test('one sweep is inconclusive, eight extreme pairs clear both bounds for review only', async () => {
   const one = await assess(...fixture());
   assert.equal(one.decision,'inconclusive');
   assert.equal(one.conventional.mean,1);
-  const [plan,records] = fixture(8);
-  const report = await assess(plan, records.reverse());
+  const [plan,records] = scheduledFixture(8);
+  const report = await assess(plan, records);
+  assert.equal(report.scheduleVerified,true);
   assert.equal(report.decision,'review');
   assert.equal(report.live,false);
   assert.equal(report.incumbent.lower,1-Math.sqrt(2*Math.log(40)/8));
@@ -40,7 +58,7 @@ test('one sweep is inconclusive, eight extreme pairs clear both bounds for revie
 
 test('a tie against either control and a reversed effect cannot clear the gate', async () => {
   for (const scores of [[0,1,1],[1,0,1],[1,1,0],[0.5,0.5,0.5]]) {
-    const r = await assess(...fixture(8,scores));
+    const r = await assess(...scheduledFixture(8,scores));
     assert.equal(r.decision,'inconclusive');
     assert.equal(r.incumbent.mean,scores[2]-scores[1]);
   }

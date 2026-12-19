@@ -81,7 +81,8 @@ export async function assess(plan, records) {
   validatePlan(plan);
   check(Array.isArray(records) && records.length === 6 * plan.families.length,
     'expected six games per family');
-  if (plan.seed !== undefined || plan.trainingOpenings !== undefined) {
+  const scheduleVerified = plan.seed !== undefined || plan.trainingOpenings !== undefined;
+  if (scheduleVerified) {
     const expected = schedule(plan).games;
     for (const [i, slot] of expected.entries()) {
       check(Object.keys(slot).every(key => records[i]?.[key] === slot[key]),
@@ -125,9 +126,9 @@ export async function assess(plan, records) {
   }
   const conventional = compare(pairs, 'conventional');
   const incumbent = compare(pairs, 'incumbent');
-  const pass = conventional.lower > plan.margin && incumbent.lower > plan.margin;
+  const pass = scheduleVerified && conventional.lower > plan.margin && incumbent.lower > plan.margin;
   return { decision: pass ? 'review' : 'inconclusive', live: false,
-    margin: plan.margin, conventional, incumbent, pairs };
+    scheduleVerified, margin: plan.margin, conventional, incumbent, pairs };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
