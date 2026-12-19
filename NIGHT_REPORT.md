@@ -1,0 +1,51 @@
+# Night work summary (2026-12-19 evening -> 20)
+
+Condensed digest of the autonomous stretch after the audit/PR integrations.
+
+## Code fixes landed
+- **Shadow crash (#56)**: intermittent 0xC0000005 (7-9/20 runs) caused by a
+  generic lambda returning `std::string_view` in #48's selftest; typed lambda
+  returning `std::string` -> 0/40 failures. #48 (M7 replication) re-landed
+  (`507d493`), docs `94a6737`.
+- **M11 audit #49**: worker loop duplication on setBudget (generation counter),
+  expired-lease results rejected and task requeued (`700b795`).
+- **M9 audit #49**: UCI combo options now print standard `default ... var ...`;
+  humanlike hook skips unscored/bound root lines; calibration wording
+  clarified as synthetic-spread only (`29b0fd1`, doc update).
+- **M2/#55**: `Option::operator std::string()` now accepts check/combo/spin
+  options (debug assert), validated with an assertions-enabled build (`1a3de0c`).
+- **M10 autodev**: added `modular` and `shadow` experiments + usage text
+  (`54bbd23`, `e63edb0`).
+- **M6**: Laplace alpha sweep hook; temperature parameter on
+  `ResponsePredictor(alpha, temperature)`; `TRITIUM_HOLDOUT_TEMP`; selftest
+  coverage (`eb17025`, `748361c`, `b423a74`, `ff335ac`).
+- **Docs**: EVIDENCE_LOG.md, FINDINGS_BULLETS.md, DEVELOPMENT_FINDINGS updates,
+  README refresh + doc index, roadmap rows, CHANGELOG post-audit section,
+  issue housekeeping (closed 13 resolved audit issues; #56 closed).
+
+## Validation evidence
+- Gates: `make test` exit 0; 62 Node tests pass; shadow-check OK; core gate OK;
+  differential perft 24/24; timing stress 18 OK; ponder/modular/humanlike gates
+  OK; fuzz 120 malformed commands OK.
+- **Stockfish sf_19 baseline** (paired openings, chess.js adjudication,
+  30 ms/move unless noted): 54 games -> 0W 31L 23D, score 0.213, descriptive
+  Elo ~ -227; SPRT LLR -0.268 (bounds +/-2.944) -> continue. Details:
+  EVIDENCE_LOG.md.
+- **Real human games** (Lichess public blitz sample, one account):
+  - 1000-game sample: 868 usable, 694/174 train/test, 4927 positions,
+    coverage 15.0%; uniform top1 4.16% / logLoss 3.297 / ECE 0.0206;
+    adaptive top1 13.54% / logLoss 3.047 / ECE 0.0336.
+  - 400-game and 100-game samples confirm the same trend.
+  - Calibration is still open: alpha and temperature sweeps (T=1.1 best ECE on
+    the larger samples; logLoss improves in all three) did not fully close the
+    ECE gap vs the uniform prior. Defaults unchanged.
+- **M16**: PRs #53 (engine identity isolation / signal study) and #54
+  (paired-match evidence gate) merged; 60 node tests passed at merge.
+
+## Still waiting / next
+- Scheduled app message to ChatGPT at 2026-12-20 01:03 NZDT (co-worker,
+  especially opponent-modelling M5-M8/M16).
+- Re-audit by ChatGPT of the audit-#49 fixes (comment posted).
+- M2/M9 remain IN DEVELOPMENT pending re-audit.
+- Larger real-data validation / honest calibration split; more Stockfish SPRT
+  games if wanted.
