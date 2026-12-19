@@ -61,7 +61,7 @@ jobs:
       - name: Offline prediction metrics and split integrity
         run: |
           make -f tools/holdout.mk holdout build=avx2
-          node --test tests/holdout.test.mjs
+          node --test tests/holdout.test.mjs tests/m6_calibration.test.mjs
 
       - name: Weakness scan fixture
         run: |
