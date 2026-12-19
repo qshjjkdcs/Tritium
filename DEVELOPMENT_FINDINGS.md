@@ -153,3 +153,8 @@ the same mistakes.
 - ResponsePredictor(laplaceAlpha=0.5, temperature=1.0); predict applies p ~ p^T normalised. Holdout passes TRITIUM_HOLDOUT_TEMP into it (float). T=1.1 reproduces logLoss 3.0401461386, ECE 0.0283760962536 exactly; T=1.0 default unchanged. make test exit 0.
 
 - Added prediction_selftest temperature checks (T>1 sharpens, normalised, invalid -> 1.0 fallback). make test exit 0.
+
+## M6 temperature replication on other samples
+- 400 games: T=1.0 logLoss 3.12753 ECE .03768; T=1.1 3.12095/.03305 (both improve).
+- 100 games: T=1.0 3.25137/.02389; T=1.1 3.24762/.03127 (logLoss up, ECE worse).
+- 1000 games: 3.04746/.03356 -> 3.04015/.02838. Mixed on ECE but logLoss improves in all 3 samples. Default stays 1.0; T=1.1 is a candidate.
