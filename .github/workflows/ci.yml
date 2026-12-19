@@ -96,6 +96,9 @@ jobs:
       - name: Volunteer worker + GUI volunteer tests
         run: node --test tests/volunteer_worker.test.mjs tests/gui_volunteer.test.mjs
 
+      - name: Cloud infrastructure tests
+        run: node --test tests/cloud.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
