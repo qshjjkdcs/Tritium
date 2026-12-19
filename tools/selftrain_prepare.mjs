@@ -10,6 +10,7 @@ import { adaptLossWeights } from './adaptive_loss_weights.mjs';
 import { selectForLabeling } from './active_learning.mjs';
 import { wdlTarget, normalizedEntropy, expectedScore } from './auxiliary_targets.mjs';
 import { successiveHalving } from './successive_halving.mjs';
+import { PopulationBasedTraining } from './population_based.mjs';
 
 export function prepareTraining(records, metas,
   { focus = {}, floor = 0.2, alpha = 0.6, beta = 0.4, uniformFraction = 0.1 } = {}) {
@@ -65,3 +66,10 @@ export function auxiliaryTargets(teacherWhiteCp) {
 export function multiFidelityPlan(candidates = 12, opts = {}) {
   return successiveHalving(candidates, opts);
 }
+
+// Population-based training seed: 4 small hyperparameter variants.
+export function pbtPopulation() {
+  return [1e-3, 5e-4, 2e-3, 1.5e-3].map(lr => ({ lr, warmupSteps: 100 }));
+}
+
+export { PopulationBasedTraining };

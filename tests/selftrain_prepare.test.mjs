@@ -1,6 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets, multiFidelityPlan } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning, auxiliaryTargets, multiFidelityPlan, pbtPopulation } from '../tools/selftrain_prepare.mjs';
+
+test('PBT seed: 4 positive learning-rate variants', () => {
+  const p = pbtPopulation();
+  assert.equal(p.length, 4);
+  assert.ok(p.every(x => x.lr > 0 && x.warmupSteps === 100));
+});
 
 test('multi-fidelity plan: successive halving shrinks candidates, grows budget', () => {
   const p = multiFidelityPlan(12);
