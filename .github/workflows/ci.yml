@@ -93,6 +93,9 @@ jobs:
       - name: GUI training-data consent test
         run: node --test tests/gui_donation.test.mjs
 
+      - name: Donations to dataset bridge test
+        run: node --test tests/donations_to_dataset.test.mjs
+
       - name: UCI robustness fuzz gate
         run: node tools/fuzz_uci.mjs ./Tritium
 
