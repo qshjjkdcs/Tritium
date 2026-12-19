@@ -59,3 +59,56 @@ test('buildDataset skips variants, dedupes and splits by game', () => {
   const again = buildDataset([game1, game2].join('\n\n'), { valFrac: 0.5, testFrac: 0.5, seed: 3 });
   assert.deepEqual(sm.records.map(r => r.split), again.records.map(r => r.split));
 });
+
+test('game assignment survives reordered files and changed headers', () => {
+  const a = '[Event "a"]\n\n1. e4 e5 2. Nf3 *';
+  const b = '[Event "b"]\n\n1. e4 c5 2. Nf3 *';
+  for (const seed of [1, 4]) {
+    const opts = { seed, testFrac: 0.5, valFrac: 0 };
+    const forward = buildDataset([a,b].join('\n\n'), opts);
+    const reverse = buildDataset([b,a.replace('"a"', '"renamed"')].join('\n\n'), opts);
+    const membership = ds => ds.records.map(r => [r.uci,r.split,r.fen].join('|')).sort();
+    assert.deepEqual(membership(forward), membership(reverse));
+    if (seed === 1) {
+      assert.equal(reverse.stats.sharedPositionKeys, 2);
+      assert.equal(reverse.stats.crossSplitDuplicates, 1);
+      assert.equal(reverse.records.find(r => r.uci === 'e2e4').split, 'train');
+      const train = buildDataset(a, opts);
+      assert.deepEqual(membership(train), membership({records: reverse.records.filter(r => r.split === 'train')}));
+    }
+  }
+});
+
+test('repeated boards preserve clock and occurrence, with exact pre-move FEN', () => {
+  const d = buildDataset('[Event "cycle"]\n\n1. Nf3 Nf6 2. Ng1 Ng8 3. Nf3 *');
+  assert.equal(d.records.length, 5);
+  const last = d.records[4];
+  assert.equal(last.key, d.records[0].key);
+  assert.equal(last.repetition, 2);
+  assert.equal(last.fen, d.records[0].fen.replace(' 0 1', ' 4 3'));
+  assert.equal(last.gameKey, d.records[0].gameKey);
+});
+
+test('reject invalid fractions before loading any cache', () => {
+  for (const options of [{testFrac:NaN}, {valFrac:-0.1}, {seed:Infinity},
+    {testFrac:0.7,valFrac:0.4}])
+    assert.throws(() => buildDataset(game1, options), /invalid split/);
+});
+
+test('versioned cache round trips, recovers from truncation and separates seeds', async () => {
+  const fs = await import('node:fs');
+  const { tmpdir } = await import('node:os');
+  const { join } = await import('node:path');
+  const cacheDir = fs.mkdtempSync(join(tmpdir(), 'tritium-dataset-'));
+  try {
+    const first = buildDataset(game1, { cacheDir });
+    assert.deepEqual(buildDataset(game1, { cacheDir }), first);
+    fs.writeFileSync(join(cacheDir,fs.readdirSync(cacheDir)[0]), '{');
+    assert.deepEqual(buildDataset(game1, { cacheDir }), first);
+    buildDataset(game1, { cacheDir, seed: 2 });
+    assert.equal(fs.readdirSync(cacheDir).length, 2);
+  } finally {
+    for (const file of fs.readdirSync(cacheDir)) fs.unlinkSync(join(cacheDir,file));
+    fs.rmdirSync(cacheDir);
+  }
+});

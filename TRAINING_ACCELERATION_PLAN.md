@@ -24,35 +24,40 @@ measurements; advanced items behind flags; no paid cloud without approval.
 | 3 | Multi-teacher distillation | **v1 helpers implemented** — `tools/teacher_scores.mjs` (white-perspective normalisation, mate handling, WDL, agreement) |
 | 4 | Curriculum learning | **v1 weights implemented** — `tools/curriculum_weights.mjs` (phase from FEN, focus boost, uniform floor) |
 | 5 | Warm-start / incremental training | **v1 helpers implemented** — `tools/warm_start.mjs` (architecture signature compatibility, warmup+cosine LR) |
-| 6 | Intelligent dataset filtering | **v1 implemented** — `tools/training_dataset.mjs` |
+| 6 | Intelligent dataset filtering | **v2 implemented** — `tools/training_dataset.mjs` |
 | 7 | Targeted self-play | **v1 target selection implemented** — `tools/targeted_selfplay.mjs` (weakness clusters by canonical position) |
 | 8 | Asynchronous pipeline | **v1 primitive implemented** — `tools/bounded_queue.mjs` (BoundedQueue backpressure, runPool) |
 | 9 | Mixed precision / hardware | DEFERRED — no training framework/GPU yet; benchmark when a trainer exists |
 
-## v1: intelligent dataset filtering (`tools/training_dataset.mjs`)
+## Dataset filtering v2 (#57)
 
-- canonical position keys (board, side, castling, ep — move counters dropped)
-- skips invalid games, non-Standard variants, FEN setups
-- dedupes by (canonical position, played move)
-- deterministic GAME-LEVEL train/val/test split (sha1(seed:index:prefix))
-- emits per-record `{game, ply, split, key, fen, uci, side}` + provenance stats
+At 992c6e4 reversing two PGNs (e4 e5 Nf3 and e4 c5 Nf3, seed 4,
+test fraction 0.5, validation fraction 0) swapped split membership.
+The first game also owned the shared e4 example regardless of split.
 
-Run on the 1000-game PGN:
+Version game-sequence-v2 assigns identical legal move sequences together,
+independent of index and headers. The game index still locates the source.
+Deduplication prioritizes train, validation, then test. It keeps the
+halfmove clock and current occurrence count. The four-field key remains
+available for grouping. Full repetition adjudication needs the game history.
 
-```
-inputGames 1000  skippedVariant 92  invalidGames 37  keptGames 871
-duplicates 5221  records 41611  train 33280  val 3625  test 4706  uniqueKeys 40507
-```
+Monitor crossSplitDuplicates and sharedPositionKeys. Different replies from
+the same board can still appear across splits. This split measures general
+game holdout only. Reserve independent opponent and opening families for
+generalization tests. The new schema invalidates earlier cache keys.
+Use a trusted private cache directory and exclude evaluation records from
+replay. Rebuild caches when parser or schema changes.
 
-Tests: `tests/training_dataset.test.mjs`; CI step added.
+Windows Node 24, uncached synthetic fixture of 200 games with different
+Event headers and identical moves (e4 e5 Nf3 Nc6 Bb5 a6 Ba4 Nf6), all train.
+Three interleaved runs of buildDataset took 132/98/99 ms on v1 versus
+58/53/54 ms on v2, eight retained records each. V2 uses chess.js pre-move
+FENs directly and avoids a second SAN replay. This duplicate-heavy fixture
+does not establish real-corpus throughput or strength. V2 buffers rows
+before deduplication, so measure peak memory on larger inputs.
 
-## Next (in prompt priority order)
-
-1. Replay/priority sampler v1 (uniform-mixture sampling, capped weights,
-   correction) — no training run exists yet, so a library + tests first.
-2. Adaptive search allocation plan: needs search-budget data from future
-   training runs; keep the API/design small.
-3. Once a training pipeline exists (M17), wire dataset -> training -> gates.
+Historical measurements below predate v2. Next verify equal-data and
+equal-compute runs on a fixed independent corpus before tuning samplers.
 
 ## Data-pipeline timing baseline (1000-game PGN, this machine)
 - tools/training_dataset.mjs: ~5.2 s

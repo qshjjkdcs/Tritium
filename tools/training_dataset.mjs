@@ -1,16 +1,10 @@
-﻿// Tritium training dataset builder Ã¢â‚¬â€ intelligent dataset filtering
-// (Training Acceleration Prompt Ã‚Â§2.6).
-//
-// - canonical position keys (board, side, castling, en passant)
-// - skips invalid games, non-Standard variants and FEN setups
-// - deduplicates records by (canonical position, played move)
-// - deterministic GAME-LEVEL train/val/test split (no related-position leakage)
-// - provenance summary (counts, split sizes, unique keys)
-//
+// Training dataset v2. Split by complete move sequence before deduplication.
+// Earlier splits own shared examples (train, validation, test).
 // Usage: node tools/training_dataset.mjs <input.pgn> [--out records.jsonl]
 //        [--val 0.1] [--test 0.1] [--seed 1]
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
 import { Chess } from '../tools/node_modules/chess.js/dist/esm/chess.js';
 
@@ -24,51 +18,86 @@ function splitPgn(text) {
 }
 
 export function buildDataset(pgnText, { seed = 1, valFrac = 0.1, testFrac = 0.1, cacheDir = null } = {}) {
-  let cacheFile = null;
+  if (!Number.isSafeInteger(seed) || !Number.isFinite(valFrac) || !Number.isFinite(testFrac)
+      || valFrac < 0 || testFrac < 0 || valFrac + testFrac > 1)
+    throw new Error('invalid split parameters');
+  const schema = 'game-sequence-v2';
+  let cacheFile;
   if (cacheDir) {
-    cacheFile = path.join(cacheDir, createHash('sha1').update(pgnText + '|' + seed + '|' + valFrac + '|' + testFrac).digest('hex') + '.json');
-    if (existsSync(cacheFile)) return JSON.parse(readFileSync(cacheFile, 'utf8'));
+    const id = createHash('sha256').update(JSON.stringify([schema, seed, valFrac, testFrac]))
+      .update(pgnText).digest('hex');
+    cacheFile = path.join(cacheDir, id + '.json');
+    if (existsSync(cacheFile)) {
+      try {
+        const cached = JSON.parse(readFileSync(cacheFile, 'utf8'));
+        if (cached.stats?.schema === schema && Array.isArray(cached.records)
+            && cached.records.length === cached.stats.records) return cached;
+      } catch (error) {
+        if (!(error instanceof SyntaxError)) throw error;
+      }
+    }
   }
+
   const raw = splitPgn(pgnText);
-  const records = [];
-  const seen = new Set();
-  const keys = new Set();
-  const stats = { inputGames: raw.length, skippedVariant: 0, invalidGames: 0, keptGames: 0,
-                  duplicates: 0, records: 0, train: 0, val: 0, test: 0, uniqueKeys: 0 };
+  const buckets = { train: [], val: [], test: [] };
+  const stats = { schema, inputGames: raw.length, skippedVariant: 0, invalidGames: 0, keptGames: 0,
+    duplicates: 0, records: 0, train: 0, val: 0, test: 0, uniqueKeys: 0,
+    crossSplitDuplicates: 0, sharedPositionKeys: 0 };
   raw.forEach((pgn, gi) => {
-    if (/\[Variant "(?!Standard)/i.test(pgn) || /\[FEN "/.test(pgn)) { stats.skippedVariant++; return; }
-    let chess;
-    try { chess = new Chess(); chess.loadPgn(pgn); } catch { stats.invalidGames++; return; }
+    if (/\[Variant "(?!Standard)/i.test(pgn) || /\[FEN "/i.test(pgn)) {
+      stats.skippedVariant++;
+      return;
+    }
+    const chess = new Chess();
+    try { chess.loadPgn(pgn); } catch { stats.invalidGames++; return; }
     const hist = chess.history({ verbose: true });
     if (hist.length < 2) { stats.invalidGames++; return; }
-    const h = createHash('sha1').update(seed + ':' + gi + ':' + pgn.slice(0, 200)).digest('hex');
-    const u = parseInt(h.slice(0, 8), 16) / 0xffffffff;
+    // Index, PGN headers, comments and formatting must not affect membership.
+    const sequence = hist.map(m => m.lan).join(' ');
+    const gameKey = createHash('sha256').update(sequence).digest('hex');
+    const u = createHash('sha256').update(seed + ':' + gameKey).digest().readUInt32BE() / 2 ** 32;
     const split = u < testFrac ? 'test' : u < testFrac + valFrac ? 'val' : 'train';
-    const c2 = new Chess();
-    for (let ply = 0; ply < hist.length; ply++) {
-      const m = hist[ply];
-      const fen = c2.fen();
+    const visits = new Map();
+    for (const [ply, m] of hist.entries()) {
+      // chess.js already supplies the pre-move FEN. Avoid a second SAN replay.
+      const fen = m.before;
       const key = canonicalKey(fen);
-      const uci = m.lan || (m.from + m.to + (m.promotion || ''));
-      const dedupe = key + '|' + uci;
-      if (seen.has(dedupe)) { stats.duplicates++; }
-      else {
-        seen.add(dedupe); keys.add(key);
-        records.push({ game: gi, ply, split, key, fen, uci, side: c2.turn() });
-        stats[split]++;
-      }
-      try { c2.move(m.san); } catch { break; }
+      const repetition = (visits.get(key) || 0) + 1;
+      visits.set(key, repetition);
+      buckets[split].push({ game: gi, gameKey, ply, split, key, fen, repetition, uci: m.lan, side: m.color });
     }
     stats.keptGames++;
   });
+
+  const records = [], seen = new Map(), keys = new Map(), shared = new Set();
+  for (const split of ['train', 'val', 'test']) {
+    for (const row of buckets[split]) {
+      if (keys.has(row.key) && keys.get(row.key) !== split) shared.add(row.key);
+      keys.set(row.key, split);
+      // Keep the halfmove clock and current occurrence, omit only fullmove number.
+      const id = row.fen.slice(0, row.fen.lastIndexOf(' ')) + '|' + row.repetition + '|' + row.uci;
+      if (seen.has(id)) {
+        stats.duplicates++;
+        if (seen.get(id) !== split) stats.crossSplitDuplicates++;
+        continue;
+      }
+      seen.set(id, split);
+      records.push(row);
+      stats[split]++;
+    }
+  }
   stats.records = records.length;
   stats.uniqueKeys = keys.size;
+  stats.sharedPositionKeys = shared.size;
   const result = { records, stats };
-  if (cacheFile) { mkdirSync(cacheDir, { recursive: true }); writeFileSync(cacheFile, JSON.stringify(result)); }
+  if (cacheFile) {
+    mkdirSync(cacheDir, { recursive: true });
+    writeFileSync(cacheFile, JSON.stringify(result), { mode: 0o600 });
+  }
   return result;
 }
 
-if (import.meta.url === `file://${process.argv[1].replace(/\\/g, '/')}` || process.argv[1]?.endsWith('training_dataset.mjs')) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2);
   const input = args[0];
   if (!input) { console.error('usage: training_dataset.mjs <pgn> [--out jsonl] [--val 0.1] [--test 0.1] [--seed 1] [--cache dir]'); process.exit(2); }
