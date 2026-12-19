@@ -54,3 +54,13 @@ applies the generator's legality check before applying any matching move.
 Nine native tests and five match-tool tests passed. Bench counted 3125283
 nodes. Repetition and draw policy, malformed FEN, ponder, timing stress and
 incremental NNUE parity still require dedicated verification.
+
+### Terminal positions and depth limits
+
+The interactive gate requires one bestmove 0000 at checkmate and stalemate
+with one and two workers. Search exits before indexing an empty root list.
+Depth-zero perft returns the root count of one. Previously it started an
+ordinary search. Missing, negative, oversized or partially parsed depths
+are rejected with an info string. Search depth starts at one and the upper
+bound follows the existing MAX_PLY - 4 search limit. Clock and ponder
+semantics need separate coverage.

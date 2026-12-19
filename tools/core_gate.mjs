@@ -72,6 +72,27 @@ try {
   const pv = await until(/^bestmove /);
   assert(pv.some(line => /^info depth 3 .*multipv 2 /.test(line)), 'Invalid input changed MultiPV');
   send('setoption name MultiPV value 1');
+  // A zero-depth perft counts the root. Invalid limits must never start a search.
+  send('go perft 0');
+  assert.equal((await until(/^nodes: |^bestmove |^info depth /)).at(-1), 'nodes: 1');
+  for (const bad of ['depth 0', 'depth -1', 'depth 3junk', 'perft', 'perft -1', 'perft 999999999999']) {
+    send('go ' + bad);
+    send('isready');
+    const reply = await until(/^readyok$/);
+    assert(reply.includes('info string invalid depth'), bad);
+    assert(!reply.some(s => /^(nodes:|bestmove|info depth)/.test(s)), bad);
+  }
+  for (const count of [2, 1]) {
+    send('setoption name Threads value ' + count);
+    for (const fen of ['7k/6Q1/6K1/8/8/8/8/8 b - - 0 1', '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1']) {
+      send('position fen ' + fen);
+      send('go depth 3');
+      assert.equal((await until(/^bestmove /)).at(-1), 'bestmove 0000');
+      send('isready');
+      assert.deepEqual(await until(/^readyok$/), ['readyok']);
+    }
+  }
+
   send('ucinewgame');
   send('isready');
   await until(/^readyok$/);

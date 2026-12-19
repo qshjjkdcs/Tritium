@@ -153,6 +153,7 @@ namespace Search {
 
   template<bool root>
   int64_t perft(Position& pos, int depth) {
+    if (depth == 0) return 1;
 
     MoveList moves;
     getStageMoves(pos, ADD_ALL_MOVES, &moves);
@@ -1310,6 +1311,15 @@ namespace Search {
         if (rootPos.isLegal(move))
           rootMoves.add(move);
       }
+    }
+
+    // Terminal positions have no root score or PV to index.
+    if (rootMoves.size() == 0) {
+      if (this == Threads::mainThread()) {
+        Threads::waitForSearch(false);
+        std::cout << "bestmove 0000" << std::endl;
+      }
+      return;
     }
 
     Move tbBestMove = MOVE_NONE;

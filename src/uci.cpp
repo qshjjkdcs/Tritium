@@ -10,6 +10,7 @@
 #include "tuning.h"
 
 #include <cassert>
+#include <charconv>
 #include <cmath>
 #include <iostream>
 #include <sstream>
@@ -192,7 +193,7 @@ namespace {
 
     std::string token;
 
-    int perftPlies = 0;
+    int perftPlies = -1;
     Search::Settings searchSettings;
     searchSettings.startTime = timeMillis();
     searchSettings.position = pos;
@@ -204,14 +205,27 @@ namespace {
       else if (token == "winc")      is >> searchSettings.inc[WHITE];
       else if (token == "binc")      is >> searchSettings.inc[BLACK];
       else if (token == "movestogo") is >> searchSettings.movestogo;
-      else if (token == "depth")     is >> searchSettings.depth;
       else if (token == "nodes")     is >> searchSettings.nodes;
       else if (token == "movetime")  is >> searchSettings.movetime;
-      else if (token == "perft")     is >> perftPlies;
+      else if (token == "perft" || token == "depth") {
+        const bool perft = token == "perft";
+        std::string value;
+        is >> value;
+        int depth = 0;
+        const auto end = value.data() + value.size();
+        const auto parsed = std::from_chars(value.data(), end, depth);
+        if (parsed.ec != std::errc{} || parsed.ptr != end ||
+            depth < (perft ? 0 : 1) || depth > MAX_PLY - 4) {
+          std::cout << "info string invalid depth" << std::endl;
+          return;
+        }
+        if (perft) perftPlies = depth;
+        else searchSettings.depth = depth;
+      }
 
     Threads::waitForSearch();
 
-    if (perftPlies) {
+    if (perftPlies >= 0) {
       int64_t begin = timeMillis();
       int64_t nodes = Search::perft<true>(pos, perftPlies);
       int64_t took = timeMillis() - begin;
