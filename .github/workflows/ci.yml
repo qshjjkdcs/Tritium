@@ -144,6 +144,9 @@ jobs:
       - name: Advanced training feature flag tests
         run: node --test tests/feature_flags.test.mjs
 
+      - name: Active learning acquisition tests
+        run: node --test tests/active_learning.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

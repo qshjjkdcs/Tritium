@@ -229,3 +229,4 @@ the same mistakes.
 
 ## CI flake fix (round 93)
 - main run for 048fbf8 failed at holdout.test 'unseen contexts stay isolated...': spawnSync ./holdout EPIPE (engine exits on expected-invalid input before stdin is fully written; develop run of same SHA passed). Fixed run() to tolerate EPIPE only when valid=false; holdout tests 12/12 pass.
+- Advanced training: activeLearning acquisition scoring v1 (tools/active_learning.mjs; weighted score, top-k + exploration; flag off).

@@ -65,3 +65,5 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 
 ## Advanced techniques (behind flags, all off by default)
 - tools/feature_flags.mjs registers the 10 advanced techniques (auxiliaryObjectives, activeLearning, metaLearning, populationBasedTraining, continualLearning, adversarialSelfPlay, targetedSearchControl, adaptiveLossWeighting, multiFidelity, quantizationAwareTraining). All false; enable via env TRITIUM_FLAG_<UPPER_SNAKE>=1. None implemented yet; tests in tests/feature_flags.test.mjs.
+
+- activeLearning: **v1 acquisition scoring** 	ools/active_learning.mjs (weighted uncertainty/disagreement/novelty/expectedValue, top-k with random exploration slice); flag still off by default.
