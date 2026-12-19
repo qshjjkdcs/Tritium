@@ -81,3 +81,8 @@ the same mistakes.
 - combo options now print 'default <value> var a var b ...' (was: whole var list as default). Added Option::comboDefault.
 - humanlike hook skips unscored/bound root scores (<= -SCORE_INFINITE or >= SCORE_INFINITE) before sampling.
 - humanlike gate regexes updated to the standard combo format.
+
+## Stockfish evidence so far (sf_19, paired openings, chess.js adjudication)
+- 100ms/move, 2 games: 1 draw 1 loss (score 0.25).
+- 30ms/move, 4 games: 0 wins 4 losses.
+- Aggregate 6 games: 1 draw 5 losses (score 0.083, descriptive Elo about -416, SPRT still 'continue' - tiny sample). No strength claim.
