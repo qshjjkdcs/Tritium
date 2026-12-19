@@ -94,3 +94,21 @@ king per side, side w/b, non-duplicate castling letters, valid en-passant
 square, numeric clocks and no trailing tokens. UCI `position fen` now prints
 `info string invalid fen` and leaves the previous position unchanged.
 Self-test: tests/fen_validation_selftest.cpp (4 valid + 8 invalid cases).
+
+### M2 ponder review at 35fd4c5 (Astra, #30)
+
+Reproduced a premature bestmove on go ponder depth 1 before ponderhit.
+The original controller also modified ordinary search settings concurrently
+with worker reads. Keep settings fixed during search and publish a separate
+budget start on hit. Preserve elapsed search time for NPS. A completed
+search sleeps at publication until hit, stop or quit, including terminal
+positions. Poll the budget in the existing node checks so a hit need not
+wait for a deep iteration to finish.
+
+Windows AVX2 GCC -O2, net87perm.bin. The extended ponder gate failed before
+the fix and passed after it with one and two threads. Timing stress passed
+18 cases. The core gate passed 110 positions, make test and shadow-check
+passed and bench remained 3,125,283 nodes. No ThreadSanitizer run or
+worst-case deadline guarantee. Review remains open for long position
+histories, FEN counter ranges, M3 search overhead and M5 concurrent saves.
+The M4 GUI and later roadmap prototypes still need separate audits.

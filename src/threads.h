@@ -26,6 +26,8 @@ namespace Threads {
 
   // Switch a "go ponder" search to normal time management (clock starts now).
   void ponderhit();
+  void waitForPonderRelease();
+  int64_t budgetElapsed(); // -1 until ponderhit
 
   void setThreadCount(int threadCount);
 }
