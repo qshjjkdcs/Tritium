@@ -8,6 +8,7 @@
 #include "threads.h"
 #include "tt.h"
 #include "tuning.h"
+#include "humanlike.h"
 
 #include <cassert>
 #include <charconv>
@@ -255,6 +256,20 @@ namespace {
     // Explicit zero is an exhausted budget. Omitted timers still allow analysis.
     if ((ownClock && !searchSettings.time[pos.sideToMove]) || (fixedTime && !searchSettings.movetime))
       searchSettings.depth = 1;
+
+    // M9 optional human-like mode: cap the calculation horizon and say so.
+    if (std::string(UCI::Options["HumanLike"]) == "true") {
+      const Tritium::HumanSkill skill =
+          Tritium::parseHumanSkill(std::string(UCI::Options["HumanSkill"]));
+      const Tritium::HumanStyle style =
+          Tritium::parseHumanStyle(std::string(UCI::Options["HumanStyle"]));
+      const Tritium::HumanLikeParams hp = Tritium::humanLikeParams(skill);
+      if (searchSettings.depth == 0 || searchSettings.depth > hp.maxDepth)
+        searchSettings.depth = hp.maxDepth;
+      std::cout << "info string HumanLike mode active: skill=" << Tritium::humanSkillName(skill)
+                << " style=" << Tritium::humanStyleName(style)
+                << " (offline/training use; no anti-detection)" << std::endl;
+    }
 
     Threads::waitForSearch();
 
