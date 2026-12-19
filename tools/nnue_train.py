@@ -170,6 +170,8 @@ def main():
     ap.add_argument('--sample-replay', action='store_true')
     ap.add_argument('--decisive-boost', type=float, default=1.0)
     ap.add_argument('--skip-draws', action='store_true')
+    ap.add_argument('--freeze-features', action='store_true')
+    ap.add_argument('--freeze-l1', action='store_true')
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
@@ -263,10 +265,12 @@ def main():
             sc = sched(step); step += 1
             f['L3W'] -= args.lr * sc * grads['L3W']; f['L3B'] -= args.lr * sc * grads['L3B']
             f['L2W'] -= args.lr * sc * grads['L2W']; f['L2B'] -= args.lr * sc * grads['L2B']
-            f['L1W'] -= args.lr * sc * grads['L1W']; f['L1B'] -= args.lr * sc * grads['L1B']
-            for keys, dacc in grads['FW']:
-                f['FW'][keys] -= args.lr_feature * sc * dacc
-            f['FB'] -= args.lr_feature * sc * grads['FB']
+            if not args.freeze_l1:
+                f['L1W'] -= args.lr * sc * grads['L1W']; f['L1B'] -= args.lr * sc * grads['L1B']
+            if not args.freeze_features:
+                for keys, dacc in grads['FW']:
+                    f['FW'][keys] -= args.lr_feature * sc * dacc
+                f['FB'] -= args.lr_feature * sc * grads['FB']
         vl = val_loss()
         if vl < best_val:
             best_val = vl
