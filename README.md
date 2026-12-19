@@ -13,9 +13,16 @@ The long-term ambition (not a guaranteed outcome) is to challenge Stockfish.
 
 ## Status
 
-- **Phase 0 (in progress):** upstream baseline inspected; architecture and
-  interfaces being written. No implementation code yet.
+- Milestones M0-M23 each have a foundation: M0-M1 complete, most others in development or functional prototype. See IMPLEMENTATION_ROADMAP.md and MILESTONE_FOUNDATION.md.
 - Repository is **private** unless the owner authorises public release.
+
+## Documentation
+
+- IMPLEMENTATION_ROADMAP.md - milestone table
+- MILESTONE_FOUNDATION.md - status / next step per milestone
+- DEVELOPMENT_FINDINGS.md, FINDINGS_BULLETS.md, FINDINGS_PLAIN_ENGLISH.md - findings
+- EVIDENCE_LOG.md - matches, holdout numbers, gates
+- CLOUD_INFRASTRUCTURE.md, VOLUNTEER_RESEARCH.md, SITE_OPERATIONS.md, HUMANLIKE_MODE.md
 
 ## Repository workflow
 
