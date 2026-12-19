@@ -60,3 +60,8 @@ acceptance criteria, test evidence and status. See the individual documents:
 - After project completion the engine must be at least fully compatible with at least all platforms Stockfish is compatible with (Stockfish ships for Windows, macOS, Linux, Android, iOS; web/WASM via stockfish.js) - same platform coverage at minimum.
 - The engine itself must be ready to download as an exe file (release artifact: Windows .exe, versioned download link, checksum, README how-to-run).
 - These are completion criteria added to the goal at 08:10 NZDT (goal revision 11).
+
+## Owner direction 2026-12-20 08:52 NZDT
+- Preserve Obsidian 16.0 as a frozen comparison baseline and independently improve every major subsystem.
+- Ultimately, Tritium must demonstrate its own measurable playing-strength gains through controlled testing.
+- Added to goal objective (revision 13).
