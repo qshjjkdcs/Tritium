@@ -100,3 +100,4 @@ All notable changes to Tritium are recorded here, newest first.
 - TRAINING_ACCELERATION_PROMPT.md, TRAINING_ACCELERATION_PLAN.md; dataset filtering on 1000-game PGN -> 41,611 records (5,221 duplicates removed); timing baselines recorded.
 - training_dataset.mjs: --cache (content-addressed) — cold 11.0s -> warm ~0.2s (7.7MB cache), verified.
 - GUI training-data sharing opt-in (owner request): setup toggle in gui/index.html + /api/donate/{status,consent,game}; default off, explicit consent, withdraw drops queue; in-memory only for now; tests/CI.
+- GUI donation: finished engine-vs-human games are auto-queued (POST /api/donate/game) only when the opt-in consent is on; once per game.

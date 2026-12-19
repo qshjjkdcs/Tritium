@@ -237,3 +237,4 @@ the same mistakes.
 
 ## GUI training-data donation opt-in v1 (owner request)
 - gui: checkbox + status; server /api/donate/status, /api/donate/consent (boolean, 400 else), /api/donate/game (403 without consent). default OFF; withdraw consent clears queued games. In-memory queue; no cloud upload yet. tests/gui_donation.test.mjs; 4 GUI tests pass.
+- GUI donation: game-over hook (maybeDonateGame) posts game.pgn() once per finished game when consent is on; reset on new game / FEN load. node --check ok; GUI tests 4 pass.

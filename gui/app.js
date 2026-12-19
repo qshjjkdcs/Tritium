@@ -51,7 +51,23 @@ function updateStatus(extra) {
   movesEl.textContent = game.history().join(' ');
 }
 
+
+let donationOn = false;
+let donatedThisGame = false;
+
+async function maybeDonateGame() {
+  if (!donationOn || donatedThisGame || !game.isGameOver()) return;
+  donatedThisGame = true;
+  try {
+    const r = await fetch('/api/donate/game', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ pgn: game.pgn() }),
+    }).then(x => x.json());
+    if (r.queued !== undefined) renderDonation({ consent: donationOn, queued: r.queued });
+  } catch {}
+}
 function afterAnyMove() {
+  maybeDonateGame();
   renderBoard();
   updateStatus();
 }
@@ -178,13 +194,13 @@ document.getElementById('apply-settings').addEventListener('click', applySetting
 document.getElementById('engine-move').addEventListener('click', engineMove);
 document.getElementById('new-game').addEventListener('click', () => {
   if (busy) return;
-  game.reset(); selected = null; lastMove = null; afterAnyMove();
+  donatedThisGame = false; game.reset(); selected = null; lastMove = null; afterAnyMove();
 });
 document.getElementById('flip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
 document.getElementById('stop').addEventListener('click', () => fetch('/api/engine/stop', { method: 'POST' }));
 document.getElementById('load-fen').addEventListener('click', () => {
   if (busy) return;
-  try { game.load(fenEl.value.trim()); selected = null; lastMove = null; afterAnyMove(); }
+  donatedThisGame = false; try { game.load(fenEl.value.trim()); selected = null; lastMove = null; afterAnyMove(); }
   catch (e) { updateStatus('invalid FEN'); }
 });
 document.getElementById('copy-fen').addEventListener('click', () => {
@@ -230,6 +246,7 @@ setInterval(async () => {
 }, 1000);
 
 function renderDonation(s) {
+  donationOn = !!s.consent;
   const el = document.getElementById('donate-status');
   const cb = document.getElementById('donate-consent');
   if (el) el.textContent = s.consent ? ('training data sharing: on · queued ' + s.queued) : 'training data sharing: off';
