@@ -92,13 +92,17 @@ TESTOBJS = $(filter-out src/main.o,$(OBJS))
 
 ifeq ($(OS),Windows_NT)
 	TESTEXE := tritium_test.exe
+	TESTEXE2 := tritium_invariants.exe
 else
 	TESTEXE := tritium_test
+	TESTEXE2 := tritium_invariants
 endif
 
-test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp
+test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp
 	g++ $(FLAGS) -Isrc tests/evaluator_selftest.cpp $(TESTOBJS) -o $(TESTEXE)
 	./$(TESTEXE)
+	g++ $(FLAGS) -Isrc tests/position_invariants.cpp $(TESTOBJS) -o $(TESTEXE2)
+	./$(TESTEXE2)
 
 clean:
 	rm -f $(OBJS)
