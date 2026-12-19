@@ -1549,9 +1549,12 @@ namespace Search {
       cfg.skill = Tritium::parseHumanSkill(std::string(UCI::Options["HumanSkill"]));
       cfg.style = Tritium::parseHumanStyle(std::string(UCI::Options["HumanStyle"]));
       std::vector<Tritium::HumanCandidate> cand;
-      const int n = std::min<int>(int(bestThread->rootMoves.size()), 12);
-      for (int i = 0; i < n; ++i)
-        cand.push_back({bestThread->rootMoves[i].move, bestThread->rootMoves[i].score});
+      for (int i = 0; i < int(bestThread->rootMoves.size()) && cand.size() < 12; ++i) {
+        const Score sc = bestThread->rootMoves[i].score;
+        if (sc <= -SCORE_INFINITE || sc >= SCORE_INFINITE)
+          continue; // unscored / bound placeholder entries
+        cand.push_back({bestThread->rootMoves[i].move, sc});
+      }
       const Move h = Tritium::chooseHumanMove(rootPos, cand, cfg, rootPos.key);
       if (h != MOVE_NONE)
         chosenMove = h;

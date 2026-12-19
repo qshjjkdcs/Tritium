@@ -49,6 +49,7 @@ namespace UCI {
     friend std::ostream& operator<<(std::ostream&, const OptionsMap&);
 
     std::string defaultValue, currentValue, type;
+    std::string comboDefault;
     int min, max;
     OnChange on_change;
   };

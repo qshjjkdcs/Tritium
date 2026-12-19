@@ -76,3 +76,8 @@ the same mistakes.
 - shadow_lab.exe --selftest crashes 0xC0000005 after the ten merged PRs, reproduced after clean rebuild -> issue #56 (regression, candidates #44/#38/#33/#31).
 - First Tritium vs Stockfish sf_19 match at 100ms/move: 1 draw, 1 loss (score 25%, -190.8 Elo descriptive only, 2 games).
 - All ten ChatGPT PRs merged at 82c3607; audit #49 comment posted asking re-audit.
+
+## M9 audit-point fixes
+- combo options now print 'default <value> var a var b ...' (was: whole var list as default). Added Option::comboDefault.
+- humanlike hook skips unscored/bound root scores (<= -SCORE_INFINITE or >= SCORE_INFINITE) before sampling.
+- humanlike gate regexes updated to the standard combo format.

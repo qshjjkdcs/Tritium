@@ -128,8 +128,14 @@ std::ostream& operator<<(std::ostream& os, const OptionsMap& om) {
   for (const auto& [name, opt] : om) {
     os << "\noption name " << name << " type " << opt.type;
 
-    if (opt.type == "string" || opt.type == "check" || opt.type == "combo")
+    if (opt.type == "string" || opt.type == "check")
       os << " default " << opt.defaultValue;
+    if (opt.type == "combo") {
+      os << " default " << opt.comboDefault;
+      std::istringstream ss(opt.defaultValue);
+      std::string token;
+      while (ss >> token) os << " var " << token;
+    }
 
     if (opt.type == "spin")
       os << " default " << int(stof(opt.defaultValue))
@@ -154,7 +160,7 @@ Option::Option(double v, int minv, int maxv, OnChange f) : type("spin"), min(min
 { defaultValue = currentValue = std::to_string(v); }
 
 Option::Option(const char* v, const char* cur, OnChange f) : type("combo"), min(0), max(0), on_change(f)
-{ defaultValue = v; currentValue = cur; }
+{ defaultValue = v; currentValue = cur; comboDefault = cur; }
 
 Option::operator int() const {
   assert(type == "check" || type == "spin");

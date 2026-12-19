@@ -1,4 +1,4 @@
-// HumanLike mode gate (M9): options exist, the mode announces itself, the
+﻿// HumanLike mode gate (M9): options exist, the mode announces itself, the
 // search depth is capped per skill, bestmove is legal and deterministic for
 // the same position, and disabling restores the requested depth.
 import { spawn } from 'node:child_process';
@@ -50,8 +50,8 @@ const has = (re, what) => {
   if (!options.some(l => re.test(l))) throw new Error('missing option ' + what);
 };
 has(/^option name HumanLike type check default false$/, 'HumanLike');
-has(/^option name HumanSkill type combo .*beginner casual intermediate advancedclub expert master/, 'HumanSkill');
-has(/^option name HumanStyle type combo .*balanced aggressive conservative positional material-oriented risk-taking simplification complication/, 'HumanStyle');
+has(/^option name HumanSkill type combo default casual var beginner var casual var intermediate var advancedclub var expert var master$/, 'HumanSkill');
+has(/^option name HumanStyle type combo default balanced var balanced var aggressive var conservative var positional var material-oriented var risk-taking var simplification var complication$/, 'HumanStyle');
 console.log('humanlike options present');
 
 async function go(depth) {
@@ -100,3 +100,4 @@ console.log('disabled: max depth', r.maxDepth, 'best', r.best);
 engine.send('quit');
 await new Promise(resolve => engine.child.on('close', resolve));
 console.log('humanlike_gate: OK');
+
