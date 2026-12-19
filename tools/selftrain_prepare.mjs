@@ -7,6 +7,7 @@ import { curriculumWeights } from './curriculum_weights.mjs';
 import { PrioritizedReplay } from './replay_priorities.mjs';
 import { lrAt } from './warm_start.mjs';
 import { adaptLossWeights } from './adaptive_loss_weights.mjs';
+import { selectForLabeling } from './active_learning.mjs';
 
 export function prepareTraining(records, metas,
   { focus = {}, floor = 0.2, alpha = 0.6, beta = 0.4, uniformFraction = 0.1 } = {}) {
@@ -32,4 +33,21 @@ export const INITIAL_LOSS_WEIGHTS = Object.freeze({ value: 1, policy: 1 });
 // Wrapper for the trainer's per-epoch weight update (adaptive loss weighting).
 export function nextLossWeights(weights, validationLoss, opts) {
   return adaptLossWeights(weights, validationLoss, opts);
+}
+
+// Active-learning candidate features derived from self-play records
+// (no model is trained yet, so uncertainty comes from draw proximity and
+// novelty from game ply).
+export function activeLearningCandidates(examples) {
+  return examples.map((e, i) => ({
+    i,
+    uncertainty: Math.max(0, 1 - Math.abs((e.target ?? 0.5) - 0.5) * 2),
+    disagreement: 0,
+    novelty: Math.min(1, (e.ply ?? 0) / 60),
+    expectedValue: Math.min(1, Math.max(0, (e.sampleWeight ?? 1) / 2))
+  }));
+}
+
+export function selectActiveLearning(examples, k, opts = {}) {
+  return selectForLabeling(activeLearningCandidates(examples), k, opts);
 }

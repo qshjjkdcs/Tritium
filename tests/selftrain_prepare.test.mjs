@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS } from '../tools/selftrain_prepare.mjs';
+import { prepareTraining, warmStartRecipe, nextLossWeights, INITIAL_LOSS_WEIGHTS, selectActiveLearning } from '../tools/selftrain_prepare.mjs';
+
+test('active learning: draw (uncertain) example ranks first', () => {
+  const ex = [{ target: 1, ply: 0, sampleWeight: 1 }, { target: 0.5, ply: 0, sampleWeight: 1 }, { target: 0, ply: 0, sampleWeight: 1 }];
+  const r = selectActiveLearning(ex, 1, { exploreFraction: 0, rng: () => 0.5 });
+  assert.equal(r.scores[0].i, 1);
+  assert.ok(r.selected.length <= 1);
+});
 
 test('adaptive loss weights: lagging task gets more weight, total preserved', () => {
   const next = nextLossWeights({ ...INITIAL_LOSS_WEIGHTS }, { value: 1, policy: 2 });
