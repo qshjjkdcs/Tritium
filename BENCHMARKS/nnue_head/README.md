@@ -92,3 +92,30 @@ The [match log](match.json) records 0W 8D 0L, six repetitions, one
 insufficient-material draw and one fifty-move draw. No failures or
 ply-limit draws. Pair scores [1,1,1,1] give a degenerate bootstrap.
 The promotion gate rejected the candidate. No Elo inference.
+
+## Batch and Tritium search follow-up
+
+The merge at c22b88f kept the perspective fix and lost the concurrent
+mini-batch and target switches. Restore both with the schedule measured in
+optimizer steps. Invert Tritium's UCI normalization (100 cp per 240 raw,
+up to integer truncation) before dividing by 400. Do not apply this scale
+to a different teacher without validating that teacher's score contract.
+Search collection clears game state for each row and rejects bounds, mate,
+secondary PV and wrong-depth results. Older labels lack these assurances.
+Use the champion binary for the following commands.
+
+~~~sh
+node tools/search_targets.mjs --engine ../nn12champ.exe --data "$D/training.jsonl" --stride 10 --depth 5 --out exact5.jsonl
+python tools/nnue_train.py --data exact5.jsonl --meta "$D/selfplay.meta.json" --batch 32 --target-field searchCp --out search5.bin
+python tools/nnue_train.py --data exact5.jsonl --meta "$D/selfplay.meta.json" --batch 32 --target-field target --out outcome.bin
+~~~
+
+2,654 of 2,664 scores retained, then 1,439 train and 225 validation rows.
+Same one-epoch settings and seed as above. The depth-5 model reduced
+validation half squared error in logit space from .3631 to .3298.
+Outcome BCE was .600014 for champion, .595775 for search and .599167
+for outcome training. Mean absolute drift was 16.72 raw for search vs
+2.23 for outcome. The search objective moved evaluations further.
+For comparison on the full finished-game split, batch 32 outcome
+training scored .587741 BCE, 823.16 std and 14.54 mean absolute drift.
+These are different samples. Neither batch candidate has match evidence.

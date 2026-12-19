@@ -44,6 +44,10 @@ class Trainer(unittest.TestCase):
             expected = int(score) * (1 if ' w ' in f else -1)
             self.assertLess(abs(t.eval_fen(net, f) - expected), 1.001, f)
 
+    def test_search_scale(self):
+        for cp in (100, -100):
+            self.assertEqual(t.sample_loss(cp * 0.006, {'searchCp': cp}, 'searchCp'), (0., 0.))
+
     def test_gradients(self):
         n = {k: np.zeros((1, *shape[1:]), np.float32)
              for k, shape in zip(t.NAMES[2:], t.SHAPES[2:])}
@@ -60,7 +64,7 @@ class Trainer(unittest.TestCase):
         g = {k: np.zeros_like(v) for k, v in n.items()}
         g['FW'] = []
         out, cache = forward()
-        t.backward(n, 0, 0, 1, out, cache, g)
+        t.backward(n, 0, t.sample_loss(out, {'target': 0}, 'target')[1], cache, g)
         for key, step in [('L1B', 0.001), ('L1W', 0.1), ('L2B', 0.001), ('L3W', 0.001)]:
             start = n[key].flat[0]
             n[key].flat[0] = start + step

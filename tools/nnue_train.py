@@ -118,11 +118,19 @@ def forward(net, idx, bkt):
     return out, cache
 
 
-def backward(net, bkt, target, weight, out, cache, grads):
+def sample_loss(out, r, target_field):
+    """Returns (loss, d loss / d out) for one row."""
+    if target_field == 'searchCp':
+        # Invert UCI::normalizeToCp for Tritium, up to integer truncation.
+        s = r['searchCp'] * 2.4 / 400.0
+        return 0.5 * (out - s) ** 2, out - s
+    t = r['target']
+    return np.logaddexp(0, out) - t * out, sigmoid(out) - t
+
+
+def backward(net, bkt, dout, cache, grads):
     """Accumulate gradients (grads dict of arrays) for one sample."""
     ft, persp, l1w, l1, l1c, l1o, l2, l2o = cache
-    p = sigmoid(out)
-    dout = (p - target) * weight
     grads['L3W'][bkt] += dout * l2o
     grads['L3B'][bkt] += dout
     dl2o = net['L3W'][bkt] * dout
@@ -278,15 +286,17 @@ def main():
     ap.add_argument('--anchored-head', action='store_true', help='train L3 against champion and results')
     ap.add_argument('--outcome-mix', type=float, default=0.1)
     ap.add_argument('--max-drift', type=float, default=8., help='raw NNUE units')
+    ap.add_argument('--target-field', choices=['target', 'searchCp'], default='target')
+    ap.add_argument('--batch', type=int, default=1)
     args = ap.parse_args()
     if Path(args.out).exists() and Path(args.out).samefile(args.net):
         ap.error('refusing to overwrite the input net')
-    if not (args.epochs > 0 and 0 < args.lr < np.inf and (args.val_frac is None or 0 <= args.val_frac < 1)
+    if not (args.batch > 0 and args.epochs > 0 and 0 < args.lr < np.inf and (args.val_frac is None or 0 <= args.val_frac < 1)
             and 0 <= args.outcome_mix <= 1 and 0 < args.max_drift < np.inf):
         ap.error('invalid training parameters')
-    if args.anchored_head and (args.sample_replay or args.lr_schedule != 'constant'
+    if args.anchored_head and (args.batch != 1 or args.target_field != 'target' or args.sample_replay or args.lr_schedule != 'constant'
                                or args.recipe or args.decisive_boost != 1):
-        ap.error('anchored head requires constant LR and ordinary sampling')
+        ap.error('anchored head requires WDL, batch 1, constant LR and ordinary sampling')
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
     with open(args.data, encoding='utf-8') as stream:
@@ -344,13 +354,13 @@ def main():
         tot = 0.0
         for i in val_idx:
             out, _ = forward(model, feats[i], bkts[i])
-            tot += np.logaddexp(0, out) - rows[i]['target'] * out
+            tot += sample_loss(out, rows[i], args.target_field)[0]
         return tot / len(val_idx)
 
     best_val = val_loss(net)
     best_f = None
     print('val rows %d, val loss before %.4f' % (len(val_idx), best_val))
-    total_steps = args.epochs * len(train_idx)
+    total_steps = args.epochs * ((len(train_idx) + args.batch - 1) // args.batch)
     step = 0
     warm = 100
     minfr = 0.1
@@ -385,25 +395,31 @@ def main():
         else:
             order = rng.permutation(train_idx)
         loss = 0.0
-        for i in order:
-            r = rows[i]
-            out, cache = forward(f, feats[i], bkts[i])
-            loss += np.logaddexp(0, out) - rows[i]['target'] * out
+        bs = max(1, args.batch)
+        for start in range(0, len(order), bs):
+            chunk = order[start:start + bs]
             grads = {'FW': [], 'FB': np.zeros_like(f['FB']),
                      'L1W': np.zeros_like(f['L1W']), 'L1B': np.zeros_like(f['L1B']),
                      'L2W': np.zeros_like(f['L2W']), 'L2B': np.zeros_like(f['L2B']),
                      'L3W': np.zeros_like(f['L3W']), 'L3B': np.zeros_like(f['L3B'])}
-            w = float(r.get('sampleWeight', 1.0)) * (args.decisive_boost if r['target'] != 0.5 else 1.0)
-            backward(f, bkts[i], r['target'], w, out, cache, grads)
+            for i in chunk:
+                r = rows[i]
+                out, cache = forward(f, feats[i], bkts[i])
+                l_i, d_i = sample_loss(out, r, args.target_field)
+                loss += l_i
+                w = float(r.get('sampleWeight', 1.0)) * (args.decisive_boost if r['target'] != 0.5 else 1.0)
+                backward(f, bkts[i], d_i * w, cache, grads)
             sc = sched(step); step += 1
-            f['L3W'] -= args.lr * sc * grads['L3W']; f['L3B'] -= args.lr * sc * grads['L3B']
-            f['L2W'] -= args.lr * sc * grads['L2W']; f['L2B'] -= args.lr * sc * grads['L2B']
+            g = sc * args.lr / len(chunk)
+            f['L3W'] -= g * grads['L3W']; f['L3B'] -= g * grads['L3B']
+            f['L2W'] -= g * grads['L2W']; f['L2B'] -= g * grads['L2B']
             if not args.freeze_l1:
-                f['L1W'] -= args.lr * sc * grads['L1W']; f['L1B'] -= args.lr * sc * grads['L1B']
+                f['L1W'] -= g * grads['L1W']; f['L1B'] -= g * grads['L1B']
             if not args.freeze_features:
+                gf = sc * args.lr_feature / len(chunk)
                 for keys, dacc in grads['FW']:
-                    f['FW'][keys] -= args.lr_feature * sc * dacc
-                f['FB'] -= args.lr_feature * sc * grads['FB']
+                    f['FW'][keys] -= gf * dacc
+                f['FB'] -= gf * grads['FB']
         vl = val_loss(quantize(f) if val_idx else f)
         if vl < best_val:
             best_val = vl
