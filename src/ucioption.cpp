@@ -115,6 +115,9 @@ void init() {
   Options["SyzygyPath"]        = Option("", syzygyPathChanged);
   Options["Minimal"]           = Option("false");
   Options["ModularEval"]       = Option("false");
+  Options["HumanLike"]         = Option(false);
+  Options["HumanSkill"]        = Option("beginner casual intermediate advancedclub expert master", "casual");
+  Options["HumanStyle"]        = Option("balanced aggressive conservative positional material-oriented risk-taking simplification complication", "balanced");
   Options["MultiPV"]           = Option(1, 1, MAX_MOVES);
   Options["UCI_Opponent"]      = Option("", refreshContempt);
 }

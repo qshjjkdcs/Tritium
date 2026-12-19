@@ -2,6 +2,7 @@
 #include "cuckoo.h"
 #include "evaluate.h"
 #include "evaluator.h"
+#include "humanlike.h"
 #include "movepick.h"
 #include "fathom/src/tbprobe.h"
 #include "timeman.h"
@@ -1550,10 +1551,25 @@ namespace Search {
 
     searchPrevScore = bestThread->rootMoves[0].score;
 
-    if (tbBestMove && std::abs(searchPrevScore) < SCORE_MATE_IN_MAX_PLY)
-      printBestMove(tbBestMove);
-    else
-      printBestMove(bestThread->rootMoves[0].move);
+    const bool useTb = tbBestMove && std::abs(searchPrevScore) < SCORE_MATE_IN_MAX_PLY;
+    Move chosenMove = useTb ? tbBestMove : bestThread->rootMoves[0].move;
+
+    // M9 optional human-like mode: choose among the top search lines with a
+    // skill-limited, style-biased softmax (deterministic by position key).
+    if (!useTb && bestThread == this && std::string(UCI::Options["HumanLike"]) == "true") {
+      Tritium::HumanLikeConfig cfg;
+      cfg.enabled = true;
+      cfg.skill = Tritium::parseHumanSkill(std::string(UCI::Options["HumanSkill"]));
+      cfg.style = Tritium::parseHumanStyle(std::string(UCI::Options["HumanStyle"]));
+      std::vector<Tritium::HumanCandidate> cand;
+      const int n = std::min<int>(int(bestThread->rootMoves.size()), 12);
+      for (int i = 0; i < n; ++i)
+        cand.push_back({bestThread->rootMoves[i].move, bestThread->rootMoves[i].score});
+      const Move h = Tritium::chooseHumanMove(rootPos, cand, cfg, rootPos.key);
+      if (h != MOVE_NONE)
+        chosenMove = h;
+    }
+    printBestMove(chosenMove);
   }
 
   std::vector<Move_Score> Thread::completedLines(int depth) {
