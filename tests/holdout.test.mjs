@@ -1,10 +1,10 @@
-import test from 'node:test';
+﻿import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
 function run(input, valid = true, args = []) {
   const cmd = process.platform === 'win32' ? './holdout.exe' : './holdout';
-  const r = spawnSync(cmd, args, { input, encoding: 'utf8', timeout: 10000 });
+  const r = spawnSync(cmd, args, { input, encoding: 'utf8', timeout: 10000, env: { ...process.env, TRITIUM_HOLDOUT_TEMP: '1.0' } });
   assert.ifError(r.error);
   assert.equal(r.status, valid ? 0 : 1, r.stderr);
   if (!valid) {

@@ -161,3 +161,5 @@ the same mistakes.
 
 ## M6: calibrated temperature default adopted
 - ResponsePredictor default temperature is now 1.1 (validated: logLoss improves on all 4 samples, ECE on 3); T=1.0 still available explicitly. holdout default temp 1.1; TRITIUM_HOLDOUT_TEMP overrides. Selftests updated; make test exit 0; holdout 1000 sample default now logLoss 3.040146 ECE 0.028376.
+
+- After the T=1.1 default: holdout.test exact-Laplace expectations pinned via TRITIUM_HOLDOUT_TEMP=1.0; the --online arm now also uses the env alpha/temp (was ResponsePredictor() default) so the env override is consistent. All 63 node tests pass again.

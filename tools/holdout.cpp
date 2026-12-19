@@ -1,4 +1,4 @@
-﻿// Offline M6 evaluator. Each invocation represents one isolated opponent.
+// Offline M6 evaluator. Each invocation represents one isolated opponent.
 // Input is chronological, one game per line: train|test game_id w|b uci...
 #include "game_record.h"
 #include <cstdlib>
@@ -20,6 +20,14 @@
 
 namespace {
 using namespace Tritium;
+double holdoutAlpha() {
+  const char* e = std::getenv("TRITIUM_HOLDOUT_ALPHA");
+  return e ? std::atof(e) : 0.5;
+}
+double holdoutTemp() {
+  const char* e = std::getenv("TRITIUM_HOLDOUT_TEMP");
+  return e ? std::atof(e) : 1.1;
+}
 using Clock = std::chrono::steady_clock;
 constexpr char Start[] = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
 
@@ -162,7 +170,7 @@ struct Online {
     auto baseline = [&] {
       const auto start = Clock::now();
       const auto it = contexts.find(pos.toFenString());
-      if (it != contexts.end()) current = ResponsePredictor().predict(it->second.history, pos);
+      if (it != contexts.end()) current = ResponsePredictor(holdoutAlpha(), holdoutTemp()).predict(it->second.history, pos);
       if (!current.best()) current.moves = uniformPrior(legalMoves(pos));
       expandingUs.us.push_back(micros(start));
     };
