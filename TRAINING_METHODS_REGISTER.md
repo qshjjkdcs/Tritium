@@ -78,7 +78,7 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | # | Technique | Tier | Status |
 | --- | --- | --- | --- |
 | 41 | Test-time compute scaling | 2 | UNDER RESEARCH |
-| 42 | Best-of-N candidate generation | 2 | NOT STARTED |
+| 42 | Best-of-N candidate generation | 2 | UNDER RESEARCH |
 | 43 | Search-augmented reasoning | 1 | NOT STARTED |
 | 44 | Verifier-guided training | 1 | NOT STARTED |
 | 45 | Iterative generate-evaluate-update training | 2 | NOT STARTED |
@@ -116,3 +116,5 @@ labelling costs exceed filtering overhead. No training or deployment enabled.
 - #38 adaptive learning-rate -> tools/warm_start.mjs (lrAt warmup+cosine).
 - #41 test-time compute scaling -> tools/search_allocation.mjs (budget allocation).
 All seven remain UNDER RESEARCH until measured in the actual trainer.
+
+- #42 best-of-N -> tools/best_of_n.mjs (v1 pick/topK with scorer; not yet used in a trainer).

@@ -187,6 +187,9 @@ jobs:
       - name: Targeted search control helper tests
         run: node --test tests/targeted_search_control.test.mjs
 
+      - name: Best-of-N candidate helper tests
+        run: node --test tests/best_of_n.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
