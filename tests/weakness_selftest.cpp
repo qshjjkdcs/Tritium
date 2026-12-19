@@ -1,4 +1,4 @@
-// Self-test for the SEE-based tactical weakness detector.
+﻿// Self-test for the SEE-based tactical weakness detector.
 #include "weakness.h"
 
 #include "opponent.h"
@@ -26,6 +26,9 @@ int main() {
     if (!flagged) { std::printf("FAIL: bad capture not flagged\n"); return 1; }
     if (w.category != Tritium::WeaknessCategory::TacticalBlunder) { std::printf("FAIL: category\n"); return 1; }
     if (move_from(w.move) != SQ_D7 || move_to(w.move) != SQ_D4) { std::printf("FAIL: move\n"); return 1; }
+    Tritium::Weakness w2;
+    if (Tritium::WeaknessDetector(w.seeLossCp + 1).analyze(p, rxd4, w2)) { std::printf("FAIL: min-loss threshold\n"); return 1; }
+    if (!Tritium::WeaknessDetector(w.seeLossCp).analyze(p, rxd4, w2)) { std::printf("FAIL: min-loss boundary\n"); return 1; }
   }
 
   // Good capture: same, but the pawn d4 is undefended.
