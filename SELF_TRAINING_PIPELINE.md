@@ -55,3 +55,4 @@ separate comparison baseline).
 - 2026-12-20: self-play generator (tools/selfplay.mjs) - UCI self-play, PGN provenance, test; tiny real game verified.
 - 2026-12-20: cycle stage 1 (tools/selftrain.mjs cycle) - self-play -> training_dataset -> dataset.jsonl + stats; tiny run: 1 game/10 plies -> 10 records.
 - Still missing: trainer (NNUE), evaluation gate wiring, promote/rollback orchestration, unattended scheduling.
+- 2026-12-20: promotion gate (tools/promotion_gate.mjs) + selftrain evaluate subcommand (uci_match -> pair scores -> acceptance); same-engine 4-game smoke: accepted false (score 0.5).

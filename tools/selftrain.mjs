@@ -1,13 +1,18 @@
-// Self-training cycle orchestrator (stage 1): self-play -> dataset.
-// Usage: node tools/selftrain.mjs cycle --engine ./Tritium.exe --version v0001
-//          --dir runs/v0001 --games 4 --movetime 50 --max-plies 200 --seed 1
-// Later stages (trainer, evaluation gate, promote/rollback) plug in after the
-// dataset is written.
-import { mkdirSync, writeFileSync } from 'node:fs';
+// Self-training cycle orchestrator.
+// Stage 1: cycle   — self-play -> dataset
+// Stage 2: evaluate — uci_match champion vs candidate -> paired-bootstrap gate
+// Usage:
+//   node tools/selftrain.mjs cycle --engine ./Tritium.exe --version v0001
+//        --dir runs/v0001 --games 4 --movetime 50 --max-plies 200 --seed 1
+//   node tools/selftrain.mjs evaluate --champion ./Tritium.exe --candidate ./cand.exe
+//        --dir runs/eval1 --games 8 --movetime 50 --seed 1
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { selfPlayGame } from './selfplay.mjs';
 import { buildDataset } from './training_dataset.mjs';
+import { candidatePairScores, acceptance } from './promotion_gate.mjs';
 
 export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1 } = {}) {
   if (!dir) throw new Error('dir required');
@@ -28,6 +33,23 @@ export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, 
   return { pgnPath, stats, games: metas };
 }
 
+// Evaluate a candidate against the champion: uci_match (A=champion, B=candidate)
+// -> candidate pair scores -> paired-bootstrap acceptance gate.
+export function evaluateMatch({ champion, candidate, dir, games = 8, movetime = 50, seed = 1 }) {
+  if (!champion || !candidate || !dir) throw new Error('champion, candidate and dir required');
+  mkdirSync(dir, { recursive: true });
+  const out = join(dir, 'match.json');
+  execFileSync(process.execPath, ['tools/uci_match.mjs', '--engine-a', champion, '--engine-b', candidate,
+    '--games', String(games), '--movetime', String(movetime), '--seed', String(seed), '--out', out], { stdio: 'inherit' });
+  const m = JSON.parse(readFileSync(out, 'utf8'));
+  if (m.records.length % 2) throw new Error('need an even number of games (colour-reversed pairs)');
+  const pairs = candidatePairScores(m.records);
+  const gate = acceptance(pairs);
+  const report = { ...gate, pairs, winsA: m.winsA, winsB: m.winsB, draws: m.draws };
+  writeFileSync(join(dir, 'evaluation.json'), JSON.stringify(report, null, 1));
+  return report;
+}
+
 function parseArgs(argv) {
   const a = { cmd: argv[0], engine: './Tritium.exe', version: 'v0', dir: null, games: 1, movetime: 50, maxPlies: 200, seed: 1 };
   for (let i = 1; i < argv.length; i += 2) {
@@ -40,6 +62,8 @@ function parseArgs(argv) {
     else if (k === '--movetime') a.movetime = Number(argv[i + 1]);
     else if (k === '--max-plies') a.maxPlies = Number(argv[i + 1]);
     else if (k === '--seed') a.seed = Number(argv[i + 1]);
+    else if (k === '--champion') a.champion = argv[i + 1];
+    else if (k === '--candidate') a.candidate = argv[i + 1];
     else throw new Error('unknown argument: ' + k);
   }
   return a;
@@ -47,7 +71,12 @@ function parseArgs(argv) {
 
 async function main() {
   const a = parseArgs(process.argv.slice(2));
-  if (a.cmd !== 'cycle') throw new Error('usage: selftrain.mjs cycle ...');
+  if (a.cmd === 'evaluate') {
+    const r = evaluateMatch({ champion: a.champion, candidate: a.candidate, dir: a.dir, games: a.games, movetime: a.movetime, seed: a.seed });
+    console.log(JSON.stringify({ accepted: r.accepted, score: r.score, elo: r.elo, elo95: r.elo95 }));
+    return;
+  }
+  if (a.cmd !== 'cycle') throw new Error('usage: selftrain.mjs cycle ... | evaluate ...');
   if (!a.dir) throw new Error('--dir required');
   const out = await runCycle(a);
   console.log(JSON.stringify(out.stats));
