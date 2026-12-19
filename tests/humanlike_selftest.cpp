@@ -2,6 +2,7 @@
 #include "humanlike.h"
 
 #include "opponent.h" // moveToUci
+#include "movegen.h"
 #include "position.h"
 #include "zobrist.h"
 
@@ -51,6 +52,37 @@ int main() {
   if (chooseHumanMove(pos, {{illegal, 0}}, cfg, 1) != MOVE_NONE) {
     std::printf("FAIL: illegal candidate not rejected\n");
     return 1;
+  }
+
+  // Calibration sanity: with the same candidates, lower skill should on
+  // average choose lower-scoring moves (deterministic across seeds).
+  {
+    Position start;
+    start.setToFen("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
+    MoveList ml;
+    getStageMoves(start, ADD_ALL_MOVES, &ml);
+    std::vector<HumanCandidate> five;
+    for (int i = 0; i < ml.size() && five.size() < 5; ++i)
+      if (start.isLegal(ml[i].move))
+        five.push_back({ml[i].move, Score(200 - 50 * int(five.size()))});
+
+    double means[6] = {};
+    for (int si = 0; si < 6; ++si) {
+      HumanLikeConfig c;
+      c.enabled = true;
+      c.style = HumanStyle::Balanced;
+      c.skill = HumanSkill(si);
+      double sum = 0.0;
+      for (uint64_t seed = 1; seed <= 300; ++seed) {
+        const Move m = chooseHumanMove(start, five, c, seed);
+        for (const auto& e : five)
+          if (e.move == m) sum += e.score;
+      }
+      means[si] = sum / 300.0;
+      std::printf("skill %d mean chosen score %.1f\n", si, means[si]);
+    }
+    for (int si = 0; si < 5; ++si)
+      if (!(means[si] < means[si + 1])) { std::printf("FAIL: calibration not monotonic\n"); return 1; }
   }
 
   std::printf("humanlike_selftest: OK\n");

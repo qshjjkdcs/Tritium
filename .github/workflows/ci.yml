@@ -1,4 +1,4 @@
-﻿name: CI
+name: CI
 
 on:
   push:
@@ -86,6 +86,9 @@ jobs:
 
       - name: UCI robustness fuzz gate
         run: node tools/fuzz_uci.mjs ./Tritium
+
+      - name: HumanLike mode gate
+        run: node tools/humanlike_gate.mjs ./Tritium
 
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs

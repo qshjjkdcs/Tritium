@@ -87,6 +87,7 @@ function experiment(args) {
     'timing': () => runShell(`${node} tools/timing_stress.mjs "${exePath}"`),
     'ponder': () => runShell(`${node} tools/ponder_gate.mjs "${exePath}"`),
     'fuzz': () => runShell(`${node} tools/fuzz_uci.mjs "${exePath}"`),
+    'humanlike': () => runShell(`${node} tools/humanlike_gate.mjs "${exePath}"`),
     'bench-determinism': () => {
       const a = benchOnce(), b = benchOnce();
       const ok = !!a && !!b && a.nodes === b.nodes;
