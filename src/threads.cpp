@@ -69,6 +69,13 @@ namespace Threads {
     searchStopped = true;
   }
 
+  void ponderhit() {
+    if (!searchSettings.ponder)
+      return;
+    searchSettings.ponder = false;
+    searchSettings.startTime = timeMillis();
+  }
+
   std::atomic<int> startedThreadsCount;
 
   void threadEntry(int index) {

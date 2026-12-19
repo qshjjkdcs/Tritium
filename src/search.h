@@ -16,6 +16,7 @@ namespace Search {
     int movestogo, depth;
     uint64_t nodes;
     bool fullDepthRetries = false; // Offline comparison only
+    bool ponder = false; // UCI pondering: no time limit until ponderhit
 
     Position position;
 

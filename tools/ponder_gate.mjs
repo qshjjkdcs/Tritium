@@ -1,0 +1,95 @@
+// Ponder gate: verify UCI ponder/ponderhit/stop semantics.
+//  - `go ponder ...` must not emit bestmove on its own
+//  - `ponderhit` switches to normal time management (clock starts then)
+//  - `stop` during ponder produces a bestmove promptly
+import { spawn } from 'node:child_process';
+
+class Engine {
+  constructor(path) {
+    this.child = spawn(path, [], { stdio: ['pipe', 'pipe', 'inherit'] });
+    this.buf = '';
+    this.waiters = [];
+    this.child.stdout.setEncoding('utf8');
+    this.child.stdout.on('data', chunk => {
+      this.buf += chunk;
+      let i;
+      while ((i = this.buf.indexOf('\n')) >= 0) {
+        const line = this.buf.slice(0, i).trim();
+        this.buf = this.buf.slice(i + 1);
+        if (line) this._line(line);
+      }
+    });
+  }
+  _line(line) {
+    for (let i = 0; i < this.waiters.length; i++) {
+      const w = this.waiters[i];
+      if (w.pred(line)) { this.waiters.splice(i, 1); w.resolve(line); i--; }
+    }
+  }
+  send(text) { this.child.stdin.write(text + '\n'); }
+  waitFor(pred, timeoutMs = 20000) {
+    return new Promise((resolve, reject) => {
+      const w = { pred, resolve };
+      const timer = setTimeout(() => {
+        this.waiters = this.waiters.filter(x => x !== w);
+        reject(new Error('timeout waiting for engine output'));
+      }, timeoutMs);
+      const orig = w.resolve;
+      w.resolve = v => { clearTimeout(timer); resolve(v); };
+      this.waiters.push(w);
+    });
+  }
+}
+
+const delay = ms => new Promise(r => setTimeout(r, ms));
+const engine = new Engine(process.argv[2] || './Tritium');
+
+engine.send('uci');
+await engine.waitFor(l => l === 'uciok');
+engine.send('isready');
+await engine.waitFor(l => l === 'readyok');
+
+// 1) ponder does not emit bestmove on its own; ponderhit starts the clock.
+{
+  engine.send('position startpos');
+  engine.send('go ponder wtime 1000 btime 1000');
+  const pending = engine.waitFor(l => l.startsWith('bestmove '));
+  const early = await Promise.race([
+    pending.then(l => ({ line: l })),
+    delay(400).then(() => ({ timeout: true })),
+  ]);
+  if (early.line) throw new Error('bestmove emitted before ponderhit: ' + early.line);
+  console.log('ponder: no bestmove within 400ms (expected)');
+  const t0 = Date.now();
+  engine.send('ponderhit');
+  const line = await pending;
+  const dt = Date.now() - t0;
+  console.log(`ponderhit -> ${line} in ${dt}ms`);
+  if (dt > 4000) throw new Error('ponderhit search did not stop in time: ' + dt + 'ms');
+  if (line.split(/\s+/)[1] === '0000' || !line.split(/\s+/)[1]) throw new Error('no move: ' + line);
+}
+
+// 2) stop during ponder produces a bestmove.
+{
+  engine.send('ucinewgame');
+  engine.send('isready');
+  await engine.waitFor(l => l === 'readyok');
+  engine.send('position startpos');
+  engine.send('go ponder wtime 1000 btime 1000');
+  const pending = engine.waitFor(l => l.startsWith('bestmove '));
+  const early = await Promise.race([
+    pending.then(l => ({ line: l })),
+    delay(300).then(() => ({ timeout: true })),
+  ]);
+  if (early.line) throw new Error('bestmove emitted while pondering');
+  const t0 = Date.now();
+  engine.send('stop');
+  const line = await pending;
+  const dt = Date.now() - t0;
+  console.log(`stop during ponder -> ${line} in ${dt}ms`);
+  if (dt > 3000) throw new Error('stop during ponder too slow: ' + dt + 'ms');
+}
+
+engine.send('quit');
+await new Promise(r => engine.child.on('close', r));
+console.log('ponder_gate: OK');

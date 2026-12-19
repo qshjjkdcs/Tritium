@@ -1266,13 +1266,17 @@ namespace Search {
 
     maxTime = 999999999999LL;
 
-    if (settings.standardTimeLimit()) {
-      int64_t stdMaxTime;
-      TimeMan::calcOptimumTime(settings, rootPos.sideToMove, &optimumTime, &stdMaxTime);
-      maxTime = std::min(maxTime, stdMaxTime);
+    // While pondering no time limit applies; ponderhit() switches to normal
+    // time management with the clock starting at the hit.
+    if (!settings.ponder) {
+      if (settings.standardTimeLimit()) {
+        int64_t stdMaxTime;
+        TimeMan::calcOptimumTime(settings, rootPos.sideToMove, &optimumTime, &stdMaxTime);
+        maxTime = std::min(maxTime, stdMaxTime);
+      }
+      if (settings.movetime)
+        maxTime = std::min(maxTime, settings.movetime - int64_t(UCI::Options["Move Overhead"]));
     }
-    if (settings.movetime)
-      maxTime = std::min(maxTime, settings.movetime - int64_t(UCI::Options["Move Overhead"]));
 
     ply = 0;
     maxTimeCounter = 0;
@@ -1295,6 +1299,7 @@ namespace Search {
 
     bool naturalExit = true;
     bool fullDepth = false;
+    bool pondering = settings.ponder;
 
     // TM variables
     Move idPrevMove = MOVE_NONE;
@@ -1426,6 +1431,19 @@ namespace Search {
         for (int i = 0; i < multiPV; i++)
           printInfo(completeDepth, i+1, rootMoves[i].score, getPvString(rootMoves[i]));
 
+      if (pondering && !settings.ponder) {
+        pondering = false;
+        maxTime = 999999999999LL;
+        optimumTime = 999999999999LL;
+        if (settings.standardTimeLimit()) {
+          int64_t stdMaxTime;
+          TimeMan::calcOptimumTime(settings, rootPos.sideToMove, &optimumTime, &stdMaxTime);
+          maxTime = std::min(maxTime, stdMaxTime);
+        }
+        if (settings.movetime)
+          maxTime = std::min(maxTime, settings.movetime - int64_t(UCI::Options["Move Overhead"]));
+      }
+
       if (elapsedTime() >= maxTime)
         goto bestMoveDecided;
 
@@ -1437,7 +1455,7 @@ namespace Search {
       else
         searchStability = 0;
 
-      if (settings.standardTimeLimit() && rootDepth >= 4) {
+      if (!pondering && settings.standardTimeLimit() && rootDepth >= 4) {
         int bmNodes = rootMoves[0].nodes;
         double notBestNodes = 1.0 - (bmNodes / double(nodesSearched));
         double nodesFactor     = (tm1/100.0) + notBestNodes * (tm0/100.0);
