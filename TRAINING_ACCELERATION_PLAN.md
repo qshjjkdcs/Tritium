@@ -62,3 +62,6 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 
 ## Cache measurement (training_dataset --cache)
 - cold 11.0 s -> warm 0.27 s / 0.15 s (7.7 MB JSON cache). ~40-70x warm speedup. --cache <dir> is optional; .cache/ git-ignored.
+
+## Advanced techniques (behind flags, all off by default)
+- tools/feature_flags.mjs registers the 10 advanced techniques (auxiliaryObjectives, activeLearning, metaLearning, populationBasedTraining, continualLearning, adversarialSelfPlay, targetedSearchControl, adaptiveLossWeighting, multiFidelity, quantizationAwareTraining). All false; enable via env TRITIUM_FLAG_<UPPER_SNAKE>=1. None implemented yet; tests in tests/feature_flags.test.mjs.

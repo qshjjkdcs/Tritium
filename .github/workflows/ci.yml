@@ -141,6 +141,9 @@ jobs:
       - name: Training acceleration integration test
         run: node --test tests/training_pipeline_integration.test.mjs
 
+      - name: Advanced training feature flag tests
+        run: node --test tests/feature_flags.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
