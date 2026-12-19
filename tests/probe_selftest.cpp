@@ -5,6 +5,7 @@
 #include "position.h"
 #include "zobrist.h"
 
+#include <climits>
 #include <cstdio>
 #include <vector>
 
@@ -49,6 +50,26 @@ int main() {
       std::printf("FAIL: positionKey\n");
       return 1;
     }
+  }
+
+  {
+    const Score win = SCORE_TB_WIN_IN_MAX_PLY;
+    const Score loss = SCORE_TB_LOSS_IN_MAX_PLY;
+    for (const Score best : {win, loss + 1, SCORE_MATE - 1, loss}) {
+      const auto ch = prober.select(root, {{rd2, best}, {rd1, best - 1}}, profile);
+      if (ch.move != rd2 || ch.isProbe) {
+        std::printf("FAIL: probe crossed forced score boundary at %d\n", best);
+        return 1;
+      }
+    }
+    const Move diagonal = createMove(SQ_D3, SQ_C2, MT_NORMAL);
+    const auto ch = prober.select(root, {{rd1, SCORE_NONE}, {diagonal, 900}, {rd2, 10}}, profile);
+    if (ch.move != rd2 || ch.isProbe) return 1;
+    if (prober.select(root, {{MOVE_NONE, 100}, {rd1, -SCORE_INFINITE}}, profile).move != MOVE_NONE)
+      return 1;
+    if (prober.select(root, {{rd2, 0}, {rd1, -30}}, profile).move != rd1) return 1;
+    if (Tritium::ActiveProber(INT_MAX).select(root, {{rd2, -50}, {rd1, -60}}, profile).move != rd1)
+      return 1;
   }
 
   std::printf("probe_selftest: OK\n");

@@ -25,7 +25,9 @@ struct ProbeChoice {
 // Chooses a "safe probe": among candidates objectively within marginCp of the
 // best score, selects the move leading to a position where the opponent has a
 // recorded weakness (probe value = number of matching weakness records).
-// Without any match, falls back to the best-scoring candidate.
+// Ignore illegal moves and unset or infinite scores. Return MOVE_NONE if none remain.
+// Preserve the objective best for forced results. Only compare ordinary scores
+// within the centipawn margin. Without a match, keep the objective best.
 class ActiveProber {
 public:
   explicit ActiveProber(Score marginCp = 30);

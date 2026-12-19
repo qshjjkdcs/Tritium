@@ -3,6 +3,7 @@
 
 #include "move.h"
 
+#include <climits>
 #include <cstdio>
 
 int main() {
@@ -47,6 +48,14 @@ int main() {
     return 1;
   }
   if (hotspots[0].averageLossCp != 400.0) { std::printf("FAIL: average loss\n"); return 1; }
+
+  profile.weaknesses.clear();
+  w.seeLossCp = INT_MAX;
+  profile.weaknesses.assign(2, w);
+  const auto large = Tritium::findWeaknessHotspots(profile, 2);
+  if (large.size() != 1 || large.front().averageLossCp != INT_MAX) {
+    std::printf("FAIL: loss sum overflow\n"); return 1;
+  }
 
   std::printf("weakness_analysis_selftest: OK\n");
   return 0;

@@ -63,3 +63,19 @@ observations before smoothing. All six patched tests passed locally on
 b570a18. Remaining work includes validating external FENs before parsing,
 atomic profile replacement and a versioned identity migration if same-ID
 human and engine profiles must coexist.
+
+## 2026-12-19 | M7 review #13 | 2b57d7b through e3f719e
+
+Both push runs for the previous merge passed. Reviewed de1b2b5 and 50afa88.
+The offline selector preferred a synthetic 31744 probe over a 31745 tablebase
+win. Two INT_MAX loss records also overflowed the phase sum. Both tests
+failed before the patch. Preserve forced scores, filter invalid candidates
+before ranking, compare bounded differences and accumulate losses in 64 bits.
+Index weakness positions once per selection to avoid repeated FEN parsing.
+
+WinLibs AVX2 -O2 with net87perm.bin passed eight self-tests, depth-five
+start perft (4865609) and bench (3125283 nodes). These checks do not measure
+strength. Keep probing offline pending exposure-normalized weakness rates,
+independent evidence across games, latency bounds and paired matches against
+the incumbent and a pinned Stockfish build. Raw counts can reflect opportunity
+frequency. Tied forced outcomes require a separate distance policy.
