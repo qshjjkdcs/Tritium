@@ -73,7 +73,7 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 
 | Advanced technique | Flag | Status |
 |---|---|---|
-| Auxiliary learning objectives | auxiliaryObjectives | NOT STARTED |
+| Auxiliary learning objectives | auxiliaryObjectives | v1 target helpers (`tools/auxiliary_targets.mjs`) |
 | Active learning | activeLearning | v1 acquisition scoring (	ools/active_learning.mjs) |
 | Meta-learning / adaptive opponent curriculum | metaLearning | NOT STARTED |
 | Population-based training | populationBasedTraining | v1 helper (`tools/population_based.mjs`) |

@@ -156,6 +156,9 @@ jobs:
       - name: Adaptive loss weight tests
         run: node --test tests/adaptive_loss_weights.test.mjs
 
+      - name: Auxiliary objective target tests
+        run: node --test tests/auxiliary_targets.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

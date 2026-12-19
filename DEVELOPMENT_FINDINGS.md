@@ -233,3 +233,4 @@ the same mistakes.
 - Advanced training: multiFidelity successive halving v1 (tools/successive_halving.mjs; flag off).
 - Advanced training: populationBasedTraining v1 helper (tools/population_based.mjs; copy+perturb worst, flag off).
 - Advanced training: adaptiveLossWeighting v1 helper (tools/adaptive_loss_weights.mjs; bounded, validation-nudged; flag off).
+- Advanced training: auxiliaryObjectives v1 target helpers (tools/auxiliary_targets.mjs: WDL vector, normalized entropy, expected score; flag off).
