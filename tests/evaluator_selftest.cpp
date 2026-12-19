@@ -1,5 +1,9 @@
 // Self-test for the Tritium primary evaluator contract.
 #include "evaluator.h"
+#include "cuckoo.h"
+#include "threads.h"
+#include "tt.h"
+#include "uci.h"
 #include "position.h"
 #include "zobrist.h"
 
@@ -57,6 +61,34 @@ int main() {
     std::printf("FAIL: unexpected evaluator version\n");
     return 1;
   }
+
+  // Equal scores alone cannot tell us whether the modular path was selected.
+  Cuckoo::init();
+  Search::init();
+  UCI::init();
+  Threads::setThreadCount(2);
+  TT::resize(8);
+  bool ok = true;
+  auto checkDispatch = [&](const char* enabled, const char* contempt, bool expected) {
+    UCI::Options["ModularEval"].set(enabled);
+    UCI::Options["Contempt"].set(contempt);
+    Search::Settings settings;
+    settings.position = start;
+    settings.depth = 3;
+    settings.startTime = timeMillis();
+    TT::nextSearch();
+    Threads::startSearch(settings);
+    Threads::waitForSearch();
+    for (const auto* worker : Threads::searchThreads)
+      if (worker->useModularEval != expected) ok = false;
+  };
+  checkDispatch("true", "0", true);
+  checkDispatch("invalid", "0", true);
+  checkDispatch("true", "120", false);
+  checkDispatch("true", "0", true);
+  checkDispatch("false", "0", false);
+  Threads::setThreadCount(0);
+  if (!ok) { std::printf("FAIL: evaluator dispatch\n"); return 1; }
 
   std::printf("evaluator_selftest: OK\n");
   return 0;
