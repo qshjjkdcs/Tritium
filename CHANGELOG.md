@@ -69,3 +69,20 @@ All notable changes to Tritium are recorded here, newest first.
   M20 UCB bandit; M21 high-adaptivity mode controller; M22 weakness
   packages; M23 lifecycle ledger.
 - UCI eval now also prints the heuristic WDL estimate (White perspective).
+
+### Post-audit fixes and validation (2026-12-19 night)
+
+- M11: worker loop duplication on setBudget fixed (generation counter); expired-lease
+  results are rejected and the task requeued.
+- M9: UCI combo options print standard default/var fields; humanlike hook skips
+  unscored root lines; calibration wording clarified (synthetic spread only).
+- M2/#55: Option::operator std::string() accepts check/combo/spin options
+  (debug-build assert fix).
+- #48 (M7 replication) re-landed with the shadow_lab intermittent crash fixed
+  (string_view lambda -> std::string).
+- M16 PRs #53/#54 merged: engine identity isolation, signal transfer study,
+  paired-match evidence gate.
+- Real human-game validation: 1000-game Lichess sample, 868 usable, coverage 15%,
+  adaptive top-1 13.5% vs uniform 4.2%, logLoss 3.047 vs 3.297 (ECE worse).
+- Stockfish sf_19 baseline: 54 games, 0W 31L 23D (SPRT continue).
+- Added tools/pgn_to_holdout.mjs, EVIDENCE_LOG.md, TRITIUM_HOLDOUT_ALPHA hook.
