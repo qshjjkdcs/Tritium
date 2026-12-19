@@ -102,6 +102,24 @@ try {
   send('d');
   assert.equal((await until(/^FEN: /)).at(-1), 'FEN: ' + king, 'King entered check');
 
+  // Reject inconsistent metadata before move generation. Keep the last good root.
+  for (const bad of [
+    '4k3/8/8/8/8/8/8/4K3 w K - 0 1',
+    'r3k3/8/8/8/8/8/8/4K3 b k - 0 1',
+    '4k3/8/8/4P3/8/8/8/4K3 w - d6 0 2',
+    '4k3/8/3n4/3pP3/8/8/8/4K3 w - d6 0 2',
+    '4k3/8/8/3pP3/8/8/8/4K3 w - d3 0 2',
+    '4k3/8/8/8/8/8/4K3/4P3 w - - 0 1',
+    '4k3/4R3/8/8/8/8/8/4K3 w - - 0 1',
+    '8/8/8/8/8/8/4k3/4K3 w - - 0 1',
+  ]) {
+    send('position fen ' + bad);
+    send('d');
+    const reply = await until(/^FEN: /);
+    assert(reply.includes('info string invalid fen'), bad);
+    assert.equal(reply.at(-1), 'FEN: ' + king, bad);
+  }
+
   for (const fen of [
     king,
     'r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1',

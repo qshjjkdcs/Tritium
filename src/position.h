@@ -182,7 +182,11 @@ struct alignas(32) Position {
 
 std::ostream& operator<<(std::ostream& stream, Position& sqr);
 
-// Validation for untrusted FEN input before Position::setToFen.
+// Checked boundary for external positions. Leaves out unchanged on failure.
+// Requires initialized bitboards and Zobrist keys.
+bool tryLoadFen(Position& out, const std::string& fen);
+
+// Field syntax only. Use tryLoadFen before generating moves.
 // Requires 4-6 fields: 8 ranks of 8 squares, exactly one king per side,
 // side 'w'/'b', a valid castling field, a valid en-passant square and
 // non-negative numeric clocks when present.
