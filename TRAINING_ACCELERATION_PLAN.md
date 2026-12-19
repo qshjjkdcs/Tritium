@@ -21,7 +21,7 @@ measurements; advanced items behind flags; no paid cloud without approval.
 |---|---|---|
 | 1 | Adaptive search allocation | **v1 planner implemented** — `tools/search_allocation.mjs` (cheap-signal score, deep budget, random control sample) |
 | 2 | Prioritized experience replay | **v1 sampler implemented** — `tools/replay_priorities.mjs` |
-| 3 | Multi-teacher distillation | NOT STARTED |
+| 3 | Multi-teacher distillation | **v1 helpers implemented** — `tools/teacher_scores.mjs` (white-perspective normalisation, mate handling, WDL, agreement) |
 | 4 | Curriculum learning | NOT STARTED |
 | 5 | Warm-start / incremental training | NOT STARTED |
 | 6 | Intelligent dataset filtering | **v1 implemented** — `tools/training_dataset.mjs` |

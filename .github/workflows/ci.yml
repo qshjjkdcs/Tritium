@@ -123,6 +123,9 @@ jobs:
       - name: Adaptive search allocation tests
         run: node --test tests/search_allocation.test.mjs
 
+      - name: Teacher score normalisation tests
+        run: node --test tests/teacher_scores.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 
