@@ -39,6 +39,17 @@ int main() {
     if (!ch.isProbe || ch.move != rd1) { std::printf("FAIL: probe selection\n"); return 1; }
   }
   {
+    const auto same = prober.select(root, {{rd1, 100}, {rd2, 95}}, profile);
+    const auto tie = prober.select(root, {{rd2, 100}, {rd1, 100}}, profile);
+    const auto lower = prober.select(root, {{rd2, 100}, {rd1, 95}}, profile);
+    if (!same.isProbe || same.changedMove() || same.baseline != rd1 || same.objectiveCost
+        || !tie.changedMove() || tie.baseline != rd2 || tie.objectiveCost
+        || !lower.changedMove() || lower.objectiveCost != 5) {
+      std::printf("FAIL: probe decision audit\n");
+      return 1;
+    }
+  }
+  {
     // Out-of-margin candidate is not a safe probe -> falls back to best score.
     std::vector<Tritium::ProbeCandidate> cands = {{rd2, 100}, {rd1, 0}};
     const Tritium::ProbeChoice ch = prober.select(root, cands, profile);

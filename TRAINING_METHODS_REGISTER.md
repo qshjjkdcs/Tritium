@@ -18,11 +18,11 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | # | Technique | Tier | Status |
 | --- | --- | --- | --- |
 | 1 | Large-scale supervised pretraining | 1 | NOT STARTED |
-| 2 | Multi-teacher knowledge distillation | 1 | NOT STARTED |
+| 2 | Multi-teacher knowledge distillation | 1 | UNDER RESEARCH |
 | 3 | Synthetic training-data generation | 1 | UNDER RESEARCH |
 | 4 | Contrastive learning | 2 | NOT STARTED |
 | 5 | Masked-position prediction | 3 | NOT STARTED |
-| 6 | Curriculum learning | 1 | NOT STARTED |
+| 6 | Curriculum learning | 1 | UNDER RESEARCH |
 | 7 | Dynamic data mixture optimisation | 2 | NOT STARTED |
 
 ## Group B — Preference optimisation and reinforcement learning
@@ -47,10 +47,10 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | --- | --- | --- | --- |
 | 19 | Iterative self-training | 1 | NOT STARTED |
 | 20 | Self-play reinforcement learning | 1 | NOT STARTED |
-| 21 | Population-based training | 2 | NOT STARTED |
+| 21 | Population-based training | 2 | UNDER RESEARCH |
 | 22 | League-based training | 1 | NOT STARTED |
 | 23 | Adversarial training | 2 | NOT STARTED |
-| 24 | Hard-example mining | 1 | NOT STARTED |
+| 24 | Hard-example mining | 1 | UNDER RESEARCH |
 | 25 | Continual learning | 2 | NOT STARTED |
 | 26 | Meta-learning | 3 | NOT STARTED |
 | 27 | Few-shot adaptation | 2 | NOT STARTED |
@@ -64,12 +64,12 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 | 30 | LoRA and parameter-efficient adapters | 3 | NOT STARTED |
 | 31 | Multi-task learning | 2 | NOT STARTED |
 | 32 | Representation learning | 1 | NOT STARTED |
-| 33 | Auxiliary-task training | 2 | NOT STARTED |
+| 33 | Auxiliary-task training | 2 | UNDER RESEARCH |
 | 34 | Quantisation-aware training | 1 | NOT STARTED |
 | 35 | Knowledge and dataset distillation | 2 | NOT STARTED |
 | 36 | Online distillation | 3 | NOT STARTED |
 | 37 | Elastic Weight Consolidation | 3 | NOT STARTED |
-| 38 | Adaptive learning-rate optimisation | 1 | NOT STARTED |
+| 38 | Adaptive learning-rate optimisation | 1 | UNDER RESEARCH |
 | 39 | Curriculum-aware sampling | 2 | NOT STARTED |
 | 40 | Synthetic preference-data generation | 2 | NOT STARTED |
 
@@ -77,7 +77,7 @@ Tier classification (from the prompt): **Tier 1** established foundations;
 
 | # | Technique | Tier | Status |
 | --- | --- | --- | --- |
-| 41 | Test-time compute scaling | 2 | NOT STARTED |
+| 41 | Test-time compute scaling | 2 | UNDER RESEARCH |
 | 42 | Best-of-N candidate generation | 2 | NOT STARTED |
 | 43 | Search-augmented reasoning | 1 | NOT STARTED |
 | 44 | Verifier-guided training | 1 | NOT STARTED |
@@ -106,3 +106,13 @@ Compare all-one rates against fixed phase rates on identical proposals.
 Measure wall time including replay, teacher calls, phase coverage and
 held-out loss before adoption. The queue saves no compute unless avoided
 labelling costs exceed filtering overhead. No training or deployment enabled.
+
+## v1 module mapping (training-acceleration helpers, 2026-12-20)
+- #2 multi-teacher distillation -> tools/teacher_scores.mjs (teacher normalisation + compareTeachers; no student training yet).
+- #6 curriculum learning -> tools/curriculum_weights.mjs (game-phase focus boost + uniform floor).
+- #21 population-based training -> tools/population_based.mjs.
+- #24 hard-example mining -> tools/active_learning.mjs + weakness_scan.
+- #33 auxiliary-task training -> tools/auxiliary_targets.mjs.
+- #38 adaptive learning-rate -> tools/warm_start.mjs (lrAt warmup+cosine).
+- #41 test-time compute scaling -> tools/search_allocation.mjs (budget allocation).
+All seven remain UNDER RESEARCH until measured in the actual trainer.
