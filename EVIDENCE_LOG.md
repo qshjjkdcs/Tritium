@@ -149,3 +149,7 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Result: new 4W 89D 7L (48.5%); pair counts [0,6,41,3,0]; -10.43 Elo, whole-pair 95% interval -31.35 to +10.43. No flags/illegal/crashes/missing telemetry. 84 repetition draws.
 - Old 1,468.608 s / 1,822,057,811 nodes; new 1,509.039 s / 1,838,586,691 nodes.
 - Pilot only - no basis to increase the cap; keep old. No production engine change. Tooling separate from live policy.
+
+## PR #75 merged: Elo tournament controller + registered 100-game time-allocation pilot (tooling only)
+- 50 paired families, 10+0.1, registration cc73a146; candidate 0.025 -> 0.032 cap was -10.43 Elo (95% CI -31.35..+10.43) => keep old, no production engine change.
+- After merge: make test exit 0; 137/137 node tests pass.
