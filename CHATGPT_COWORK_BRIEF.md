@@ -74,3 +74,10 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
 - We built: version registry (promote/rollback), self-play generator (UCI self-play + PGN provenance), selftrain cycle (self-play -> dataset), prepare (WDL labels, curriculum sampleWeight, replayProbability, warm-start LR recipe, adaptive loss weights, active learning selection, auxiliary targets, multi-fidelity plan), promotion gate (paired bootstrap accept), evaluate subcommand.
 - MISSING: the trainer. Obsidian NNUE: FeatureWeights[13][2][6][64][1536] int16, FeatureBiases[1536]; L1Weights[8][1536][16] int8, L1Biases[8][16] float; L2Weights[8][32][32] float, L2Biases[8][32]; L3Weights[8][32] float, L3Biases[8] (net87perm.bin ~30.9 MB). Forward: int16 accumulator -> [0,255] clamps -> mulhi -> uint8 ftOut -> int8 dpbusd -> clipped ReLU + square (L1->L2=16) -> ReLU (L2->L3=32) -> dot -> *400.
 - Ask ChatGPT: design + implement an NNUE trainer for this architecture (features/king buckets, quantisation, loss, data pipeline from training.jsonl), or a compatible existing trainer config; plan GPU use (RTX 5060 8GB).
+
+### Trainer status at 11:00 (for the 12:05 co-work)
+- tools/nnue_train.py: numpy NNUE trainer; forward matches engine (startpos eval 76.25 -> prints 76). L2 orientation l1o @ L2W[bucket].
+- 60-game self-play set (20 ms): 7,583 records, 50/60 draws -> WDL targets 6300x0.5, 645x1, 638x0.
+- lr .002 x10 epochs: val .9056 -> .7032 best; candidate 50 ms match 0W-8L (worse). lr .0002 x3: val .7435, 50 ms champion 7W-1D. decisive-boost 3: val .7044; at 10 ms candidate scored .75 (degenerate gate CI -> rejected); at 50 ms score .031 -> rejected.
+- Quantised val loss ~= float (.7030 vs .7032) -> quantisation not the culprit.
+- OPEN QUESTION for ChatGPT: why does val loss fall but strength drop? Needs: much more data (games scale), better loss/target (search-score distillation?), batching/Adam, LR/regularisation, or backbone freeze.
