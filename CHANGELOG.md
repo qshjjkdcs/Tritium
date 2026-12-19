@@ -120,3 +120,4 @@ All notable changes to Tritium are recorded here, newest first.
 - PR #67/#72/#73: M5/M6 explicit target + training cutoff; M7/M8 baseline move + objective cost; local synthetic-teacher capacity measurement.
 - New owner requirements: platform parity with Stockfish + downloadable exe (PLATFORM_SUPPORT.md); Obsidian 16.0 frozen comparison baseline + measurable strength gains through controlled testing (BENCHMARKS/OBSIDIAN_BASELINE.md).
 - CI: push trigger reduced to main only; GitHub Actions billing block recorded (owner action needed).
+- Training-technique v1 helpers added 2026-12-20: adversarialSelfPlay, continualLearning, quantizationAwareTraining, metaLearning opponent curriculum, targetedSearchControl; LLM techniques #42 Best-of-N, #43 Search-augmented reasoning, #44 Verifier-guided, #45 Iterative generate-evaluate-update (all UNDER RESEARCH/off by default).
