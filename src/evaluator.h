@@ -29,5 +29,24 @@ public:
   int version() const override { return 1; }
 };
 
-} // namespace Tritium
+// Optional WDL output from WHITE's perspective (probabilities sum to 1).
+// NOTE: this is a logistic heuristic mapping of the centipawn score — the
+// inherited network has no trained WDL head, so it is not a calibrated model.
+struct WdlEstimate {
+  double win = 0.0;
+  double draw = 0.0;
+  double loss = 0.0;
+};
 
+WdlEstimate wdlFromScore(Score whiteCp);
+
+// Deterministic, dependency-free material-only fallback evaluator (White
+// perspective, centipawns). For ablation and for paths where the primary
+// NNUE is unavailable.
+class MaterialEvaluator final : public IEvaluator {
+public:
+  Score evaluate(Position& pos) override;
+  int version() const override { return 1; }
+};
+
+} // namespace Tritium
