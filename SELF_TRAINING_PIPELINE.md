@@ -82,3 +82,23 @@ node tools/version_registry.mjs registry.json rollback
 ```
 Note: eval rule = 95% paired-bootstrap CI lower bound > 0 and non-degenerate; pilot only until powered.
 - Baseline (2026-12-20 10:08): 4 self-play games, movetime 50, max 200 plies, pilot openings -> 14.5 s wall, 367 records, 347 unique keys, train 367 (val/test 0 at this tiny size).
+
+## NNUE trainer prototype (tools/nnue_train.py, round 282)
+
+First numpy trainer for the Obsidian net. Forward matches the engine bit-for-bit on startpos
+(`eval` prints 76; our forward gives 76.25 = 76 after integer truncation).
+
+- Reads net87perm.bin (FW 13x2x6x64x1536 int16, FB 1536, L1W 8x1536x16 int8, L1B 8x16,
+  L2W 8x32x32, L2B 8x32, L3W 8x32, L3B 8). Note L2 orientation: l2 = l1o @ L2W[bucket] + L2B.
+- Features: king-bucket[rel king], colour (own/opponent), piece type, relative square;
+  mirror sq^7 when king is on files e/f/g/h. Activation: clip(acc[:768],0,255) *
+  clip(acc[768:],0,255) >> 9 (two perspectives, 1536 values); L1 int8 then L1Mul=1/16256.
+- Loss: logistic on WDL target (1/0.5/0), weighted by sampleWeight; SGD per sample (float
+  shadow weights, quantise int16/int8 only at write).
+- CLI: `python tools/nnue_train.py --data training.jsonl --net net87perm.bin --out cand.bin --epochs 5 --lr 0.002`
+- Smoke (367-record dataset, 5 epochs): loss 0.7481 -> 0.7143; candidate rebuilt with
+  EVALFILE=cand_test.bin gives startpos eval -28 (champion +76); build command:
+  `make clean; make -j4 nopgo build=avx2 EVALFILE=cand.bin` then restore with make clean + default.
+- NOT strength-validated (367 records only, likely too little). Next: more self-play data,
+  better LR schedule (recipe.lr), replay/curriculum weights, validation loss, and a proper
+  paired-match gate before any promotion.
