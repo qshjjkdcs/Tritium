@@ -26,6 +26,7 @@ int main() {
   w.fen = "4k3/3r4/8/8/3P4/8/8/3RK3 b - - 0 1";
   w.move = createMove(SQ_D7, SQ_D4, MT_NORMAL);
   w.category = Tritium::WeaknessCategory::TacticalBlunder;
+  w.seeLossCp = 500;
   p.weaknesses.push_back(w);
 
   // UCI move conversion round-trip.
@@ -46,6 +47,7 @@ int main() {
   if (q.moves[1].fen.find("4P3") == std::string::npos) { std::printf("FAIL: fen\n"); return 1; }
   if (q.weaknesses.size() != 1) { std::printf("FAIL: weakness count\n"); return 1; }
   if (move_from(q.weaknesses[0].move) != SQ_D7 || move_to(q.weaknesses[0].move) != SQ_D4) { std::printf("FAIL: weakness move\n"); return 1; }
+  if (q.weaknesses[0].seeLossCp != 500) { std::printf("FAIL: weakness seeLossCp\n"); return 1; }
   if (q.weaknesses[0].fen.find("3RK3") == std::string::npos) { std::printf("FAIL: weakness fen\n"); return 1; }
 
   // Import/export round-trip through serialize/deserialize.

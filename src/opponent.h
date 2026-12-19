@@ -42,6 +42,10 @@ bool deserializeProfile(const std::string& text, OpponentProfile& out);
 // it to the profile and return true.
 bool analyzeAndRecord(OpponentProfile& profile, const Position& before, Move move);
 
+// Record a move the opponent played in `before` (appends to profile.moves)
+// and run weakness analysis on it. Returns true when a weakness was recorded.
+bool recordOpponentMove(OpponentProfile& profile, const Position& before, Move move);
+
 // Simple, dependency-free, line-based profile store.
 //
 // Profiles are private data and must never be committed to the repository.

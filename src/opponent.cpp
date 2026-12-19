@@ -81,7 +81,7 @@ std::string serializeProfile(const OpponentProfile& p) {
     os << "move " << m.uci << " " << m.fen << "\n";
   for (const auto& w : p.weaknesses) {
     const char* cat = w.category == WeaknessCategory::TacticalBlunder ? "tactical_blunder" : "tactical_blunder";
-    os << "weak " << moveToUci(w.move) << " " << cat << " " << w.fen << "\n";
+    os << "weak " << moveToUci(w.move) << " " << cat << " " << w.seeLossCp << " " << w.fen << "\n";
   }
   return os.str();
 }
@@ -121,10 +121,12 @@ bool deserializeProfile(const std::string& text, OpponentProfile& out) {
       out.moves.push_back(m);
     } else if (key == "weak") {
       std::string uci, cat;
-      is >> uci >> cat;
+      int loss = 0;
+      is >> uci >> cat >> loss;
       Weakness w;
       w.move = uciToMove(uci);
       w.category = WeaknessCategory::TacticalBlunder;
+      w.seeLossCp = loss;
       std::getline(is, w.fen);
       trim(w.fen);
       out.weaknesses.push_back(w);

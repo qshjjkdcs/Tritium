@@ -1,4 +1,4 @@
-// Self-test for the response predictor (M6).
+// Self-test for the response predictor (M6, Laplace-smoothed).
 #include "prediction.h"
 
 #include "position.h"
@@ -26,21 +26,37 @@ int main() {
   profile.moves.push_back({"c7c5", fen});
   profile.moves.push_back({"e7e5", fen});
 
-  Tritium::ResponsePredictor predictor;
+  Tritium::ResponsePredictor predictor; // default alpha = 0.5
   const Tritium::ResponsePrediction pred = predictor.predict(profile, afterE4);
   std::printf("observations = %d, moves = %zu\n", pred.observations, pred.moves.size());
-  for (const auto& m : pred.moves)
-    std::printf("  %s %.4f\n", m.uci.c_str(), m.probability);
 
   if (pred.observations != 3) { std::printf("FAIL: observations\n"); return 1; }
-  if (pred.moves.size() != 2) { std::printf("FAIL: size\n"); return 1; }
-  if (pred.moves[0].uci != "e7e5") { std::printf("FAIL: top move\n"); return 1; }
-  if (std::fabs(pred.moves[0].probability - 2.0 / 3.0) > 1e-9) { std::printf("FAIL: prob0\n"); return 1; }
-  if (std::fabs(pred.moves[1].probability - 1.0 / 3.0) > 1e-9) { std::printf("FAIL: prob1\n"); return 1; }
+  if (pred.moves.empty()) { std::printf("FAIL: no moves\n"); return 1; }
 
-  // Unseen position -> empty distribution (no fabricated prediction).
+  double sum = 0.0;
+  for (const auto& m : pred.moves) sum += m.probability;
+  if (std::fabs(sum - 1.0) > 1e-9) { std::printf("FAIL: probabilities sum to %.12f\n", sum); return 1; }
+
+  const Tritium::PredictedMove* top = pred.best();
+  if (!top || top->uci != "e7e5") { std::printf("FAIL: top move\n"); return 1; }
+
+  const double alpha = 0.5;
+  const double expectedTop = (2.0 + alpha) / (3.0 + alpha * double(pred.moves.size()));
+  if (std::fabs(top->probability - expectedTop) > 1e-9) { std::printf("FAIL: smoothed probability\n"); return 1; }
+
+  bool foundC5 = false;
+  for (const auto& m : pred.moves) {
+    if (m.uci == "c7c5") {
+      foundC5 = true;
+      if (!(m.probability > 0.0 && m.probability < top->probability)) { std::printf("FAIL: c7c5 probability\n"); return 1; }
+    }
+    if (!(m.probability > 0.0)) { std::printf("FAIL: zero probability for legal move\n"); return 1; }
+  }
+  if (!foundC5) { std::printf("FAIL: c7c5 missing\n"); return 1; }
+
+  // Unseen position -> empty (no fabricated prediction).
   const Tritium::ResponsePrediction none = predictor.predict(profile, start);
-  if (none.observations != 0 || !none.moves.empty()) { std::printf("FAIL: unseen position\n"); return 1; }
+  if (none.observations != 0 || !none.moves.empty() || none.best() != nullptr) { std::printf("FAIL: unseen position\n"); return 1; }
 
   std::printf("prediction_selftest: OK\n");
   return 0;

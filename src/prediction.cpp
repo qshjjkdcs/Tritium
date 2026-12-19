@@ -1,11 +1,14 @@
 #include "prediction.h"
 
+#include "movegen.h"
 #include "position.h"
 
 #include <algorithm>
 #include <map>
 
 namespace Tritium {
+
+ResponsePredictor::ResponsePredictor(double laplaceAlpha) : alpha_(laplaceAlpha) {}
 
 ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
                                               const Position& pos) const {
@@ -14,18 +17,31 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
 
   std::map<std::string, int> freq;
   for (const auto& m : profile.moves) {
-    if (m.fen == fen)
+    if (m.fen == fen) {
       freq[m.uci]++;
+      result.observations++;
+    }
   }
-  if (freq.empty())
+  if (result.observations == 0)
     return result;
 
-  for (const auto& kv : freq)
-    result.observations += kv.second;
+  MoveList all, legal;
+  getStageMoves(pos, ADD_ALL_MOVES, &all);
+  for (int i = 0; i < all.size(); ++i)
+    if (pos.isLegal(all[i].move))
+      legal.add(all[i].move);
 
-  result.moves.reserve(freq.size());
-  for (const auto& kv : freq)
-    result.moves.push_back(PredictedMove{kv.first, double(kv.second) / double(result.observations)});
+  if (legal.size() == 0)
+    return result;
+
+  const double denom = double(result.observations) + alpha_ * double(legal.size());
+  result.moves.reserve(legal.size());
+  for (int i = 0; i < legal.size(); ++i) {
+    const std::string uci = moveToUci(legal[i].move);
+    const auto it = freq.find(uci);
+    const int count = (it == freq.end()) ? 0 : it->second;
+    result.moves.push_back(PredictedMove{uci, (double(count) + alpha_) / denom});
+  }
 
   std::sort(result.moves.begin(), result.moves.end(),
             [](const PredictedMove& a, const PredictedMove& b) {
