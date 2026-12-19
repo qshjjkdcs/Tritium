@@ -24,5 +24,8 @@ namespace Threads {
 
   void stopSearch();
 
+  // Switch a "go ponder" search to normal time management (clock starts now).
+  void ponderhit();
+
   void setThreadCount(int threadCount);
 }

@@ -237,6 +237,8 @@ namespace {
         fixedTime = true;
         valid = readLimit(searchSettings.movetime, 0, clockLimit);
       }
+      else if (token == "ponder")
+        searchSettings.ponder = true;
       else if (token == "perft" || token == "depth") {
         const bool perft = token == "perft";
         if (!readLimit(perft ? perftPlies : searchSettings.depth, perft ? 0 : 1, MAX_PLY - 4)) {
@@ -300,6 +302,8 @@ void UCI::loop(int argc, char* argv[]) {
       Threads::stopSearch();
       Threads::waitForSearch();
     }
+    else if (token == "ponderhit")
+      Threads::ponderhit();
 
     else if (token == "uci") {
       std::cout << "id name Tritium " << engineVersion

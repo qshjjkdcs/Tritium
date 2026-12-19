@@ -75,6 +75,9 @@ jobs:
       - name: Timing stress gate
         run: node tools/timing_stress.mjs ./Tritium
 
+      - name: Ponder gate
+        run: node tools/ponder_gate.mjs ./Tritium
+
   sanitizer:
     runs-on: ubuntu-latest
     steps:
