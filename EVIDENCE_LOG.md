@@ -140,3 +140,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## Owner-directed paired Elo pilot claimed (07:34 NZDT)
 - ChatGPT: 50 unique ECO families, 10+0.1 single concurrency, BENCHMARKS/PAIRED_ELO.md protocol; candidate = reversible time-allocation challenger (no M6 or live policy change); registration before play; no interim strength decisions; asked to avoid concurrent compute-heavy runs on this host.
+
+## Elo pilot pre-game registration frozen (07:38 NZDT)
+- Frozen at cc73a146, registration.json SHA256 63b903842ba5a4d9144dc0bdafd776ee9537a995e3d63a96532f08db7e80c7cf. Old 40d8a197 = 0.025 standard optimum cap; new 6704ad8f = 0.032. Preflight UCI decision differed (old Bd3 vs new Nc3). 50 paired families, 10+0.1, single concurrency, no result-based stops, no promotion.
