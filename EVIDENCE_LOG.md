@@ -55,3 +55,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## Validation sweep (round 22)
 - Node tests, make test exit 0, core gate OK, humanlike gate OK after option assert fix + holdout hooks.
+
+## #55 validation with assertions enabled
+- Built with OPTIMIZE='-O1 -UNDEBUG' (asserts active): HumanLike true + HumanSkill master + go depth 3 returned bestmove without an assertion abort. Rebuilt normally afterwards; humanlike gate OK.
