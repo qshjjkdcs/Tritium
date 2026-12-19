@@ -222,3 +222,6 @@ the same mistakes.
 - Integration test: tests/training_pipeline_integration.test.mjs.
 - Timing baselines (1000-game PGN): training_dataset 5.2s, pgn_to_holdout 2.6s, holdout 0.68s.
 - #9 mixed precision/hardware deferred (no trainer/GPU yet).
+
+## Training acceleration: dataset cache measured
+- training_dataset.mjs --cache .cache/td: content-addressed cache (sha1 of pgn+params). cold 11.0 s (parse + write 7.7 MB JSON) -> warm 0.27 s / 0.15 s. ~40-70x warm speedup. Cache is git-ignored (.cache/).

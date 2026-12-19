@@ -98,3 +98,4 @@ All notable changes to Tritium are recorded here, newest first.
 ### Training acceleration v1 (owner prompt)
 - New modules + tests (CI): training_dataset.mjs, search_allocation.mjs, replay_priorities.mjs, teacher_scores.mjs, curriculum_weights.mjs, bounded_queue.mjs, targeted_selfplay.mjs, warm_start.mjs; integration test.
 - TRAINING_ACCELERATION_PROMPT.md, TRAINING_ACCELERATION_PLAN.md; dataset filtering on 1000-game PGN -> 41,611 records (5,221 duplicates removed); timing baselines recorded.
+- training_dataset.mjs: --cache (content-addressed) — cold 11.0s -> warm ~0.2s (7.7MB cache), verified.

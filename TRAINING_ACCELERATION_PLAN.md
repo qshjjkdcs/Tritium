@@ -59,3 +59,6 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 - tools/pgn_to_holdout.mjs: ~2.6 s
 - holdout.exe: ~0.68 s
 - (measured 2026-12-19 ~22:20 NZDT; use these as the before-baseline when optimising the data path)
+
+## Cache measurement (training_dataset --cache)
+- cold 11.0 s -> warm 0.27 s / 0.15 s (7.7 MB JSON cache). ~40-70x warm speedup. --cache <dir> is optional; .cache/ git-ignored.
