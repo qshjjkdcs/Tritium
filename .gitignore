@@ -68,3 +68,6 @@ obs_pgo/
 # Private opponent profiles (never commit)
 *.profile
 opponent_data/
+
+# AutonomousDeveloper local reports
+autodev/reports/

@@ -84,6 +84,12 @@ jobs:
       - name: GUI server test
         run: node --test tests/gui.test.mjs
 
+      - name: UCI robustness fuzz gate
+        run: node tools/fuzz_uci.mjs ./Tritium
+
+      - name: AutonomousDeveloper tests
+        run: node --test tests/autodev.test.mjs
+
   sanitizer:
     runs-on: ubuntu-latest
     steps:
