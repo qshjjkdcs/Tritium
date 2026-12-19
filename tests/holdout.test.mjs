@@ -1,10 +1,10 @@
-﻿import test from 'node:test';
+import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 
-function run(input, valid = true, args = []) {
+function run(input, valid = true, args = [], temperature = '1.0') {
   const cmd = process.platform === 'win32' ? './holdout.exe' : './holdout';
-  const r = spawnSync(cmd, args, { input, encoding: 'utf8', timeout: 10000, env: { ...process.env, TRITIUM_HOLDOUT_TEMP: '1.0' } });
+  const r = spawnSync(cmd, args, { input, encoding: 'utf8', timeout: 10000, env: { ...process.env, TRITIUM_HOLDOUT_TEMP: temperature } });
   // For expected-failure input the engine may exit before consuming all stdin (EPIPE).
   if (!valid && r.error && r.error.code === 'EPIPE') { /* expected */ } else assert.ifError(r.error);
   assert.equal(r.status, valid ? 0 : 1, r.stderr);
@@ -138,4 +138,13 @@ test('default temperature is the calibrated 1.1 (and overridable)', () => {
   const oneOne = JSON.parse(spawnSync(cmd, [], { input, encoding: 'utf8', env: { ...env, TRITIUM_HOLDOUT_TEMP: '1.1' } }).stdout);
   assert.equal(d.adaptive.logLoss, oneOne.adaptive.logLoss);
   assert.ok(Math.abs(d.adaptive.logLoss - one.adaptive.logLoss) > 1e-9);
+});
+
+test('extreme sharpening keeps ties equal and unseen replies finite', () => {
+  const history = 'train a w e2e4\ntrain b w d2d4\n';
+  const tie = run(history + 'test c w e2e4', true, [], '10000');
+  near(tie.adaptive.logLoss, Math.log(2));
+  const unseen = run(history + 'test c w c2c4', true, ['--online'], '10000');
+  assert(Number.isFinite(unseen.adaptive.logLoss) && unseen.adaptive.logLoss > 700);
+  near(unseen.online.expanding.logLoss, unseen.adaptive.logLoss);
 });

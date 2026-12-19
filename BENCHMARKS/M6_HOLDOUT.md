@@ -144,3 +144,19 @@ monitor time averaged 0.051-0.085 microseconds per decision across rows
 alarms at the cost of slower detection. Both missed 29 of 32 reweightings
 on fresh seeds. Rare positions may never qualify. Keep both offline
 pending independent opponent and position tests and calibration.
+
+## Numerical stability (#60)
+
+At 992c6e4, TRITIUM_HOLDOUT_TEMP=10000 with train a w e2e4 and
+test b w e2e4 failed distribution validation. The power weights all
+underflowed. Scale by the peak before exponentiation so at least one
+weight remains one. Floor tiny weights at the minimum positive normal
+double before normalization. This limits extreme log losses to what
+floating point can represent. Keep 1.1 as an experimental exponent.
+
+Windows AVX2 -O2 make test and 13 holdout cases passed. Twelve synthetic
+80-game streams at each of 1.0 and 1.1 showed zero reported change in
+top-1, log loss, Brier and ECE across frozen, expanding and mixture arms.
+For stream k from 1 to 12 use the first 50 games for training, then 30
+for testing, with one White move from [Nf3,e4,d4,c4] indexed by (i%k)%4
+for zero-based i. These are regression fixtures only.

@@ -37,8 +37,8 @@ public:
   // Non-positive or non-finite smoothing falls back to 0.5.
   // Temperature scales probabilities: p ~ p^T normalised (T>1 sharpens,
   // T<1 flattens); non-positive or non-finite falls back to 1.0.
-  // Default 1.1 is the calibrated value (best ECE/logLoss on real human
-  // samples, see EVIDENCE_LOG.md); 1.0 gives the uncalibrated distribution.
+  // Default 1.1 is an experimental exponent selected on development
+  // samples (see EVIDENCE_LOG.md). Use 1.0 for ordinary Laplace smoothing.
   explicit ResponsePredictor(double laplaceAlpha = 0.5, double temperature = 1.1);
 
   ResponsePrediction predict(const OpponentProfile& profile, const Position& pos) const;

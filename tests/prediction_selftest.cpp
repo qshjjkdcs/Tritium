@@ -1,4 +1,4 @@
-﻿// Self-test for the response predictor (M6, Laplace-smoothed).
+// Self-test for the response predictor (M6, Laplace-smoothed).
 #include "prediction.h"
 
 #include "position.h"
@@ -85,6 +85,19 @@ int main() {
   for (double badT : {0.0, -1.0, std::nan(""), HUGE_VAL}) {
     const auto fb = Tritium::ResponsePredictor(0.5, badT).predict(profile, afterE4);
     if (!fb.best() || fb.best()->probability != plain.best()->probability) { std::printf("FAIL: temperature fallback\n"); return 1; }
+  }
+
+  // Very large finite exponents used to turn every weight into zero.
+  for (double exponent : {1.0, 1.1, 10000.0, 1e300}) {
+    for (double smoothing : {1e-300, 0.5, 1e300}) {
+      const auto r = Tritium::ResponsePredictor(smoothing, exponent).predict(profile, afterE4);
+      double sum = 0;
+      for (const auto& m : r.moves) {
+        if (!(m.probability > 0 && m.probability <= 1)) return 1;
+        sum += m.probability;
+      }
+      if (std::fabs(sum - 1.0) > 1e-12) return 1;
+    }
   }
 
   // Position-key normalization: move counters do not affect matching.
