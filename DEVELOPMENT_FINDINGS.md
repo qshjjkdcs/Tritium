@@ -167,3 +167,8 @@ the same mistakes.
 ## M6 calibration bin analysis after T=1.1 (1000-game sample)
 - adaptive ECE 0.02838 vs uniform 0.02058. Bins: bin0 n=3904 actual .022 pred .033 (overconfident); bin1 n=195 actual .323 pred .142; bin2 .356/.236; bin3 .508/.342; bin4 .553/.439; bin5 .576/.520; bin6 .765/.653; bin7 .802/.786; bin8 .814/.811; bin9 1/1.
 - Mid-probability predictions are underconfident (actual >> predicted), lowest bin overconfident -> simple global temperature cannot fix both; a per-range calibration (logistic/isotonic) is the next step.
+
+## M6 logistic calibration sweep (Platt-style logit(p') = a*logit(p)+b), 400-game sample
+- Baseline T=1.1 default: logLoss 3.1209, ECE .0330.
+- Grid a in 1..2, b in -0.5..0.5: best logLoss 3.1068 at a=1.4 b=0.5 (ECE .0393 worse); no grid point beats baseline ECE.
+- Not adopted; hook TRITIUM_HOLDOUT_CALIB='a,b' left for future experiments. ECE gap remains open.

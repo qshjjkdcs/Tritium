@@ -10,6 +10,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdio>
 #include <iomanip>
 #include <iostream>
 #include <numeric>
@@ -270,8 +271,23 @@ struct Evaluation {
       if (original.moves[i].uci != shadow.moves[i].uci ||
           original.moves[i].probability != shadow.moves[i].probability) return false;
     if (original.best()) ++covered;
+    std::vector<PredictedMove> calib = original.moves;
+    const char* calEnv = std::getenv("TRITIUM_HOLDOUT_CALIB");
+    if (calEnv && original.best()) {
+      double a = 1.0, b = 0.0;
+      if (std::sscanf(calEnv, "%lf,%lf", &a, &b) == 2) {
+        double sum = 0.0;
+        for (auto& m : calib) {
+          const double p = std::min(1.0 - 1e-9, std::max(1e-9, m.probability));
+          const double z = a * std::log(p / (1.0 - p)) + b;
+          m.probability = 1.0 / (1.0 + std::exp(-z));
+          sum += m.probability;
+        }
+        if (sum > 0.0) for (auto& m : calib) m.probability /= sum;
+      }
+    }
     return uniform.add(prior, record.uci, legal)
-        && adaptive.add(original.best() ? original.moves : prior, record.uci, legal)
+        && adaptive.add(original.best() ? calib : prior, record.uci, legal)
         && (!online || online->score(record, pos, legal));
   }
 };
