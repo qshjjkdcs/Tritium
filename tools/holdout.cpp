@@ -104,19 +104,54 @@ std::vector<PredictedMove> uniformPrior(const std::set<std::string>& legal) {
 
 // A separate predict-then-update arm. Never change the frozen holdout.
 struct Online {
+  struct Monitor {
+    size_t flaggedContexts = 0, firstDecision = 0;
+
+    void observe(double& evidence, double ratio, size_t decision) {
+      // Latch the first crossing. Clipping requires at least three decisions.
+      if (evidence >= 4.0) return;
+      evidence = std::max(0.0, evidence + std::clamp(ratio, -1.5, 1.5));
+      if (evidence >= 4.0) {
+        ++flaggedContexts;
+        if (!firstDecision) firstDecision = decision;
+      }
+    }
+
+    void print(size_t eligible) const {
+      std::cout << "{\"eligible\":" << eligible << ",\"flaggedContexts\":"
+                << flaggedContexts << ",\"firstDecision\":";
+      if (firstDecision) std::cout << firstDecision;
+      else std::cout << "null";
+      std::cout << '}';
+    }
+  };
   struct Context {
     OpponentProfile history;
     ReplyMixture mixture;
+    double evidence = 0, guardedEvidence = 0;
   };
   std::unordered_map<std::string, Context> contexts;
   Metrics expanding, challenger;
-  Times expandingUs, mixtureUs, updateUs;
+  Times expandingUs, mixtureUs, updateUs, driftUs;
+  Monitor drift, guardedDrift;
+  size_t eligible = 0;
   size_t covered = 0;
 
   void learn(const RecordedMove& sample, size_t legal) {
     auto& state = contexts[sample.fen];
     state.mixture.observe(sample.uci, legal);
     state.history.moves.push_back(sample);
+  }
+
+  void checkDrift(const RecordedMove& sample, size_t legal) {
+    const auto it = contexts.find(sample.fen);
+    if (it == contexts.end()) return;
+    auto& state = it->second;
+    double logRatio, guarded;
+    if (!state.mixture.recentEvidence(sample.uci, legal, logRatio, guarded)) return;
+    ++eligible;
+    drift.observe(state.evidence, logRatio, expanding.n);
+    guardedDrift.observe(state.guardedEvidence, guarded, expanding.n);
   }
 
   bool score(const RecordedMove& sample, const Position& pos,
@@ -142,6 +177,9 @@ struct Online {
     if (current.observations) ++covered;
     if (!expanding.add(current.moves, sample.uci, legal)
         || !challenger.add(mixed, sample.uci, legal)) return false;
+    const auto monitorStart = Clock::now();
+    checkDrift(sample, legal.size());
+    driftUs.us.push_back(micros(monitorStart));
     const auto start = Clock::now();
     learn(sample, legal.size());
     updateUs.us.push_back(micros(start));
@@ -160,6 +198,12 @@ struct Online {
     mixtureUs.print();
     std::cout << ",\"updateUs\":";
     updateUs.print();
+    std::cout << ",\"driftUs\":";
+    driftUs.print();
+    std::cout << ",\"drift\":";
+    drift.print(eligible);
+    std::cout << ",\"guardedDrift\":";
+    guardedDrift.print(eligible);
     std::cout << '}';
   }
 };

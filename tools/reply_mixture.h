@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <array>
 #include <numeric>
+#include <cmath>
 #include <unordered_map>
 
 namespace Tritium {
@@ -37,6 +38,16 @@ public:
       return a.uci < b.uci;
     });
     return result;
+  }
+
+  // Compare pre-update experts. Ignore forced replies and sparse contexts.
+  // This diagnostic never changes weights or contributes to a prediction.
+  bool recentEvidence(const std::string& move, size_t legal, double& logRatio, double& guarded) const {
+    if (legal <= 1 || visits < 20) return false;
+    const auto p = probabilities(move, legal);
+    logRatio = std::log(p[2] / p[1]);
+    guarded = std::log(p[2] / std::max(p[0], p[1]));
+    return true;
   }
 
   void observe(const std::string& move, size_t legal) {
