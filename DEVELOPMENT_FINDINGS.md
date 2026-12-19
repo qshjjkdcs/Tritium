@@ -211,3 +211,7 @@ the same mistakes.
 ## M6 bin calibration experiment (fit on 400 sample, test on 1000 sample)
 - 400-sample adaptive bins actual rates: bin0 .0215, b1 .3718, b2 .507, b3 .4286, b4 .6111, b5 .5, b7 .8036, b9 1 (b6,b8 missing -> midpoints).
 - Applying TRITIUM_HOLDOUT_CALIB_BINS to 1000-game sample: logLoss 3.0638 vs baseline 3.0359; ECE .0387 vs .0277 - worse. Does not generalise; not adopted.
+
+## M6 black-side temperature sweep (1000-game, side b)
+- T=1.0 logLoss 3.0806 ECE .0379; 1.1 3.0735/.0458; 1.2 3.0682/.0477; 1.3 3.0643/.0477; 1.5 3.0602/.0441; 1.8 3.0617/.0430; 2.2 3.0734/.0435.
+- Black side best ECE at T=1.0 while logLoss improves to ~1.5; conflicts with white side (T=1.1). No global change; side-specific calibration is an open experiment.
