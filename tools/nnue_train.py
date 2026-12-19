@@ -165,6 +165,9 @@ def main():
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--seed', type=int, default=1)
     ap.add_argument('--val-frac', type=float, default=0.1)
+    ap.add_argument('--lr-schedule', choices=['constant', 'cosine'], default='constant')
+    ap.add_argument('--recipe', default=None)
+    ap.add_argument('--sample-replay', action='store_true')
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
@@ -207,8 +210,40 @@ def main():
     best_val = val_loss()
     best_f = None
     print('val rows %d, val loss before %.4f' % (len(val_idx), best_val))
+    total_steps = args.epochs * len(train_idx)
+    step = 0
+    warm = 100
+    minfr = 0.1
+    if args.recipe:
+        try:
+            rp = json.load(open(args.recipe, encoding='utf-8')).get('lr', {})
+            warm = int(rp.get('warmupSteps', 100))
+            minfr = float(rp.get('minLrFraction', 0.1))
+        except Exception:
+            pass
+
+    def sched(t):
+        if args.lr_schedule == 'constant':
+            return 1.0
+        if warm > 0 and t < warm:
+            return (t + 1) / warm
+        tt = min(1.0, max(0.0, (t - warm) / max(1, total_steps - warm)))
+        return minfr + 0.5 * (1 - minfr) * (1 + math.cos(math.pi * tt))
+
+    import math
+    if args.sample_replay:
+        pr = np.array([float(r.get('replayProbability', 0.0)) for r in rows], dtype=np.float64)
+        probs = np.zeros(len(rows))
+        probs[train_idx] = pr[train_idx]
+        if probs.sum() <= 0:
+            probs[train_idx] = 1.0
+        probs = probs / probs.sum()
+
     for ep in range(args.epochs):
-        order = rng.permutation(train_idx)
+        if args.sample_replay:
+            order = rng.choice(len(rows), size=len(train_idx), p=probs)
+        else:
+            order = rng.permutation(train_idx)
         loss = 0.0
         for i in order:
             r = rows[i]
@@ -220,12 +255,13 @@ def main():
                      'L2W': np.zeros_like(f['L2W']), 'L2B': np.zeros_like(f['L2B']),
                      'L3W': np.zeros_like(f['L3W']), 'L3B': np.zeros_like(f['L3B'])}
             backward(f, bkts[i], r['target'], float(r.get('sampleWeight', 1.0)), out, cache, grads)
-            f['L3W'] -= args.lr * grads['L3W']; f['L3B'] -= args.lr * grads['L3B']
-            f['L2W'] -= args.lr * grads['L2W']; f['L2B'] -= args.lr * grads['L2B']
-            f['L1W'] -= args.lr * grads['L1W']; f['L1B'] -= args.lr * grads['L1B']
+            sc = sched(step); step += 1
+            f['L3W'] -= args.lr * sc * grads['L3W']; f['L3B'] -= args.lr * sc * grads['L3B']
+            f['L2W'] -= args.lr * sc * grads['L2W']; f['L2B'] -= args.lr * sc * grads['L2B']
+            f['L1W'] -= args.lr * sc * grads['L1W']; f['L1B'] -= args.lr * sc * grads['L1B']
             for keys, dacc in grads['FW']:
-                f['FW'][keys] -= args.lr_feature * dacc
-            f['FB'] -= args.lr_feature * grads['FB']
+                f['FW'][keys] -= args.lr_feature * sc * dacc
+            f['FB'] -= args.lr_feature * sc * grads['FB']
         vl = val_loss()
         if vl < best_val:
             best_val = vl
