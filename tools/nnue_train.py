@@ -4,18 +4,18 @@
 Architecture (from src/nnue.h): features 13 king buckets x 2 colours x 6 piece
 types x 64 squares -> feature weights [1536]; accumulator -> "clipped square"
 activation of 768 pairs -> L1 int8 [1536,16] -> clipped ReLU + square (32) ->
-L2 float [32,32] -> clipped ReLU (32) -> L3 [32] -> scalar * 400 (cp).
+L2 float [32,32] -> clipped ReLU (32) -> L3 [32] -> scalar * 400 (raw side-to-move units).
 
 Train: logistic loss on the self-play WDL target (1 / 0.5 / 0) from
 training.jsonl (fields fen, target, sampleWeight). Output: a new network file in
 the same layout as net87perm.bin.
 
 This is a float prototype: quantisation (int16 features, int8 L1) is applied
-only when writing the net. It is a first trainer, not yet strength-validated.
+when scoring and writing checkpoints. It is a first trainer, not yet strength-validated.
 """
 import argparse
 import json
-import sys
+from pathlib import Path
 
 import numpy as np
 
@@ -34,7 +34,7 @@ L1MUL = 1.0 / float((255 * 255 * 128) >> 9)   # 1/16256
 
 
 def read_net(path):
-    data = open(path, 'rb').read()
+    data = Path(path).read_bytes()
     out = {}
     off = 0
     for name, shape, dtype in zip(NAMES, SHAPES, DTYPES):
@@ -48,12 +48,13 @@ def write_net(net, path):
     chunks = []
     for name, shape, dtype in zip(NAMES, SHAPES, DTYPES):
         arr = np.asarray(net[name], dtype=dtype)
-        assert arr.shape == shape, (name, arr.shape)
+        if arr.shape != shape or not np.isfinite(arr).all():
+            raise ValueError(f'invalid weights in {name}')
         chunks.append(arr.tobytes())
     blob = b''.join(chunks)
     if len(blob) < 30905920:
         blob += b'\0' * (30905920 - len(blob))
-    open(path, 'wb').write(blob)
+    Path(path).write_bytes(blob)
 
 
 PT = 'PNBRQK'
@@ -83,7 +84,8 @@ def fen_features(fen):
             q = (sq ^ 7) if (king & 4) else sq
             rel = q ^ (56 if S else 0)
             cd = 1 if c != S else 0
-            idx.append((((b * 2 + cd) * 6 + pt) * 64 + rel, S))
+            # The engine concatenates the moving side first.
+            idx.append((((b * 2 + cd) * 6 + pt) * 64 + rel, S ^ stm))
     return idx
 
 
@@ -94,18 +96,18 @@ def bucket_of(fen):
 
 def forward(net, idx, bkt):
     """Returns out (scalar) + cache; idx is the list from fen_features."""
-    W = net['FW'].reshape(-1, 1536).astype(np.float32)
+    W = net['FW'].reshape(-1, 1536)
     bias = net['FB'].astype(np.float32)
     ft = np.empty(1536, dtype=np.float32)
     persp = []
     for S in (0, 1):
         keys = [k for k, s in idx if s == S]
-        acc = bias + W[keys].sum(0)
+        acc = bias + W[keys].sum(0, dtype=np.float32)
         a = np.clip(acc[:768], 0, 255)
         b = np.clip(acc[768:], 0, 255)
         ft[S * 768:(S + 1) * 768] = np.floor((a * b) / 512.0)
         persp.append((keys, a, b))
-    l1w = net['L1W'][bkt].astype(np.float32)
+    l1w = net['L1W'][bkt].astype(np.float32, copy=False)
     l1 = l1w.T @ ft * L1MUL + net['L1B'][bkt]
     l1c = np.clip(l1, 0, 1)
     l1o = np.concatenate([l1c, np.clip(l1 * l1, 0, 1)])
@@ -119,7 +121,7 @@ def forward(net, idx, bkt):
 def backward(net, bkt, target, weight, out, cache, grads):
     """Accumulate gradients (grads dict of arrays) for one sample."""
     ft, persp, l1w, l1, l1c, l1o, l2, l2o = cache
-    p = 1.0 / (1.0 + np.exp(-out))
+    p = sigmoid(out)
     dout = (p - target) * weight
     grads['L3W'][bkt] += dout * l2o
     grads['L3B'][bkt] += dout
@@ -128,11 +130,13 @@ def backward(net, bkt, target, weight, out, cache, grads):
     grads['L2W'][bkt] += np.outer(l1o, dl2)
     grads['L2B'][bkt] += dl2
     dl1o = net['L2W'][bkt] @ dl2
-    dl1c = dl1o[:16] + dl1o[16:] * 2.0 * np.clip(l1, 0, 1)
-    dl1 = dl1c * ((l1 > 0) & (l1 < 1))
-    grads['L1W'][bkt] += np.outer(ft, dl1)
+    # Signed square remains active on (-1, 0) even when ReLU is zero.
+    dl1 = dl1o[:16] * ((l1 > 0) & (l1 < 1))
+    dl1 += dl1o[16:] * 2 * l1 * (np.abs(l1) < 1)
+    grads['L1W'][bkt] += np.outer(ft, dl1) * L1MUL
     grads['L1B'][bkt] += dl1
-    dft = l1w @ dl1
+    # Straight-through derivative for the feature product floor.
+    dft = (l1w @ dl1) * L1MUL
     for S in (0, 1):
         keys, a, b = persp[S]
         d = dft[S * 768:(S + 1) * 768]
@@ -154,6 +158,104 @@ def eval_fen(net, fen):
     return out * 400.0
 
 
+def split_rows(rows, meta=None):
+    """Use the pipeline assignments. A network sees only board and turn."""
+    groups = {}
+    train, val = [], []
+    terminal = {'checkmate', 'material', 'repetition', 'stalemate', 'fifty-move'}
+    for r in rows:
+        split = r['split']
+        if split not in ('train', 'val', 'test'):
+            raise ValueError('unknown split')
+        for field in ('gameKey', 'game'):
+            if field in r and groups.setdefault((field, r[field]), split) != split:
+                raise ValueError('game crosses splits')
+        if split == 'test':
+            continue
+        if meta is not None:
+            game = meta[r['game']]
+            if game['reason'] not in terminal:
+                continue
+            white = {'1-0': 1, '0-1': 0, '1/2-1/2': 0.5}[game['result']]
+            expected = white if r['fen'].split()[1] == 'w' else 1 - white
+            if game['result'] != r['wdl'] or expected != r['target']:
+                raise ValueError('outcome mismatch')
+        if not (0 <= r['target'] <= 1 and 0 <= r.get('sampleWeight', 1) < np.inf):
+            raise ValueError('invalid training example')
+        (train if split == 'train' else val).append(r)
+    seen = {tuple(r['fen'].split()[:2]) for r in train}
+    return train, [r for r in val if tuple(r['fen'].split()[:2]) not in seen]
+
+
+def sigmoid(x):
+    return np.exp(-np.logaddexp(0., -x))
+
+
+def head_step(delta, x, teacher, target, rate, outcome_mix, max_drift):
+    """Update one bucket in raw logit space, including an intercept in x."""
+    y = (1 - outcome_mix) * sigmoid(teacher) + outcome_mix * target
+    delta -= rate * (sigmoid(teacher + x @ delta) - y) * x
+    # Every input is in [0,1], so the L1 norm bounds logit drift.
+    norm = np.abs(delta).sum()
+    if norm > max_drift / 400:
+        delta *= (max_drift / 400) / norm
+
+
+def fit_head(net, rows, rng, args):
+    # Cache only frozen activations. No full feature copies or backprop.
+    delta = np.zeros((8, 33))
+    cache = []
+    for r in rows:
+        b = bucket_of(r['fen'])
+        teacher, state = forward(net, fen_features(r['fen']), b)
+        cache.append((b, np.append(state[-1], 1.), teacher))
+    for _ in range(args.epochs):
+        for i in rng.permutation(len(rows)):
+            b, x, teacher = cache[i]
+            r = rows[i]
+            head_step(delta[b], x, teacher, r['target'], args.lr * r.get('sampleWeight', 1),
+                      args.outcome_mix, args.max_drift * 0.999)
+    result = dict(net)
+    for k, change in [('L3W', delta[:, :-1]), ('L3B', delta[:, -1])]:
+        result[k] = (net[k] + change).astype(np.float32)
+    dw = result['L3W'].astype(float) - net['L3W']
+    db = result['L3B'].astype(float) - net['L3B']
+    bound = 400 * (np.abs(dw).sum(axis=1) + np.abs(db)).max()
+    if not bound <= args.max_drift:
+        raise ValueError('stored head exceeds drift budget')
+    print('stored head bound (raw, before arithmetic rounding)', bound)
+    return result
+
+
+def report(net, candidate, val):
+    if not val:
+        return
+    def scores(model):
+        return np.array([eval_fen(model, r['fen']) for r in val])
+    a, b = scores(net), scores(candidate)
+    target = np.array([r['target'] for r in val])
+    for name, raw in [('champion', a), ('candidate', b)]:
+        z = raw / 400
+        print(name, 'val', len(val), 'BCE', np.mean(np.logaddexp(0, z) - target * z),
+              'std raw', raw.std())
+    corr = np.corrcoef(a, b)[0, 1] if a.std() and b.std() else None
+    print('correlation', corr, 'sign agreement', np.mean(np.sign(a) == np.sign(b)),
+          'absolute drift mean/p95/max', np.abs(a-b).mean(), *np.percentile(np.abs(a-b), [95, 100]))
+
+
+def quantize(f):
+    result = {}
+    for k, shape, dtype in zip(NAMES, SHAPES, DTYPES):
+        v = f[k].reshape(shape)
+        if not np.isfinite(v).all():
+            raise ValueError(f'non-finite parameter in {k}')
+        if np.issubdtype(dtype, np.integer):
+            limits = np.iinfo(dtype)
+            v = np.clip(np.rint(v), limits.min, limits.max)
+        result[k] = v.astype(dtype)
+    return result
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--data', required=True)
@@ -164,7 +266,7 @@ def main():
     ap.add_argument('--lr-feature', type=float, default=0.0002)
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--seed', type=int, default=1)
-    ap.add_argument('--val-frac', type=float, default=0.1)
+    ap.add_argument('--val-frac', type=float, help='only for unsplit game data, default 0.1')
     ap.add_argument('--lr-schedule', choices=['constant', 'cosine'], default='constant')
     ap.add_argument('--recipe', default=None)
     ap.add_argument('--sample-replay', action='store_true')
@@ -172,48 +274,80 @@ def main():
     ap.add_argument('--skip-draws', action='store_true')
     ap.add_argument('--freeze-features', action='store_true')
     ap.add_argument('--freeze-l1', action='store_true')
+    ap.add_argument('--meta', help='selfplay.meta.json to exclude unfinished games')
+    ap.add_argument('--anchored-head', action='store_true', help='train L3 against champion and results')
+    ap.add_argument('--outcome-mix', type=float, default=0.1)
+    ap.add_argument('--max-drift', type=float, default=8., help='raw NNUE units')
     args = ap.parse_args()
+    if Path(args.out).exists() and Path(args.out).samefile(args.net):
+        ap.error('refusing to overwrite the input net')
+    if not (args.epochs > 0 and 0 < args.lr < np.inf and (args.val_frac is None or 0 <= args.val_frac < 1)
+            and 0 <= args.outcome_mix <= 1 and 0 < args.max_drift < np.inf):
+        ap.error('invalid training parameters')
+    if args.anchored_head and (args.sample_replay or args.lr_schedule != 'constant'
+                               or args.recipe or args.decisive_boost != 1):
+        ap.error('anchored head requires constant LR and ordinary sampling')
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
+    with open(args.data, encoding='utf-8') as stream:
+        data = [json.loads(line) for line in stream if line.strip()]
+    meta = None
+    if not args.meta and Path(args.data).name == 'training.jsonl' and Path(args.data).with_name('selfplay.meta.json').is_file():
+        args.meta = Path(args.data).with_name('selfplay.meta.json')
+    if args.meta:
+        meta = {m['gameId']: m for m in json.loads(Path(args.meta).read_text(encoding='utf-8'))}
+    elif args.anchored_head:
+        ap.error('anchored outcome training requires --meta to exclude unfinished games')
+    if any('split' in r for r in data):
+        if args.val_frac is not None:
+            ap.error('pipeline already assigns splits, omit --val-frac')
+    else:
+        fraction = 0.1 if args.val_frac is None else args.val_frac
+        ids = [r.get('gameKey', r.get('game')) for r in data]
+        groups = list(dict.fromkeys(ids))
+        if fraction and (None in groups or len(groups) < 2):
+            ap.error('validation needs game IDs and two games, or use --val-frac 0')
+        rng.shuffle(groups)
+        held = set(groups[:max(1, int(len(groups) * fraction))]) if fraction else set()
+        for r, key in zip(data, ids):
+            r['split'] = 'val' if key in held else 'train'
+    train, val = split_rows(data, meta)
+    if args.skip_draws:
+        train = [r for r in train if r['target'] != 0.5]
+    if args.limit:
+        train = train[:args.limit]
+    if not train:
+        ap.error('no training examples')
+    print('training rows', len(train), 'validation rows', len(val))
+    if args.anchored_head:
+        result = fit_head(net, train, rng, args)
+        write_net(result, args.out)
+        report(net, read_net(args.out), val)
+        return
+    rows = train + val
+    train_idx = list(range(len(train)))
+    val_idx = list(range(len(train), len(rows)))
     # float shadow copies that we train
     f = {'FW': net['FW'].astype(np.float32).reshape(-1, 1536), 'FB': net['FB'].astype(np.float32).copy(),
          'L1W': net['L1W'].astype(np.float32), 'L1B': net['L1B'].astype(np.float32).copy(),
          'L2W': net['L2W'].astype(np.float32).copy(), 'L2B': net['L2B'].astype(np.float32).copy(),
          'L3W': net['L3W'].astype(np.float32).copy(), 'L3B': net['L3B'].astype(np.float32).copy()}
-    rows = [json.loads(l) for l in open(args.data, encoding='utf-8') if l.strip()]
-    if args.skip_draws:
-        rows = [r for r in rows if r['target'] != 0.5]
-    if args.limit:
-        rows = rows[:args.limit]
-    print('loaded %d rows' % len(rows))
+
     feats = [fen_features(r['fen']) for r in rows]
     bkts = [bucket_of(r['fen']) for r in rows]
-    se = [0.0, 0.0]
-    for r in rows:
-        se[0] += r['target']; se[1] += 1
-    print('mean target %.3f' % (se[0] / se[1]))
-    print('startpos cp before: %.1f' % eval_fen(f, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'))
-    n = len(rows)
-    val_idx = []
-    if args.val_frac > 0 and n >= 10:
-        perm = rng.permutation(n)
-        val_idx = list(perm[:max(1, int(n * args.val_frac))])
-        vs = set(val_idx)
-        train_idx = [i for i in range(n) if i not in vs]
-    else:
-        train_idx = list(range(n))
 
-    def val_loss():
+    print('startpos raw before: %.1f' % eval_fen(f, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'))
+
+    def val_loss(model):
         if not val_idx:
             return float('nan')
         tot = 0.0
         for i in val_idx:
-            out, _ = forward(f, feats[i], bkts[i])
-            p = 1.0 / (1.0 + np.exp(-out))
-            tot += -(rows[i]['target'] * np.log(max(p, 1e-9)) + (1 - rows[i]['target']) * np.log(max(1 - p, 1e-9)))
+            out, _ = forward(model, feats[i], bkts[i])
+            tot += np.logaddexp(0, out) - rows[i]['target'] * out
         return tot / len(val_idx)
 
-    best_val = val_loss()
+    best_val = val_loss(net)
     best_f = None
     print('val rows %d, val loss before %.4f' % (len(val_idx), best_val))
     total_steps = args.epochs * len(train_idx)
@@ -254,8 +388,7 @@ def main():
         for i in order:
             r = rows[i]
             out, cache = forward(f, feats[i], bkts[i])
-            p = 1.0 / (1.0 + np.exp(-out))
-            loss += -(r['target'] * np.log(max(p, 1e-9)) + (1 - r['target']) * np.log(max(1 - p, 1e-9)))
+            loss += np.logaddexp(0, out) - rows[i]['target'] * out
             grads = {'FW': [], 'FB': np.zeros_like(f['FB']),
                      'L1W': np.zeros_like(f['L1W']), 'L1B': np.zeros_like(f['L1B']),
                      'L2W': np.zeros_like(f['L2W']), 'L2B': np.zeros_like(f['L2B']),
@@ -271,21 +404,22 @@ def main():
                 for keys, dacc in grads['FW']:
                     f['FW'][keys] -= args.lr_feature * sc * dacc
                 f['FB'] -= args.lr_feature * sc * grads['FB']
-        vl = val_loss()
+        vl = val_loss(quantize(f) if val_idx else f)
         if vl < best_val:
             best_val = vl
             best_f = {k: v.copy() for k, v in f.items()}
         print('epoch %d loss %.4f val %.4f%s' % (ep + 1, loss / len(train_idx), vl, ' *best' if best_f is not None and vl == best_val else ''))
+    if val_idx and best_f is None:
+        print('no improvement, keeping champion')
+        write_net(net, args.out)
+        return
     if best_f is not None:
         f = best_f
         print('using best-val checkpoint (val %.4f)' % best_val)
-    print('startpos cp after: %.1f' % eval_fen(f, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'))
-    # quantise back
-    out = {'FW': np.clip(np.rint(f['FW']), -32768, 32767).astype(np.int16).reshape(13, 2, 6, 64, 1536),
-           'FB': np.clip(np.rint(f['FB']), -32768, 32767).astype(np.int16),
-           'L1W': np.clip(np.rint(f['L1W']), -128, 127).astype(np.int8),
-           'L1B': f['L1B'], 'L2W': f['L2W'], 'L2B': f['L2B'], 'L3W': f['L3W'], 'L3B': f['L3B']}
+    print('startpos raw after: %.1f' % eval_fen(f, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'))
+    out = quantize(f)
     write_net(out, args.out)
+    report(net, read_net(args.out), val)
     print('wrote', args.out)
 
 
