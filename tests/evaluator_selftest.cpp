@@ -34,6 +34,24 @@ int main() {
     return 1;
   }
 
+  // Material advantage must keep its sign when the turn changes.
+  const struct { const char* fen; int sign; } cases[] = {
+    {"4k3/8/8/8/8/8/3Q4/4K3 w - - 0 1",  1},
+    {"4k3/8/8/8/8/8/3Q4/4K3 b - - 0 1",  1},
+    {"4k3/3q4/8/8/8/8/8/4K3 w - - 0 1", -1},
+    {"4k3/3q4/8/8/8/8/8/4K3 b - - 0 1", -1},
+  };
+  for (const auto& test : cases) {
+    Position pos;
+    pos.setToFen(test.fen);
+    const Score score = evaluator.evaluate(pos);
+    std::printf("%s = %d\n", test.fen, score);
+    if (score * test.sign <= 0) {
+      std::printf("FAIL: expected White-perspective evaluation\n");
+      return 1;
+    }
+  }
+
   // Contract version.
   if (evaluator.version() != 1) {
     std::printf("FAIL: unexpected evaluator version\n");

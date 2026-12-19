@@ -14,7 +14,7 @@ Score NnueEvaluator::evaluate(Position& pos) {
   acc.refresh(pos, WHITE);
   acc.refresh(pos, BLACK);
 
-  Score score = NNUE::evaluate(pos, acc); // white-perspective
+  Score score = NNUE::evaluate(pos, acc); // side-to-move perspective
 
   // Phase scaling, matching src/evaluate.cpp (no contempt, no root-side flip).
   const int phase = 2 * BitCount(pos.pieces(PAWN))
@@ -28,7 +28,7 @@ Score NnueEvaluator::evaluate(Position& pos) {
   // Never mix with guaranteed tablebase win/loss scores.
   score = std::clamp(score, SCORE_TB_LOSS_IN_MAX_PLY + 1, SCORE_TB_WIN_IN_MAX_PLY - 1);
 
-  return score;
+  return pos.sideToMove == WHITE ? score : -score;
 }
 
 } // namespace Tritium
