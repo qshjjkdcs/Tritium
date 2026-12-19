@@ -175,6 +175,9 @@ jobs:
       - name: Adversarial self-play weight tests
         run: node --test tests/adversarial_selfplay.test.mjs
 
+      - name: Continual learning helper tests
+        run: node --test tests/continual_learning.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

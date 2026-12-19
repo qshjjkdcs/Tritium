@@ -81,7 +81,7 @@ equal-compute runs on a fixed independent corpus before tuning samplers.
 | Active learning | activeLearning | v1 acquisition scoring (tools/active_learning.mjs) |
 | Meta-learning / adaptive opponent curriculum | metaLearning | NOT STARTED |
 | Population-based training | populationBasedTraining | v1 helper (`tools/population_based.mjs`) |
-| Continual learning | continualLearning | NOT STARTED |
+| Continual learning | continualLearning | v1 replay mix / forgetting / EWC penalty (tools/continual_learning.mjs) |
 | Adversarial self-play | adversarialSelfPlay | v1 opponent-weight helper (tools/adversarial_selfplay.mjs) |
 | Targeted search control | targetedSearchControl | NOT STARTED |
 | Adaptive loss weighting | adaptiveLossWeighting | v1 helper (`tools/adaptive_loss_weights.mjs`) |
