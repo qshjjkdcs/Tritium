@@ -27,7 +27,7 @@ measurements; advanced items behind flags; no paid cloud without approval.
 | 6 | Intelligent dataset filtering | **v1 implemented** — `tools/training_dataset.mjs` |
 | 7 | Targeted self-play | **v1 target selection implemented** — `tools/targeted_selfplay.mjs` (weakness clusters by canonical position) |
 | 8 | Asynchronous pipeline | **v1 primitive implemented** — `tools/bounded_queue.mjs` (BoundedQueue backpressure, runPool) |
-| 9 | Mixed precision / hardware | NOT STARTED |
+| 9 | Mixed precision / hardware | DEFERRED — no training framework/GPU yet; benchmark when a trainer exists |
 
 ## v1: intelligent dataset filtering (`tools/training_dataset.mjs`)
 
@@ -53,3 +53,9 @@ Tests: `tests/training_dataset.test.mjs`; CI step added.
 2. Adaptive search allocation plan: needs search-budget data from future
    training runs; keep the API/design small.
 3. Once a training pipeline exists (M17), wire dataset -> training -> gates.
+
+## Data-pipeline timing baseline (1000-game PGN, this machine)
+- tools/training_dataset.mjs: ~5.2 s
+- tools/pgn_to_holdout.mjs: ~2.6 s
+- holdout.exe: ~0.68 s
+- (measured 2026-12-19 ~22:20 NZDT; use these as the before-baseline when optimising the data path)
