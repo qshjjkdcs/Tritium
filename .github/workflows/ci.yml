@@ -172,6 +172,9 @@ jobs:
           node --test tests/synthetic_positions.test.mjs tests/local_capacity.test.mjs
           node tools/local_capacity.mjs ./Tritium
 
+      - name: Adversarial self-play weight tests
+        run: node --test tests/adversarial_selfplay.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

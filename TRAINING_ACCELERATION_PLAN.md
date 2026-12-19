@@ -1,4 +1,4 @@
-# Training Acceleration — status & plan
+﻿# Training Acceleration â€” status & plan
 
 Owner-provided prompt: `TRAINING_ACCELERATION_PROMPT.md` (GitHub issue #57).
 Rule: profile + baseline first; never claim a speedup or Elo gain without
@@ -18,15 +18,15 @@ measurements; advanced items behind flags; no paid cloud without approval.
 
 | # | Technique | Status |
 |---|---|---|
-| 1 | Adaptive search allocation | **v1 planner implemented** — `tools/search_allocation.mjs` (cheap-signal score, deep budget, random control sample) |
-| 2 | Prioritized experience replay | **v1 sampler implemented** — `tools/replay_priorities.mjs` |
-| 3 | Multi-teacher distillation | **v1 helpers implemented** — `tools/teacher_scores.mjs` (white-perspective normalisation, mate handling, WDL, agreement) |
-| 4 | Curriculum learning | **v1 weights implemented** — `tools/curriculum_weights.mjs` (phase from FEN, focus boost, uniform floor) |
-| 5 | Warm-start / incremental training | **v1 helpers implemented** — `tools/warm_start.mjs` (architecture signature compatibility, warmup+cosine LR) |
-| 6 | Intelligent dataset filtering | **v2 implemented** — `tools/training_dataset.mjs` |
-| 7 | Targeted self-play | **v1 target selection implemented** — `tools/targeted_selfplay.mjs` (weakness clusters by canonical position) |
-| 8 | Asynchronous pipeline | **v1 primitive implemented** — `tools/bounded_queue.mjs` (BoundedQueue backpressure, runPool) |
-| 9 | Mixed precision / hardware | DEFERRED — no integrated GPU training benchmark yet; benchmark when a trainer exists |
+| 1 | Adaptive search allocation | **v1 planner implemented** â€” `tools/search_allocation.mjs` (cheap-signal score, deep budget, random control sample) |
+| 2 | Prioritized experience replay | **v1 sampler implemented** â€” `tools/replay_priorities.mjs` |
+| 3 | Multi-teacher distillation | **v1 helpers implemented** â€” `tools/teacher_scores.mjs` (white-perspective normalisation, mate handling, WDL, agreement) |
+| 4 | Curriculum learning | **v1 weights implemented** â€” `tools/curriculum_weights.mjs` (phase from FEN, focus boost, uniform floor) |
+| 5 | Warm-start / incremental training | **v1 helpers implemented** â€” `tools/warm_start.mjs` (architecture signature compatibility, warmup+cosine LR) |
+| 6 | Intelligent dataset filtering | **v2 implemented** â€” `tools/training_dataset.mjs` |
+| 7 | Targeted self-play | **v1 target selection implemented** â€” `tools/targeted_selfplay.mjs` (weakness clusters by canonical position) |
+| 8 | Asynchronous pipeline | **v1 primitive implemented** â€” `tools/bounded_queue.mjs` (BoundedQueue backpressure, runPool) |
+| 9 | Mixed precision / hardware | DEFERRED â€” no integrated GPU training benchmark yet; benchmark when a trainer exists |
 
 ## Dataset filtering v2 (#57)
 
@@ -82,7 +82,7 @@ equal-compute runs on a fixed independent corpus before tuning samplers.
 | Meta-learning / adaptive opponent curriculum | metaLearning | NOT STARTED |
 | Population-based training | populationBasedTraining | v1 helper (`tools/population_based.mjs`) |
 | Continual learning | continualLearning | NOT STARTED |
-| Adversarial self-play | adversarialSelfPlay | NOT STARTED |
+| Adversarial self-play | adversarialSelfPlay | v1 opponent-weight helper (tools/adversarial_selfplay.mjs) |
 | Targeted search control | targetedSearchControl | NOT STARTED |
 | Adaptive loss weighting | adaptiveLossWeighting | v1 helper (`tools/adaptive_loss_weights.mjs`) |
 | Multi-fidelity optimisation | multiFidelity | v1 successive halving (tools/successive_halving.mjs) |
