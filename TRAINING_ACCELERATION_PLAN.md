@@ -133,3 +133,6 @@ after local optimisation. Record peak RAM/VRAM, throughput, queue delay,
 quality and total cost on the same workload. Treat a shared coordinator
 for remote workers as a separate decision. Local timing does not establish
 readiness for public access. Require owner approval before paid provisioning.
+
+## All advanced techniques v1 (2026-12-20)
+All 10 advanced techniques now have v1 helpers, still off by default (feature flags): auxiliaryObjectives, activeLearning, metaLearning (opponent curriculum), populationBasedTraining, continualLearning, adversarialSelfPlay, targetedSearchControl, adaptiveLossWeighting, multiFidelity, quantizationAwareTraining. None has been enabled in production or measured in a trainer.
