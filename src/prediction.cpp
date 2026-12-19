@@ -1,4 +1,4 @@
-﻿#include "prediction.h"
+#include "prediction.h"
 
 #include "movegen.h"
 #include "position.h"
@@ -21,7 +21,10 @@ ResponsePrediction ResponsePredictor::predict(const OpponentProfile& profile,
 
   std::map<std::string, int> freq;
   for (const auto& m : profile.moves) {
-    if (positionKey(m.fen) == fen) {
+    // The position key is a prefix of the full FEN (the counters follow).
+    // Prefix comparison avoids parsing every recorded FEN on every prediction.
+    if (m.fen.size() >= fen.size() && m.fen.compare(0, fen.size(), fen) == 0
+        && (m.fen.size() == fen.size() || m.fen[fen.size()] == ' ')) {
       freq[m.uci]++;
     }
   }

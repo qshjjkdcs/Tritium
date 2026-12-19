@@ -180,3 +180,6 @@ the same mistakes.
 - other player (300): cov .0863->.0892, top1 .09064->.0914, logLoss 3.1332->3.1314, ece .02433->.0251.
 - 100-game: cov .1013->.1055, logLoss 3.2476->3.2472, ece .0313->.0323 (slight worsening on tiny sample).
 - All 64 node tests pass.
+
+## M6 speed fix after key normalization
+- positionKey() per recorded move made holdout scanUs mean jump ~15.9 -> 3835 us (240x). Fixed by prefix comparison (key is a prefix of the full FEN): scanUs mean 37.7 us, p95 57.7 (extra vs baseline because more positions cover). Metrics unchanged: coverage .15466 top1 .13659 logLoss 3.03595 ece .02772.
