@@ -153,3 +153,6 @@ calibration remains an open problem. Coverage is low because the data is small.
 ## PR #75 merged: Elo tournament controller + registered 100-game time-allocation pilot (tooling only)
 - 50 paired families, 10+0.1, registration cc73a146; candidate 0.025 -> 0.032 cap was -10.43 Elo (95% CI -31.35..+10.43) => keep old, no production engine change.
 - After merge: make test exit 0; 137/137 node tests pass.
+
+## PR #76 merged: fresh M6 account-disjoint transfer plan (design only)
+- Retires Jan 2013 (spent). Fresh CC0 Lichess April-July 2014 windows for history/fitting/shrinkage/final; excludes all prior accounts; excludes guests/bots; 180+0 and 300+0 only; UTC days 2-27; top 300 by April history volume assigned cyclically to fit/shrinkage/final. No data accessed or scored yet.
