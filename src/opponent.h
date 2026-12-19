@@ -1,7 +1,12 @@
 #pragma once
 
+#include "types.h"
+#include "weakness.h"
+
 #include <string>
 #include <vector>
+
+struct Position;
 
 namespace Tritium {
 
@@ -16,12 +21,26 @@ struct RecordedMove {
 struct OpponentProfile {
   std::string id;
   std::string name;
+  std::string kind = "human"; // "human" or "engine" (identity separation)
   int games = 0;
   int wins = 0;
   int draws = 0;
   int losses = 0;
   std::vector<RecordedMove> moves;
+  std::vector<Weakness> weaknesses;
 };
+
+// UCI move <-> internal Move conversion (normal, promotion, castling).
+std::string moveToUci(Move move);
+Move uciToMove(const std::string& uci);
+
+// Import/export text form of a profile.
+std::string serializeProfile(const OpponentProfile& p);
+bool deserializeProfile(const std::string& text, OpponentProfile& out);
+
+// Analyse an opponent move in `before`; if it is a detected weakness, append
+// it to the profile and return true.
+bool analyzeAndRecord(OpponentProfile& profile, const Position& before, Move move);
 
 // Simple, dependency-free, line-based profile store.
 //
@@ -40,4 +59,3 @@ private:
 };
 
 } // namespace Tritium
-

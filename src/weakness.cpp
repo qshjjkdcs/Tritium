@@ -1,6 +1,7 @@
 #include "weakness.h"
 
 #include "move.h"
+#include "opponent.h"
 #include "position.h"
 
 namespace Tritium {
@@ -25,5 +26,13 @@ bool WeaknessDetector::analyze(const Position& before, Move move, Weakness& out)
   return true;
 }
 
-} // namespace Tritium
+bool analyzeAndRecord(OpponentProfile& profile, const Position& before, Move move) {
+  WeaknessDetector detector;
+  Weakness w;
+  if (!detector.analyze(before, move, w))
+    return false;
+  profile.weaknesses.push_back(w);
+  return true;
+}
 
+} // namespace Tritium
