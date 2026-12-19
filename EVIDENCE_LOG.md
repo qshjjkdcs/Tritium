@@ -68,3 +68,5 @@ calibration remains an open problem. Coverage is low because the data is small.
 - 300 usable, coverage 8.6%, top1 9.06% both temps.
 - T=1.0 logLoss 3.13861 ECE 0.024401 brier 0.920856; T=1.1 logLoss 3.13324 ECE 0.024332 brier 0.919255.
 - T=1.1 slightly better on both logLoss and ECE on an independent player -> consistent small benefit; defaults still 1.0 (not tuned on data).
+
+- Round 38: all 62 Node tests pass after the M6 temperature changes + autodev edits.
