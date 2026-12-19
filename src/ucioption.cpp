@@ -179,7 +179,7 @@ void Option::set(const string& v) {
 
   if (   (type != "button" && type != "string" && v.empty())
       || (type == "check" && v != "true" && v != "false")
-      || (type == "spin" && (!parseInteger(v, parsed) || parsed < min || parsed > max)))
+      || (type == "spin" && (!parseInteger(v, parsed) || !acceptsSpin(parsed))))
       return;
 
   if (type == "combo")
