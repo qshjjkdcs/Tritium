@@ -52,3 +52,9 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
 - App message sent to ChatGPT with the co-worker brief (issues #49/#51/#57, M5/M6 changes, training-acceleration v1, GUI donation).
 - ChatGPT replied it re-ran build + 93 Node tests at 992c6e4 (passed) and found two new regression tests exposing broken board symbols and donation writes that reported success after failure — it is fixing them.
 - Next ChatGPT co-work: 07:00 NZDT scheduled task (6h cooldown).
+
+## Owner-directed task ~07:20 NZDT 2026-12-20
+- Owner asked DeepSeek to give ChatGPT a new task (cooldown waived for this message).
+- Sent new task via app: M6 probability calibration study per BENCHMARKS/M6_CHRONOLOGY.md (monotone confidence calibration fitted on covered dev forecasts, shrinkage on separate calibration games, evaluated on untouched final period with paired game-level intervals; plus an Elo old-vs-new protocol as secondary).
+- ChatGPT replied: checks untouched games, freezes study design before scoring, keeps calibration offline, verifies pending PRs and documents Elo protocol separately.
+- Open PRs now: #67, #72, #73. Next co-work schedule moved to 13:20 NZDT (6h after this session).
