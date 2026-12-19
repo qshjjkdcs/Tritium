@@ -86,7 +86,7 @@ equal-compute runs on a fixed independent corpus before tuning samplers.
 | Targeted search control | targetedSearchControl | NOT STARTED |
 | Adaptive loss weighting | adaptiveLossWeighting | v1 helper (`tools/adaptive_loss_weights.mjs`) |
 | Multi-fidelity optimisation | multiFidelity | v1 successive halving (tools/successive_halving.mjs) |
-| Quantisation-aware training | quantizationAwareTraining | NOT STARTED |
+| Quantisation-aware training | quantizationAwareTraining | v1 symmetric fake-quantisation helpers (tools/quantization_aware.mjs) |
 
 ### Unseen-position evaluation (#57)
 
