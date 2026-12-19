@@ -85,3 +85,10 @@ calibration remains an open problem. Coverage is low because the data is small.
 
 ## M5 weakness scan, real human games (1000-game sample test split)
 - 174 test games, 4927 observer moves, flagged 100 (2.03%). Tool: tools/weakness_scan.cpp (build: mingw32-make -f tools/weakness_scan.mk weakness-scan build=avx2).
+
+## Weakness scan across samples (test splits)
+- 1000-sample: 174 games, 4927 moves, 100 flagged, 2.03% (hist {0:64,100:27,300:1,500:6,900:2}).
+- 400-sample: 70 games, 1938 moves, 36 flagged, 1.86% (hist {0:20,100:13,500:2,900:1}).
+- 100-sample: 18 games, 474 moves, 12 flagged, 2.53% (hist {0:11,100:1}).
+- independent player: 60 games, 2736 moves, 50 flagged, 1.83% (hist {0:26,100:20,500:3,900:1}).
+- Flag rate consistent ~1.8-2.5%; mostly small SEE losses.
