@@ -29,6 +29,12 @@ int main() {
   w.seeLossCp = 500;
   p.weaknesses.push_back(w);
 
+  Tritium::StrategyRecord sr;
+  sr.positionKey = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq -";
+  sr.moveUci = "e2e4";
+  sr.outcome = 1.0;
+  p.strategies.push_back(sr);
+
   // UCI move conversion round-trip.
   if (Tritium::moveToUci(w.move) != "d7d4") { std::printf("FAIL: moveToUci\n"); return 1; }
   if (Tritium::uciToMove("d7d4") != w.move) { std::printf("FAIL: uciToMove\n"); return 1; }
@@ -49,6 +55,9 @@ int main() {
   if (move_from(q.weaknesses[0].move) != SQ_D7 || move_to(q.weaknesses[0].move) != SQ_D4) { std::printf("FAIL: weakness move\n"); return 1; }
   if (q.weaknesses[0].seeLossCp != 500) { std::printf("FAIL: weakness seeLossCp\n"); return 1; }
   if (q.weaknesses[0].fen.find("3RK3") == std::string::npos) { std::printf("FAIL: weakness fen\n"); return 1; }
+  if (q.strategies.size() != 1 || q.strategies[0].moveUci != "e2e4"
+      || q.strategies[0].outcome != 1.0
+      || q.strategies[0].positionKey != sr.positionKey) { std::printf("FAIL: strategy memory\n"); return 1; }
 
   // Import/export round-trip through serialize/deserialize.
   const std::string text = Tritium::serializeProfile(q);

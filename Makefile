@@ -99,6 +99,7 @@ ifeq ($(OS),Windows_NT)
 	TESTEXE6 := tritium_game_record.exe
 	TESTEXE7 := tritium_probe.exe
 	TESTEXE8 := tritium_weakness_analysis.exe
+	TESTEXE9 := tritium_strategy.exe
 else
 	TESTEXE := tritium_test
 	TESTEXE2 := tritium_invariants
@@ -108,9 +109,10 @@ else
 	TESTEXE6 := tritium_game_record
 	TESTEXE7 := tritium_probe
 	TESTEXE8 := tritium_weakness_analysis
+	TESTEXE9 := tritium_strategy
 endif
 
-test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp tests/game_record_selftest.cpp tests/probe_selftest.cpp tests/weakness_analysis_selftest.cpp
+test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp tests/game_record_selftest.cpp tests/probe_selftest.cpp tests/weakness_analysis_selftest.cpp tests/strategy_selftest.cpp
 	g++ $(FLAGS) -Isrc tests/evaluator_selftest.cpp $(TESTOBJS) -o $(TESTEXE)
 	./$(TESTEXE)
 	g++ $(FLAGS) -Isrc tests/position_invariants.cpp $(TESTOBJS) -o $(TESTEXE2)
@@ -127,6 +129,8 @@ test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invar
 	./$(TESTEXE7)
 	g++ $(FLAGS) -Isrc tests/weakness_analysis_selftest.cpp $(TESTOBJS) -o $(TESTEXE8)
 	./$(TESTEXE8)
+	g++ $(FLAGS) -Isrc tests/strategy_selftest.cpp $(TESTOBJS) -o $(TESTEXE9)
+	./$(TESTEXE9)
 
 clean:
 	rm -f $(OBJS)
