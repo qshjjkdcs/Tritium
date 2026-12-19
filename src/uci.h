@@ -35,6 +35,8 @@ namespace UCI {
 
     Option(const char* v, const char* cur, OnChange = nullptr);
 
+    bool acceptsSpin(int value) const { return type == "spin" && min <= value && value <= max; }
+
     void set(const std::string&);
 
     operator int() const;

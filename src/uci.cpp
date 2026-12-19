@@ -125,10 +125,16 @@ namespace {
 
   void benccch(std::istringstream& is) {
 
+    // Validate the entire command before touching either resource.
     int movetime, hash, threads;
-    is >> movetime;
-    is >> hash;
-    is >> threads;
+    std::string timeText, hashText, threadText, extra;
+    if (!(is >> timeText >> hashText >> threadText) || (is >> extra)
+        || !UCI::parseInteger(timeText, movetime) || movetime <= 0
+        || !UCI::parseInteger(hashText, hash) || !UCI::Options.at("Hash").acceptsSpin(hash)
+        || !UCI::parseInteger(threadText, threads) || !UCI::Options.at("Threads").acceptsSpin(threads)) {
+      std::cout << "info string invalid benccch arguments" << std::endl;
+      return;
+    }
 
     Threads::setThreadCount(threads);
     TT::resize(hash);
