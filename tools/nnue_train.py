@@ -116,11 +116,19 @@ def forward(net, idx, bkt):
     return out, cache
 
 
-def backward(net, bkt, target, weight, out, cache, grads):
+def sample_loss(out, r, target_field):
+    """Returns (loss, d loss / d out) for one row."""
+    if target_field == 'searchCp':
+        s = r['searchCp'] / 400.0
+        return 0.5 * (out - s) ** 2, out - s
+    t = r['target']
+    p = 1.0 / (1.0 + np.exp(-out))
+    return -(t * np.log(max(p, 1e-9)) + (1 - t) * np.log(max(1 - p, 1e-9))), p - t
+
+
+def backward(net, bkt, dout, cache, grads):
     """Accumulate gradients (grads dict of arrays) for one sample."""
     ft, persp, l1w, l1, l1c, l1o, l2, l2o = cache
-    p = 1.0 / (1.0 + np.exp(-out))
-    dout = (p - target) * weight
     grads['L3W'][bkt] += dout * l2o
     grads['L3B'][bkt] += dout
     dl2o = net['L3W'][bkt] * dout
@@ -172,6 +180,8 @@ def main():
     ap.add_argument('--skip-draws', action='store_true')
     ap.add_argument('--freeze-features', action='store_true')
     ap.add_argument('--freeze-l1', action='store_true')
+    ap.add_argument('--target-field', choices=['target', 'searchCp'], default='target')
+    ap.add_argument('--batch', type=int, default=1)
     args = ap.parse_args()
     rng = np.random.default_rng(args.seed)
     net = read_net(args.net)
@@ -209,8 +219,7 @@ def main():
         tot = 0.0
         for i in val_idx:
             out, _ = forward(f, feats[i], bkts[i])
-            p = 1.0 / (1.0 + np.exp(-out))
-            tot += -(rows[i]['target'] * np.log(max(p, 1e-9)) + (1 - rows[i]['target']) * np.log(max(1 - p, 1e-9)))
+            tot += sample_loss(out, rows[i], args.target_field)[0]
         return tot / len(val_idx)
 
     best_val = val_loss()
@@ -251,26 +260,31 @@ def main():
         else:
             order = rng.permutation(train_idx)
         loss = 0.0
-        for i in order:
-            r = rows[i]
-            out, cache = forward(f, feats[i], bkts[i])
-            p = 1.0 / (1.0 + np.exp(-out))
-            loss += -(r['target'] * np.log(max(p, 1e-9)) + (1 - r['target']) * np.log(max(1 - p, 1e-9)))
+        bs = max(1, args.batch)
+        for start in range(0, len(order), bs):
+            chunk = order[start:start + bs]
             grads = {'FW': [], 'FB': np.zeros_like(f['FB']),
                      'L1W': np.zeros_like(f['L1W']), 'L1B': np.zeros_like(f['L1B']),
                      'L2W': np.zeros_like(f['L2W']), 'L2B': np.zeros_like(f['L2B']),
                      'L3W': np.zeros_like(f['L3W']), 'L3B': np.zeros_like(f['L3B'])}
-            w = float(r.get('sampleWeight', 1.0)) * (args.decisive_boost if r['target'] != 0.5 else 1.0)
-            backward(f, bkts[i], r['target'], w, out, cache, grads)
+            for i in chunk:
+                r = rows[i]
+                out, cache = forward(f, feats[i], bkts[i])
+                l_i, d_i = sample_loss(out, r, args.target_field)
+                loss += l_i
+                w = float(r.get('sampleWeight', 1.0)) * (args.decisive_boost if r['target'] != 0.5 else 1.0)
+                backward(f, bkts[i], d_i * w, cache, grads)
             sc = sched(step); step += 1
-            f['L3W'] -= args.lr * sc * grads['L3W']; f['L3B'] -= args.lr * sc * grads['L3B']
-            f['L2W'] -= args.lr * sc * grads['L2W']; f['L2B'] -= args.lr * sc * grads['L2B']
+            g = sc * args.lr / len(chunk)
+            f['L3W'] -= g * grads['L3W']; f['L3B'] -= g * grads['L3B']
+            f['L2W'] -= g * grads['L2W']; f['L2B'] -= g * grads['L2B']
             if not args.freeze_l1:
-                f['L1W'] -= args.lr * sc * grads['L1W']; f['L1B'] -= args.lr * sc * grads['L1B']
+                f['L1W'] -= g * grads['L1W']; f['L1B'] -= g * grads['L1B']
             if not args.freeze_features:
+                gf = sc * args.lr_feature / len(chunk)
                 for keys, dacc in grads['FW']:
-                    f['FW'][keys] -= args.lr_feature * sc * dacc
-                f['FB'] -= args.lr_feature * sc * grads['FB']
+                    f['FW'][keys] -= gf * dacc
+                f['FB'] -= gf * grads['FB']
         vl = val_loss()
         if vl < best_val:
             best_val = vl
