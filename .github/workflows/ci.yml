@@ -27,3 +27,16 @@ jobs:
         run: |
           printf 'uci\nisready\nquit\n' | ./Tritium | tee /tmp/uci.txt | grep -E 'id name |uciok' >/dev/null || { echo "UCI handshake failed"; exit 1; }
           grep -q 'id name Tritium' /tmp/uci.txt && echo "name OK" || echo "name not yet rebranded (expected on older branches)"
+
+      - name: Perft correctness (startpos + special moves)
+        run: |
+          check() {
+            fen="$1"; depth="$2"; expected="$3"
+            out="$(printf 'position %s\ngo perft %s\nquit\n' "$fen" "$depth" | ./Tritium | grep '^nodes:' | awk '{print $2}')"
+            echo "perft $fen depth=$depth -> $out (expected $expected)"
+            [ "$out" = "$expected" ] || { echo "PERFT MISMATCH"; exit 1; }
+          }
+          check "startpos" 4 197281
+          check "startpos" 5 4865609
+          check "fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1" 3 97862
+          check "fen 8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1" 4 43238
