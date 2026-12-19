@@ -143,6 +143,34 @@ try {
 
   const legal = new Set(new Chess().moves({ verbose: true }).map(m => m.lan));
   send('position startpos');
+  for (const bad of ['wtime bad depth 7', 'btime', 'winc 2x', 'binc -1',
+                     'wtime 9223372036854775807', 'winc 9223372036854775807',
+                     'movestogo -1', 'movestogo 2147483648', 'nodes 0',
+                     'nodes -1', 'movetime 1.2']) {
+    send('go ' + bad);
+    send('isready');
+    const reply = await until(/^readyok$/);
+    assert(reply.includes('info string invalid search limit'), bad);
+    assert(!reply.some(s => /^(nodes:|bestmove|info depth)/.test(s)), bad);
+  }
+
+  // Bound work by completed iterations rather than a machine-specific duration.
+  for (const [moves, limits, depth] of [
+    ['', 'wtime 0 btime 0 depth 7', 1],
+    ['', 'depth 7 movetime 0', 1],
+    ['e2e4', 'btime 0 depth 7', 1],
+    ['e2e4', 'wtime 0 btime 60000 winc 0 binc 10 movestogo 40 depth 3', 3],
+    ['', 'wtime 60000 btime 0 depth 3', 3],
+  ]) {
+    const board = new Chess();
+    if (moves) board.move(moves);
+    send('position startpos' + (moves ? ' moves ' + moves : ''));
+    send('go ' + limits);
+    const output = await until(/^bestmove /);
+    const depths = output.filter(s => /^info depth /.test(s)).map(s => Number(s.split(' ')[2]));
+    assert.equal(Math.max(...depths), depth, limits);
+    assert(board.moves({ verbose: true }).some(m => m.lan === output.at(-1).split(' ')[1]));
+  }
   send('go infinite');
   await until(/^info depth /);
   send('isready');
