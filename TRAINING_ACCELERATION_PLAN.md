@@ -88,3 +88,14 @@ equal-compute runs on a fixed independent corpus before tuning samplers.
 | Adaptive loss weighting | adaptiveLossWeighting | v1 helper (`tools/adaptive_loss_weights.mjs`) |
 | Multi-fidelity optimisation | multiFidelity | v1 successive halving (	ools/successive_halving.mjs) |
 | Quantisation-aware training | quantizationAwareTraining | NOT STARTED |
+
+### Unseen-position evaluation (#57)
+
+Use --disjoint-positions for a separate benchmark on unseen boards.
+The earliest split owns all replies from a position, including transpositions
+and other clock values. Full FEN and occurrence remain in retained records.
+sharedPositionKeys measures overlap before filtering. excludedRows counts
+removed rows. Report remaining counts and reject empty holdouts before
+fitting or scoring. This changes the evaluation population. Retain the
+game-level mode for returning-position prediction. Neither establishes
+opponent or opening-family independence.
