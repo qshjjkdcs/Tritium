@@ -72,6 +72,9 @@ jobs:
           node tools/differential_perft.mjs --engine ./Tritium --positions 16 --depth 2 --seed 1
           node tools/core_gate.mjs ./Tritium
 
+      - name: Timing stress gate
+        run: node tools/timing_stress.mjs ./Tritium
+
   sanitizer:
     runs-on: ubuntu-latest
     steps:

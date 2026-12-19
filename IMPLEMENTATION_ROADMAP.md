@@ -10,7 +10,7 @@ and tested.
 | --- | --- | --- | --- | --- |
 | M0 | Phase 0 â€” baseline inspection & architecture | COMPLETE | Obsidian v16.0 inspected; architecture/interfaces/roadmap/register docs + ADR-0001 on main | â€” |
 | M1 | Phase 1 â€” baseline engine (import Obsidian v16.0) | COMPLETE | Obsidian v16.0 imported; CI green (build, bench, UCI, perft); local WinLibs build verified | M0 |
-| M2 | Chess-core correctness gate | IN DEVELOPMENT | Perft + ASan/UBSan + invariant fuzz + chess.js differential perft + core gate + terminal-root 0000 + depth/limit validation + FEN validation (isValidFen, UCI rejects malformed FEN) done; repetition/draw policy, ponder, timing stress, incremental NNUE parity pending | M1 |
+| M2 | Chess-core correctness gate | IN DEVELOPMENT | Perft + ASan/UBSan + invariant fuzz + chess.js differential perft + core gate + terminal-root 0000 + depth/limit validation + FEN validation (isValidFen, UCI rejects malformed FEN) + timing stress gate (18 runs, generous bounds) done; repetition/draw policy, ponder, incremental NNUE parity pending | M1 |
 | M3 | Modular evaluator contracts | IN DEVELOPMENT | Versioned IEvaluator (primary NNUE), WDL estimate (heuristic), MaterialEvaluator fallback, versioned optional WDL table adapter with validation/fallback (PR #25); policy/opponent heads and search wiring pending | M1, M2 |
 | M4 | GUI | NOT STARTED | Basic GUI with board, UCI, settings; High-Adaptivity mode controls | M3 |
 | M5 | Persistent human opponent intelligence | FUNCTIONAL PROTOTYPE (v1, #11) | Private profile store (`src/opponent.*`), SEE tactical weakness detector (`src/weakness.*`, loss magnitude), weakness persistence, `kind` identity separation, import/export, game recording (`src/game_record.*`); self-tests | M3 |
