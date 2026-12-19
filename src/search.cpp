@@ -1293,6 +1293,7 @@ namespace Search {
     }
 
     bool naturalExit = true;
+    bool fullDepth = false;
 
     // TM variables
     Move idPrevMove = MOVE_NONE;
@@ -1300,6 +1301,7 @@ namespace Search {
     int searchStability = 0;
 
     // Setup root moves
+    finishedLines = 0;
     rootMoves = RootMoveList();
     {
       MoveList pseudoRootMoves;
@@ -1343,6 +1345,7 @@ namespace Search {
       if (rootDepth > 10 && rootMoves.size() == 1)
         break;
 
+      fullDepth = true;
       for (pvIdx = 0; pvIdx < multiPV; pvIdx++) {
         int window = AspWindowStartDelta;
         Score alpha = -SCORE_INFINITE;
@@ -1378,11 +1381,13 @@ namespace Search {
           else if (score >= beta) {
             beta = std::min(SCORE_INFINITE, score + window);
 
-            if (score < 2000)
+            if (score < 2000 && !settings.fullDepthRetries)
               failHighCount++;
           }
-          else
+          else {
+            fullDepth &= adjustedDepth == rootDepth;
             break;
+          }
 
           if (settings.nodes && Threads::totalNodes() >= settings.nodes) {
             naturalExit = false;
@@ -1498,12 +1503,26 @@ namespace Search {
         for (int i = 0; i < multiPV; i++)
           printInfo(bestThread->completeDepth, i+1, bestThread->rootMoves[i].score, getPvString(bestThread->rootMoves[i]));
 
+    if (naturalExit && fullDepth && bestThread == this && !tbBestMove && completeDepth == settings.depth
+        && Threads::searchThreads.size() == 1 && !settings.nodes && !settings.movetime
+        && !settings.standardTimeLimit())
+      finishedLines = multiPV;
+
     searchPrevScore = bestThread->rootMoves[0].score;
 
     if (tbBestMove && std::abs(searchPrevScore) < SCORE_MATE_IN_MAX_PLY)
       printBestMove(tbBestMove);
     else
       printBestMove(bestThread->rootMoves[0].move);
+  }
+
+  std::vector<Move_Score> Thread::completedLines(int depth) {
+    std::lock_guard<std::mutex> lock(mutex);
+    std::vector<Move_Score> lines;
+    if (searching || !finishedLines || completeDepth != depth) return lines;
+    for (int i = 0; i < finishedLines; ++i)
+      lines.push_back({rootMoves[i].move, rootMoves[i].score});
+    return lines;
   }
 
   void Thread::idleLoop() {

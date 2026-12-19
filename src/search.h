@@ -15,6 +15,7 @@ namespace Search {
     int64_t time[COLOR_NB], inc[COLOR_NB], movetime, startTime;
     int movestogo, depth;
     uint64_t nodes;
+    bool fullDepthRetries = false; // Offline comparison only
 
     Position position;
 
@@ -65,6 +66,10 @@ namespace Search {
 
     void idleLoop();
 
+    // Offline, single-controller diagnostics after waitForSearch only.
+    // Return only the MultiPV lines of a completed fixed-depth search.
+    std::vector<Move_Score> completedLines(int depth);
+
   private:
 
     int64_t optimumTime, maxTime;
@@ -83,6 +88,7 @@ namespace Search {
     SearchInfo searchStack[MAX_PLY + SsOffset];
 
     RootMoveList rootMoves;
+    int finishedLines = 0;
     int pvIdx;
 
     MainHistory mainHistory;
