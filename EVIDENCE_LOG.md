@@ -160,3 +160,10 @@ calibration remains an open problem. Coverage is low because the data is small.
 ## Rating context note (user-driven ChatGPT investigation, from 08:36)
 - CCRL rates Obsidian 16.0 (Tritium's upstream) at 3604 on one CPU; ChatGPT built that exact version and current Tritium with the same compiler and network, comparing 100 positions (moves/scores/nodes/speed) before using it as a proxy.
 - Context only - not a Tritium rating claim until the comparison lands.
+
+## CI RED: GitHub Actions billing block (from 19:33 UTC / 08:33 NZDT)
+- Since PR #75 merge (e2f7365) every workflow run fails: jobs have runner_id=0, no steps, no logs.
+- Check-run annotation: 'The job was not started because recent account payments have failed or your spending limit needs to be increased. Please check the Billing & plans section in your settings'.
+- Account-level issue for owner (Evan) to check: GitHub Settings > Billing & plans > Actions spending limit/minutes. Not a code failure.
+- Local gates still pass: make test exit 0; 137/137 node tests; core gate OK.
+- Mitigation: push trigger now main only (was develop+main) to halve duplicate Actions usage; PRs still trigger CI.
