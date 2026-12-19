@@ -1,0 +1,14 @@
+﻿# Human-game validation sample
+
+- Source: Lichess public API, https://lichess.org/api/games/user/german11?max=100&rated=true&perfType=blitz
+  (public games of one account; fetched 2026-12-19 for offline validation only, not redistributed).
+- Filter: skip non-Standard variants and FEN-setup games (converter does this).
+- Usable: 90 games -> tool holdout.exe: 72 train / 18 test, 474 positions, covered 48 (10.1%).
+- Result (tiny sample, no strength claim):
+  - uniform: top1 3.16%, logLoss 3.395, brier 0.953, ECE 0.0246
+  - adaptive: top1 8.86%, logLoss 3.251, brier 0.919, ECE 0.0239
+- Reproduce: node tools/pgn_to_holdout.mjs data/human_sample100.pgn > data/human_sample100.txt
+  then pipe the txt into holdout.exe.
+- The 5-game sample (data/human_sample.pgn) was a smoke test.
+
+The PGN/txt files are git-ignored; data/README.md records provenance.

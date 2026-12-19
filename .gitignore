@@ -79,3 +79,6 @@ autodev/backups/
 autodev/queue.json
 
 tools/engines/
+
+data/*.pgn
+data/*.txt

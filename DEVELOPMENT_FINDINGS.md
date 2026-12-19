@@ -94,3 +94,11 @@ the same mistakes.
 ## Stockfish evidence (aggregate)
 - 30ms/move seed 4, 6 games: 0W 4L 2D.
 - Aggregate 12 games: 0W 9L 3D (score 0.125, descriptive Elo -338). SPRT LLR about -0.08 vs bounds +/-2.944 -> continue. No strength claim.
+
+## First real human-game validation (M5-M8, tiny sample)
+- Lichess public API sample (german11, rated blitz, 100 games -> 90 after skipping variants/FEN setups).
+- holdout.exe: 72 train / 18 test, 474 positions, covered 48 (10.1%).
+- uniform top1 3.16%, logLoss 3.395, brier 0.953, ECE 0.0246.
+- adaptive top1 8.86%, logLoss 3.251, brier 0.919, ECE 0.0239.
+- Coverage is only 10% (tiny data); these are smoke-test numbers, NOT a validated calibration claim.
+- New: tools/pgn_to_holdout.mjs (PGN -> holdout lines, skips variants/setup), data/README.md provenance.
