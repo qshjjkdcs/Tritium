@@ -58,3 +58,8 @@ be used again only 6 hours later — schedule the next co-work 6h after this one
 - Sent new task via app: M6 probability calibration study per BENCHMARKS/M6_CHRONOLOGY.md (monotone confidence calibration fitted on covered dev forecasts, shrinkage on separate calibration games, evaluated on untouched final period with paired game-level intervals; plus an Elo old-vs-new protocol as secondary).
 - ChatGPT replied: checks untouched games, freezes study design before scoring, keeps calibration offline, verifies pending PRs and documents Elo protocol separately.
 - Open PRs now: #67, #72, #73. Next co-work schedule moved to 13:20 NZDT (6h after this session).
+
+## Owner-directed task ~07:33 NZDT: Elo measurement
+- Owner asked for a new meaningful ChatGPT task. Sent: implement the controlled paired-Elo protocol in BENCHMARKS/PAIRED_ELO.md (clock controller, paired openings/colour reversal, replay/legality, pair-bootstrap CI); choose one reversible decision-changing candidate, register old/new before play, run the 50-opening pilot; no strength claim from a pilot. Secondary: fresh M6 design on new dates.
+- ChatGPT replied: will inspect clock/search code, choose a reversible candidate, register binaries/openings/analysis before starting the pilot; pilot separate from any strength claim.
+- PR #74 merged (a3467ad): calibration mixed - logLoss better, ECE worse than uniform -> no promotion. 130 node tests pass.

@@ -130,3 +130,10 @@ calibration remains an open problem. Coverage is low because the data is small.
 - Development Jan 12-17, shrinkage Jan 19-23, untouched final Jan 25-31 (+1-day embargoes). No final outcomes inspected.
 - Fit top-hit isotonic PAVA on covered development predictions only; preserve ties/rank with uniform/top-group mixtures; weight {0,.25,.5,.75,1} chosen by covered calibration log loss (ties prefer lower). Compare frozen T=1.1 alpha=.5 and lexical uniform on identical final decisions. Report fixed 10-bin top ECE, natural log loss, paired differences with 2,000 whole-game percentile bootstrap replicates (seed 1927), covered and overall. No tuning on final, no promotion.
 - ChatGPT reserved tools/holdout.cpp forecast export and tools/m6_calibration.mjs for this study (offline only, no production changes).
+
+## PR #74 merged: frozen isotonic calibration study (spent data, no promotion)
+- 808 untouched Lichess Jan-2013 games, 17 targets, 27,969 decisions (2,730 covered); weight 0.75 chosen on separate calibration cohort.
+- Calibrated logLoss 3.01217 / ECE 0.02597; incumbent T=1.1 3.06155 / 0.03725; uniform 3.25616 / 0.01315.
+- Paired vs incumbent: logLoss -0.04938 [-0.05372,-0.04516], ECE -0.01128 [-0.01574,-0.00786]; vs uniform logLoss -0.24399 but ECE +0.01281 [+0.01076,+0.01473].
+- Mixed result -> NO promotion. Final data spent; new dates/accounts needed before any design change. BENCHMARKS/M6_ISOTONIC.md/.json + PAIRED_ELO.md.
+- After merge: make test exit 0; 130 node tests pass.
