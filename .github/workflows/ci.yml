@@ -184,6 +184,9 @@ jobs:
       - name: Opponent curriculum helper tests
         run: node --test tests/opponent_curriculum.test.mjs
 
+      - name: Targeted search control helper tests
+        run: node --test tests/targeted_search_control.test.mjs
+
       - name: AutonomousDeveloper tests
         run: node --test tests/autodev.test.mjs
 

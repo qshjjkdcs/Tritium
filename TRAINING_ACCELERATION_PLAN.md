@@ -83,7 +83,7 @@ equal-compute runs on a fixed independent corpus before tuning samplers.
 | Population-based training | populationBasedTraining | v1 helper (`tools/population_based.mjs`) |
 | Continual learning | continualLearning | v1 replay mix / forgetting / EWC penalty (tools/continual_learning.mjs) |
 | Adversarial self-play | adversarialSelfPlay | v1 opponent-weight helper (tools/adversarial_selfplay.mjs) |
-| Targeted search control | targetedSearchControl | NOT STARTED |
+| Targeted search control | targetedSearchControl | v1 targeted budget boost (tools/targeted_search_control.mjs) |
 | Adaptive loss weighting | adaptiveLossWeighting | v1 helper (`tools/adaptive_loss_weights.mjs`) |
 | Multi-fidelity optimisation | multiFidelity | v1 successive halving (tools/successive_halving.mjs) |
 | Quantisation-aware training | quantizationAwareTraining | v1 symmetric fake-quantisation helpers (tools/quantization_aware.mjs) |
