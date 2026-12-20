@@ -1,5 +1,6 @@
+import { webPositions } from './web-positions.mjs';
 // Original training positions. Keep identifiers stable across updates.
-export const positions = [
+export const corePositions = [
   ['corridor','finish','6k1/5ppp/8/8/8/8/5PPP/3R2K1 w - - 0 1',
     'The pawns on f7, g7 and h7 keep the king on its back rank.'],
   ['window','defend','6k1/5ppp/8/8/3r4/8/5PPP/6K1 w - - 0 1',
@@ -25,3 +26,4 @@ export const positions = [
   ['smother','defend','6rk/6pp/8/4N3/p7/8/8/K7 b - - 0 1',
     'Which piece could stop the knight or free a square next to the king?']
 ].map(([id,topic,fen,hint]) => ({id,topic,fen,hint}));
+export const positions = [...corePositions, ...webPositions];

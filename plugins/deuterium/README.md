@@ -1,4 +1,4 @@
-# Deuterium 0.2.0
+# Deuterium 0.3.0
 
 An optional post-game coach for Tritium. This prototype uses a statistical learner
 model and the existing engine. It runs only when invoked. It adds no core hooks,
@@ -24,7 +24,7 @@ chess.js draw conditions are unsupported. A result marker cannot establish
 permission. Never use this tool to assist active competitive play.
 
 To install separately, run `npm.cmd pack` here, then
-`npm.cmd install --global ./tritium-deuterium-0.2.0.tgz --ignore-scripts`.
+`npm.cmd install --global ./tritium-deuterium-0.3.0.tgz --ignore-scripts`.
 Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same way.
 Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
 No engine modifications or public npm publishing are required.
@@ -32,7 +32,7 @@ No engine modifications or public npm publishing are required.
 ## Tactical practice and spaced review
 
 No engine or PGN is required to open the practice bank. Generate a standalone
-page with all twelve positions and no progress tracking.
+page with all 24 positions and no progress tracking.
 
 ~~~powershell
 deuterium drill --full --html tactics.html
@@ -149,8 +149,19 @@ These are functional checks on engine games. No human-learning benefit,
 coach agreement, or generalization has been measured. Neural human prediction,
 live practice play, validated retention tests and multi-teacher checks remain open.
 
-Version 0.2.0 tests include legal enumeration on all twelve positions, a
+Version 0.3.0 tests include legal enumeration on all 24 positions, a
 60-day simulated schedule, invalid and stale result rejection and profile
-deletion. Edge smoke tests exercised all twelve reveals and resets, plus
+deletion. Edge smoke tests exercised all 24 reveals and resets, plus
 a three-position download and import with one pass, one miss and one assisted
 attempt. This verifies the mechanics only.
+
+## Web-sourced drills (0.3.0)
+
+12 of the 24 positions come from the Lichess puzzle database (CC0,
+https://database.lichess.org/#puzzles), filtered to the mateIn1 + oneMove themes and
+rating <= 1200. 	ools/deuterium_web_import.mjs range-fetches the first 6 MB of the
+zstd-compressed CSV, applies the opponent's setup move, checks that the player's next
+move is checkmate and that at least one wrong legal move exists, then writes
+plugins/deuterium/web-positions.mjs (id web-<puzzleId>, plus source/license/rating
+fields). The original 12 stay unchanged as corePositions; positions is the union.
+Hints name the Lichess puzzle id and rating.
