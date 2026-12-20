@@ -43,3 +43,9 @@ Implemented: double-clicking the exe (no args, console stdin) or running `Tritiu
 - The screenshot's list (Lichess, Chess.com, ChessKid, ICC, En Croissant, Chessify, ChessMonitor, ChessBase, Chessis, DroidFish): Lichess/Chess.com/ChessKid/ICC/Chessify/ChessMonitor are web/mobile platforms that do not load a local UCI engine (no plugin hook) -> not directly testable; En Croissant/ChessBase/Chessis/DroidFish are UCI-capable GUIs -> covered by the UCI conformance test; the actual third-party apps were not installed in this environment, so that is protocol-level evidence only.
 - Elo adjuster: UCI option Elo 800..2800 (default 2800 = full strength) caps search depth to human-like tiers; GUI slider added.
 - Feedback: GUI Feedback box -> /api/feedback -> mailto to cymevan@gmail.com (or HTTPS TRITIUM_FEEDBACK_URL); no extra files needed.
+
+## Elo adjuster evidence (2026-12-20)
+- UCI option Elo (spin 800..2800, default 2800 = full strength). Below 2800: human-like tier cap on search depth (<1000 beginner 2; <1300 casual 3; <1600 intermediate 4; <1900 advancedclub 6; <2200 expert 8; else master 12).
+- Verified with go depth 5: 800 -> maxDepth 2; 1000/1200 -> 3; 1400 -> 4; 1700+ -> 5 (cap above 5).
+- Strength check: 4-game match at 50 ms/move, Elo 800 (both colours) vs Elo 2800: high 4, low 0, draws 0, all checkmate.
+- GUI slider: pushed on change, on engine start, and on init if the engine is already running; duplicate Elo field hidden from UCI settings.
