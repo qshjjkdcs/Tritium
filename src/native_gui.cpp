@@ -296,16 +296,14 @@ struct Desktop {
     double band=R*0.070;
     double eyeDX=R*0.34, eyeW=R*0.135, eyeH=R*0.20, eyeY=cy-R*0.20;
     double mx=(double)mouseX, my=(double)mouseY;
-    double rot=0.0;
+    double shx=0, shy=0;
     if (mouseX!=0 || mouseY!=0) {
       double dxm=mx-cx, dym=my-cy; double hl=std::sqrt(dxm*dxm+dym*dym);
-      if (hl>1.0) rot=0.08*dxm/hl;
+      if (hl>1.0) { double s=std::min(1.0,hl/(R*0.5))*R*0.07; shx=dxm/hl*s; shy=dym/hl*s; }
     }
-    double cs=std::cos(rot), sn=std::sin(rot);
     double rx=R*1.085, ry=R*0.955;
     auto eyeAt=[&](int side,double &ex,double &ey) {
-      double bx=side*eyeDX, by=eyeY-cy;
-      ex=cx+bx*cs-by*sn; ey=cy+bx*sn+by*cs;
+      ex=cx+side*eyeDX; ey=eyeY;
       if (mouseX==0 && mouseY==0) return;
       double dx=mx-ex, dy=my-ey; double len=std::sqrt(dx*dx+dy*dy);
       double s=std::min(1.0,len/(R*0.5))*R*0.12;
@@ -319,8 +317,8 @@ struct Desktop {
     const int G=10;
     for (int gy=TOP+8; gy<h-8; gy+=G) for (int gx=4; gx<w-4; gx+=G) {
       if (gx>=bx-4 && gx<bx+bw+4 && ((gy>=b1y-4&&gy<b1y+bh+4)||(gy>=b2y-4&&gy<b2y+bh+4))) continue;
-      double dx=gx-cx, dy=gy-cy;
-      double qx=(dx*cs+dy*sn)/rx, qy=(-dx*sn+dy*cs)/ry;
+      double dx=gx-cx-shx, dy=gy-cy-shy;
+      double qx=dx/rx, qy=dy/ry;
       double q=std::sqrt(qx*qx+qy*qy);
       double d=std::fabs(q-1.0)*R;
       double b=0.0;
