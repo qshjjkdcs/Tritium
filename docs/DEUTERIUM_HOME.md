@@ -11,6 +11,10 @@ Download Deuterium.exe and Tritium.exe from the same Windows AVX2 games preview.
 
 Back or Escape pauses the game in this window. Resume from setup. Closing discards an unfinished game without scoring it. Unattach removes the connection marker beside the executable. It does not erase completed results.
 
+## Settings in the next desktop build
+
+Tritium lists Deuterium under **Configure settings → Plugins** alongside the five engine plugins. Select the row to open Deuterium. The Settings button in the top-left corner of Deuterium is a disabled placeholder. It neither opens a page nor changes preferences.
+
 ## What the estimate means
 
 This is a starting difficulty suggestion for one learner per Windows account. It has no validated conversion to tournament or online ratings. Tritium's Elo setting limits search depth in tiers, so neighbouring numbers may use the same strength. The first opponent is 1400. A win increases the second level by 400 and a loss reduces it by 400. The second result adjusts the training suggestion by 200 in the same direction. Draws leave the current level unchanged. The resulting range is 800 to 2000. Two losses and two wins reach its respective endpoints. No further results change this initial estimate.

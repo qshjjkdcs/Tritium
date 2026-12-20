@@ -35,7 +35,7 @@ test('all five offline homes use the shared navigation and work without a networ
       assert.equal(await p.locator('nav a').count(),1);
       await p.getByRole('link',{name:'Attach'}).click();
       await p.locator('#download:visible').waitFor();
-      assert.match(await p.locator('#download').innerText(),/Subsystems/);
+      assert.match(await p.locator('#download').innerText(),/Plugins/);
       await p.getByText('All subsystems').click();
     }
     await p.close();

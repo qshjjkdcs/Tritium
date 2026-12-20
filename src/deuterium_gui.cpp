@@ -72,7 +72,7 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD, A_CHECK };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
@@ -130,6 +130,12 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     box(dc,0,0,w,TOP,P.window);
     box(dc,0,TOP-1,w,1,P.line);
     int bw=46, x0=w-bw*3, cy=TOP/2;
+    if (!module) {
+      // Disabled placeholder, deliberately excluded from pointer and keyboard actions.
+      box(dc,10,5,92,26,P.panel,12);
+      frame(dc,10,5,92,26,P.line,12);
+      text(dc,small,P.muted,10,5,92,26,L"Settings",DT_CENTER);
+    }
     box(dc,x0+16,cy,15,1,P.text); hot(x0,0,bw,TOP,A_MIN);
     frame(dc,x0+bw+16,cy-7,14,14,P.text,3); hot(x0+bw,0,bw,TOP,A_MAX);
     { HPEN pen=CreatePen(PS_SOLID,(int)Ui,P.text); auto op=SelectObject(dc,pen);
@@ -260,6 +266,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
+    if (failed) text(dc,small,RGB(255,150,150),0,TOP+4,w,23,L"Could not update attachment. Check the folder permissions.",DT_CENTER);
     if (attaching) {
       attachPercent=std::min(100,(int)((GetTickCount64()-attachStart)*100/600));
       if (attachPercent>=100) finishAttach();
@@ -267,9 +274,10 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     if (attached) {
       splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
       int linkY=std::min(h-36,by+bh+10);
-      text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,L"Play games",DT_CENTER);
-      if (focus==A_TRAIN) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
-      hot(cx-bw/2,linkY,bw,30,A_TRAIN);
+      const int secondary=module?A_CHECK:A_TRAIN;
+      text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,module?L"Run check":L"Play games",DT_CENTER);
+      if (focus==secondary) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
+      hot(cx-bw/2,linkY,bw,30,secondary);
     }
     else if (attaching) splashButton(dc,cx-bw/2,by,bw,bh,L"Attaching",true,A_ATTACH,false,attachPercent);
     else splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
@@ -436,7 +444,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     } else if (key==VK_RETURN || key==VK_SPACE) {
       if (focus<0 && page==Practice && !game.outcome) {focus=A_BOARD;invalidate();return;}
       if (focus<0 && page==Practice && game.outcome) focus=A_NEXT;
-      if (focus<0 && page!=Practice && attached) focus=A_TRAIN;
+      if (focus<0 && page!=Practice && attached) focus=module?A_CHECK:A_TRAIN;
       for (const auto& hit:hots) if (hit.action==(focus<0?actions.front():focus)) {
         waveX=(hit.r.left+hit.r.right)/2;waveY=(hit.r.top+hit.r.bottom)/2;
         act(hit.action);return;
@@ -469,8 +477,8 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
       text(dc,bold,P.text,x,y+112,520,25,module->check);
       text(dc,font,P.muted,x,y+142,520,25,result);
       text(dc,small,P.muted,x,y+172,520,23,L"Offline check only. No changes to play or training.");
-      pillButton(dc,x,y+216,150,L"Detach",false,A_DETACH);
-      pillButton(dc,x+166,y+216,168,L"Run again",true,A_ATTACH);
+      pillButton(dc,x,y+216,150,L"Unattach",false,A_DETACH);
+      pillButton(dc,x+166,y+216,168,L"Run again",true,A_CHECK);
       return;
     }
     wstring intro=level.ready()?L"Provisional training Elo: "+std::to_wstring(level.target()):
@@ -536,14 +544,21 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
         if (active) {game.reason.clear();drive();}
         else playGame();
         break;
+      case A_CHECK:
+        if (module && attached) {
+          result=check?check(*module):L"Check unavailable";
+          if (page==Home) navigate(Setup);
+          else invalidate();
+        }
+        break;
       case A_ATTACH: case A_DETACH:
         if (module) {
-          if (action==A_DETACH) { result.clear();navigate(Home); }
-          else {
-            result=check?check(*module):L"Check unavailable";
-            if (page==Home) navigate(Setup);
-            else invalidate();
-          }
+          bool on=action==A_ATTACH;
+          failed=!Deuterium::save(on,module);
+          attached=Deuterium::attached(module);
+          if (failed || attached!=on) {failed=true;navigate(Home);break;}
+          if (on) act(A_CHECK);
+          else { result.clear();navigate(Home); }
           break;
         }
         if (action==A_ATTACH) {
@@ -583,7 +598,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);
     motion=enabled!=FALSE;
     schedule();
-    attached=!module && Deuterium::attached();
+    attached=Deuterium::attached(module);
     if (!module) {
       if (auto root=_wgetenv(L"LOCALAPPDATA"))
         progressFile=std::filesystem::path(root)/L"Tritium"/L"deuterium-level-v1.txt";
@@ -600,7 +615,8 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
     case WM_ACTIVATE:
       if (LOWORD(w)!=WA_INACTIVE && app.win) {
-        app.attached=!app.module && Deuterium::attached();
+        app.attached=Deuterium::attached(app.module);
+        if (app.module && !app.attached && app.page==App::Setup) app.navigate(App::Home);
         if (!app.attached && app.page==App::Practice) app.navigate(App::Setup);
         app.invalidate();
       }
@@ -639,7 +655,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       ScreenToClient(hwnd,&pt);
       RECT rc; GetClientRect(hwnd,&rc);
       int bw=(int)(46*Ui), top=(int)(TOP*Ui), edge=(int)(5*Ui);
-      if (pt.y<top && pt.x>=rc.right-bw*3) return HTCLIENT;
+      if (pt.y<top && (pt.x>=rc.right-bw*3 || (!app.module && pt.x>=10*Ui && pt.x<102*Ui))) return HTCLIENT;
       if (pt.y<top) return HTCAPTION;
       bool L=pt.x<edge, R=pt.x>=rc.right-edge, T=pt.y<edge, B=pt.y>=rc.bottom-edge;
       if (T&&L) return HTTOPLEFT; if (T&&R) return HTTOPRIGHT;

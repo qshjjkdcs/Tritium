@@ -1,6 +1,8 @@
 # Five subsystem homes · Windows preview
 
-Build the Windows desktop target as described in the README. Open Tritium, then **Configure settings → Subsystems**. Choose a module and select **Attach**. This opens a local diagnostic session in a separate process using the same executable. **Run again** repeats the check. **Detach**, Back or Escape clears the result. The browser preview shows launch instructions and cannot execute a local binary.
+In the updated Windows source, **Configure settings → Plugins** lists Deuterium, Protium, Helium, Beryllium, Boron and Argon. Attached plugins appear first with a green badge. The page refreshes on entry, on focus and every second while visible. Select any row to open its home.
+
+**Attach** connects a subsystem and runs its offline check. **Run check** repeats it on future visits. Back and Escape clear the result while preserving attachment. **Unattach** removes the connection. Each subsystem stores a marker named `tritium-plugin-<id>.txt` beside the executable. Deuterium keeps its existing `deuterium-state.txt` marker and dedicated training tab. The folder must be writable. An attachment never enables competitive search changes, training jobs or data sharing.
 
 | Home | Reference icon | Existing code exercised | Limit |
 | --- | --- | --- | --- |
@@ -10,7 +12,7 @@ Build the Windows desktop target as described in the README. Open Tritium, then 
 | Boron | Heptagon | UCI Threads and Hash after loading settings | Configured values, not measured usage. |
 | Argon | Octagon | Population standard deviation of four phase-scaled White NNUE scores | Sanity check only. No training, model selection or promotion. |
 
-This preview reuses the icon assets, Deuterium layout and wave renderer. No competitive command enables a subsystem. There are no persistent activation flags or game-data transfers. Deuterium remains separate under its own settings tab. See [the Phase 1 inventory](CONSOLIDATED_ECOSYSTEM_PLAN.md) for work beyond this preview.
+This preview reuses the icon assets, Deuterium layout and wave renderer. No competitive command enables a subsystem. The markers only track the local connection. See [the Phase 1 inventory](CONSOLIDATED_ECOSYSTEM_PLAN.md) for work beyond this preview.
 
 ## Reproduce
 
