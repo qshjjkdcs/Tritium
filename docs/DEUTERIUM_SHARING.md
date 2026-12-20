@@ -28,3 +28,8 @@ Run node tools/embed_gui.mjs before rebuilding Tritium. The single-file build em
 - Default double-click / --gui opens the native Tritium desktop window (play + Elo, no sharing UI).
 - For Deuterium data collection run: Tritium.exe --web-gui (Node required). This opens the original browser GUI whose Plugins -> Deuterium dropdown has Off / On for this session / On - remember, plus receipts and withdrawal, and automatically submits finished games while sharing is On (HTTPS via DEUTERIUM_ENDPOINT + DEUTERIUM_INGEST_TOKEN, or the email draft path).
 - Play the tester games in that web GUI so the game tracker sees them; the native window does not submit games.
+
+## Optional email relay (Cloudflare Worker, 2026-12-20)
+- workers/deuterium-email-relay/: same /v1/games contract, but emails each accepted submission to cymevan@gmail.com via Resend and keeps proof-bound receipts in KV. Deploy steps in its README (wrangler, KV namespace, DEUTERIUM_INGEST_TOKEN + RESEND_API_KEY secrets).
+- Tester sets DEUTERIUM_ENDPOINT=https://<worker-url>/v1/games and DEUTERIUM_INGEST_TOKEN, launches Tritium.exe --web-gui, enables Deuterium sharing. No domain needed (workers.dev).
+- Withdrawal tombstones in KV; an already-delivered email cannot be recalled - operator deletes the inbox copy.
