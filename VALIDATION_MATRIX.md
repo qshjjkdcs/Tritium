@@ -1,6 +1,6 @@
 # Validation matrix — what actually checks each milestone
 
-Snapshot 2026-12-19. Evidence = tests/gates that ran. "Prototype" means it is
+Snapshot 2026-12-20 (gates refreshed). Evidence = tests/gates that ran. "Prototype" means it is
 not validated for real play.
 
 | ID | Milestone | Validation evidence | Status |
@@ -31,7 +31,7 @@ not validated for real play.
 | M23 | Upgrade lifecycle | LifecycleLedger install/upgrade/rollback test | in dev |
 
 ## Global gates (all green at the latest sweep)
-- `make test` exit 0; 63 Node tests pass.
+- `make test` exit 0; 164 Node tests pass; 5 Python NNUE trainer tests pass (in self-hosted CI since 0f22ea2); self-hosted CI green.
 - core gate; differential perft 24/24; timing stress 18 runs; ponder gate;
   modular eval gate 5 OK; humanlike gate; shadow check; fuzz 120.
 - CI: all historical runs completed success (latest few were queued/in progress
