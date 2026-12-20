@@ -1,6 +1,8 @@
 #ifdef _WIN32
 #include "uci.h"
 #include "inter_fonts.h"
+#include "platform_logos.h"
+#include <cstring>
 #include "engine_settings.h"
 
 #include <algorithm>
@@ -213,26 +215,31 @@ struct Desktop {
     hot(x0+2*bw,0,bw,TOP,A_CLOSE);
   }
 
+  void drawLogo(HDC dc,int x,int y,int sz,const PlatformLogo &lg) {
+    BITMAPINFO bi{}; bi.bmiHeader.biSize=sizeof(BITMAPINFOHEADER); bi.bmiHeader.biWidth=lg.w; bi.bmiHeader.biHeight=-lg.h; bi.bmiHeader.biPlanes=1; bi.bmiHeader.biBitCount=32; bi.bmiHeader.biCompression=BI_RGB;
+    void* bits=nullptr; HBITMAP bm=CreateDIBSection(dc,&bi,DIB_RGB_COLORS,&bits,nullptr,0);
+    if (!bm||!bits) return;
+    std::memcpy(bits,lg.bgra,(size_t)lg.w*lg.h*4);
+    HDC md=CreateCompatibleDC(dc); auto old=SelectObject(md,bm);
+    BLENDFUNCTION bf; bf.BlendOp=AC_SRC_OVER; bf.BlendFlags=0; bf.SourceConstantAlpha=255; bf.AlphaFormat=AC_SRC_ALPHA;
+    AlphaBlend(dc,(int)(x*Ui),(int)(y*Ui),(int)(sz*Ui),(int)(sz*Ui),md,0,0,lg.w,lg.h,bf);
+    SelectObject(md,old); DeleteObject(bm); DeleteDC(md);
+  }
+
   void paintAttachView(HDC dc,int w,int h) {
     int x=60, y=56, cw=w-120;
     text(dc,heading,P.text,x,y,cw,44,L"Attach supported platforms");
     text(dc,small,P.muted,x,y+52,cw,20,L"Supported platforms");
-    y+=92;
-    struct Pl { const wchar_t* name; const wchar_t* note; };
-    static const Pl plats[] = {
-      {L"En Croissant", L"Add Tritium.exe as a UCI engine"},
-      {L"ChessBase / Fritz", L"Add Tritium.exe as a UCI engine"},
-      {L"Nibbler", L"path to Tritium.exe"},
-      {L"CuteChess GUI", L"path to Tritium.exe"},
-      {L"Arena", L"path to Tritium.exe"},
-      {L"Android / DroidFish", L"coming soon"},
-      {L"Chess.com", L"web platform - needs WASM build (coming soon)"},
-    };
-    for (const auto &p : plats) {
-      box(dc,x,y,cw,46,P.panel,10);
-      text(dc,bold,P.text,x+18,y,cw-300,46,p.name);
-      text(dc,small,P.muted,x+22,y,cw-40,46,p.note,DT_RIGHT);
-      y+=52;
+    int gx=x, gy=y+92, gap=18, cols=3;
+    int cwid=(cw-gap*(cols-1))/cols, chh=118;
+    static const wchar_t* notes[7]={L"",L"",L"",L"",L"",L"coming soon",L"web platform - WASM coming soon"};
+    for (int i=0;i<kPlatformLogoCount;i++) {
+      int r=i/cols, c=i%cols;
+      int cx=gx+c*(cwid+gap), cy=gy+r*(chh+gap);
+      box(dc,cx,cy,cwid,chh,P.panel,14);
+      drawLogo(dc,cx+(cwid-44)/2,cy+14,44,kPlatformLogos[i]);
+      text(dc,bold,P.text,cx,cy+62,cwid,24,kPlatformLogos[i].name,DT_CENTER);
+      if (notes[i][0]) text(dc,small,P.muted,cx,cy+88,cwid,18,notes[i],DT_CENTER);
     }
     box(dc,x,h-70,110,36,P.panel,10); frame(dc,x,h-70,110,36,P.line,10);
     text(dc,bold,P.text,x,h-70,110,36,L"Back",DT_CENTER);
