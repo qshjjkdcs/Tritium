@@ -5,6 +5,7 @@
 // Serves gui/index.html, app.js, style.css and the chess.js ESM build
 // (from tools/node_modules) and exposes a tiny JSON API that drives a single
 // UCI engine process (start, setoption, go, stop, quit).
+import { controls, pluginRequest } from './plugin-settings.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync, readdirSync, appendFileSync, writeFileSync } from 'node:fs';
@@ -19,10 +20,10 @@ const ROOT = path.resolve(__dirname, '..');
 
 function listPlugins() {
   const dir = path.join(ROOT, 'plugins');
-  if (!existsSync(dir)) return [];
+
   const out = [];
   const fallback = { deuterium: 'Optional human-chess training plugin: offline post-game analysis, weakness profiling and practice drills.' };
-  for (const id of readdirSync(dir)) {
+  for (const id of existsSync(dir) ? readdirSync(dir) : []) {
     const pj = path.join(dir, id, 'package.json');
     if (!existsSync(pj)) continue;
     try {
@@ -31,7 +32,11 @@ function listPlugins() {
         command: 'node plugins/' + id + '/cli.mjs --help' });
     } catch { /* skip broken plugin manifests */ }
   }
-  return out;
+  // The embedded build includes the game record exporter, not the separate coach CLI.
+  if (!out.some(p=>p.id==='deuterium') && existsSync(path.join(__dirname,'submission.mjs')))
+    out.push({id:'deuterium',name:'Deuterium',kind:'Built-in submission module',description:'Completed game records. Full coaching installs separately.'});
+  return out.map(p=>({...p, settings:p.id==='deuterium' ? controls() :
+    {value:'compact',options:[{value:'compact',label:'Compact view'},{value:'details',label:'Show details'}]}}));
 }
 const argv = process.argv.slice(2);
 let port = Number(process.env.PORT || 8765);
@@ -42,6 +47,11 @@ for (let i = 0; i < argv.length; i++) {
   else if (argv[i] === '--engine') engineDefault = argv[++i];
   else if (argv[i] === '--open') openAfterStart = true;
 }
+
+// Optional private distribution setting, kept outside the executable and source tree.
+const inboxFile=path.join(path.dirname(engineDefault),'deuterium-inbox.txt');
+if (!process.env.DEUTERIUM_INBOX && !process.env.DEUTERIUM_ENDPOINT && existsSync(inboxFile))
+  process.env.DEUTERIUM_INBOX=readFileSync(inboxFile,'utf8').trim();
 
 class Engine {
   constructor() {
@@ -198,6 +208,9 @@ const STATIC = {
   '/': ['index.html', 'text/html'],
   '/index.html': ['index.html', 'text/html'],
   '/position.mjs': ['position.mjs', 'text/javascript'],
+  '/submission.mjs': ['submission.mjs','text/javascript'],
+  '/plugins.mjs': ['plugins.mjs','text/javascript'],
+  '/share-panel.mjs': ['share-panel.mjs','text/javascript'],
   '/app.js': ['app.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
 };
@@ -208,7 +221,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/vendor/chess.js') {
       const p = path.join(ROOT, 'tools', 'node_modules', 'chess.js', 'dist', 'esm', 'chess.js');
-      const text = await readFile(p, 'utf8');
+      const text = await readFile(existsSync(p) ? p : p.replace(/chess\.js$/, 'chess.mjs'), 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/javascript' });
       return res.end(text);
     }
@@ -307,8 +320,23 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/volunteer/status') {
       return json(res, 200, volunteerStatus());
     }
-    if (url.pathname === '/api/plugins') {
-      return json(res, 200, listPlugins());
+    if (url.pathname === '/api/plugins' || url.pathname === '/api/plugins/deuterium') {
+      res.setHeader('Cache-Control','no-store');
+      const host=req.headers.host;
+      if (!['127.0.0.1:'+req.socket.localPort,'localhost:'+req.socket.localPort].includes(host))
+        return json(res,403,{error:'Local access required'});
+      if (req.method==='GET' && url.pathname==='/api/plugins') return json(res,200,listPlugins());
+      if (req.method!=='POST' || url.pathname!=='/api/plugins/deuterium' ||
+          req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
+        return json(res,403,{error:'Use the local Plugins page'});
+      try {
+        let raw='';
+        for await (const chunk of req) {
+          raw+=chunk;
+          if (raw.length>100000) return json(res,413,{error:'Too large'});
+        }
+        return json(res,200,await pluginRequest(JSON.parse(raw)));
+      } catch { return json(res,409,{error:'Action unconfirmed. Refresh Plugins to check settings and receipts.'}); }
     }
     if (url.pathname === '/api/volunteer/seed' && req.method === 'POST') {
       const b = await body(req);

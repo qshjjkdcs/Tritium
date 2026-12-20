@@ -45,3 +45,7 @@ access control, consent records, retention/deletion).
   After restart check the local queue even if sharing is already off.
 - The offline donations_to_dataset tool reads a file directly. Verify
   consent before running it. Clearing this queue cannot recall exports.
+
+## Deuterium private pilot
+
+[Deuterium sharing](DEUTERIUM_SHARING.md) requires separate, destination-specific consent. Keep submissions, receipts and sender identities out of the local donation queue and public datasets. Honour withdrawal before reuse.

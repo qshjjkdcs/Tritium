@@ -64,9 +64,9 @@ static const char GUI_F0[] = R"TRITG(<!doctype html>
       <label class="disabled"><input type="checkbox" disabled> Background improvement</label>
       <p class="note">Not wired into live search yet — adaptive modules are offline and evidence-gated (M5–M8). These controls are placeholders until the gates pass.</p>
 
-      <h2>Training data sharing <small>(opt-in)</small></h2>
-      <label class="inline"><input type="checkbox" id="donate-consent"> Share my engine games for training</label>
-      <div class="note">Off by default. When you consent, finished games are queued locally for training data (cloud upload arrives with the cloud server). See FAIR_PLAY_AND_DATA_GOVERNANCE.md.</div>
+      <h2>Local training queue <small>(separate opt-in)</small></h2>
+      <label class="inline"><input type="checkbox" id="donate-consent"> Queue engine games locally</label>
+      <div class="note">Off by default. When you consent, finished games are queued locally for training data (independent of Deuterium submissions). See FAIR_PLAY_AND_DATA_GOVERNANCE.md.</div>
       <button id="clear-donations">Turn off and clear queued games</button>
       <div role="status" id="donate-status" class="note">training data sharing: off</div>
 
@@ -189,6 +189,7 @@ boardEl.addEventListener('click', e => {
       const m = game.move({ from: selected, to: sq, promotion });
       lastMove = m;
       humanPlayed = true;
+      trackMove(game,m,true);
       selected = null;
       afterAnyMove();
       maybeEngineReply();
@@ -215,7 +216,7 @@ async function engineMove() {
     if (r.error) throw new Error(r.error);
     evalEl.textContent = r.info || '';
     if (r.bestmove && r.bestmove !== '0000' && r.bestmove !== '(none)') {
-      try { lastMove = game.move(r.bestmove); enginePlayed = true; }
+      try { lastMove = game.move(r.bestmove); enginePlayed = true; trackMove(game,lastMove,false); }
       catch { error = 'engine returned illegal move ' + r.bestmove; }
     }
   } catch (e) {
@@ -303,7 +304,7 @@ document.getElementById('apply-settings').addEventListener('click', applySetting
 document.getElementById('engine-move').addEventListener('click', engineMove);
 document.getElementById('new-game').addEventListener('click', () => {
   if (busy) return;
-  donatedThisGame = enginePlayed = humanPlayed = false; game.reset(); selected = null; lastMove = null; afterAnyMove();
+  donatedThisGame = enginePlayed = humanPlayed = false; resetTracking(); game.reset(); selected = null; lastMove = null; afterAnyMove();
 });
 document.getElementById('flip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
 document.getElementById('stop').addEventListener('click', () => fetch('/api/engine/stop', { method: 'POST' }));
@@ -311,6 +312,7 @@ document.getElementById('load-fen').addEventListener('click', () => {
   if (busy) return;
   try {
     game.load(fenEl.value.trim());
+    resetTracking(true);
     donatedThisGame = enginePlayed = humanPlayed = false;
     selected = null; lastMove = null; afterAnyMove();
   }
@@ -405,30 +407,8 @@ async function init() {
 }
 init();
 
-// Optional plugins section (Deuterium etc.): the server scans plugins/*/package.json.
-async function loadPlugins() {
-  const el = document.getElementById('plugins-list');
-  if (!el) return;
-  try {
-    const list = await fetch('/api/plugins').then(r => r.json());
-    el.innerHTML = '';
-    if (!Array.isArray(list) || !list.length) { el.textContent = 'No optional plugins installed.'; return; }
-    for (const p of list) {
-      const card = document.createElement('div');
-      card.className = 'plugin';
-      const head = document.createElement('div');
-      const nm = document.createElement('span'); nm.className = 'plugin-name'; nm.textContent = p.name || p.id;
-      const ver = document.createElement('span'); ver.className = 'plugin-version'; ver.textContent = p.version ? 'v' + p.version : '';
-      head.appendChild(nm); head.appendChild(ver); card.appendChild(head);
-      const desc = document.createElement('div'); desc.className = 'plugin-desc'; desc.textContent = p.description || ''; card.appendChild(desc);
-      const hint = document.createElement('div'); hint.className = 'plugin-hint';
-      hint.textContent = p.command ? 'CLI: ' + p.command : (p.kind || 'optional plugin');
-      card.appendChild(hint);
-      el.appendChild(card);
-    }
-  } catch { el.textContent = 'Plugin list unavailable.'; }
-}
-loadPlugins();
+import { loadPlugins, trackMove, resetTracking } from './plugins.mjs';
+loadPlugins(Chess,game);
 )TRITG";
 static const char GUI_F2[] = R"TRITG(:root {
   color-scheme: dark;
@@ -519,6 +499,16 @@ button, input[type=text], input[type=number], select { border-radius: 8px; }
 .plugin .plugin-version { color: var(--muted); font-size: 0.78rem; margin-left: 0.35rem; }
 .plugin .plugin-desc { color: var(--muted); font-size: 0.78rem; margin-top: 0.2rem; }
 .plugin .plugin-hint { color: var(--muted); font-size: 0.74rem; margin-top: 0.2rem; font-family: Consolas, monospace; }
+
+.plugin select, .sharing-panel input:not([type=checkbox]), .sharing-panel textarea {
+  display:block; width:100%; max-width:100%; margin:6px 0; padding:7px;
+  border:1px solid var(--line); border-radius:7px; background:inherit; color:inherit;
+}
+.plugin select option { color:#182623; background:white; }
+.plugin button, .plugin p, .plugin pre { overflow-wrap:anywhere; white-space:normal; }
+.plugin pre { white-space:pre-wrap; }
+.sharing-panel label { display:block; margin-top:10px; }
+.sharing-panel button { margin:4px 0; }
 )TRITG";
 static const char GUI_F3[] = R"TRITG(// Keep repetition history when the GUI game began at an arbitrary FEN.
 export function positionCommand(game) {
@@ -535,6 +525,7 @@ static const char GUI_F4[] = R"TRITG(// Tritium local web GUI (M4): Node HTTP se
 // Serves gui/index.html, app.js, style.css and the chess.js ESM build
 // (from tools/node_modules) and exposes a tiny JSON API that drives a single
 // UCI engine process (start, setoption, go, stop, quit).
+import { controls, pluginRequest } from './plugin-settings.mjs';
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { existsSync, readFileSync, readdirSync, appendFileSync, writeFileSync } from 'node:fs';
@@ -549,10 +540,10 @@ const ROOT = path.resolve(__dirname, '..');
 
 function listPlugins() {
   const dir = path.join(ROOT, 'plugins');
-  if (!existsSync(dir)) return [];
+
   const out = [];
   const fallback = { deuterium: 'Optional human-chess training plugin: offline post-game analysis, weakness profiling and practice drills.' };
-  for (const id of readdirSync(dir)) {
+  for (const id of existsSync(dir) ? readdirSync(dir) : []) {
     const pj = path.join(dir, id, 'package.json');
     if (!existsSync(pj)) continue;
     try {
@@ -561,7 +552,11 @@ function listPlugins() {
         command: 'node plugins/' + id + '/cli.mjs --help' });
     } catch { /* skip broken plugin manifests */ }
   }
-  return out;
+  // The embedded build includes the game record exporter, not the separate coach CLI.
+  if (!out.some(p=>p.id==='deuterium') && existsSync(path.join(__dirname,'submission.mjs')))
+    out.push({id:'deuterium',name:'Deuterium',kind:'Built-in submission module',description:'Completed game records. Full coaching installs separately.'});
+  return out.map(p=>({...p, settings:p.id==='deuterium' ? controls() :
+    {value:'compact',options:[{value:'compact',label:'Compact view'},{value:'details',label:'Show details'}]}}));
 }
 const argv = process.argv.slice(2);
 let port = Number(process.env.PORT || 8765);
@@ -572,6 +567,11 @@ for (let i = 0; i < argv.length; i++) {
   else if (argv[i] === '--engine') engineDefault = argv[++i];
   else if (argv[i] === '--open') openAfterStart = true;
 }
+
+// Optional private distribution setting, kept outside the executable and source tree.
+const inboxFile=path.join(path.dirname(engineDefault),'deuterium-inbox.txt');
+if (!process.env.DEUTERIUM_INBOX && !process.env.DEUTERIUM_ENDPOINT && existsSync(inboxFile))
+  process.env.DEUTERIUM_INBOX=readFileSync(inboxFile,'utf8').trim();
 
 class Engine {
   constructor() {
@@ -728,6 +728,9 @@ const STATIC = {
   '/': ['index.html', 'text/html'],
   '/index.html': ['index.html', 'text/html'],
   '/position.mjs': ['position.mjs', 'text/javascript'],
+  '/submission.mjs': ['submission.mjs','text/javascript'],
+  '/plugins.mjs': ['plugins.mjs','text/javascript'],
+  '/share-panel.mjs': ['share-panel.mjs','text/javascript'],
   '/app.js': ['app.js', 'text/javascript'],
   '/style.css': ['style.css', 'text/css'],
 };
@@ -738,7 +741,7 @@ const server = http.createServer(async (req, res) => {
     const url = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && url.pathname === '/vendor/chess.js') {
       const p = path.join(ROOT, 'tools', 'node_modules', 'chess.js', 'dist', 'esm', 'chess.js');
-      const text = await readFile(p, 'utf8');
+      const text = await readFile(existsSync(p) ? p : p.replace(/chess\.js$/, 'chess.mjs'), 'utf8');
       res.writeHead(200, { 'Content-Type': 'text/javascript' });
       return res.end(text);
     }
@@ -837,8 +840,23 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/volunteer/status') {
       return json(res, 200, volunteerStatus());
     }
-    if (url.pathname === '/api/plugins') {
-      return json(res, 200, listPlugins());
+    if (url.pathname === '/api/plugins' || url.pathname === '/api/plugins/deuterium') {
+      res.setHeader('Cache-Control','no-store');
+      const host=req.headers.host;
+      if (!['127.0.0.1:'+req.socket.localPort,'localhost:'+req.socket.localPort].includes(host))
+        return json(res,403,{error:'Local access required'});
+      if (req.method==='GET' && url.pathname==='/api/plugins') return json(res,200,listPlugins());
+      if (req.method!=='POST' || url.pathname!=='/api/plugins/deuterium' ||
+          req.headers.origin!=='http://'+host || req.headers['content-type']!=='application/json')
+        return json(res,403,{error:'Use the local Plugins page'});
+      try {
+        let raw='';
+        for await (const chunk of req) {
+          raw+=chunk;
+          if (raw.length>100000) return json(res,413,{error:'Too large'});
+        }
+        return json(res,200,await pluginRequest(JSON.parse(raw)));
+      } catch { return json(res,409,{error:'Action unconfirmed. Refresh Plugins to check settings and receipts.'}); }
     }
     if (url.pathname === '/api/volunteer/seed' && req.method === 'POST') {
       const b = await body(req);
@@ -902,7 +920,429 @@ server.listen(port, '127.0.0.1', () => {
   }
 });
 )TRITG";
-static const char GUI_F5[] = R"TRITG(#!/usr/bin/env node
+static const char GUI_F5[] = R"TRITG(import { randomUUID } from 'node:crypto';
+import { homedir } from 'node:os';
+import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync, unlinkSync } from 'node:fs';
+import { join } from 'node:path';
+import { validInbox, verify, directPolicy } from './submission.mjs';
+
+const dir = process.env.DEUTERIUM_PRIVATE_DIR || join(homedir(), '.tritium', 'deuterium');
+// Do not forward the ingest credential to the browser launcher or UCI children.
+const ingestToken=process.env.DEUTERIUM_INGEST_TOKEN;
+delete process.env.DEUTERIUM_INGEST_TOKEN;
+const settings = join(dir,'settings.json');
+const receipts = join(dir,'receipts');
+let session = null;
+const options = [{ value:'off', label:'Game data sharing - Off' },
+  { value:'session', label:'On for this session' }, { value:'on', label:'On - remember on this device' }];
+
+function write(file, data) {
+  const temp = file+'.'+randomUUID();
+  try {
+    writeFileSync(temp, JSON.stringify(data), {mode:0o600, flag:'wx'});
+    renameSync(temp,file);
+  } finally { try { unlinkSync(temp); } catch {} }
+}
+
+export function destination() {
+  const endpoint = process.env.DEUTERIUM_ENDPOINT;
+  if (endpoint) {
+    if (!ingestToken || ingestToken.length<32) throw Error('Missing ingest credential');
+    const u = new URL(endpoint);
+    if (u.protocol!=='https:' || u.username || u.password || u.hash || u.search || u.pathname!=='/v1/games')
+      throw Error('Invalid dedicated endpoint');
+    return {type:'https', address:u.href, policy:directPolicy};
+  }
+  let address=process.env.DEUTERIUM_INBOX;
+  if (!address) {
+    try { address=readFileSync(join(dir,'inbox.txt'),'utf8').trim(); }
+    catch (e) { if (e.code!=='ENOENT') throw e; }
+  }
+  if (address && !validInbox(address)) throw Error('Invalid inbox');
+  return {type:'email',address:address||''};
+}
+
+function active() {
+  const target = JSON.stringify(destination());
+  try {
+    const saved=JSON.parse(readFileSync(settings,'utf8'));
+    if (saved.target!==target) return null;
+    if (saved.mode==='session' && session?.nonce===saved.nonce) return session;
+    if (saved.mode==='on' && typeof saved.id==='string') return saved;
+  } catch (e) { if (e.code!=='ENOENT') throw e; }
+  return null;
+}
+
+function slips() {
+  try { return JSON.parse(readFileSync(receipts,'utf8')); }
+  catch (e) { if (e.code==='ENOENT') return []; throw e; }
+}
+
+export function controls() {
+  try {
+    const target=destination();
+    const access=active();
+    return {options, value:access?.mode||'off', revision:access?.nonce, target,
+      receipts:slips().filter(s=>s.endpoint===target.address).map(({id,status})=>({id,status}))};
+  } catch {return {options, value:'off', error:'Cannot read private settings. Sharing unavailable.'};}
+}
+
+let busy=false;
+export async function pluginRequest(b) {
+  if (b.action==='set') {
+    if (!options.some(o=>o.value===b.value) || (b.value!=='off' && b.consent!==true)) throw Error('Invalid choice');
+    session=null;
+    mkdirSync(dir,{recursive:true,mode:0o700});
+    if (b.value==='off') {
+      try { unlinkSync(settings); } catch(e) { if(e.code!=='ENOENT') throw e; }
+    } else {
+      const target=JSON.stringify(destination());
+      if (target!==JSON.stringify(b.target)) throw Error('Destination changed');
+      const next={mode:b.value,target,nonce:randomUUID(),id:randomUUID()};
+      if (next.mode==='session') {
+        session=next;
+        write(settings,{mode:next.mode,target,nonce:next.nonce});
+      } else write(settings,next);
+    }
+    return controls();
+  }
+  const target=destination();
+  if (JSON.stringify(b.target)!==JSON.stringify(target)) throw Error('Destination changed');
+  if (b.action==='email' && target.type==='email' && b.consent===true && active())
+    return {testerId:active().id};
+  if (target.type!=='https'||busy) throw Error('Unavailable');
+  busy=true;
+  try {
+    const rows=slips();
+    const headers={'Content-Type':'application/json'};
+    let slip, method, payload;
+    if (b.action==='submit' && b.consent===true) {
+      const token=ingestToken;
+      if (!token || token.length<32) throw Error('Missing authorization');
+      const embedded=new URL('../tools/node_modules/chess.js/dist/esm/chess.mjs',import.meta.url);
+      const {Chess}=existsSync(embedded) ? await import(embedded.href) : await import('../tools/node_modules/chess.js/dist/cjs/chess.js');
+      const access=active();
+      if (!access || access.nonce!==b.revision) throw Error('Sharing off');
+      const data=verify(Chess,{...b.data,testerId:access.id},directPolicy);
+      slip=rows.find(s=>s.id===data.submissionId);
+      if (!slip) {
+        slip={id:data.submissionId,secret:randomUUID(),endpoint:target.address,status:'unconfirmed'};
+        rows.push(slip);
+        write(receipts,rows); // retain withdrawal authority even on a lost response
+      }
+      if (slip.endpoint!==target.address) throw Error('Wrong endpoint');
+      headers.Authorization='Bearer '+token;
+      method='POST';
+      payload={data,secret:slip.secret};
+    } else if (b.action==='delete' && b.confirm===true) {
+      slip=rows.find(s=>s.id===b.id && s.endpoint===target.address);
+      if (!slip) throw Error('Unknown receipt');
+      method='DELETE';
+      payload={submissionId:slip.id,secret:slip.secret};
+    } else throw Error('Explicit action required');
+    const response=await fetch(target.address,{method,headers,body:JSON.stringify(payload),
+      redirect:'error',signal:AbortSignal.timeout(15000)});
+    const ack=await response.json();
+    if (!response.ok || ack.submissionId!==slip.id || ack.status!==(method==='POST'?'received':'deleted'))
+      throw Error('Unconfirmed');
+    if(method==='POST') slip.status='received';
+    else rows.splice(rows.indexOf(slip),1);
+    write(receipts,rows);
+    return {status:ack.status,submissionId:slip.id};
+  } finally {busy=false;}
+}
+)TRITG";
+static const char GUI_F6[] = R"TRITG(// Browser-only handoff. Do not forward PGN headers, free text or profile data.
+export const policy = 'deuterium-email-v1';
+export const directPolicy = 'deuterium-https-v1';
+export const validInbox = s => /^[a-z0-9._+-]+@[a-z0-9.-]+\.[a-z]{2,}$/i.test(s);
+const uuid = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/;
+
+export function completed(game) {
+  if (!game.isGameOver()) throw Error('Finish the current game or choose a completed PGN.');
+  const result = game.isCheckmate() ? (game.turn() === 'w' ? '0-1' : '1-0') : '1/2-1/2';
+  return game.pgn().replace(/\[Result "[^"]*"\]/, '[Result "' + result + '"]').replace(/\*\s*$/, result);
+}
+
+export function prepare(Chess, text, side) {
+  if (!['w','b'].includes(side)) throw Error('Choose the side you played.');
+  if (text.length > 100000 || !text.trim()) throw Error('Select one PGN up to 100 KB.');
+  const result = text.trim().split(/\s+/).at(-1);
+  const tags = [...text.matchAll(/^[ \t]*\[Result\s+"([^"]+)"\]/gm)];
+  if (!['1-0','0-1','1/2-1/2'].includes(result) || tags.length > 1 || (tags.length && tags[0][1] !== result))
+    throw Error('Use one completed game with a matching final result.');
+  const input = new Chess();
+  try { input.loadPgn(text.trim(), { strict:true }); }
+  catch { throw Error('Could not replay the PGN. Check the moves and result.'); }
+  const h = input.getHeaders();
+  if (h.FEN || h.SetUp === '1' || (h.Variant && h.Variant !== 'Standard') || h.Result !== result)
+    throw Error('Use a standard game from the starting position.');
+  const moves = input.history({verbose:true});
+  if (!moves.length || moves.length > 600) throw Error('Expected one game of 1 to 600 half-moves.');
+  const game = new Chess(), san = [];
+  const record = { model:'Deuterium rules 1', side, decisions:0, plies:moves.length,
+    checks:[], captures:[], promotions:[], missedMateInOne:[], allowedMateInOne:[] };
+  for (const [i,m] of moves.entries()) {
+    if (game.isGameOver()) throw Error('Moves continue past a terminal position.');
+    const ours = game.turn() === side;
+    const mate = ours && game.moves().some(s => s.endsWith('#'));
+    const step = game.move({from:m.from,to:m.to,promotion:m.promotion});
+    if (i % 2 === 0) san.push(String(1 + i/2) + '.');
+    san.push(step.san);
+    if (!ours) continue;
+    record.decisions++;
+    if (step.captured) record.captures.push(i+1);
+    if (step.promotion) record.promotions.push(i+1);
+    if (/[+#]$/.test(step.san)) record.checks.push(i+1);
+    if (mate && !game.isCheckmate()) record.missedMateInOne.push(i+1);
+    if (!game.isGameOver() && game.moves().some(s => s.endsWith('#'))) record.allowedMateInOne.push(i+1);
+  }
+  if (game.isGameOver() && result !== (game.isCheckmate() ? (game.turn()==='w'?'0-1':'1-0') : '1/2-1/2'))
+    throw Error('Result contradicts the final position.');
+  if (!record.decisions) throw Error('The selected side did not move.');
+  record.ending = game.isCheckmate() ? 'checkmate' : game.isStalemate() ? 'stalemate' :
+    game.isDraw() ? 'draw by rules' : 'declared result';
+  return {pgn:'[Result "' + result + '"]\n\n' + san.join(' ') + ' ' + result,record};
+}
+
+export function bundle(Chess, pgn, side, {consent,testerId,submissionId}) {
+  if (consent !== true || typeof testerId !== 'string' || typeof submissionId !== 'string' || !uuid.test(testerId) || !uuid.test(submissionId)) throw Error('Consent and valid random IDs required.');
+  return {schema:1,consent:policy,testerId,submissionId,...prepare(Chess,pgn,side)};
+}
+
+// Only reconstituted fields may pass into the receiver's private pipeline.
+export function verify(Chess, data, expected=policy) {
+  if (data?.schema !== 1 || data.consent !== expected) throw Error('Unrecognized format or missing consent.');
+  const clean = bundle(Chess,data.pgn,data.record?.side,{consent:true,testerId:data.testerId,submissionId:data.submissionId});
+  clean.consent=expected;
+  if (JSON.stringify(data) !== JSON.stringify(clean)) throw Error('Unexpected fields or analysis mismatch.');
+  return clean;
+}
+
+export function draft(to, data) {
+  if (!validInbox(to) || !uuid.test(data.submissionId)) throw Error('Invalid address or submission ID.');
+  const id = data.submissionId, subject = 'Deuterium game ' + id;
+  const filename = 'deuterium-' + id + '.json';
+  const body = 'I consent to private Deuterium testing and training using the attached game. Submission ' + id + '.';
+  const attachment = JSON.stringify(data,null,2);
+  const boundary = 'deuterium-' + id;
+  const message = ['X-Unsent: 1','To: '+to,'Subject: '+subject,'MIME-Version: 1.0',
+    'Content-Type: multipart/mixed; boundary="'+boundary+'"','','--'+boundary,
+    'Content-Type: text/plain; charset=us-ascii','',body,'','--'+boundary,
+    'Content-Type: application/json; name="'+filename+'"',
+    'Content-Disposition: attachment; filename="'+filename+'"','Content-Transfer-Encoding: base64','',
+    ...btoa(attachment).match(/.{1,76}/g),'--'+boundary+'--',''].join('\r\n');
+  return {message,filename,attachment,subject,mailto:'mailto:'+to+'?subject='+encodeURIComponent(subject)+'&body='+
+    encodeURIComponent(body+'\nAttach '+filename+' before sending.')};
+}
+)TRITG";
+static const char GUI_F7[] = R"TRITG(import { completed, prepare, bundle, draft, validInbox } from './submission.mjs';
+
+function save(name, text, type) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text],{type}));
+  a.download = name;
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href), 30000);
+}
+
+export function sharingPanel(host, Chess, getAccess, currentGame, inbox) {
+  host.innerHTML = '<label>Completed PGN <input type="file" accept=".pgn,.txt"></label>' +
+    '<button type="button" class="current">Use finished board</button>' +
+    '<label>Or paste a completed game<textarea rows="4" placeholder="One PGN with final result"></textarea></label>' +
+    '<label>Your side <select><option value="">Choose side</option><option value="w">White</option><option value="b">Black</option></select></label>' +
+    '<label>Private recipient <input type="email" autocomplete="off" placeholder="Enter the team inbox"></label>' +
+    '<button type="button" class="review">Review cleaned game</button><p role="status"></p>' +
+    '<section hidden><pre></pre><label class="agree"><input type="checkbox"> I have permission to share this completed game. I consent to Evan and the Tritium team using the previewed moves, side, result, analysis and random IDs for private Deuterium testing and training.</label>' +
+    '<p>Your email shows your sender address. Names, ratings, dates, comments, clocks and profiles are excluded from the attachment. Moves may still identify a game.</p>' +
+    '<button type="button" class="draft">Save email draft with attachment</button>' +
+    '<p>Open the .eml in a compatible mail app. Verify the recipient and attachment, then press Send. If the draft opens read-only, use the two steps below.</p>' +
+    '<button type="button" class="download">1. Save JSON attachment</button> <button type="button" class="mail">2. Open email and attach JSON</button>' +
+    '<p class="receipt"></p></section>';
+  const $ = q => host.querySelector(q);
+  const source = $('textarea'), side = $('select'), to = $('input[type=email]'), consent = $('.agree input');
+  const status = $('[role=status]'), actions = [$('.draft'),$('.download'),$('.mail')];
+  if (validInbox(inbox)) { to.value = inbox; to.readOnly = true; }
+  if (!currentGame) $('.current').hidden=true;
+  let prepared, revision=0;
+  const sync = () => actions.forEach(b => b.disabled=!consent.checked || !prepared);
+  function reset() {
+    revision++; prepared=null; consent.checked=false; $('section').hidden=true;
+    status.textContent=''; $('pre').textContent=''; $('.receipt').textContent=''; sync();
+  }
+  reset();
+  consent.onchange=sync;
+  source.oninput=side.onchange=to.oninput=reset;
+  $('.current').onclick=()=>{
+    reset();source.value='';
+    try { source.value=completed(currentGame); } catch (error) { status.textContent=error.message; }
+  };
+  $('input[type=file]').onchange=async e=>{
+    const file=e.target.files[0];e.target.value='';reset();source.value='';
+    const version=revision;
+    if (!file) return;
+    if (file.size>100000) {status.textContent='Use one PGN under 100 KB.';return;}
+    try { const text=await file.text(); if (revision===version) source.value=text; }
+    catch { status.textContent='Unable to read the selected file.'; }
+  };
+  $('.review').onclick=()=>{
+    reset();
+    try {
+      if (!validInbox(to.value)) throw Error('Enter the private inbox supplied by the team.');
+      const game=prepare(Chess,source.value,side.value);
+      prepared={game,side:side.value,recipient:to.value,id:crypto.randomUUID()};
+      $('pre').textContent=game.pgn+'\n\n'+JSON.stringify(game.record,null,2);
+      $('section').hidden=false;
+    } catch (e) {status.textContent=e.message;}
+  };
+  async function deliver(kind) {
+    const p=prepared;
+    if (!consent.checked||!p) return;
+    try {
+      const testerId=await getAccess();
+      if (p!==prepared||!host.isConnected||!consent.checked) return;
+      const data=bundle(Chess,p.game.pgn,p.side,{consent:consent.checked,testerId,submissionId:p.id});
+      const out=draft(p.recipient,data);
+      if (kind==='draft') save('deuterium-'+p.id+'.eml',out.message,'message/rfc822');
+      if (kind==='download') save(out.filename,out.attachment,'application/json');
+      if (kind==='mail') location.href=out.mailto;
+      $('.receipt').textContent='No automatic send. Check Sent mail for '+out.subject+
+        '. To withdraw, email '+p.recipient+' from the sending account with subject "Delete '+out.subject+'".';
+    } catch (error) {reset();status.textContent=error.message;}
+  }
+  for(const name of ['draft','download','mail']) $('.'+name).onclick=()=>deliver(name);
+}
+)TRITG";
+static const char GUI_F8[] = R"TRITG(import { sharingPanel } from './share-panel.mjs';
+import { completed, prepare, directPolicy } from './submission.mjs';
+
+let automatic;
+export function gameTracker(access) {
+  let run;
+  function resetTracking(imported=false) {
+    run=imported ? {blocked:true} : null;
+  }
+
+  // Pin the consent revision on the first ply. Never backfill or infer a
+  // player's side from the last move of a mixed/manual analysis session.
+  function trackMove(game,move,human) {
+    if (!run) run={access:access()};
+    if (!run.access || run.access!==access() || run.blocked || !move) return;
+    const side=human ? move.color : move.color==='w'?'b':'w';
+    if (run.side && run.side!==side) {run.blocked=true;return;}
+    run.side=side;
+    if (game.isGameOver()) {
+      run.blocked=true;
+      run.access.send(completed(game),side);
+    }
+  }
+
+  return {resetTracking,trackMove};
+}
+export const {resetTracking,trackMove}=gameTracker(()=>automatic);
+
+async function configure(request) {
+  const res=await fetch('/api/plugins/deuterium',{
+    method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(request)
+  });
+  const data=await res.json();
+  if (!res.ok) throw Error(data.error);
+  return data;
+}
+
+function cardFor(p,Chess,game) {
+  const card=document.createElement('div');
+  card.className='plugin';
+  function add(tag,text,cls) {
+    const e=document.createElement(tag);
+    e.textContent=text;
+    if (cls) e.className=cls;
+    card.appendChild(e);
+    return e;
+  }
+  add('strong',p.id==='deuterium'?'Deuterium':p.name,'plugin-name');
+  if (p.version) add('span','v'+p.version,'plugin-version');
+  const select=add('select','','plugin-setting');
+  select.setAttribute('aria-label',p.id==='deuterium'?'Deuterium game data sharing':p.name+' display');
+  const s=p.settings;
+  for (const o of s.options) select.add(new Option(o.label,o.value));
+  select.value=s.value;
+  const desc=add('p',p.description,'plugin-desc');
+  const hint=add('div',p.command||p.kind,'plugin-hint');
+  if (p.id!=='deuterium') {
+    select.onchange=()=>{desc.hidden=hint.hidden=select.value==='compact';};
+    select.onchange();
+    return card;
+  }
+  automatic=null;
+  if (s.error) {add('p',s.error);select.disabled=true;return card;}
+  const target=s.target;
+  const direct=target.type==='https';
+  const disclosure='Automatically send new completed games against the engine to '+target.address+
+    ' for private Deuterium testing and training. Sends moves, result, side, tactical flags and random IDs. No names, clocks or profiles. Moves and network address may identify you. Only play your own games. Turning off stops future sends. Withdraw past games below.';
+  add('p',direct?disclosure:
+    'Prepare a private attachment. You must send the email yourself. Turning off stops new exports. To withdraw, contact the recipient with your submission ID.');
+  const message=add('p','');
+  message.setAttribute('role','status');
+  function receipts(rows) {
+    for (const r of rows) {
+      const button=add('button','Withdraw '+r.status+' game '+r.id);
+      button.onclick=async()=>{
+        if (!confirm('Delete the submitted game from the Deuterium server?')) return;
+        try {
+          const reply=await configure({action:'delete',target,id:r.id,confirm:true});
+          message.textContent='Server confirmed deletion '+reply.submissionId;
+          button.remove();
+        } catch(e) {message.textContent=e.message;}
+      };
+    }
+  }
+  receipts(s.receipts);
+  const panel=add('div','','sharing-panel');
+  select.onchange=async()=>{
+    const value=select.value;
+    if (value!=='off' && !confirm('Enable Deuterium game sharing '+(value==='session'?'for this session':'on this device across restarts')+
+        '? '+(direct?disclosure:'You must review and email each game yourself.')+' The local training queue is separate.')) {
+      select.value=s.value;return;
+    }
+    automatic=null;
+    select.disabled=true;
+    panel.replaceChildren();
+    try {
+      const next=await configure({action:'set',value,target,consent:value!=='off'});
+      card.replaceWith(cardFor({...p,settings:next},Chess,game));
+    } catch(e) {message.textContent=e.message+' Reload the page before continuing.';}
+  };
+  if (direct && s.value!=='off') {
+    message.textContent='Automatic sharing on for new games against the engine.';
+    automatic={async send(pgn,side) {
+      const submissionId=crypto.randomUUID();
+      message.textContent='Sending completed game...';
+      try {
+        const data={schema:1,consent:directPolicy,testerId:null,submissionId,...prepare(Chess,pgn,side)};
+        const ack=await configure({action:'submit',target,revision:s.revision,consent:true,data});
+        message.textContent='Server received game '+ack.submissionId;
+        receipts([{id:ack.submissionId,status:'received'}]);
+      } catch {
+        message.textContent='Delivery unconfirmed. Check receipts after refreshing. No email sent.';
+      }
+    }};
+  } else if (s.value!=='off') {
+    sharingPanel(panel,Chess,async()=> (await configure({action:'email',target,consent:true})).testerId,
+      game,target.address);
+  }
+  return card;
+}
+
+export async function loadPlugins(Chess,game) {
+  const el=document.getElementById('plugins-list');
+  try {
+    const list=await fetch('/api/plugins').then(r=>r.json());
+    el.replaceChildren(...list.map(p=>cardFor(p,Chess,game)));
+  } catch {el.textContent='Plugin list unavailable.';}
+}
+)TRITG";
+static const char GUI_F9[] = R"TRITG(#!/usr/bin/env node
 // Tritium volunteer distributed research — coordinator core (M11 v1).
 //
 // In-memory prototype of the Fishtest-inspired pull model:
@@ -1003,7 +1443,7 @@ if (process.argv[1] && process.argv[1].endsWith('volunteer.mjs')) {
   console.log('Use VolunteerCoordinator from tools/volunteer.mjs; see VOLUNTEER_RESEARCH.md.');
 }
 )TRITG";
-static const char GUI_F6[] = R"TRITG(// Tritium volunteer worker (M11 v2): opt-in local worker with a CPU budget.
+static const char GUI_F10[] = R"TRITG(// Tritium volunteer worker (M11 v2): opt-in local worker with a CPU budget.
 //
 // The worker pulls tasks from a VolunteerCoordinator, executes only
 // whitelisted task kinds (never arbitrary commands) and submits results.
@@ -1121,7 +1561,7 @@ export class VolunteerWorker {
   }
 }
 )TRITG";
-static const char GUI_F7[] = R"TRITG(// One writer per queue. Parse the entire snapshot before exposing any records.
+static const char GUI_F11[] = R"TRITG(// One writer per queue. Parse the entire snapshot before exposing any records.
 export function parseQueue(text) {
   const rows = text.replace(/^\uFEFF/, '').split(/\r?\n/).filter(line => line.trim());
   return rows.map(line => {
@@ -1132,7 +1572,7 @@ export function parseQueue(text) {
   });
 }
 )TRITG";
-static const char GUI_F8[] = R"TRITG(// @generated by Peggy 4.2.0.
+static const char GUI_F12[] = R"TRITG(// @generated by Peggy 4.2.0.
 //
 // https://peggyjs.org/
 
@@ -4508,10 +4948,14 @@ static const GuiFile GUI_FILES[] = {
   {"gui/style.css", GUI_F2, sizeof(GUI_F2) - 1},
   {"gui/position.mjs", GUI_F3, sizeof(GUI_F3) - 1},
   {"gui/server.mjs", GUI_F4, sizeof(GUI_F4) - 1},
-  {"tools/volunteer.mjs", GUI_F5, sizeof(GUI_F5) - 1},
-  {"tools/volunteer_worker.mjs", GUI_F6, sizeof(GUI_F6) - 1},
-  {"tools/donation_queue.mjs", GUI_F7, sizeof(GUI_F7) - 1},
-  {"tools/node_modules/chess.js/dist/esm/chess.js", GUI_F8, sizeof(GUI_F8) - 1},
+  {"gui/plugin-settings.mjs", GUI_F5, sizeof(GUI_F5) - 1},
+  {"gui/submission.mjs", GUI_F6, sizeof(GUI_F6) - 1},
+  {"gui/share-panel.mjs", GUI_F7, sizeof(GUI_F7) - 1},
+  {"gui/plugins.mjs", GUI_F8, sizeof(GUI_F8) - 1},
+  {"tools/volunteer.mjs", GUI_F9, sizeof(GUI_F9) - 1},
+  {"tools/volunteer_worker.mjs", GUI_F10, sizeof(GUI_F10) - 1},
+  {"tools/donation_queue.mjs", GUI_F11, sizeof(GUI_F11) - 1},
+  {"tools/node_modules/chess.js/dist/esm/chess.mjs", GUI_F12, sizeof(GUI_F12) - 1},
 };
 } // namespace
 

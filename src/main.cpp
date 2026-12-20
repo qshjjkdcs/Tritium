@@ -90,7 +90,10 @@ int launchGui(const char* argv0) {
 #if defined(_WIN32)
   // _spawnlp avoids cmd.exe /c quoting pitfalls with paths that contain spaces.
   const char* openArg = openBrowser ? "--open" : nullptr;
-  intptr_t r = _spawnlp(_P_WAIT, node.c_str(), node.c_str(), server.c_str(), "--engine", exe.c_str(), openArg, nullptr);
+  // The Windows CRT joins argv with spaces. Keep both file paths intact.
+  const std::string scriptArg = "\"" + server + "\"";
+  const std::string engineArg = "\"" + exe + "\"";
+  intptr_t r = _spawnlp(_P_WAIT, node.c_str(), node.c_str(), scriptArg.c_str(), "--engine", engineArg.c_str(), openArg, nullptr);
   rc = r == -1 ? 1 : static_cast<int>(r);
 #else
   std::string cmd = "\"" + node + "\" \"" + server + "\" --engine \"" + exe + "\"";
