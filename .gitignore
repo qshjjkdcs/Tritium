@@ -60,6 +60,7 @@ out/
 *.obj
 /src/**/*.d
 *.exe
+!Tritium.exe
 *.dll
 obs_pgo/
 *.nnue
