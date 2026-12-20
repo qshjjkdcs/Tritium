@@ -153,8 +153,8 @@ struct App {
     text(dc,heading,P.text,44,52,w-88,42,L"Deuterium");
     text(dc,small,P.muted,44,98,w-88,20,L"Optional training plugin for Tritium");
     box(dc,44,132,w-88,1,P.line);
-    pillButton(dc,44,168,220,L"Attach to Tritium",true,A_ATTACH);
-    pillButton(dc,282,168,140,L"Unattach",false,A_DETACH);
+    if (attached) pillButton(dc,44,168,220,L"Deattach",false,A_DETACH);
+    else pillButton(dc,44,168,220,L"Attach to Tritium",true,A_ATTACH);
     if (attached) {
       text(dc,bold,P.accent,44,244,w-88,24,L"Attached");
       text(dc,small,P.muted,44,278,w-88,22,L"Deuterium is attached to Tritium on this computer.");
