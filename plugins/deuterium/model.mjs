@@ -1,3 +1,4 @@
+import { positions } from './positions.mjs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { mkdir, open, readFile, rename, unlink } from 'node:fs/promises';
@@ -11,8 +12,20 @@ export function profilePath(id) {
   return join(directory, 'player-' + id + '.json');
 }
 
+export function validateDrills(entries) {
+  if (!Array.isArray(entries)) throw new Error('Invalid drill history');
+  const seen = new Map();
+  for (const e of entries) {
+    if (!positions.some(p => p.id === e.id) || !Number.isSafeInteger(e.day) || e.day < 0 || e.day > 1000000 ||
+        (seen.get(e.id) ?? -1) >= e.day || !['pass','miss','assisted'].includes(e.result))
+      throw new Error('Invalid drill evidence');
+    seen.set(e.id, e.day);
+  }
+}
+
 export function validate(data) {
   if (data?.schema !== 1 || !Array.isArray(data.games)) throw new Error('Unsupported profile');
+  if (data.drills !== undefined) validateDrills(data.drills);
   const ids = new Set();
   for (const { id, evidence } of data.games) {
     if (!/^[a-f0-9]{64}$/.test(id) || ids.has(id) || !evidence || Array.isArray(evidence)
@@ -42,9 +55,12 @@ export async function update(path, game) {
       await unlink(path);
       return;
     }
-    const data = await readProfile(path);
-    if (data.games.some(g => g.id === game.id)) return false;
-    data.games.push(game);
+    let data = await readProfile(path);
+    if (typeof game === 'function') data = game(data);
+    else {
+      if (data.games.some(g => g.id === game.id)) return false;
+      data.games.push(game);
+    }
     const file = await open(temp, 'wx', 0o600);
     try {
       await file.writeFile(JSON.stringify(validate(data)));
