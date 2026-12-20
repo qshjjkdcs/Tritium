@@ -168,8 +168,9 @@ struct Desktop {
     box(dc,x+(on?22:2),y+2,20,20,on?P.accentText:P.panel,10);
   }
   void pillButton(HDC dc,int x,int y,int w,const wchar_t* label,bool primary,int action,long param=0) {
+    bool hov = mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+32;
     if (primary) { box(dc,x,y,w,32,P.accent,10); text(dc,bold,P.accentText,x,y,w,32,label,DT_CENTER); }
-    else { box(dc,x,y,w,32,P.panel,10); frame(dc,x,y,w,32,P.line,10); text(dc,bold,P.text,x,y,w,32,label,DT_CENTER); }
+    else { box(dc,x,y,w,32,hov?P.hover:P.panel,10); frame(dc,x,y,w,32,P.line,10); text(dc,bold,P.text,x,y,w,32,label,DT_CENTER); }
     hot(x,y,w,32,action,param);
   }
   void spin(HDC dc,int x,int y,int value,int dn,int up,int step) {
@@ -291,7 +292,7 @@ struct Desktop {
   }
 
   void paintHome(HDC dc,int w,int h) {
-    double cx=w/2.0, cy=TOP+(h-TOP)*0.42;
+    double cx=w/2.0, cy=TOP+(h-TOP)*0.385;
     double R=(h-TOP)*0.255;
     double band=R*0.070;
     double eyeDX=R*0.34, eyeW=R*0.135, eyeH=R*0.20, eyeY=cy-R*0.20;
@@ -310,7 +311,7 @@ struct Desktop {
       if (len>1.0) { ex+=dx/len*s; ey+=dy/len*s; }
     };
     double ex1,ey1,ex2,ey2; eyeAt(-1,ex1,ey1); eyeAt(1,ex2,ey2);
-    int bw=360, bh=54, bx=(w-bw)/2, b1y=h-196, b2y=h-128;
+    int bw=380, bh=54, bx=(w-bw)/2, b2y=h-58-bh, b1y=h-58-bh-bh-16;
 
     auto oldBrush=SelectObject(dc,GetStockObject(DC_BRUSH));
     auto oldPen=SelectObject(dc,GetStockObject(NULL_PEN));
@@ -339,11 +340,15 @@ struct Desktop {
     }
     SelectObject(dc,oldBrush); SelectObject(dc,oldPen);
 
-    COLORREF grey = darkTheme ? RGB(52,54,60) : RGB(226,226,232);
-    box(dc,bx,b1y,bw,bh,grey,16);
+    bool hov1 = mouseX>=bx && mouseX<bx+bw && mouseY>=b1y && mouseY<b1y+bh;
+    bool hov2 = mouseX>=bx && mouseX<bx+bw && mouseY>=b2y && mouseY<b2y+bh;
+    COLORREF grey = darkTheme ? (hov1?RGB(42,42,47):RGB(28,28,31)) : (hov1?RGB(214,214,222):RGB(228,228,234));
+    box(dc,bx,b1y,bw,bh,grey,13);
+    frame(dc,bx,b1y,bw,bh,darkTheme?RGB(62,62,68):RGB(196,196,206),13);
     text(dc,btn,darkTheme?RGB(240,240,244):RGB(24,24,30),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
     hot(bx,b1y,bw,bh,A_HOME_CONFIGURE);
-    box(dc,bx,b2y,bw,bh,P.accent,16);
+    COLORREF blue = darkTheme ? (hov2?RGB(124,153,255):RGB(96,127,245)) : (hov2?RGB(88,117,236):RGB(72,102,224));
+    box(dc,bx,b2y,bw,bh,blue,13);
     text(dc,btn,P.accentText,bx,b2y,bw,bh,L"Attach supported platforms",DT_CENTER);
     hot(bx,b2y,bw,bh,A_HOME_ATTACH);
   }
@@ -445,7 +450,7 @@ struct Desktop {
 
   void create() {
     applyTheme(loadDark());
-    font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD); btn=face(19,FW_SEMIBOLD);
+    font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD); btn=face(18,FW_SEMIBOLD);
     edit=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN,
       0,0,0,0,win,(HMENU)(INT_PTR)901,GetModuleHandleW(nullptr),nullptr);
     SendMessageW(edit,WM_SETFONT,(WPARAM)font,FALSE);
@@ -489,7 +494,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       int lx=(int)(LOWORD(l)/Ui), ly=(int)(HIWORD(l)/Ui);
       app.mouseX=lx; app.mouseY=ly;
       if (app.dragging) app.setEloFromX(lx);
-      else if (app.home) app.invalidate();
+      app.invalidate();
       return 0; }
     case WM_LBUTTONUP: if (app.dragging) { app.dragging=false; ReleaseCapture(); } return 0;
     case WM_COMMAND: return 0;
