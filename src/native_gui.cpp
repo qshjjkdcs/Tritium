@@ -179,7 +179,7 @@ struct Desktop {
       hot(10,y-4,230,36,A_PAGE,i);
       y+=42;
     }
-    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.5  \u00b7  UCI engine");
+    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.6  \u00b7  UCI engine");
   }
 
   void paintGeneral(HDC dc,int x,int y,int w) {
@@ -187,7 +187,7 @@ struct Desktop {
     rowText(dc,x,y,w,L"Engine",nullptr);
     text(dc,small,P.muted,x+w-220,y,220,24,L"UCI",DT_RIGHT); y+=46;
     separator(dc,x,y,w); y+=14;
-    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.5",DT_RIGHT); y+=46;
+    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.6",DT_RIGHT); y+=46;
     separator(dc,x,y,w); y+=14;
     rowText(dc,x,y,w,L"Appearance",nullptr);
     pillButton(dc,x+w-110,y,100,darkTheme?L"Dark":L"Light",false,A_THEME); y+=50;
