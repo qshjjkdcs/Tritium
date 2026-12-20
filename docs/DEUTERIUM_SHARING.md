@@ -23,3 +23,8 @@ This is a private pilot receiver. Before public deployment provision per-install
 ## Build and verify
 
 Run node tools/embed_gui.mjs before rebuilding Tritium. The single-file build embeds the sharing UI and chess rules. Node remains required. The full offline coach CLI installs separately. Run node --test tests/gui_deuterium.test.mjs with OpenSSL or set TEST_TLS_DIR to a directory with key.pem and cert.pem trusted for IP 127.0.0.1 in that test only.
+
+## Opening the sharing UI (2026-12-20)
+- Default double-click / --gui opens the native Tritium desktop window (play + Elo, no sharing UI).
+- For Deuterium data collection run: Tritium.exe --web-gui (Node required). This opens the original browser GUI whose Plugins -> Deuterium dropdown has Off / On for this session / On - remember, plus receipts and withdrawal, and automatically submits finished games while sharing is On (HTTPS via DEUTERIUM_ENDPOINT + DEUTERIUM_INGEST_TOKEN, or the email draft path).
+- Play the tester games in that web GUI so the game tracker sees them; the native window does not submit games.
