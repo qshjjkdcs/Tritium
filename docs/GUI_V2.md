@@ -70,3 +70,10 @@ All setting descriptions were removed at the owner's request.
 ## Home screen polish (v0.1.24, design references)
 Inspired by dot-grid hero landing pages (shadcnblocks Hero 368 magnet dots; shadcn centered hero with fading dot grid) and modern button hierarchy guides: one filled accent primary + quiet 1px-bordered secondary, 12px radius, 500-600 weight, hover states, generous spacing. Buttons 400x52, gap 14, bottom margin 64; halo widened (sigma R*0.22).
 
+
+## Home screen redesign v0.1.25 (reference: dotted TRITIUM landing page)
+- Full-bleed dot lattice (6px grid) with animated radial wave (sin(rp*0.06 - t*2.4), 70ms timer, DIB pixel-buffer renderer ~4ms/frame).
+- Smaller dotted oval face (rx=10.6% w, ry=0.75 rx) with two tall eyes; cursor follow still active.
+- Letter-spaced TRITIUM wordmark (46px semibold, +16 tracking) and ADAPTIVE CHESS INTELLIGENCE subtitle (+4 tracking).
+- White pill primary Configure settings (340x50, r14, dark text), subtle bordered secondary Attach supported platforms below. Light theme: primary uses accent blue.
+

@@ -93,7 +93,7 @@ const int TOP=36;
 
 struct Desktop {
   HWND win{}, edit{};
-  HFONT font{}, bold{}, heading{}, small{}, btn{};
+  HFONT font{}, bold{}, heading{}, small{}, btn{}, word{};
   bool feedbackEdit=false;
   bool home=true; int mouseX=0, mouseY=0;
   bool dragging=false;
@@ -291,66 +291,99 @@ struct Desktop {
     rowText(dc,x,y,w,L"Repository",nullptr); text(dc,small,P.muted,x+w-160,y,160,24,L"public",DT_RIGHT); y+=46;
   }
 
+  void spacedText(HDC dc,HFONT face,COLORREF color,int centre,int y,const wchar_t* label,int tracking) {
+    auto old=SelectObject(dc,face);
+    SetBkMode(dc,TRANSPARENT); SetTextColor(dc,color);
+    std::wstring s(label);
+    int tr=(int)(tracking*Ui), total=0;
+    std::vector<int> ws(s.size());
+    for (size_t i=0;i<s.size();++i) { SIZE sz{}; GetTextExtentPoint32W(dc,&s[i],1,&sz); ws[i]=sz.cx; total+=sz.cx+tr; }
+    total-=tr;
+    int x=(int)(centre*Ui)-total/2;
+    for (size_t i=0;i<s.size();++i) { if (s[i]!=L' ') TextOutW(dc,x,(int)(y*Ui),&s[i],1); x+=ws[i]+tr; }
+    SelectObject(dc,old);
+  }
+
   void paintHome(HDC dc,int w,int h) {
-    double cx=w/2.0, cy=TOP+(h-TOP)*0.385;
-    double R=(h-TOP)*0.255;
-    double band=R*0.070;
-    double eyeDX=R*0.34, eyeW=R*0.135, eyeH=R*0.20, eyeY=cy-R*0.20;
+    double cx=w/2.0, cy=h*0.29;
+    double rx=w*0.106, ry=rx*0.75, R=(rx+ry)/2.0;
+    double band=6.5;
+    double eyeW=rx*0.095, eyeH=ry*0.27, eyeDX=rx*0.365, eyeCY=cy;
     double mx=(double)mouseX, my=(double)mouseY;
     double shx=0, shy=0;
     if (mouseX!=0 || mouseY!=0) {
       double dxm=mx-cx, dym=my-cy; double hl=std::sqrt(dxm*dxm+dym*dym);
       if (hl>1.0) { double s=std::min(1.0,hl/(R*0.35))*R*0.16; shx=dxm/hl*s; shy=dym/hl*s; }
     }
-    double rx=R*1.085, ry=R*0.955;
     auto eyeAt=[&](int side,double &ex,double &ey) {
-      ex=cx+side*eyeDX; ey=eyeY;
+      ex=cx+side*eyeDX; ey=eyeCY;
       if (mouseX==0 && mouseY==0) return;
       double dx=mx-ex, dy=my-ey; double len=std::sqrt(dx*dx+dy*dy);
-      double s=std::min(1.0,len/(R*0.35))*R*0.20;
+      double s=std::min(1.0,len/(R*0.35))*R*0.26;
       if (len>1.0) { ex+=dx/len*s; ey+=dy/len*s; }
     };
     double ex1,ey1,ex2,ey2; eyeAt(-1,ex1,ey1); eyeAt(1,ex2,ey2);
-    int bw=400, bh=52, bx=(w-bw)/2, b2y=h-64-bh, b1y=h-64-bh-bh-14;
+    double tt=(double)(GetTickCount64()%1000000)/1000.0;
+    int bw=340, bh=50, bx=(w-bw)/2, b1y=h-200, b2y=b1y+bh+14;
 
-    auto oldBrush=SelectObject(dc,GetStockObject(DC_BRUSH));
-    auto oldPen=SelectObject(dc,GetStockObject(NULL_PEN));
+    int pw=(int)(w*Ui), ph=(int)(h*Ui);
+    BITMAPINFO bmi{};
+    bmi.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
+    bmi.bmiHeader.biWidth=pw; bmi.bmiHeader.biHeight=-ph;
+    bmi.bmiHeader.biPlanes=1; bmi.bmiHeader.biBitCount=32; bmi.bmiHeader.biCompression=BI_RGB;
+    void* bits=nullptr;
+    HDC md=CreateCompatibleDC(dc);
+    HBITMAP bm=CreateDIBSection(dc,&bmi,DIB_RGB_COLORS,&bits,nullptr,0);
+    HGDIOBJ obm=SelectObject(md,bm);
+    DWORD bgc=(DWORD)(GetRValue(P.window) | (GetGValue(P.window)<<8) | (GetBValue(P.window)<<16));
+    DWORD* px=(DWORD*)bits;
+    for (int i=0;i<pw*ph;i++) px[i]=bgc;
     const int G=6;
-    for (int gy=TOP+8; gy<h-8; gy+=G) for (int gx=4; gx<w-4; gx+=G) {
+    for (int gy=TOP+6; gy<h-6; gy+=G) for (int gx=4; gx<w-4; gx+=G) {
       if (gx>=bx-4 && gx<bx+bw+4 && ((gy>=b1y-4&&gy<b1y+bh+4)||(gy>=b2y-4&&gy<b2y+bh+4))) continue;
       double dx=gx-cx-shx, dy=gy-cy-shy;
-      double qx=dx/rx, qy=dy/ry;
-      double q=std::sqrt(qx*qx+qy*qy);
+      double qx=dx/rx, qy=dy/ry, q=std::sqrt(qx*qx+qy*qy);
       double d=std::fabs(q-1.0)*R;
       double b=0.0;
-      if (d<band) b=1.0; else { double t=(d-band)/(R*0.22); b=std::exp(-t*t); }
+      if (d<band) b=1.0; else { double t=(d-band)/(R*0.12); b=std::exp(-t*t); }
       for (int k=0;k<2;k++) {
         double ex=k?ex2:ex1, ey=k?ey2:ey1;
         double u=(gx-ex)/eyeW, v=(gy-ey)/eyeH, q2=std::sqrt(u*u+v*v);
-        double bb = q2<=1.0 ? 1.0 : std::exp(-std::pow(((q2-1.0)*eyeH)/(R*0.09),2));
+        double bb = q2<=1.0 ? 1.0 : std::exp(-std::pow(((q2-1.0)*eyeH)/(R*0.08),2));
         if (bb>b) b=bb;
       }
-      if (b<0.035) continue;
+      if (q > 1.0 + band/R) {
+        double gxr=gx-cx, gyr=gy-cy, rp=std::sqrt(gxr*gxr+gyr*gyr);
+        double env=0.28+0.72*std::exp(-rp/(R*2.4));
+        double wave=0.5+0.5*std::sin(rp*0.06 - tt*2.4);
+        double bg=0.03+0.24*wave*env;
+        if (bg>b) b=bg;
+      }
+      if (b<0.025) continue;
       if (b>1.0) b=1.0;
       int v;
       if (darkTheme) v=(int)(255*b); else v=(int)(250 - (250-24)*b);
-      SetDCBrushColor(dc, RGB(v,v,v));
-      double rad = 1.25 + 0.85*b;
-      Ellipse(dc,(int)((gx-rad)*Ui),(int)((gy-rad)*Ui),(int)((gx+rad+1)*Ui),(int)((gy+rad+1)*Ui));
+      double rad=1.15+0.75*b;
+      int pcx=(int)(gx*Ui), pcy=(int)(gy*Ui), pr=(int)(rad*Ui+0.5);
+      DWORD col=(DWORD)((v<<16)|(v<<8)|v);
+      for (int yy=-pr; yy<=pr; ++yy) { int y=pcy+yy; if (y<0||y>=ph) continue; int dy2=yy*yy; DWORD* row=px+y*pw; for (int xx=-pr; xx<=pr; ++xx) if (xx*xx+dy2<=pr*pr) { int x=pcx+xx; if (x>=0&&x<pw) row[x]=col; } }
     }
-    SelectObject(dc,oldBrush); SelectObject(dc,oldPen);
+    BitBlt(dc,0,0,pw,ph,md,0,0,SRCCOPY);
+    SelectObject(md,obm); DeleteObject(bm); DeleteDC(md);
+
+    spacedText(dc,word,darkTheme?RGB(244,244,248):RGB(20,20,24),w/2,(int)(h*0.452),L"TRITIUM",16);
+    spacedText(dc,small,darkTheme?RGB(186,186,194):RGB(100,101,110),w/2,(int)(h*0.612),L"ADAPTIVE CHESS INTELLIGENCE",4);
 
     bool hov1 = mouseX>=bx && mouseX<bx+bw && mouseY>=b1y && mouseY<b1y+bh;
     bool hov2 = mouseX>=bx && mouseX<bx+bw && mouseY>=b2y && mouseY<b2y+bh;
-    COLORREF gbg = darkTheme ? (hov1?RGB(34,34,39):RGB(22,22,25)) : (hov1?RGB(224,225,231):RGB(236,237,241));
-    COLORREF gborder = darkTheme ? (hov1?RGB(84,84,96):RGB(56,56,64)) : RGB(204,206,214);
-    box(dc,bx,b1y,bw,bh,gbg,12);
-    frame(dc,bx,b1y,bw,bh,gborder,12);
-    text(dc,btn,darkTheme?RGB(236,236,241):RGB(24,24,30),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
+    COLORREF pbg = darkTheme ? (hov1?RGB(255,255,255):RGB(240,240,243)) : (hov1?RGB(88,117,236):RGB(72,102,224));
+    box(dc,bx,b1y,bw,bh,pbg,14);
+    text(dc,btn,darkTheme?RGB(12,12,14):RGB(255,255,255),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
     hot(bx,b1y,bw,bh,A_HOME_CONFIGURE);
-    COLORREF blue = darkTheme ? (hov2?RGB(116,143,255):RGB(92,122,242)) : (hov2?RGB(88,117,236):RGB(72,102,224));
-    box(dc,bx,b2y,bw,bh,blue,12);
-    text(dc,btn,P.accentText,bx,b2y,bw,bh,L"Attach supported platforms",DT_CENTER);
+    COLORREF sbg = darkTheme ? (hov2?RGB(30,30,34):RGB(16,16,18)) : (hov2?RGB(222,223,230):RGB(236,237,241));
+    box(dc,bx,b2y,bw,bh,sbg,14);
+    frame(dc,bx,b2y,bw,bh,darkTheme?(hov2?RGB(76,76,86):RGB(46,46,52)):RGB(200,202,212),14);
+    text(dc,btn,darkTheme?RGB(225,225,232):RGB(30,30,36),bx,b2y,bw,bh,L"Attach supported platforms",DT_CENTER);
     hot(bx,b2y,bw,bh,A_HOME_ATTACH);
   }
 
@@ -451,14 +484,14 @@ struct Desktop {
 
   void create() {
     applyTheme(loadDark());
-    font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD); btn=face(18,FW_SEMIBOLD);
+    font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD); btn=face(18,FW_SEMIBOLD); word=face(46,FW_SEMIBOLD);
     edit=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN,
       0,0,0,0,win,(HMENU)(INT_PTR)901,GetModuleHandleW(nullptr),nullptr);
     SendMessageW(edit,WM_SETFONT,(WPARAM)font,FALSE);
     SendMessageW(edit,EM_SETLIMITTEXT,450,0);
     ShowWindow(edit,SW_HIDE);
   }
-  void close() { for (HFONT f : {font,bold,heading,small,btn}) DeleteObject(f); }
+  void close() { for (HFONT f : {font,bold,heading,small,btn,word}) DeleteObject(f); }
 };
 
 Desktop app;
@@ -499,6 +532,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       return 0; }
     case WM_LBUTTONUP: if (app.dragging) { app.dragging=false; ReleaseCapture(); } return 0;
     case WM_COMMAND: return 0;
+    case WM_TIMER: if (app.home) app.invalidate(); return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
   }
   return DefWindowProcW(hwnd,msg,w,l);
@@ -541,6 +575,7 @@ int runNativeGui() {
   }
   ShowWindow(hwnd,SW_SHOW);
   setWindowIcons(hwnd);
+  SetTimer(hwnd,1,70,nullptr);
   MSG m;
   while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }
   return 0;
