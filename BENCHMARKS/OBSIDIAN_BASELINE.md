@@ -37,3 +37,10 @@ its own **measurable playing-strength gains through controlled testing**.
 - Limitations: one opening, 8 games, 100 ms/move -> NOT strength evidence; no conclusion about surpassing Obsidian.
 - Next: larger controlled match with varied openings and pre-registered pairing to test for any difference.
 - Raw: BENCHMARKS/obsidian160_pilot_2026-12-21.json
+
+## Opening-varied 40-game match 2026-12-21 (Tritium v0.1.36 vs Obsidian 16.0)
+
+- tools/uci_match.mjs, 40 games, movetime 100 ms, seed 1, 20 openings from BENCHMARKS/clock_pilot/openings.json (each played with both colours), maxPlies 300.
+- Result: +6 -6 =28, score 0.500 (50.0%), Elo diff 0.0; zero ply-limit draws.
+- Interpretation: NO measurable difference at this time control in this sample; this does NOT demonstrate surpassing Obsidian 16.0. A genuine strength improvement is still required before any "surpass" claim.
+- Raw: BENCHMARKS/obsidian160_match_40g_2026-12-21.json
