@@ -89,6 +89,5 @@ data/donations.jsonl
 # Deuterium tester submissions (private, never commit)
 data/deuterium-inbox/
 
-dеuterium-state.txt
 
 deuterium-state.txt
