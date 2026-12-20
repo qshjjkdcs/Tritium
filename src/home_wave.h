@@ -65,4 +65,29 @@ namespace HomeWave {
     }
   }
 
+  // Tritium home background: flowing neon ribbons (a distinct style from the dotted lattice).
+  inline void drawRibbons(uint32_t* pixels,int width,int height,int w,int h,int top,double Ui,double t) {
+    if(!pixels) return;
+    for (int xx=0;xx<width;++xx) {
+      const double u=(xx/Ui)/std::max(1,w);
+      for (int k=0;k<3;k++) {
+        const double base=h*(.67+.095*k);
+        const double yk=base + h*.05*std::sin((u*2.1+k*.35)*6.2831853 + t*(.55+.18*k) + k*1.4)*(1.-.22*k);
+        const double sigma=h*.016;
+        const int lo=std::max(int(top*Ui),int((yk-2.4*sigma)*Ui));
+        const int hi=std::min(height-1,int((yk+2.4*sigma)*Ui));
+        for (int yy=lo;yy<=hi;++yy) {
+          const double d=yy/Ui-yk;
+          const double glow=std::exp(-(d*d)/(2.*sigma*sigma));
+          const double a=std::min(.8,glow*.7)*(1.-.18*k);
+          auto& px=pixels[yy*width+xx];
+          uint32_t b=px&255,g=(px>>8)&255,r=(px>>16)&255;
+          if(k==1){ r=uint32_t(r*(1-a)+170*a); g=uint32_t(g*(1-a)+120*a); b=uint32_t(b*(1-a)+255*a); }
+          else { r=uint32_t(r*(1-a)+70*a); g=uint32_t(g*(1-a)+190*a); b=uint32_t(b*(1-a)+255*a); }
+          px=(px&0xff000000u)|(r<<16)|(g<<8)|b;
+        }
+      }
+    }
+  }
+
 }

@@ -1,6 +1,6 @@
 {
  "exe": ".\\Tritium.exe",
- "when": "2026-12-20T22:55:52.959Z",
+ "when": "2026-12-20T23:28:33.882Z",
  "passed": 22,
  "failed": 0,
  "results": [
@@ -12,7 +12,7 @@
   {
    "name": "id name Tritium",
    "ok": true,
-   "detail": "id name Tritium 0.1.36"
+   "detail": "id name Tritium 0.1.40"
   },
   {
    "name": "id author",
@@ -22,7 +22,7 @@
   {
    "name": "option lines valid",
    "ok": true,
-   "detail": "15 options"
+   "detail": "16 options"
   },
   {
    "name": "spin options have min/max",
@@ -62,7 +62,7 @@
   {
    "name": "go movetime 100 responds",
    "ok": true,
-   "detail": "91 ms"
+   "detail": "93 ms"
   },
   {
    "name": "go with clocks responds",

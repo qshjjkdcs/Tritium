@@ -13,6 +13,10 @@
 #include "xenon.h"
 
 #include <climits>
+#ifdef _WIN32
+#include <windows.h>
+#include <psapi.h>
+#endif
 #include <cmath>
 #include <sstream>
 #include <unordered_map>
@@ -215,6 +219,15 @@ namespace Search {
   }
 
   void printBestMove(Move move) {
+#ifdef _WIN32
+    PROCESS_MEMORY_COUNTERS pmc{};
+    using Fn = BOOL(WINAPI*)(HANDLE, PROCESS_MEMORY_COUNTERS*, DWORD);
+    Fn fn = nullptr;
+    if (HMODULE k = GetModuleHandleW(L"kernel32.dll"))
+      fn = reinterpret_cast<Fn>(GetProcAddress(k, "K32GetProcessMemoryInfo"));
+    if (fn && fn(GetCurrentProcess(), &pmc, sizeof(pmc)))
+      std::cout << "info string pilot " << Threads::totalNodes() << " " << pmc.PeakWorkingSetSize << std::endl;
+#endif
     std::cout << "bestmove " << UCI::moveToString(move) << std::endl;
   }
 

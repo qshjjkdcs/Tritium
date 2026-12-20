@@ -248,7 +248,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     ring(size*.040,RGB(200,30,160), size*.014,0,1.);
     ring(size*.030,RGB(255,64,92),0,0,1.);
     ring(size*.012,RGB(255,190,170),0,0,1.05);
-    const int ew=std::max(2,int(size*.055)),eh=int(size*.125);
+    const int ew=std::max(2,int(size*.075)),eh=int(size*.16);
     const int top=int(y+size*.44-eh/2);
     for (double ex:{-0.095,0.095}) {
       box(dc,int(cx+dx+ex*size-ew/2.-1),top+1,ew,eh,RGB(0,150,190),ew/2);
