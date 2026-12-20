@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 // Tritium AutonomousDeveloper v0 (M10) Ã¢â‚¬â€ separate executable.
 //
 // Subcommands:
@@ -148,7 +148,7 @@ function proposals() {
 
 function parseMilestones() {
   const rows = [];
-  for (const line of readFileSync(path.join(ROOT, 'IMPLEMENTATION_ROADMAP.md'), 'utf8').split('\n')) {
+  for (const line of readFileSync(path.join(ROOT, 'docs', 'IMPLEMENTATION_ROADMAP.md'), 'utf8').split('\n')) {
     if (!/^\| M\d+ \|/.test(line)) continue;
     const c = line.split('|').map(s => s.trim());
     const deps = (c[5] || '').split(',').map(s => s.trim()).filter(s => /^M\d+$/.test(s));
@@ -245,7 +245,7 @@ function countLines(files) {
 }
 
 function analyze() {
-  const roadmap = readFileSync(path.join(ROOT, 'IMPLEMENTATION_ROADMAP.md'), 'utf8').split('\n');
+  const roadmap = readFileSync(path.join(ROOT, 'docs', 'IMPLEMENTATION_ROADMAP.md'), 'utf8').split('\n');
   const milestones = { total: 0, byStatus: {}, rows: [] };
   for (const line of roadmap) {
     if (!/^\| M\d+ \|/.test(line)) continue;
