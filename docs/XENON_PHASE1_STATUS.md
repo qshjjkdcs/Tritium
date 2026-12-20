@@ -14,8 +14,12 @@ animated circle-with-eyes mark (assets/icons/subsystems/xenon.*).
 - UCI option: `Xenon Mode` (combo, default Normal, values Normal / Boost / Maximum)
   registered in src/ucioption.cpp. Changing it only updates the mode state.
 - Home screen + "Run check" text: "Normal mode ready; Boost and Maximum are experimental".
-- Nothing in search, evaluation, opponent modelling or resource allocation has been
-  changed yet. Boost/Maximum currently change no behaviour (they are scaffolding).
+- Search burst hook (v0.1.40): inside iterative deepening, when
+  `Xenon::boostAuthorized()` is true and `searchStability <= 1` (best move only
+  recently stable → instability), the time threshold is multiplied by 1.5
+  (Boost) or 2.0 (Maximum). The existing `maxTime` (0.8·timeLeft − overhead) and
+  standardTimeLimit still bound the search; Normal mode is unchanged.
+  First simple burst only — not measured yet, so no strength claim.
 
 ## Next (Phase 1 → 2)
 
