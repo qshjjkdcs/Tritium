@@ -487,16 +487,17 @@ struct Desktop {
     PAINTSTRUCT ps;
     HDC dst=BeginPaint(win,&ps);
     RECT r; GetClientRect(win,&r);
-    HDC dc=CreateCompatibleDC(dst);
-    auto buffer=CreateCompatibleBitmap(dst,r.right,r.bottom);
-    auto old=SelectObject(dc,buffer);
+    static HDC dc=nullptr; static HBITMAP buffer=nullptr; static HGDIOBJ old=nullptr; static int bw=0,bh=0;
+    if (!dc || bw!=r.right || bh!=r.bottom) {
+      if (dc) { SelectObject(dc,old); DeleteObject(buffer); DeleteDC(dc); }
+      dc=CreateCompatibleDC(dst); buffer=CreateCompatibleBitmap(dst,r.right,r.bottom); old=SelectObject(dc,buffer); bw=r.right; bh=r.bottom;
+    }
     paint(dc,(int)(r.right/Ui),(int)(r.bottom/Ui));
     double fade=0;
     if (trans==1) fade=std::min(0.85,std::max(0.0,(nowS()-transT-0.08)/0.55));
     else if (trans==2) fade=std::max(0.0,1.0-(nowS()-transT)/0.35);
     if (fade>0.01) fadeBlack(dc,(int)(r.right/Ui),(int)(r.bottom/Ui),fade);
     BitBlt(dst,0,0,r.right,r.bottom,dc,0,0,SRCCOPY);
-    SelectObject(dc,old); DeleteObject(buffer); DeleteDC(dc);
     EndPaint(win,&ps);
   }
 
@@ -505,24 +506,21 @@ struct Desktop {
     trans=1; transTo=to; transT=nowS(); transX=clientW/2.0;
     double hh=clientH;
     transY=(to==1)? hh-200+25 : hh-200+50+14+25;
+    SetTimer(win,1,25,nullptr);
     invalidate();
   }
   void tick() {
     if (trans==1) { if (nowS()-transT>=0.72) { home=false; if (transTo==1) { attachView=false; page=0; } else attachView=true; trans=2; transT=nowS(); } invalidate(); }
-    else if (trans==2) { if (nowS()-transT>=0.35) trans=0; invalidate(); }
+    else if (trans==2) { if (nowS()-transT>=0.35) { trans=0; SetTimer(win,1,70,nullptr); } invalidate(); }
     else if (home) invalidate();
   }
   void fadeBlack(HDC dc,int w,int h,double alpha) {
     if (alpha<=0.01) return;
     int W=(int)(w*Ui), H=(int)(h*Ui);
-    HDC md=CreateCompatibleDC(dc);
-    HBITMAP bm=CreateCompatibleBitmap(dc,1,1);
-    auto old=SelectObject(md,bm);
-    RECT rr{0,0,1,1};
-    FillRect(md,&rr,(HBRUSH)GetStockObject(BLACK_BRUSH));
+    static HDC md=nullptr; static HBITMAP bm=nullptr;
+    if (!md) { md=CreateCompatibleDC(dc); bm=CreateCompatibleBitmap(dc,1,1); auto o=SelectObject(md,bm); RECT rr{0,0,1,1}; FillRect(md,&rr,(HBRUSH)GetStockObject(BLACK_BRUSH)); SelectObject(md,o); }
     BLENDFUNCTION bf; bf.BlendOp=AC_SRC_OVER; bf.BlendFlags=0; bf.SourceConstantAlpha=(BYTE)(alpha*255); bf.AlphaFormat=0;
     AlphaBlend(dc,0,0,W,H,md,0,0,1,1,bf);
-    SelectObject(md,old); DeleteObject(bm); DeleteDC(md);
   }
 
   void setEloFromX(int clickX) {
