@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-20 evening - GUI v2, icons, Deuterium attach GUI (v0.1.6 - v0.1.14)
+- Settings-app redesign of the native GUI (sidebar pages, no board, Inter font, DPI, dark/light, Elo slider drag).
+- Smiley app icon (dark/light, rounded tile, padded face, opaque backgrounds) with theme swap.
+- Borderless window, in-app title bar with thin min/max/close, DWM border removed.
+- Deuterium attach GUI: Tritium.exe --deuterium or Deuterium.exe (Attach / Unattach, state next to exe).
+- Releases v0.1.6..v0.1.14 versioned assets. Details: docs/GUI_V2.md.
+
 ## Unreleased — 2026-12-20 (later)
 - Single-file exe: the web GUI (index/app/style/position/server + tools deps + chess.js) is embedded via generated src/gui_bundle.cpp and extracted to a temp folder when no gui/ folder is beside the exe. 
 - GUI: new Plugins section (api/plugins lists plugins/*, Deuterium shown) and rounded corners.
