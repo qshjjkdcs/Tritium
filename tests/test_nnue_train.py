@@ -31,6 +31,49 @@ r1b1k1nr/ppp2ppp/2np4/8/1b1NP2q/2N5/PPP1BPPP/R1BQK2R w KQkq - 0 7""".splitlines(
 
 
 class Trainer(unittest.TestCase):
+    def test_relative_drift(self):
+        ref = np.array([-2., 2.])
+        self.assertAlmostEqual(t.relative_drift(ref, ref), 0)
+        self.assertAlmostEqual(t.relative_drift(ref, ref * .9), .1)
+        self.assertAlmostEqual(t.relative_drift(ref, ref + 1), .5)
+        self.assertAlmostEqual(t.relative_drift(ref, -ref), 2)
+        self.assertEqual(t.relative_drift(ref, [0, np.nan]), np.inf)
+        for bad in ([], [1], [1, 1], [0, np.nan]):
+            with self.assertRaises(ValueError):
+                t.relative_drift(bad, bad)
+        # A draw-only loss rewards a flat evaluator.
+        flat = np.zeros_like(ref)
+        bce = lambda z: np.mean(np.logaddexp(0, z) - .5 * z)
+        self.assertLess(bce(flat), bce(ref))
+        self.assertEqual(t.relative_drift(ref, flat), 1)
+
+    def test_guard_keeps_earlier_quantized_checkpoint(self):
+        import hashlib
+        import json
+        import tempfile
+
+        # Fixed net and synthetic draw labels exercise selection, not playing strength.
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory) / 'fixture.jsonl'
+            output = Path(directory) / 'candidate.bin'
+            rows = [dict(fen=pos, target=.5, game=2*i+j, sampleWeight=1,
+                         split='val' if j else 'train')
+                    for i, fen in enumerate(FENS[:2])
+                    for j, pos in enumerate((fen, fen.replace('1R6', '2R5')))]
+            data.write_text(''.join(json.dumps(row) + '\n' for row in rows))
+
+            def run(epochs, *options):
+                subprocess.check_output([sys.executable, t.__file__, '--data', str(data),
+                                         '--out', str(output), '--epochs', str(epochs),
+                                         '--lr', '.04', *options])
+                return hashlib.sha256(output.read_bytes()).digest()
+
+            first = run(1)
+            self.assertNotEqual(first, run(2))
+            self.assertEqual(first, run(2, '--max-val-drift', '.045'))
+            self.assertEqual(hashlib.sha256(Path('net87perm.bin').read_bytes()).digest(),
+                             run(2, '--max-val-drift', '0'))
+
     def test_engine(self):
         net = t.read_net(os.getenv('NET', 'net87perm.bin'))
         engine = os.getenv('ENGINE', './Tritium.exe' if os.name == 'nt' else './Tritium')
