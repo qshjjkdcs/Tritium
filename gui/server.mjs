@@ -310,6 +310,21 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/api/plugins') {
       return json(res, 200, listPlugins());
     }
+    if (url.pathname === '/api/feedback' && req.method === 'POST') {
+      const b = await body(req);
+      const message = String(b.message || b.text || '').slice(0, 4000).trim();
+      if (!message) return json(res, 400, { error: 'empty feedback' });
+      if (process.env.TRITIUM_FEEDBACK_URL) {
+        try {
+          const r = await fetch(process.env.TRITIUM_FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, source: 'tritium-gui', when: new Date().toISOString() }) });
+          if (r.ok) return json(res, 200, { ok: true, mode: 'https' });
+        } catch { /* fall through to mailto */ }
+      }
+      const mailto = 'mailto:cymevan@gmail.com?subject=' + encodeURIComponent('Tritium feedback') +
+        '&body=' + encodeURIComponent(message);
+      return json(res, 200, { ok: true, mode: 'mailto', mailto });
+    }
     if (url.pathname === '/api/volunteer/seed' && req.method === 'POST') {
       const b = await body(req);
       const count = Math.max(1, Math.min(20, Number(b.count) || 4));

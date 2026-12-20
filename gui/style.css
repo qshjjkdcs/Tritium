@@ -87,3 +87,4 @@ button, input[type=text], input[type=number], select { border-radius: 8px; }
 .plugin .plugin-version { color: var(--muted); font-size: 0.78rem; margin-left: 0.35rem; }
 .plugin .plugin-desc { color: var(--muted); font-size: 0.78rem; margin-top: 0.2rem; }
 .plugin .plugin-hint { color: var(--muted); font-size: 0.74rem; margin-top: 0.2rem; font-family: Consolas, monospace; }
+textarea { width: 100%; background: #111317; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem; font-family: inherit; }

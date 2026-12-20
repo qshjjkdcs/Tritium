@@ -276,6 +276,26 @@ namespace {
                 << " (offline/training use; no anti-detection)" << std::endl;
     }
 
+    // Elo adjuster (UCI option "Elo", 800..2800; 2800 = full strength): cap the
+    // search horizon to a human-like strength tier for lower target ratings.
+    {
+      const int elo = static_cast<int>(UCI::Options["Elo"]);
+      if (elo < 2800) {
+        Tritium::HumanSkill skill = Tritium::HumanSkill::Master;
+        if (elo < 1000) skill = Tritium::HumanSkill::Beginner;
+        else if (elo < 1300) skill = Tritium::HumanSkill::Casual;
+        else if (elo < 1600) skill = Tritium::HumanSkill::Intermediate;
+        else if (elo < 1900) skill = Tritium::HumanSkill::AdvancedClub;
+        else if (elo < 2200) skill = Tritium::HumanSkill::Expert;
+        const Tritium::HumanLikeParams hp = Tritium::humanLikeParams(skill);
+        if (searchSettings.depth == 0 || searchSettings.depth > hp.maxDepth)
+          searchSettings.depth = hp.maxDepth;
+        std::cout << "info string Elo adjuster: elo=" << elo
+                  << " skill=" << Tritium::humanSkillName(skill)
+                  << " maxDepth=" << hp.maxDepth << std::endl;
+      }
+    }
+
     Threads::waitForSearch();
 
     if (perftPlies >= 0) {

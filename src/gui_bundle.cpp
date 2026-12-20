@@ -52,6 +52,13 @@ static const char GUI_F0[] = R"TRITG(<!doctype html>
         <label>depth <input id="depth" type="number" min="1" max="60" value="12"></label>
       </div>
 
+      <h2>Elo adjuster</h2>
+      <div class="row">
+        <input id="elo" type="range" min="800" max="2800" step="50" value="2800">
+        <span id="elo-value" class="note">2800 — full strength</span>
+      </div>
+      <div class="note">Sends the engine's <code>Elo</code> UCI option: below 2800 the search depth is capped to a human-like strength tier (≈1000 beginner → 2200+ expert).</div>
+
       <h2>Settings <small>(UCI options)</small></h2>
       <div id="settings" class="settings"></div>
       <button id="apply-settings">Apply settings</button>
@@ -93,6 +100,11 @@ static const char GUI_F0[] = R"TRITG(<!doctype html>
         <button id="copy-fen">Copy FEN</button>
       </div>
       <div id="move-list" class="note"></div>
+
+      <h2>Feedback</h2>
+      <textarea id="feedback-text" rows="3" placeholder="Send feedback to Evan — built into the exe, no extra files needed"></textarea>
+      <div class="row"><button id="send-feedback">Send feedback</button></div>
+      <div id="feedback-status" class="note"></div>
     </aside>
   </main>
 
@@ -429,6 +441,40 @@ async function loadPlugins() {
   } catch { el.textContent = 'Plugin list unavailable.'; }
 }
 loadPlugins();
+
+// Elo adjuster: sends the engine's 'Elo' UCI option through the existing endpoint.
+const eloRange = document.getElementById('elo');
+const eloValue = document.getElementById('elo-value');
+function showElo() {
+  if (eloRange && eloValue) eloValue.textContent = Number(eloRange.value) >= 2800 ? '2800 — full strength' : 'target ' + eloRange.value;
+}
+if (eloRange) {
+  eloRange.addEventListener('input', showElo);
+  eloRange.addEventListener('change', async () => {
+    if (!engineRunning) { updateStatus('Elo adjuster: start the engine first'); return; }
+    try {
+      const r = await fetch('/api/engine/option', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Elo', value: eloRange.value }) });
+      updateStatus(r.ok ? 'Elo adjuster applied: ' + (Number(eloRange.value) >= 2800 ? 'full strength' : eloRange.value) : 'Elo option not supported by this engine');
+    } catch (e) { updateStatus('Elo adjuster: ' + e.message); }
+  });
+  showElo();
+}
+
+// Feedback: built into the exe (no extra files). POST /api/feedback -> mailto to Evan (or HTTPS if configured).
+const fbBtn = document.getElementById('send-feedback');
+if (fbBtn) fbBtn.addEventListener('click', async () => {
+  const box = document.getElementById('feedback-text');
+  const st = document.getElementById('feedback-status');
+  const message = box.value.trim();
+  if (!message) { st.textContent = 'Write something first.'; return; }
+  try {
+    const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }) }).then(x => x.json());
+    if (r.error) { st.textContent = 'Feedback: ' + r.error; return; }
+    if (r.mode === 'https') { st.textContent = 'Feedback sent.'; box.value = ''; }
+    else if (r.mailto) { window.location.href = r.mailto; st.textContent = 'Opening your email app to send the feedback to Evan…'; }
+  } catch (e) { st.textContent = 'Feedback failed: ' + e.message; }
+});
 )TRITG";
 static const char GUI_F2[] = R"TRITG(:root {
   color-scheme: dark;
@@ -519,6 +565,7 @@ button, input[type=text], input[type=number], select { border-radius: 8px; }
 .plugin .plugin-version { color: var(--muted); font-size: 0.78rem; margin-left: 0.35rem; }
 .plugin .plugin-desc { color: var(--muted); font-size: 0.78rem; margin-top: 0.2rem; }
 .plugin .plugin-hint { color: var(--muted); font-size: 0.74rem; margin-top: 0.2rem; font-family: Consolas, monospace; }
+textarea { width: 100%; background: #111317; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem; font-family: inherit; }
 )TRITG";
 static const char GUI_F3[] = R"TRITG(// Keep repetition history when the GUI game began at an arbitrary FEN.
 export function positionCommand(game) {
@@ -839,6 +886,21 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/plugins') {
       return json(res, 200, listPlugins());
+    }
+    if (url.pathname === '/api/feedback' && req.method === 'POST') {
+      const b = await body(req);
+      const message = String(b.message || b.text || '').slice(0, 4000).trim();
+      if (!message) return json(res, 400, { error: 'empty feedback' });
+      if (process.env.TRITIUM_FEEDBACK_URL) {
+        try {
+          const r = await fetch(process.env.TRITIUM_FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, source: 'tritium-gui', when: new Date().toISOString() }) });
+          if (r.ok) return json(res, 200, { ok: true, mode: 'https' });
+        } catch { /* fall through to mailto */ }
+      }
+      const mailto = 'mailto:cymevan@gmail.com?subject=' + encodeURIComponent('Tritium feedback') +
+        '&body=' + encodeURIComponent(message);
+      return json(res, 200, { ok: true, mode: 'mailto', mailto });
     }
     if (url.pathname === '/api/volunteer/seed' && req.method === 'POST') {
       const b = await body(req);
