@@ -87,6 +87,7 @@ boardEl.addEventListener('click', e => {
       const m = game.move({ from: selected, to: sq, promotion });
       lastMove = m;
       humanPlayed = true;
+      trackMove(game,m,true);
       selected = null;
       afterAnyMove();
       maybeEngineReply();
@@ -113,7 +114,7 @@ async function engineMove() {
     if (r.error) throw new Error(r.error);
     evalEl.textContent = r.info || '';
     if (r.bestmove && r.bestmove !== '0000' && r.bestmove !== '(none)') {
-      try { lastMove = game.move(r.bestmove); enginePlayed = true; }
+      try { lastMove = game.move(r.bestmove); enginePlayed = true; trackMove(game,lastMove,false); }
       catch { error = 'engine returned illegal move ' + r.bestmove; }
     }
   } catch (e) {
@@ -202,7 +203,7 @@ document.getElementById('apply-settings').addEventListener('click', applySetting
 document.getElementById('engine-move').addEventListener('click', engineMove);
 document.getElementById('new-game').addEventListener('click', () => {
   if (busy) return;
-  donatedThisGame = enginePlayed = humanPlayed = false; game.reset(); selected = null; lastMove = null; afterAnyMove();
+  donatedThisGame = enginePlayed = humanPlayed = false; resetTracking(); game.reset(); selected = null; lastMove = null; afterAnyMove();
 });
 document.getElementById('flip').addEventListener('click', () => { flipped = !flipped; renderBoard(); });
 document.getElementById('stop').addEventListener('click', () => fetch('/api/engine/stop', { method: 'POST' }));
@@ -210,6 +211,7 @@ document.getElementById('load-fen').addEventListener('click', () => {
   if (busy) return;
   try {
     game.load(fenEl.value.trim());
+    resetTracking(true);
     donatedThisGame = enginePlayed = humanPlayed = false;
     selected = null; lastMove = null; afterAnyMove();
   }
@@ -305,30 +307,8 @@ async function init() {
 }
 init();
 
-// Optional plugins section (Deuterium etc.): the server scans plugins/*/package.json.
-async function loadPlugins() {
-  const el = document.getElementById('plugins-list');
-  if (!el) return;
-  try {
-    const list = await fetch('/api/plugins').then(r => r.json());
-    el.innerHTML = '';
-    if (!Array.isArray(list) || !list.length) { el.textContent = 'No optional plugins installed.'; return; }
-    for (const p of list) {
-      const card = document.createElement('div');
-      card.className = 'plugin';
-      const head = document.createElement('div');
-      const nm = document.createElement('span'); nm.className = 'plugin-name'; nm.textContent = p.name || p.id;
-      const ver = document.createElement('span'); ver.className = 'plugin-version'; ver.textContent = p.version ? 'v' + p.version : '';
-      head.appendChild(nm); head.appendChild(ver); card.appendChild(head);
-      const desc = document.createElement('div'); desc.className = 'plugin-desc'; desc.textContent = p.description || ''; card.appendChild(desc);
-      const hint = document.createElement('div'); hint.className = 'plugin-hint';
-      hint.textContent = p.command ? 'CLI: ' + p.command : (p.kind || 'optional plugin');
-      card.appendChild(hint);
-      el.appendChild(card);
-    }
-  } catch { el.textContent = 'Plugin list unavailable.'; }
-}
-loadPlugins();
+import { loadPlugins, trackMove, resetTracking } from './plugins.mjs';
+loadPlugins(Chess,game);
 
 // Elo adjuster: sends the engine's 'Elo' UCI option through the existing endpoint.
 const eloRange = document.getElementById('elo');

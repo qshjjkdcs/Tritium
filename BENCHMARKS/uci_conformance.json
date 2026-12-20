@@ -1,6 +1,6 @@
 {
  "exe": "C:\\Users\\ihfie\\Documents\\Tritium\\Tritium.exe",
- "when": "2026-12-20T05:12:00.470Z",
+ "when": "2026-12-20T05:16:34.717Z",
  "passed": 18,
  "failed": 0,
  "results": [
@@ -62,7 +62,7 @@
   {
    "name": "go movetime 100 responds",
    "ok": true,
-   "detail": "92 ms"
+   "detail": "96 ms"
   },
   {
    "name": "go with clocks responds",

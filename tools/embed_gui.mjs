@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 
 const FILES = [
   'gui/index.html', 'gui/app.js', 'gui/style.css', 'gui/position.mjs', 'gui/server.mjs',
+  'gui/plugin-settings.mjs', 'gui/submission.mjs', 'gui/share-panel.mjs',
+  'gui/plugins.mjs',
   'tools/volunteer.mjs', 'tools/volunteer_worker.mjs', 'tools/donation_queue.mjs',
   'tools/node_modules/chess.js/dist/esm/chess.js',
 ];
@@ -22,7 +24,7 @@ FILES.forEach((p, i) => {
 });
 out.push('struct GuiFile { const char* path; const char* data; unsigned long long size; };');
 out.push('static const GuiFile GUI_FILES[] = {');
-FILES.forEach((p, i) => out.push('  {"' + p.replace(/\\/g, '/') + '", GUI_F' + i + ', sizeof(GUI_F' + i + ') - 1},'));
+FILES.forEach((p, i) => out.push('  {"' + p.replace(/\\/g, '/').replace('dist/esm/chess.js','dist/esm/chess.mjs') + '", GUI_F' + i + ', sizeof(GUI_F' + i + ') - 1},'));
 out.push('};');
 out.push('} // namespace');
 out.push('');

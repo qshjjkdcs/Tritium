@@ -15,7 +15,7 @@ export function practice(report) {
         feedback = m.san === lesson.line[0] ? 'This matches the engine choice.' :
           'Compare your idea with the suggested line. Other choices may also work.';
       }
-      return { from:m.from, to:m.to, san:m.san, feedback };
+      return { from:m.from, to:m.to, lan:m.lan, san:m.san, after:m.after.split(' ')[0], feedback };
     });
     return { ...lesson, moves };
   });

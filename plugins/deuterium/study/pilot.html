@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Deuterium | Learning pilot</title>
+<style>
+*{box-sizing:border-box}[hidden]{display:none!important}body{background:#f6f4ed;color:#163d35;font:17px/1.55 system-ui;margin:0}
+main{max-width:1050px;padding:4vw;margin:auto}section{margin:30px auto}header,nav{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+header,footer{border-bottom:1px solid #a8bfb5;padding:14px 0}small,header{letter-spacing:.1em;font-weight:650;text-transform:uppercase;font-size:13px}
+h1{font:normal clamp(32px,4vw,52px)/1.1 Georgia,serif;margin:16px 0}p{max-width:65ch}
+button{cursor:pointer;border:1px solid #386958;border-radius:5px;padding:11px 16px;color:inherit;background:transparent;font:inherit;font-size:15px}
+button:hover{background:#e1e9da}button.primary{background:#16473b;color:white}button:disabled{opacity:.45;cursor:default}
+#play{display:grid;grid-template-columns:1.25fr 1fr;gap:5%}#board{display:grid;grid-template-columns:repeat(8,1fr);align-self:start;container-type:inline-size;border-radius:7px;overflow:hidden}
+#board button{border:0;position:relative;padding:0;aspect-ratio:1;border-radius:0;background:#eee6d0;font:10cqw/1 "Segoe UI Symbol","DejaVu Sans",serif;color:#142723}
+#board button.dark{background:#7da599}#board button.white{color:white;-webkit-text-stroke:1px #142723}
+#board button.pick,#board button:hover{background:#f0c475}#board button:before{content:attr(data-label);position:absolute;top:1%;left:3%;font:600 2cqw system-ui;color:#17332b;-webkit-text-stroke:0}
+#notice{padding:14px;background:#e0ebdf}footer{font-size:14px}#status{font-size:14px}
+@media(max-width:720px){#play{grid-template-columns:1fr;gap:20px}}
+</style></head>
+<body><main><header>Deuterium &nbsp; / &nbsp; Learning pilot<span id="stage"></span></header>
+<section id="intro">
+<small>Offline study &nbsp; / &nbsp; One adult learner per browser profile</small>
+<h1>Does practice carry over?</h1>
+<p>Start with 20 puzzles. Practise three positions today and on each of the next three days. Take a second test after the last practice, then return seven days later for 20 new positions.</p>
+<p>Practice order is assigned at random. One schedule adapts to your answers. The other follows a fixed order. Tests have no hints or feedback. Take the time you need. Time per question is recorded, including pauses. Skipped and illegal moves score zero. Work alone without an engine. Please skip this pilot if you have already seen these test positions.</p>
+<p>This voluntary adult pilot uses synthetic tactics. You can stop at any time. This file stores a random ID, schedule, timestamps and answer scores in this browser. It sends nothing. Keep the same file, location and browser. Avoid private browsing. You can erase progress at any time. Only export if you choose to keep a private copy.</p>
+<button class="primary" id="start">I am 18 or older and agree to local storage</button>
+</section>
+<section id="play" hidden><div id="board"></div><div><small id="item"></small>
+<h1 id="turn"></h1><p id="objective"></p><p>Select a piece and a destination. Confirm your first answer or skip.</p>
+<select id="promotion" hidden aria-label="Promotion"><option value="q">Queen</option><option value="r">Rook</option><option value="b">Bishop</option><option value="n">Knight</option></select>
+<p id="selection"></p><nav id="actions"><button class="primary" id="submit">Confirm</button><button id="skip">Skip</button></nav>
+<p id="notice" hidden role="status"></p><button id="next" hidden class="primary">Continue</button></div></section>
+<section id="pause" hidden><h1 id="headline"></h1><p id="message"></p><button id="resume">Check again</button></section>
+<p id="status" role="alert"></p>
+<footer hidden id="tools"><nav><button id="save">Export private scores</button><button id="erase">Erase local progress</button></nav></footer>
+<script>
+'use strict';
+const bank = /*BANK*/;
+const $ = id => document.getElementById(id);
+const key='deuterium-pilot-01', hour=3600000;
+const stages=['Initial test','Practice 1','Practice 2','Practice 3','Practice 4','Immediate test','Delayed test'];
+const sizes=[20,3,3,3,3,20,20];
+const tests=[0,5,6];
+let state, item, from='',to='', timer;
+function save() {
+  try { localStorage.setItem(key,JSON.stringify(state)); }
+  catch { $('status').textContent='Storage unavailable. Stop and use a browser that allows local storage.'; $('play').hidden=true; throw Error('storage'); }
+}
+function start() {
+  if (localStorage.getItem(key)) return location.reload();
+  const order=[0,1,2];
+  for(let i=2;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [order[i],order[j]]=[order[j],order[i]];
+  }
+  state={version:1,id:crypto.randomUUID(),group:Math.random()<.5?'adaptive':'fixed',order,
+    scores:sizes.map(()=>[]),durationMs:sizes.map(()=>[]),shown:null,began:[],ended:[],feedback:null};
+  save();render();
+}
+function card(s,i){
+  if(tests.includes(s))return bank.forms[state.order[tests.indexOf(s)]][i];
+  if(state.group==='fixed')return bank.practice[3*(s-1)+i];
+  const bits=state.scores.slice(1,s).flat().join('');
+  return bank.practice.find(p=>p.id===bank.tree[bits][i]);
+}
+function draw(){
+  const cells=item.fen.split(' ')[0].replaceAll('/','').replace(/[1-8]/g,n=>'.'.repeat(+n));
+  const white=item.fen.includes(' w ');
+  $('turn').textContent=(white?'White':'Black')+' to move';
+  $('board').replaceChildren();
+  for(let j=0;j<64;j++){
+    const i=white?j:63-j,rank=8-Math.floor(i/8),file='abcdefgh'[i%8],sq=file+rank;
+    const c=cells[i], b=document.createElement('button');
+    b.dataset.label=(j%8===0?rank:'')+(j>=56?file:'');
+    b.dataset.square=sq;
+    if((i+Math.floor(i/8))%2)b.classList.add('dark');
+    if(sq===from||sq===to)b.classList.add('pick');
+    const own=c!=='.' && (c===c.toUpperCase())===white;
+    b.setAttribute('aria-label',sq+' '+c);
+    if(c!=='.'){
+      b.textContent=String.fromCodePoint(9818+'kqrbnp'.indexOf(c.toLowerCase()));
+      if(c===c.toUpperCase())b.classList.add('white');
+    }
+    b.onclick=()=>{
+      if(state.feedback)return;
+      if(own){from=sq;to='';}
+      else if(from)to=sq;
+      draw();
+    };
+    $('board').append(b);
+  }
+  $('selection').textContent=from ? from+(to?' to '+to:' selected'):'No move selected';
+  $('promotion').hidden=!(to && item.legal.some(m=>m.startsWith(from+to)&&m.length===5));
+  $('submit').disabled=!to;
+}
+function pause(title,text,wait){
+  $('play').hidden=true;$('pause').hidden=false;
+  $('headline').textContent=title;$('message').textContent=text;
+  $('resume').hidden=!wait;
+}
+function render(){
+  clearTimeout(timer);
+  $('intro').hidden=true;$('tools').hidden=false;$('pause').hidden=true;
+  let s=state.scores.findIndex((a,i)=>a.length<sizes[i]);
+  if(state.feedback)s=state.feedback.stage;
+  if(s<0){
+    $('stage').textContent='Complete';
+    const marks=tests.map(t=>state.scores[t].reduce((a,b)=>a+b,0));
+    return pause('Your unaided scores','Initial '+marks[0]+'/20, immediate '+marks[1]+'/20, delayed '+marks[2]+'/20. A single result cannot establish a coaching effect.',false);
+  }
+  $('stage').textContent=stages[s];
+  const now=Date.now();
+  const due=s===6?state.ended[5]+168*hour:s>=2&&s<=4?state.ended[s-1]+24*hour:0;
+  if(now<due){
+    timer=setTimeout(render,Math.min(60000,due-now+1));
+    return pause('Session saved','Return on or after '+new Date(due).toLocaleString()+' in this browser. You may close this page.',true);
+  }
+  if(state.began[s]===undefined){state.began[s]=now;save();}
+  const i=state.scores[s].length-(state.feedback?1:0);
+  item=card(s,i);
+  if(state.shown===null && !state.feedback){state.shown=Date.now();save();}
+  $('play').hidden=false;
+  $('item').textContent='Position '+(i+1)+' of '+sizes[s];
+  $('objective').textContent=item.topic==='finish'?'Deliver checkmate in one move.':'Prevent checkmate on the next move.';
+  $('notice').hidden=$('next').hidden=!state.feedback;
+  $('actions').hidden=!!state.feedback;
+  if(state.feedback)$('notice').textContent=(state.feedback.ok?'Correct. ':'Example move '+item.correct[0]+'. ')+item.hint;
+  from='';to='';$('promotion').value='q';draw();
+}
+function submit(skip){
+  if(!state||state.feedback||$('play').hidden)return;
+  const s=state.scores.findIndex((a,i)=>a.length<sizes[i]);
+  const move=skip?'':from+to+($('promotion').hidden?'':$('promotion').value);
+  const ok=item.correct.includes(move);
+  state.durationMs[s].push(Math.max(0,Date.now()-state.shown));
+  state.shown=null;
+  state.scores[s].push(Number(ok));
+  if(!tests.includes(s))state.feedback={ok,stage:s};
+  if(state.scores[s].length===sizes[s])state.ended[s]=Date.now();
+  save();render();
+}
+$('submit').onclick=()=>submit(false);
+$('skip').onclick=()=>submit(true);
+$('next').onclick=()=>{state.feedback=null;save();render();};
+$('start').onclick=start;
+$('resume').onclick=render;
+$('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(state)],{type:'application/json'}));
+  a.download='pilot-'+state.id+'.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('erase').onclick=()=>{if(confirm('Delete this pilot from this browser?')){localStorage.removeItem(key);location.reload();}};
+window.addEventListener('storage',e=>{if(e.key===key)location.reload();});
+try{state=JSON.parse(localStorage.getItem(key));if(state)render();}
+catch{$('intro').hidden=true;$('tools').hidden=false;$('status').textContent='Unable to load saved progress. Check browser storage.';}
+</script></body></html>

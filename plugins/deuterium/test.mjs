@@ -1,3 +1,5 @@
+import { positions } from './positions.mjs';
+import { plan, progress, record, solves, state } from './curriculum.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
@@ -156,4 +158,107 @@ test('long mating variations need legal terminal evidence at two depths and neve
   const row = compare([line, info(2,200,'d7d5')],b.fen(),'d7d5',5);
   assert.equal(row.best.endsInMate,true);
   assert.equal(compare([line.replace('mate 2','mate 3')],b.fen(),'e7e5',5).best.endsInMate,false);
+});
+
+
+test('the exercise bank has distinct legal positions, valid solutions and distractors', () => {
+  assert.equal(new Set(positions.map(p => p.fen)).size, positions.length);
+  assert.equal(new Set(positions.map(p => p.id)).size, positions.length);
+  for (const p of positions) {
+    const b = new Chess(p.fen);
+    assert.ok(!b.isGameOver());
+    assert.ok(!b.isAttacked(b.findPiece({type:'k',color:b.turn()==='w'?'b':'w'})[0], b.turn()));
+    const legal = b.moves({verbose:true});
+    const answers = legal.filter(m => solves(p,m));
+    assert.ok(answers.length > 0 && answers.length < legal.length, p.id);
+    if (p.id === 'promotion') assert.deepEqual(answers.map(m => m.promotion).sort(), ['q','r']);
+  }
+});
+
+const noHistory = {schema:1, games:[]};
+function attempt(profile,day,results) {
+  const { session, lessons } = plan(profile,day);
+  return { schema:1, session, attempts:results.map((result,i) => {
+    const lesson = lessons[i];
+    const move = new Chess(lesson.fen).moves({verbose:true}).find(m => solves(lesson,m) === (result === 'pass'));
+    return {id:lesson.id,move:result === 'assisted' ? null : move.lan,assisted:result === 'assisted'};
+  }) };
+}
+
+test('same-day cap, spaced recall, no eager reviews and recovery after misses', () => {
+  const first = attempt(noHistory,10,['pass','miss','assisted']);
+  const p = record(noHistory,first,10);
+  assert.deepEqual(p.drills.map(e=>e.result),['pass','miss','assisted']);
+  assert.deepEqual(p.games,[]);
+  assert.equal(plan(p,10).lessons.length,0);
+  assert.equal(plan(p,10).next,11);
+  const next = plan(p,11).lessons;
+  assert.deepEqual(next.map(l=>l.review),[true,true,false]);
+  assert.ok(!next.some(l=>l.id === p.drills[0].id));
+  const p2 = record(p,attempt(p,11,['pass','pass']),11);
+  assert.equal(state(p2.drills,p.drills[1].id).due,14);
+  assert.equal(progress(p2.drills).find(s=>s.topic==='defend').repeat.pass,1);
+  assert.equal(progress(p2.drills).find(s=>s.topic==='defend').fresh.miss,1);
+  assert.equal(state([...p2.drills,{id:'window',day:14,result:'miss'}],'window').due,15);
+});
+
+test('game evidence prioritizes a weak topic and user attempts cannot submit a grade', () => {
+  const p = {games:[1,2,3].map(() => ({evidence:{defend:1,finish:0}}))};
+  assert.equal(plan(p,20).lessons[0].topic,'defend');
+  const data = attempt(p,20,['miss']);
+  data.attempts[0].result='pass';
+  assert.equal(record(p,data,20).drills[0].result,'miss');
+});
+
+test('replays, invalid moves, wrong learner and inconsistent history fail closed', () => {
+  const input = attempt(noHistory,50,['pass']);
+  const saved = record(noHistory,input,50);
+  assert.throws(()=>record(saved,input,50));
+  assert.throws(()=>record(noHistory,input,51));
+  assert.throws(()=>record(noHistory,input,50,'other'));
+  assert.throws(()=>validate({...saved,drills:saved.drills.concat(saved.drills)}));
+  for (const move of ['a1a9',null,undefined]) {
+    const invalid = structuredClone(input);
+    invalid.attempts[0].move=move;
+    assert.throws(()=>record(noHistory,invalid,50));
+  }
+  input.attempts.push(input.attempts[0]);
+  assert.throws(()=>record(noHistory,input,50));
+});
+
+test('study bank cycles through new exercises and reaches longer review intervals', () => {
+  let p=noHistory;
+  for (let d=100;d<160;d++) {
+    const list=plan(p,d).lessons;
+    if (list.length) p=record(p,attempt(p,d,list.map(()=>'pass')),d);
+  }
+  assert.equal(new Set(p.drills.map(e=>e.id)).size, positions.length);
+  for (const pos of positions) assert.ok(state(p.drills,pos.id).level>=3);
+  validate(p);
+});
+
+test('CLI drill results require consent and are independent of the game profile', t => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-drill-'));
+  t.after(() => rmSync(home, { recursive:true, force:true }));
+  const run = (...args) => spawnSync(process.execPath, ['cli.mjs', ...args], {
+    env: { ...process.env, HOME:home, USERPROFILE:home }, encoding:'utf8', timeout:10000
+  });
+  const html = join(home, 'set.html');
+  const file = join(home, 'result.json');
+  const profile = ['--profile','alice'];
+  const consent = [...profile,'--consent'];
+  assert.equal(run('drill','--html',html,...profile).status,1);
+  assert.equal(run('drill','--html',html,...consent).status,0);
+  const data = plan(noHistory,undefined,'alice');
+  const attempts = attempt(noHistory,data.day,['pass','miss','assisted']).attempts;
+  writeFileSync(file,JSON.stringify({schema:1,session:data.session,attempts}));
+  assert.equal(run('record',file,...profile).status,1);
+  assert.equal(run('record',file,...consent).status,0);
+  assert.equal(run('record',file,...consent).status,1);
+  assert.equal(run('drill','--html',html,'--full',...consent).status,1);
+  const saved = JSON.parse(run('export',...profile).stdout);
+  assert.deepEqual(saved.games,[]);
+  assert.deepEqual(saved.drills.map(e=>e.result),['pass','miss','assisted']);
+  assert.equal(run('delete',...profile,'--confirm').status,0);
+  assert.equal(JSON.parse(run('export',...profile).stdout).drills,undefined);
 });

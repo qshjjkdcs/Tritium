@@ -1,4 +1,4 @@
-# Deuterium 0.1.0
+# Deuterium 0.2.0
 
 An optional post-game coach for Tritium. This prototype uses a statistical learner
 model and the existing engine. It runs only when invoked. It adds no core hooks,
@@ -24,10 +24,51 @@ chess.js draw conditions are unsupported. A result marker cannot establish
 permission. Never use this tool to assist active competitive play.
 
 To install separately, run `npm.cmd pack` here, then
-`npm.cmd install --global ./tritium-deuterium-0.1.0.tgz --ignore-scripts`.
+`npm.cmd install --global ./tritium-deuterium-0.2.0.tgz --ignore-scripts`.
 Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same way.
 Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
 No engine modifications or public npm publishing are required.
+
+## Tactical practice and spaced review
+
+No engine or PGN is required to open the practice bank. Generate a standalone
+page with all twelve positions and no progress tracking.
+
+~~~powershell
+deuterium drill --full --html tactics.html
+~~~
+
+For adaptive practice, use the same consenting player's alias as in game
+reviews. A new alias also works. The browser runs offline. Try a legal move
+before using a hint. The board previews the position after your move.
+A revealed defence is one possible escape. Other safe moves also score.
+
+~~~powershell
+deuterium drill --profile learner1 --consent --html today.html
+# Open today.html and download results once after the session.
+deuterium record deuterium-results.json --profile learner1 --consent
+deuterium progress --profile learner1
+~~~
+
+Use the downloaded file path. Record on the same UTC day before changing
+the profile. A partial session can be recorded. Generate another page with
+a new filename for remaining positions. Files from an older snapshot are
+rejected. If nothing is due the command prints the next UTC date instead.
+
+The scheduler selects at most three recorded exercises per UTC day. It
+prioritizes overdue positions while reserving room for unseen items. Recent
+practice misses and game evidence for finishing or defending against mate
+in one affect topic priority. A first unassisted solution schedules review
+after 3 days, then 7, 14 and 30 days for consecutive successes. A miss or
+assisted attempt restarts at one day. Hints and reveals before the first
+move count as help. Subsequent guesses cannot replace that first attempt.
+These intervals are provisional. Full untracked practice remains available.
+
+Progress separates first recorded encounters (fresh) from delayed retries
+(repeat). The offline page contains answers and can be reopened. Treat this
+as self-reported practice. Exposure outside the recorded session, including
+through full practice, is unknown. These counts do not establish retention,
+transfer or playing strength. Game-review evidence stays separate.
 
 ## Privacy and control
 
@@ -35,7 +76,11 @@ Default reviews keep no profile. With the player's permission, add both
 `--profile learner1 --consent` to review. Omit both to disable all profile access.
 Use one alias per learner and one writer at a time. The directory
 `~/.deuterium/v1` contains private, unencrypted local files. Each entry stores
-a digest of side and move sequence plus per-topic evidence. A digest can be
+a digest of side and move sequence plus per-topic evidence. Opt-in exercise
+history stores position identifiers, UTC day and first-attempt outcome only.
+The saved page and results carry a session digest. The results contain
+first moves and hint use until you delete the file. No browser data is
+uploaded or automatically synced. Treat both files as private. A digest can be
 matched to a known game. Treat it as private. Avoid shared or synced folders.
 
 ~~~powershell
@@ -102,4 +147,10 @@ replay and engine startup. Node 24.15.0, AVX2, one engine at a time.
 Tritium executable SHA256 6e633c1955c57e68f6a19d2e332330069a8d0bfbab1122f3a6aa9c67b8a418c1.
 These are functional checks on engine games. No human-learning benefit,
 coach agreement, or generalization has been measured. Neural human prediction,
-live practice play, spaced retention tests and multi-teacher checks remain open.
+live practice play, validated retention tests and multi-teacher checks remain open.
+
+Version 0.2.0 tests include legal enumeration on all twelve positions, a
+60-day simulated schedule, invalid and stale result rejection and profile
+deletion. Edge smoke tests exercised all twelve reveals and resets, plus
+a three-position download and import with one pass, one miss and one assisted
+attempt. This verifies the mechanics only.
