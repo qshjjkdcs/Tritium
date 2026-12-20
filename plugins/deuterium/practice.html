@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>Deuterium | Game review</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f4ed;color:#183531;font:17px/1.5 system-ui;margin:0}
+main{max-width:1020px;margin:auto;padding:4vw}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+header{border-bottom:1px solid #b9c5be;padding-bottom:16px}strong,small{letter-spacing:.1em;font-weight:650;font-size:13px;text-transform:uppercase}
+h1{font:normal clamp(32px,4vw,52px)/1.05 Georgia,serif;margin:20px 0}
+#lesson:not([hidden]){display:grid;grid-template-columns:1.3fr 1fr;gap:5%;margin:36px 0}
+#board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;container-type:inline-size;align-self:start}
+button,select{font:inherit;font-size:15px;padding:10px 15px;border-radius:6px;border:1px solid #37615a;color:inherit;background:transparent;cursor:pointer}
+button:hover,select:hover{background:#dce5db}button:disabled{opacity:.35;cursor:default}
+#board button{position:relative;aspect-ratio:1;border:0;border-radius:0;background:#ece6d4;padding:0;font:10cqw/1 "Segoe UI Symbol","DejaVu Sans",serif;color:#142723}
+#board .dark{background:#7da599}#board .white{color:#fffdf5;-webkit-text-stroke:1px #15312c}
+#board button.selected,#board button:hover{background:#edc374}
+#board button:before{content:attr(data-rank);position:absolute;left:3%;top:4%;font:600 2cqw system-ui;color:#23443d;-webkit-text-stroke:0}
+#board button[data-file]:after{content:attr(data-file);position:absolute;right:3%;bottom:3%;font:600 2cqw system-ui;color:#23443d;-webkit-text-stroke:0}
+#board button.target:after{content:"";position:absolute;inset:37%;border-radius:50%;background:#b26417;box-shadow:0 0 0 2px white}
+#board button:focus-visible{outline:3px solid #ba6200;outline-offset:-3px}
+#answer{padding:16px;background:#e6ebdf;border-left:3px solid #37615a}
+#reveal{background:#183f38;color:white}#feedback{color:#795016}footer{border-top:1px solid #b9c5be;margin-top:2em;padding-top:1em;font-size:14px}
+@media(max-width:700px){#lesson:not([hidden]){grid-template-columns:1fr;gap:20px;margin:20px 0}}
+</style></head>
+<body><main><header><strong>Deuterium &nbsp; / &nbsp; Game review</strong><span id="summary"></span></header>
+<p id="positive"></p>
+<section id="lesson" hidden>
+<div id="board" aria-label="Practice position"></div>
+<div><small id="step"></small><h1 id="title"></h1><p id="prompt"></p>
+<nav><select id="choices" aria-label="Try a legal move"></select><button id="hint">Hint</button><button id="reveal">Show line</button></nav>
+<p id="feedback" role="status"></p><p id="answer" hidden></p>
+<nav><button id="prev">Previous</button><button id="next">Next position</button></nav></div>
+</section><footer id="source"></footer></main>
+<script>
+const report = /*DATA*/;
+const $ = id => document.getElementById(id);
+const side = report.side === 'w' ? 'White' : 'Black';
+const lessons = report.lessons;
+let index = 0, selected = '';
+$('summary').textContent = side + ' / ' + report.decisions + ' decisions';
+$('positive').textContent = report.reinforce ? 'Keep this idea from move ' + Math.ceil(report.reinforce.ply / 2) + '. ' +
+  report.reinforce.played + '  ' + report.reinforce.reason : '';
+$('source').textContent = report.engine + ' / Starting depth ' + report.depth + ' / ' + (report.counts.uncertain || 0) +
+  ' uncertain. Engine lines are estimates. Practice privately after play.';
+function tryMove(m) {
+  $('choices').value = m.san;
+  $('feedback').textContent = m.san + '  ' + m.feedback;
+}
+function draw() {
+  const l = lessons[index];
+  const cells = l.fen.split(' ')[0].replaceAll('/', '').replace(/[1-8]/g, n => '.'.repeat(+n));
+  const pieces = 'kqrbnp';
+  const buttons = [];
+  for (let j = 0; j < 64; j++) {
+    const i = report.side === 'w' ? j : 63-j;
+    const sq = 'abcdefgh'[i%8] + (8-Math.floor(i/8));
+    const c = cells[i], b = document.createElement('button');
+    if ((report.side === 'w' ? i % 8 === 0 : i % 8 === 7)) b.dataset.rank = sq[1];
+    if (j >= 56) b.dataset.file = sq[0];
+    b.setAttribute('aria-label',sq + (c === '.' ? '' : ' ' + c));
+    if ((i+Math.floor(i/8))%2) b.classList.add('dark');
+    if (c !== '.') {
+      b.textContent = String.fromCodePoint(9818 + pieces.indexOf(c.toLowerCase()));
+      if (c === c.toUpperCase()) b.classList.add('white');
+    }
+    if (selected === sq) b.classList.add('selected');
+    const moves = l.moves.filter(m => m.from === selected && m.to === sq);
+    if (moves.length) b.classList.add('target');
+    b.onclick = () => {
+      if (moves.length === 1) tryMove(moves[0]);
+      if (moves.length > 1) {
+        $('feedback').textContent = 'Select a promotion from the legal moves.';
+        $('choices').focus();
+      }
+      selected = !moves.length && selected !== sq && l.moves.some(m => m.from === sq) ? sq : '';
+      draw();
+    };
+    buttons.push(b);
+  }
+  $('board').replaceChildren(...buttons);
+}
+function show(i) {
+  index = i; selected = '';
+  const l = lessons[index];
+  $('lesson').hidden = false;
+  $('step').textContent = 'Position ' + (i+1) + ' of ' + lessons.length + ' / Move ' + Math.ceil(l.ply/2);
+  $('title').textContent = side + ' to move';
+  $('prompt').textContent = l.prior.hint === 'guided' ? l.exercise : 'Try a move on the board or choose from the list.';
+  $('choices').replaceChildren(new Option('Try a move', ''), ...l.moves.map(m => new Option(m.san, m.san)));
+  $('choices').onchange = e => { const m = l.moves.find(m => m.san === e.target.value); if (m) tryMove(m); };
+  $('answer').hidden = true;
+  $('feedback').textContent = '';
+  $('hint').onclick = () => {
+    const square = l.moves.find(m => m.san === l.line[0]).from;
+    $('prompt').textContent = $('prompt').textContent === l.exercise ? 'Look at the piece on ' + square + '.' : l.exercise;
+  };
+  $('reveal').onclick = () => {
+    const actual = l.observed ? 'The game followed ' + l.observed.join(' ') + '. ' : 'You played ' + l.played + '. ';
+    const reply = l.mateAgainst ? ' Example continuation ' + l.playedLine.join(' ') + '.' : '';
+    $('answer').textContent = (l.kind === 'allows-mate' ? '' : actual) + l.reason + reply + ' Try ' + l.line.join(' ') + '.';
+    $('answer').hidden = false;
+  };
+  $('prev').disabled = i === 0;
+  $('next').disabled = i+1 === lessons.length;
+  draw();
+}
+$('prev').onclick = () => show(index-1);
+$('next').onclick = () => show(index+1);
+if (lessons.length) show(0);
+else $('positive').textContent += ' No supported review positions at this depth.';
+</script></body></html>
