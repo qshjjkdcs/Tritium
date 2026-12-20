@@ -118,6 +118,7 @@ void init() {
   Options["HumanLike"]         = Option(false);
   Options["HumanSkill"]        = Option("beginner casual intermediate advancedclub expert master", "casual");
   Options["HumanStyle"]        = Option("balanced aggressive conservative positional material-oriented risk-taking simplification complication", "balanced");
+  Options["Elo"]               = Option(2800, 800, 2800);   // Elo adjuster: <2800 caps search depth by human-like tier
   Options["MultiPV"]           = Option(1, 1, MAX_MOVES);
   Options["UCI_Opponent"]      = Option("", refreshContempt);
 }

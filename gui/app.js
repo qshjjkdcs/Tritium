@@ -307,3 +307,37 @@ init();
 
 import { loadPlugins, trackMove, resetTracking } from './plugins.mjs';
 loadPlugins(Chess,game);
+
+// Elo adjuster: sends the engine's 'Elo' UCI option through the existing endpoint.
+const eloRange = document.getElementById('elo');
+const eloValue = document.getElementById('elo-value');
+function showElo() {
+  if (eloRange && eloValue) eloValue.textContent = Number(eloRange.value) >= 2800 ? '2800 — full strength' : 'target ' + eloRange.value;
+}
+if (eloRange) {
+  eloRange.addEventListener('input', showElo);
+  eloRange.addEventListener('change', async () => {
+    if (!engineRunning) { updateStatus('Elo adjuster: start the engine first'); return; }
+    try {
+      const r = await fetch('/api/engine/option', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: 'Elo', value: eloRange.value }) });
+      updateStatus(r.ok ? 'Elo adjuster applied: ' + (Number(eloRange.value) >= 2800 ? 'full strength' : eloRange.value) : 'Elo option not supported by this engine');
+    } catch (e) { updateStatus('Elo adjuster: ' + e.message); }
+  });
+  showElo();
+}
+
+// Feedback: built into the exe (no extra files). POST /api/feedback -> mailto to Evan (or HTTPS if configured).
+const fbBtn = document.getElementById('send-feedback');
+if (fbBtn) fbBtn.addEventListener('click', async () => {
+  const box = document.getElementById('feedback-text');
+  const st = document.getElementById('feedback-status');
+  const message = box.value.trim();
+  if (!message) { st.textContent = 'Write something first.'; return; }
+  try {
+    const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }) }).then(x => x.json());
+    if (r.error) { st.textContent = 'Feedback: ' + r.error; return; }
+    if (r.mode === 'https') { st.textContent = 'Feedback sent.'; box.value = ''; }
+    else if (r.mailto) { window.location.href = r.mailto; st.textContent = 'Opening your email app to send the feedback to Evan…'; }
+  } catch (e) { st.textContent = 'Feedback failed: ' + e.message; }
+});

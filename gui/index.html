@@ -46,6 +46,13 @@
         <label>depth <input id="depth" type="number" min="1" max="60" value="12"></label>
       </div>
 
+      <h2>Elo adjuster</h2>
+      <div class="row">
+        <input id="elo" type="range" min="800" max="2800" step="50" value="2800">
+        <span id="elo-value" class="note">2800 — full strength</span>
+      </div>
+      <div class="note">Sends the engine's <code>Elo</code> UCI option: below 2800 the search depth is capped to a human-like strength tier (≈1000 beginner → 2200+ expert).</div>
+
       <h2>Settings <small>(UCI options)</small></h2>
       <div id="settings" class="settings"></div>
       <button id="apply-settings">Apply settings</button>
@@ -87,6 +94,11 @@
         <button id="copy-fen">Copy FEN</button>
       </div>
       <div id="move-list" class="note"></div>
+
+      <h2>Feedback</h2>
+      <textarea id="feedback-text" rows="3" placeholder="Send feedback to Evan — built into the exe, no extra files needed"></textarea>
+      <div class="row"><button id="send-feedback">Send feedback</button></div>
+      <div id="feedback-status" class="note"></div>
     </aside>
   </main>
 

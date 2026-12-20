@@ -4,7 +4,7 @@ In Plugins, choose Deuterium, then Off (default), On for this session (until the
 
 ## Current private email pilot
 
-Distribute a private deuterium-inbox.txt beside the executable containing the approved address, or set DEUTERIUM_INBOX on the GUI host. Without these, the GUI checks ~/.tritium/deuterium/inbox.txt or asks for the address. Check it before sending. For an offline page run node tools/deuterium_mailer.mjs recipient@example.org /private/Send.html with the real recipient outside source control.
+The single-file GUI uses the existing owner inbox by default. Override with DEUTERIUM_INBOX. Check it before sending. For an offline page run node tools/deuterium_mailer.mjs recipient@example.org /private/Send.html with the real recipient outside source control.
 
 Select Use finished board or one completed standard PGN, choose your side, review, and tick consent. Save the JSON, open email, attach the saved JSON and send. Alternatively open the attached draft in a compatible email client and press Send. Keep the submission ID and check Sent mail. The sender address is visible. An export is not a delivery receipt.
 

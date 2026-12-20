@@ -1,0 +1,98 @@
+{
+ "exe": "C:\\Users\\ihfie\\Documents\\Tritium\\Tritium.exe",
+ "when": "2026-12-20T05:02:52.407Z",
+ "passed": 18,
+ "failed": 0,
+ "results": [
+  {
+   "name": "uci handshake / uciok",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "id name Tritium",
+   "ok": true,
+   "detail": "id name Tritium 0.1.0"
+  },
+  {
+   "name": "id author",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "option lines valid",
+   "ok": true,
+   "detail": "15 options"
+  },
+  {
+   "name": "spin options have min/max",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "options include Hash/Threads/MultiPV",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "isready -> readyok",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ucinewgame -> readyok",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "go depth: info lines",
+   "ok": true,
+   "detail": "6"
+  },
+  {
+   "name": "info has multipv+score+pnv",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "bestmove legal format",
+   "ok": true,
+   "detail": "bestmove b1c3"
+  },
+  {
+   "name": "go movetime 100 responds",
+   "ok": true,
+   "detail": "99 ms"
+  },
+  {
+   "name": "go with clocks responds",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "go infinite + stop -> bestmove",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "MultiPV 3 yields multipv 3 line",
+   "ok": true,
+   "detail": "5"
+  },
+  {
+   "name": "setoption + isready after options",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "unknown command does not crash",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "quit accepted",
+   "ok": true,
+   "detail": ""
+  }
+ ]
+}

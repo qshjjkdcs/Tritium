@@ -48,10 +48,10 @@ for (let i = 0; i < argv.length; i++) {
   else if (argv[i] === '--open') openAfterStart = true;
 }
 
-// Optional private distribution setting, kept outside the executable and source tree.
-const inboxFile=path.join(path.dirname(engineDefault),'deuterium-inbox.txt');
-if (!process.env.DEUTERIUM_INBOX && !process.env.DEUTERIUM_ENDPOINT && existsSync(inboxFile))
-  process.env.DEUTERIUM_INBOX=readFileSync(inboxFile,'utf8').trim();
+// Existing owner inbox for the interim email pilot only.
+const ownerInbox='cymevan@gmail.com';
+if (!process.env.DEUTERIUM_INBOX && !process.env.DEUTERIUM_ENDPOINT)
+  process.env.DEUTERIUM_INBOX=ownerInbox;
 
 class Engine {
   constructor() {
@@ -337,6 +337,21 @@ const server = http.createServer(async (req, res) => {
         }
         return json(res,200,await pluginRequest(JSON.parse(raw)));
       } catch { return json(res,409,{error:'Action unconfirmed. Refresh Plugins to check settings and receipts.'}); }
+    }
+    if (url.pathname === '/api/feedback' && req.method === 'POST') {
+      const b = await body(req);
+      const message = String(b.message || b.text || '').slice(0, 4000).trim();
+      if (!message) return json(res, 400, { error: 'empty feedback' });
+      if (process.env.TRITIUM_FEEDBACK_URL) {
+        try {
+          const r = await fetch(process.env.TRITIUM_FEEDBACK_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message, source: 'tritium-gui', when: new Date().toISOString() }) });
+          if (r.ok) return json(res, 200, { ok: true, mode: 'https' });
+        } catch { /* fall through to mailto */ }
+      }
+      const mailto = 'mailto:'+ownerInbox+'?subject=' + encodeURIComponent('Tritium feedback') +
+        '&body=' + encodeURIComponent(message);
+      return json(res, 200, { ok: true, mode: 'mailto', mailto });
     }
     if (url.pathname === '/api/volunteer/seed' && req.method === 'POST') {
       const b = await body(req);

@@ -97,3 +97,4 @@ button, input[type=text], input[type=number], select { border-radius: 8px; }
 .plugin pre { white-space:pre-wrap; }
 .sharing-panel label { display:block; margin-top:10px; }
 .sharing-panel button { margin:4px 0; }
+textarea { width: 100%; background: #111317; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 0.3rem; font-family: inherit; }
