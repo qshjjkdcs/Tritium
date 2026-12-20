@@ -115,7 +115,7 @@ struct Desktop {
   }
   static void frame(HDC dc,int x,int y,int w,int h,COLORREF color,int radius=0) {
     x=(int)(x*Ui); y=(int)(y*Ui); w=(int)(w*Ui); h=(int)(h*Ui); radius=(int)(radius*Ui);
-    HPEN pen=CreatePen(PS_SOLID,1,color);
+    HPEN pen=CreatePen(PS_SOLID,std::max(1,(int)Ui),color);
     auto oldPen=SelectObject(dc,pen);
     auto oldBrush=SelectObject(dc,GetStockObject(NULL_BRUSH));
     if (radius) RoundRect(dc,x,y,x+w+1,y+h+1,radius,radius);
@@ -198,12 +198,12 @@ struct Desktop {
     box(dc,0,0,w,TOP,P.window);
     box(dc,0,TOP-1,w,1,P.line);
     int bw=46, x0=w-bw*3, cy=TOP/2;
-    box(dc,x0+17,cy-1,12,2,P.muted); hot(x0,0,bw,TOP,A_MIN);
-    frame(dc,x0+bw+17,cy-6,12,12,P.muted); hot(x0+bw,0,bw,TOP,A_MAX);
-    { HPEN pen=CreatePen(PS_SOLID,2,P.muted); auto op=SelectObject(dc,pen);
-      int cx=x0+2*bw+23, c=5;
-      MoveToEx(dc,(int)((cx-c)*Ui),(int)((cy-c)*Ui),nullptr); LineTo(dc,(int)((cx+c+1)*Ui),(int)((cy+c+1)*Ui));
-      MoveToEx(dc,(int)((cx+c)*Ui),(int)((cy-c)*Ui),nullptr); LineTo(dc,(int)((cx-c-1)*Ui),(int)((cy+c+1)*Ui));
+    box(dc,x0+16,cy,15,1,P.text); hot(x0,0,bw,TOP,A_MIN);
+    frame(dc,x0+bw+16,cy-7,14,14,P.text,3); hot(x0+bw,0,bw,TOP,A_MAX);
+    { HPEN pen=CreatePen(PS_SOLID,(int)Ui,P.text); auto op=SelectObject(dc,pen);
+      int cx=x0+2*bw+23, c=6;
+      MoveToEx(dc,(int)((cx-c)*Ui),(int)((cy-c)*Ui),nullptr); LineTo(dc,(int)((cx+c)*Ui),(int)((cy+c)*Ui));
+      MoveToEx(dc,(int)((cx+c)*Ui),(int)((cy-c)*Ui),nullptr); LineTo(dc,(int)((cx-c)*Ui),(int)((cy+c)*Ui));
       SelectObject(dc,op); DeleteObject(pen); }
     hot(x0+2*bw,0,bw,TOP,A_CLOSE);
   }
