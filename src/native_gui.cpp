@@ -1,15 +1,16 @@
 #ifdef _WIN32
-#include "movegen.h"
-#include "threads.h"
 #include "uci.h"
+#include "inter_fonts.h"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
+#include <fstream>
 #include <string>
 #include <vector>
 #define NOMINMAX
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
-#include <commctrl.h>
 #include <shellapi.h>
 
 #ifndef TRITIUM_ELO_LOCK
@@ -18,184 +19,81 @@
 
 namespace {
 using std::wstring;
-const char* start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
-wstring wide(const std::string& s) { return {s.begin(),s.end()}; }
 
-struct Game {
-  Position pos{};
-  std::vector<Position> past;
-  std::vector<Move> moves, legal;
-  std::vector<wstring> notation;
-  wstring result, reason;
+struct Palette { COLORREF window, sidebar, panel, line, text, muted, accent, accentText, sel, hover; };
+Palette P;
+bool darkTheme = true;
+LONG (WINAPI* gDwm)(HWND,DWORD,LPCVOID,DWORD) = nullptr;
+double Ui = 1.0;   // device pixels per logical pixel (96 dpi = 1.0)
 
-  void refresh() {
-    MoveList list;
-    getStageMoves(pos, ADD_ALL_MOVES, &list);
-    legal.clear();
-    for (auto m : list) if (pos.isLegal(m.move)) legal.push_back(m.move);
-    result = L"*";
-    reason.clear();
-    if (legal.empty() && pos.checkers) {
-      result = pos.sideToMove == WHITE ? L"0-1" : L"1-0";
-      reason = pos.sideToMove == WHITE ? L"Black wins by mate" : L"White wins by mate";
-      return;
-    }
-    if (legal.empty()) reason = L"Draw by stalemate";
-    else if (pos.is50mrDraw()) reason = L"Draw by 50 moves";
-    else if (std::count_if(past.begin(), past.end(), [&](const Position& p){
-      return p.key == pos.key;
-    }) >= 2) reason = L"Draw by repetition";
-    else if (!(pos.pieces(PAWN) | pos.pieces(ROOK) | pos.pieces(QUEEN))) {
-      auto bishops = pos.pieces(BISHOP), minors = bishops | pos.pieces(KNIGHT);
-      constexpr uint64_t dark = 0xAA55AA55AA55AA55ULL;
-      if (!(minors & (minors-1)) || (minors == bishops && (!(bishops & dark) || !(bishops & ~dark))))
-        reason = L"Draw by material";
-    }
-    if (!reason.empty()) result = L"1/2-1/2";
-  }
+bool installInterFonts() {
+  wchar_t tmp[MAX_PATH]{};
+  if (!GetTempPathW(MAX_PATH,tmp)) return false;
+  auto put=[&](const wchar_t* name,const unsigned char* data,unsigned int size){
+    std::wstring path=std::wstring(tmp)+name;
+    HANDLE h=CreateFileW(path.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if (h==INVALID_HANDLE_VALUE) return false;
+    DWORD w=0; bool ok=WriteFile(h,data,size,&w,nullptr) && w==size; CloseHandle(h);
+    if (!ok) return false;
+    return AddFontResourceExW(path.c_str(),FR_PRIVATE,nullptr)!=0;
+  };
+  bool a=put(L"tritium-inter-regular.ttf",kInterRegular,kInterRegularSize);
+  bool b=put(L"tritium-inter-semibold.ttf",kInterSemiBold,kInterSemiBoldSize);
+  return a&&b;
+}
 
-  void reset() {
-    pos.setToFen(start);
-    past.clear(); moves.clear(); notation.clear();
-    refresh();
-  }
+void applyTheme(bool dark) {
+  darkTheme = dark;
+  if (dark) P = { RGB(30,30,32), RGB(24,24,26), RGB(40,41,44), RGB(55,56,60),
+                  RGB(242,242,245), RGB(152,153,160), RGB(108,140,255), RGB(255,255,255),
+                  RGB(44,48,62), RGB(42,42,46) };
+  else      P = { RGB(250,250,252), RGB(240,240,244), RGB(255,255,255), RGB(222,222,230),
+                  RGB(26,27,32), RGB(108,110,120), RGB(72,102,224), RGB(255,255,255),
+                  RGB(226,232,250), RGB(232,233,238) };
+}
 
-  wstring san(Move m) const {
-    int a = move_from(m), b = move_to(m);
-    if (move_type(m) == MT_CASTLING) return b > a ? L"O-O" : L"O-O-O";
-    const auto pt = piece_type(pos.board[a]);
-    const wchar_t* names = L" PNBRQK";
-    const bool capture = pos.board[b] != NO_PIECE || move_type(m) == MT_EN_PASSANT;
-    wstring s;
-    if (pt != PAWN) {
-      s += names[pt];
-      bool ambiguous=false, file=false, rank=false;
-      for (auto alt : legal) {
-        int other = move_from(alt);
-        if (other == a || move_to(alt) != b || pos.board[other] != pos.board[a]) continue;
-        ambiguous = true;
-        file |= a%8 == other%8;
-        rank |= a/8 == other/8;
-      }
-      if (ambiguous && (!file || rank)) s += wchar_t('a'+a%8);
-      if (file) s += wchar_t('1'+a/8);
-    } else if (capture) s += wchar_t('a'+a%8);
-    if (capture) s += L'x';
-    s += wide(UCI::squareToString(Square(b)));
-    if (move_type(m) == MT_PROMOTION) { s += L'='; s += names[promo_type(m)]; }
-    return s;
-  }
+std::string themeFile() {
+  const char* e = std::getenv("LOCALAPPDATA");
+  std::string d = e ? e : ".";
+  return d + "\\Tritium\\ui.txt";
+}
+bool loadDark() {
+  std::ifstream f(themeFile());
+  std::string line;
+  if (std::getline(f, line)) return line != "light";
+  return true;
+}
+void saveTheme(bool dark) {
+  std::string p = themeFile();
+  CreateDirectoryA(p.substr(0, p.find_last_of('\\')).c_str(), nullptr);
+  std::ofstream f(p, std::ios::trunc);
+  f << (dark ? "dark" : "light");
+}
 
-  bool play(Move m) {
-    if (!reason.empty() || std::find(legal.begin(),legal.end(),m)==legal.end()) return false;
-    auto s = san(m);
-    past.push_back(pos);
-    moves.push_back(m);
-    DirtyPieces dirty;
-    pos.doMove(m,dirty);
-    refresh();
-    if (pos.checkers) s += legal.empty() ? L'#' : L'+';
-    notation.push_back(s);
-    return true;
-  }
+enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND };
+struct Hot { RECT r; int action; long param; };
 
-  void undo() {
-    if (past.empty()) return;
-    pos = past.back(); past.pop_back(); moves.pop_back(); notation.pop_back();
-    refresh();
-  }
+const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About" };
+const int PAGE_COUNT = 6;
 
-  wstring pgn() const {
-    wstring s = L"[Result \""+result+L"\"]\r\n\r\n";
-    for (size_t i=0;i<notation.size();++i) {
-      if (i%2==0) s += std::to_wstring(i/2+1)+L". ";
-      s += notation[i]+L" ";
-    }
-    return s+result;
-  }
-};
-
-constexpr COLORREF bg=RGB(22,22,22), card=RGB(31,31,31), ink=RGB(237,237,237),
-  muted=RGB(148,152,157), mint=RGB(111,211,184), deep=RGB(14,20,18),
-  line=RGB(49,49,49), raised=RGB(43,43,43);
-enum Control { WhiteGame=101, BlackGame, Undo, Flip, Copy, Feedback, Strength, Editor, Send, Back };
 struct Desktop {
-  HWND win{}, slider{}, edit{};
-  HFONT font{}, bold{}, heading{}, piece{}, small{};
-  Game game;
-  bool thinking=false, flipped=false, feedback=false;
-  Color human=WHITE;
-  int selected=-1, elo=TRITIUM_ELO_LOCK?TRITIUM_ELO_LOCK:2800, cell=0, left=0, top=0, panel=0, panelY=0;
-  Move reply=MOVE_NONE;
-  wstring note;
+  HWND win{}, edit{};
+  HFONT font{}, bold{}, heading{}, small{};
+  bool feedbackEdit=false;
+  bool dragging=false;
+  int eloX=286, eloW=420;
+  int page=0;
+  std::vector<Hot> hots;
+  int clientW=0, clientH=0;
+
+  int elo() const { return static_cast<int>(UCI::Options["Elo"]); }
+  int opt(const char* n) const { return static_cast<int>(UCI::Options[n]); }
 
   void invalidate() { InvalidateRect(win,nullptr,FALSE); }
-  void status() {
-    wstring text = game.reason.empty() ? (thinking ? L"Tritium is thinking" :
-      game.pos.checkers ? L"Your move in check" : L"Your move") : game.reason;
-    SetWindowTextW(win,(L"Tritium  |  "+text+L"  |  "+std::to_wstring(game.moves.size())+L" plies").c_str());
-    invalidate();
-  }
-
-  void cancel() {
-    if (!thinking) return;
-    KillTimer(win,1);
-    Threads::stopSearch();
-    Threads::waitForSearch();
-    thinking=false;
-  }
-  void turn() {
-    selected=-1;
-    note.clear();
-    if (game.reason.empty() && game.pos.sideToMove != human) {
-      std::vector<Key> keys;
-      const size_t n=std::min(game.past.size(),size_t(game.pos.halfMoveClock));
-      for (size_t i=game.past.size()-n;i<game.past.size();++i) keys.push_back(game.past[i].key);
-      UCI::startDesktopSearch(game.pos,keys,elo,reply);
-      thinking=true;
-      SetTimer(win,1,30,nullptr);
-    }
-    status();
-  }
-  void tick() {
-    if (!thinking) return;
-    auto* worker=Threads::mainThread();
-    {
-      std::lock_guard<std::mutex> guard(worker->mutex);
-      if (worker->searching) return;
-    }
-    Threads::waitForSearch();
-    KillTimer(win,1);
-    thinking=false;
-    if (game.play(reply)) turn();
-    else { note=L"No reply. Undo or restart."; status(); }
-  }
-  void begin(Color c) {
-    cancel();
-    human=c;
-    flipped=c==BLACK;
-    game.reset();
-    turn();
-  }
-  int square(int col,int row) const {
-    return flipped ? 8*row+7-col : 8*(7-row)+col;
-  }
-  void click(int x,int y) {
-    if (thinking || !game.reason.empty() || game.pos.sideToMove!=human ||
-        x<left || y<top || x>=left+8*cell || y>=top+8*cell) return;
-    int sq=square((x-left)/cell,(y-top)/cell);
-    for (Move m : game.legal) {
-      if (move_from(m)!=selected || move_to(m)!=sq) continue;
-      if (move_type(m)==MT_PROMOTION && promo_type(m)!=QUEEN) continue;
-      if (game.play(m)) turn();
-      return;
-    }
-    Piece p=game.pos.board[sq];
-    selected = sq!=selected && p!=NO_PIECE && piece_color(p)==human ? sq : -1;
-    invalidate();
-  }
 
   static void box(HDC dc,int x,int y,int w,int h,COLORREF color,int radius=0) {
+    x=(int)(x*Ui); y=(int)(y*Ui); w=(int)(w*Ui); h=(int)(h*Ui); radius=(int)(radius*Ui);
     auto brush=SelectObject(dc,GetStockObject(DC_BRUSH));
     auto pen=SelectObject(dc,GetStockObject(NULL_PEN));
     SetDCBrushColor(dc,color);
@@ -203,87 +101,182 @@ struct Desktop {
     else Rectangle(dc,x,y,x+w+1,y+h+1);
     SelectObject(dc,brush); SelectObject(dc,pen);
   }
+  static void frame(HDC dc,int x,int y,int w,int h,COLORREF color,int radius=0) {
+    x=(int)(x*Ui); y=(int)(y*Ui); w=(int)(w*Ui); h=(int)(h*Ui); radius=(int)(radius*Ui);
+    HPEN pen=CreatePen(PS_SOLID,1,color);
+    auto oldPen=SelectObject(dc,pen);
+    auto oldBrush=SelectObject(dc,GetStockObject(NULL_BRUSH));
+    if (radius) RoundRect(dc,x,y,x+w+1,y+h+1,radius,radius);
+    else Rectangle(dc,x,y,x+w+1,y+h+1);
+    SelectObject(dc,oldPen); SelectObject(dc,oldBrush); DeleteObject(pen);
+  }
   static void text(HDC dc,HFONT face,COLORREF color,int x,int y,int w,int h,
                    const wstring& label,UINT align=DT_LEFT) {
+    x=(int)(x*Ui); y=(int)(y*Ui); w=(int)(w*Ui); h=(int)(h*Ui);
     auto old=SelectObject(dc,face);
     SetBkMode(dc,TRANSPARENT); SetTextColor(dc,color);
     RECT r{x,y,x+w,y+h};
     DrawTextW(dc,label.c_str(),-1,&r,align|DT_VCENTER|DT_SINGLELINE|DT_NOPREFIX|DT_END_ELLIPSIS);
     SelectObject(dc,old);
   }
-  static HFONT face(int size,int weight=FW_NORMAL,const wchar_t* name=L"Segoe UI") {
-    return CreateFontW(-size,0,0,0,weight,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+  static void para(HDC dc,HFONT face,COLORREF color,int x,int y,int w,int h,const wstring& label) {
+    x=(int)(x*Ui); y=(int)(y*Ui); w=(int)(w*Ui); h=(int)(h*Ui);
+    auto old=SelectObject(dc,face);
+    SetBkMode(dc,TRANSPARENT); SetTextColor(dc,color);
+    RECT r{x,y,x+w,y+h};
+    DrawTextW(dc,label.c_str(),-1,&r,DT_LEFT|DT_WORDBREAK|DT_NOPREFIX|DT_END_ELLIPSIS);
+    SelectObject(dc,old);
+  }
+  static HFONT face(int size,int weight=FW_NORMAL,const wchar_t* name=L"Inter") {
+    return CreateFontW(-(int)(size*Ui),0,0,0,weight,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
       OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,ANTIALIASED_QUALITY,DEFAULT_PITCH,name);
   }
-  void drawBoard(HDC dc) {
-    Move last=game.moves.empty()?MOVE_NONE:game.moves.back();
-    box(dc,left-2,top-2,8*cell+4,8*cell+4,line,12);
-    for (int r=0;r<8;++r) for (int c=0;c<8;++c) {
-      int sq=square(c,r),x=left+cell*c,y=top+cell*r;
-      bool light=(r+c)%2==0;
-      auto color=light?RGB(233,234,236):RGB(128,144,161);
-      if (last && (sq==move_from(last)||sq==move_to(last))) color=light?RGB(248,229,147):RGB(209,189,97);
-      if (selected==sq) color=RGB(111,211,184);
-      Piece p=game.pos.board[sq];
-      if (p!=NO_PIECE && game.pos.checkers && piece_type(p)==KING &&
-          piece_color(p)==game.pos.sideToMove) color=RGB(235,110,105);
-      box(dc,x,y,cell,cell,color);
-      bool target=std::any_of(game.legal.begin(),game.legal.end(),[&](Move m){
-        return move_from(m)==selected && move_to(m)==sq;
-      });
-      if (target) {
-        int inset=p==NO_PIECE?cell*2/5:2;
-        box(dc,x+inset,y+inset,cell-2*inset,cell-2*inset,RGB(84,165,144),cell);
-        if (p!=NO_PIECE) box(dc,x+6,y+6,cell-12,cell-12,color,cell);
-      }
-      if (p!=NO_PIECE) {
-        const wchar_t glyph=wchar_t(0x265f+1-piece_type(p));
-        const bool white=piece_color(p)==WHITE;
-        text(dc,piece,RGB(22,25,32),x,y,cell,cell,wstring(1,glyph),DT_CENTER);
-        if (white) {
-          text(dc,piece,RGB(250,250,252),x,y,cell,cell,wstring(1,glyph),DT_CENTER);
-          text(dc,piece,RGB(22,25,32),x,y,cell,cell,wstring(1,wchar_t(glyph-6)),DT_CENTER);
-        }
-      }
-      if (!c) text(dc,small,muted,left-20,y,16,cell,wstring(1,wchar_t('1'+sq/8)),DT_CENTER);
-      if (r==7) text(dc,small,muted,x,top+8*cell+2,cell,20,wstring(1,wchar_t('a'+sq%8)),DT_CENTER);
-    }
+  void hot(int x,int y,int w,int h,int action,long param=0) {
+    Hot hh; hh.r={x,y,x+w,y+h}; hh.action=action; hh.param=param; hots.push_back(hh);
   }
-  void paint(HDC dc,int width,int height) {
-    box(dc,0,0,width,height,bg);
-    drawBoard(dc);
-    int x=panel,y=panelY;
-    text(dc,heading,ink,x,y,215,42,L"Tritium");
-    box(dc,x+206,y+9,70,28,raised,14);
-    text(dc,small,muted,x+206,y+9,70,28,L"DESKTOP",DT_CENTER);
-    box(dc,x,y+54,276,82,line,18);
-    box(dc,x+1,y+55,274,80,card,17);
-    text(dc,bold,mint,x+16,y+63,246,28,game.reason.empty()?
-      (thinking?L"Tritium is thinking":game.pos.checkers?L"Check   /   Your move":L"Your move"):game.reason);
-    text(dc,font,muted,x+16,y+93,246,28,note.empty()?
-         (human==WHITE?L"Playing as White":L"Playing as Black"):note);
-    if (feedback) {
-      text(dc,bold,ink,x,y+160,276,28,L"Feedback for Evan");
-      text(dc,font,muted,x,y+196,276,25,L"Only your message goes in the draft.");
-      text(dc,font,muted,x,y+402,276,25,L"Review and send in your mail app.");
-      text(dc,font,muted,x,y+429,276,25,L"Your sender address will be visible.");
-      text(dc,font,mint,x,y+460,276,25,L"cymevan@gmail.com");
-      return;
-    }
-    text(dc,small,muted,x,y+152,120,26,L"TARGET ELO");
-    text(dc,bold,mint,x+102,y+152,174,26,TRITIUM_ELO_LOCK?std::to_wstring(elo)+L" (locked)":(elo==2800?L"Full strength":std::to_wstring(elo)),DT_RIGHT);
-    text(dc,small,muted,x,y+215,276,24,L"800       Estimated skill tiers       2800",DT_CENTER);
-    text(dc,small,muted,x,y+252,276,24,L"RECENT MOVES");
-    int end=int(game.notation.size());
-    if (!end) text(dc,font,muted,x,y+286,276,24,L"Select a piece, then a destination.");
-    for (int i=std::max(0,((end+1)/2-3)*2),row=0;i<end;i+=2,++row) {
-      int yy=y+280+row*26;
-      text(dc,font,muted,x,yy,60,25,std::to_wstring(i/2+1)+L".");
-      text(dc,font,ink,x+63,yy,100,25,game.notation[i]);
-      if (i+1<end) text(dc,font,ink,x+166,yy,110,25,game.notation[i+1]);
-    }
-    text(dc,small,muted,x,y+365,276,20,L"CONTROLS");
+  void separator(HDC dc,int x,int y,int w) { box(dc,x,y,w,1,P.line); }
+
+  int header(HDC dc,int x,int &y,int w,const wchar_t* title,const wchar_t* desc) {
+    (void)desc;
+    text(dc,heading,P.text,x,y,w,42,title);
+    y+=46;
+    separator(dc,x,y,w); y+=14;
+    return y;
   }
+  // Title + description on the left; returns row height used.
+  void rowText(HDC dc,int x,int y,int w,const wchar_t* title,const wchar_t* desc) {
+    (void)desc;
+    text(dc,bold,P.text,x,y,w-260,24,title);
+  }
+  void toggle(HDC dc,int x,int y,bool on) {
+    box(dc,x,y,46,24,on?P.accent:P.line,12);
+    box(dc,x+(on?22:2),y+2,20,20,on?P.accentText:P.panel,10);
+  }
+  void pillButton(HDC dc,int x,int y,int w,const wchar_t* label,bool primary,int action,long param=0) {
+    if (primary) { box(dc,x,y,w,32,P.accent,10); text(dc,bold,P.accentText,x,y,w,32,label,DT_CENTER); }
+    else { box(dc,x,y,w,32,P.panel,10); frame(dc,x,y,w,32,P.line,10); text(dc,bold,P.text,x,y,w,32,label,DT_CENTER); }
+    hot(x,y,w,32,action,param);
+  }
+  void spin(HDC dc,int x,int y,int value,int dn,int up,int step) {
+    box(dc,x,y-4,28,30,P.panel,8); frame(dc,x,y-4,28,30,P.line,8);
+    text(dc,bold,P.text,x,y-4,28,30,L"\u2212",DT_CENTER); hot(x,y-4,28,30,dn);
+    wchar_t buf[24]; _snwprintf_s(buf,24,_TRUNCATE,L"%d",value);
+    text(dc,bold,P.text,x+30,y-4,52,30,buf,DT_CENTER);
+    box(dc,x+84,y-4,28,30,P.panel,8); frame(dc,x+84,y-4,28,30,P.line,8);
+    text(dc,bold,P.text,x+84,y-4,28,30,L"+",DT_CENTER); hot(x+84,y-4,28,30,up);
+  }
+
+  void paintSidebar(HDC dc,int h) {
+    box(dc,0,0,250,h,P.sidebar);
+    box(dc,250,0,1,h,P.line);
+    text(dc,heading,P.text,22,18,200,36,L"Tritium");
+    text(dc,small,P.muted,22,54,200,20,L"UCI engine settings");
+    int y=96;
+    for (int i=0;i<PAGE_COUNT;i++) {
+      bool sel=(i==page);
+      if (sel) box(dc,10,y-4,230,36,P.sel,10);
+      text(dc,font,sel?P.text:P.muted,26,y-4,200,36,pages[i]);
+      hot(10,y-4,230,36,A_PAGE,i);
+      y+=42;
+    }
+    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.5  \u00b7  UCI engine");
+  }
+
+  void paintGeneral(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"This app on this computer",nullptr);
+    rowText(dc,x,y,w,L"Engine",nullptr);
+    text(dc,small,P.muted,x+w-220,y,220,24,L"UCI",DT_RIGHT); y+=46;
+    separator(dc,x,y,w); y+=14;
+    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.5",DT_RIGHT); y+=46;
+    separator(dc,x,y,w); y+=14;
+    rowText(dc,x,y,w,L"Appearance",nullptr);
+    pillButton(dc,x+w-110,y,100,darkTheme?L"Dark":L"Light",false,A_THEME); y+=50;
+  }
+
+  void paintEngine(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"Engine options",nullptr);
+    int e=elo();
+    text(dc,bold,P.text,x,y,w-260,24,L"Target Elo");
+    wchar_t val[40];
+#if TRITIUM_ELO_LOCK
+    _snwprintf_s(val,40,_TRUNCATE,L"%d (locked)",e);
+#else
+    if (e>=2800) wcscpy_s(val,40,L"2800 - Full strength"); else _snwprintf_s(val,40,_TRUNCATE,L"%d",e);
+#endif
+    text(dc,bold,P.accent,x+w-220,y,220,24,val,DT_RIGHT);
+    y+=36;
+    int sx=x, sw=420, sy=y+8, sh=8;
+    eloX=sx; eloW=sw;
+    box(dc,sx,sy,sw,sh,P.line,4);
+    int pos = e<=800 ? 0 : (e>=2800 ? sw : (e-800)*sw/2000);
+    box(dc,sx,sy,pos,sh,P.accent,4);
+    box(dc,sx+pos-7,sy-3,14,14,P.accentText,7); frame(dc,sx+pos-7,sy-3,14,14,P.accent,7);
+    if (!TRITIUM_ELO_LOCK) hot(sx-10,sy-10,sw+20,32,A_ELO);
+    text(dc,small,P.muted,sx,sy+18,60,20,L"800");
+    text(dc,small,P.muted,sx+sw-60,sy+18,60,20,L"2800",DT_RIGHT);
+    y+=58;
+    separator(dc,x,y,w); y+=16;
+    text(dc,bold,P.text,x,y,w,24,L"Resources"); y+=32;
+    rowText(dc,x,y,w,L"Hash (MB)",nullptr); spin(dc,x+w-210,y,opt("Hash"),A_HASH_DN,A_HASH_UP,0); y+=46;
+    rowText(dc,x,y,w,L"Threads",nullptr); spin(dc,x+w-210,y,opt("Threads"),A_THREADS_DN,A_THREADS_UP,0); y+=46;
+    rowText(dc,x,y,w,L"MultiPV",nullptr); spin(dc,x+w-210,y,opt("MultiPV"),A_MPV_DN,A_MPV_UP,0); y+=46;
+    separator(dc,x,y,w); y+=14;
+    bool human=std::string(UCI::Options["HumanLike"])==std::string("true");
+    rowText(dc,x,y,w,L"Human-like play",nullptr);
+    toggle(dc,x+w-56,y+2,human); hot(x+w-70,y-4,90,40,A_HUMAN); y+=46;
+  }
+
+  void paintAppearance(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"Appearance",nullptr);
+    rowText(dc,x,y,w,L"Theme",nullptr);
+    int bx=x+w-190;
+    box(dc,bx,y-2,90,34,darkTheme?P.accent:P.panel,10); frame(dc,bx,y-2,90,34,darkTheme?P.accent:P.line,10);
+    text(dc,bold,darkTheme?P.accentText:P.text,bx,y-2,90,34,L"Dark",DT_CENTER); hot(bx,y-2,90,34,A_THEME);
+    box(dc,bx+94,y-2,90,34,!darkTheme?P.accent:P.panel,10); frame(dc,bx+94,y-2,90,34,!darkTheme?P.accent:P.line,10);
+    text(dc,bold,!darkTheme?P.accentText:P.text,bx+94,y-2,90,34,L"Light",DT_CENTER); hot(bx+94,y-2,90,34,A_THEME);
+    y+=50;
+  }
+
+  void paintDeuterium(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"Deuterium",nullptr);
+    rowText(dc,x,y,w,L"Status",nullptr);
+    text(dc,small,P.muted,x+w-160,y,160,24,L"optional",DT_RIGHT); y+=46;
+    separator(dc,x,y,w); y+=14;
+    rowText(dc,x,y,w,L"Game-data sharing",nullptr);
+    text(dc,small,P.muted,x+w-160,y,160,24,L"external",DT_RIGHT); y+=46;
+  }
+
+  void paintFeedback(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"Feedback",nullptr);
+    feedbackEdit=true;
+    MoveWindow(edit,(int)(x*Ui),(int)(y*Ui),(int)((w-40)*Ui),(int)(160*Ui),TRUE);
+    ShowWindow(edit,SW_SHOW);
+    pillButton(dc,x,y+176,180,L"Open email draft",true,A_SEND);
+  }
+
+  void paintAbout(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"About Tritium",nullptr);
+    rowText(dc,x,y,w,L"License",nullptr); text(dc,small,P.muted,x+w-160,y,160,24,L"GPL-3.0",DT_RIGHT); y+=46;
+    separator(dc,x,y,w); y+=14;
+    rowText(dc,x,y,w,L"Repository",nullptr); text(dc,small,P.muted,x+w-160,y,160,24,L"public",DT_RIGHT); y+=46;
+  }
+
+  void paint(HDC dc,int w,int h) {
+    clientW=w; clientH=h; hots.clear(); feedbackEdit=false;
+    box(dc,0,0,w,h,P.window);
+    paintSidebar(dc,h);
+    int x=286, y=26, cw=w-x-30;
+    switch (page) {
+      case 0: paintGeneral(dc,x,y,cw); break;
+      case 1: paintEngine(dc,x,y,cw); break;
+      case 2: paintAppearance(dc,x,y,cw); break;
+      case 3: paintDeuterium(dc,x,y,cw); break;
+      case 4: paintFeedback(dc,x,y,cw); break;
+      case 5: paintAbout(dc,x,y,cw); break;
+    }
+    if (!feedbackEdit) ShowWindow(edit,SW_HIDE);
+  }
+
   void render() {
     PAINTSTRUCT ps;
     HDC dst=BeginPaint(win,&ps);
@@ -291,163 +284,99 @@ struct Desktop {
     HDC dc=CreateCompatibleDC(dst);
     auto buffer=CreateCompatibleBitmap(dst,r.right,r.bottom);
     auto old=SelectObject(dc,buffer);
-    paint(dc,r.right,r.bottom);
+    paint(dc,(int)(r.right/Ui),(int)(r.bottom/Ui));
     BitBlt(dst,0,0,r.right,r.bottom,dc,0,0,SRCCOPY);
     SelectObject(dc,old); DeleteObject(buffer); DeleteDC(dc);
     EndPaint(win,&ps);
   }
-  void layout(int w,int h) {
-    cell=std::max(1,std::min(w-368,h-60)/8);
-    left=(w-8*cell-314)/2;
-    top=(h-8*cell)/2;
-    panel=left+8*cell+38;
-    panelY=(h-545)/2;
-    if (piece) DeleteObject(piece);
-    piece=face(cell*83/100,FW_NORMAL,L"Segoe UI Symbol");
-    for (int id=WhiteGame;id<=Feedback;++id) {
-      HWND button=GetDlgItem(win,id);
-      int i=id-WhiteGame;
-      MoveWindow(button,panel+i%2*142,panelY+392+i/2*51,134,41,TRUE);
-      ShowWindow(button,feedback?SW_HIDE:SW_SHOW);
-    }
-    MoveWindow(slider,panel,panelY+183,276,31,TRUE);
-    ShowWindow(slider,feedback?SW_HIDE:SW_SHOW);
-    MoveWindow(edit,panel,panelY+232,276,156,TRUE);
-    for (int id=Send;id<=Back;++id)
-      MoveWindow(GetDlgItem(win,id),panel+(id-Send)*142,panelY+501,134,41,TRUE);
-    for (int id=Editor;id<=Back;++id) ShowWindow(GetDlgItem(win,id),feedback?SW_SHOW:SW_HIDE);
+
+  void setEloFromX(int clickX) {
+    double t=(double)(clickX-eloX)/eloW; t=std::max(0.0,std::min(1.0,t));
+    int v=800+(int)(t*2000+0.5);
+    UCI::Options["Elo"].set(std::to_string(v));
     invalidate();
-  }
-  void create() {
-    font=face(15); bold=face(16,FW_SEMIBOLD); small=face(13,FW_SEMIBOLD);
-    heading=face(32,FW_SEMIBOLD);
-    auto control=[&](int id,const wchar_t* type,const wchar_t* label,DWORD style) {
-      HWND h=CreateWindowExW(0,type,label,WS_CHILD|WS_TABSTOP|style,0,0,0,0,win,
-        (HMENU)(INT_PTR)id,GetModuleHandleW(nullptr),nullptr);
-      SendMessageW(h,WM_SETFONT,(WPARAM)font,FALSE);
-      return h;
-    };
-    const wchar_t* labels[]={L"Play White",L"Play Black",L"Undo turn",L"Flip board",L"Copy PGN",L"Feedback"};
-    for (int i=0;i<6;++i) control(WhiteGame+i,L"BUTTON",labels[i],BS_OWNERDRAW);
-    control(Send,L"BUTTON",L"Open draft",BS_OWNERDRAW);
-    control(Back,L"BUTTON",L"Back",BS_OWNERDRAW);
-    edit=control(Editor,L"EDIT",L"",WS_BORDER|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN|WS_VSCROLL);
-    SendMessageW(edit,EM_SETLIMITTEXT,450,0);
-    slider=control(Strength,TRACKBAR_CLASSW,L"Target Elo",TBS_NOTICKS);
-  #if TRITIUM_ELO_LOCK
-    SendMessageW(slider,TBM_SETRANGE,FALSE,MAKELPARAM(TRITIUM_ELO_LOCK/100,TRITIUM_ELO_LOCK/100));
-    SendMessageW(slider,TBM_SETPOS,TRUE,TRITIUM_ELO_LOCK/100);
-    EnableWindow(slider,FALSE);
-  #else
-    SendMessageW(slider,TBM_SETRANGE,FALSE,MAKELPARAM(8,28));
-    SendMessageW(slider,TBM_SETPOS,TRUE,28);
-  #endif
-    SendMessageW(slider,TBM_SETPAGESIZE,0,1);
-    begin(WHITE);
-  }
-  void drawButton(DRAWITEMSTRUCT& item) {
-    wchar_t label[64]{};
-    GetWindowTextW(item.hwndItem,label,64);
-    auto dc=item.hDC;
-    bool primary=item.CtlID==Send || (human==WHITE?item.CtlID==WhiteGame:item.CtlID==BlackGame);
-    int w=item.rcItem.right,h=item.rcItem.bottom;
-    box(dc,0,0,w,h,bg);
-    const bool pressed=(item.itemState&ODS_SELECTED)!=0;
-    if (primary) {
-      box(dc,0,0,w-1,h-1,pressed?RGB(89,178,155):mint,14);
-      text(dc,font,deep,0,0,w,h,label,DT_CENTER);
-    } else {
-      box(dc,0,0,w-1,h-1,line,14);
-      box(dc,1,1,w-3,h-3,pressed?raised:card,13);
-      text(dc,font,ink,0,0,w,h,label,DT_CENTER);
-    }
-    if (item.itemState&ODS_FOCUS) {RECT r{5,5,w-5,h-5}; DrawFocusRect(dc,&r);}
   }
 
-  void copy() {
-    auto s=game.pgn();
-    auto bytes=(s.size()+1)*sizeof(wchar_t);
-    HGLOBAL mem=GlobalAlloc(GMEM_MOVEABLE,bytes);
-    void* ptr=mem?GlobalLock(mem):nullptr;
-    if (ptr) {
-      memcpy(ptr,s.c_str(),bytes);
-      GlobalUnlock(mem);
-      if (OpenClipboard(win)) {
-        if (EmptyClipboard() && SetClipboardData(CF_UNICODETEXT,mem)) mem=nullptr;
-        CloseClipboard();
+  void act(int action,long param) {
+    switch (action) {
+      case A_PAGE: page=(int)param; invalidate(); break;
+      case A_THEME: applyTheme(!darkTheme); saveTheme(darkTheme);
+        if (gDwm) { BOOL d=darkTheme?TRUE:FALSE; gDwm(win,20,&d,sizeof(d)); }
+        invalidate(); break;
+      case A_ELO: setEloFromX((int)param); break;
+      case A_HASH_DN: UCI::Options["Hash"].set(std::to_string(std::max(1,opt("Hash")/2))); invalidate(); break;
+      case A_HASH_UP: UCI::Options["Hash"].set(std::to_string(std::min(33554432,opt("Hash")*2))); invalidate(); break;
+      case A_THREADS_DN: UCI::Options["Threads"].set(std::to_string(std::max(1,opt("Threads")-1))); invalidate(); break;
+      case A_THREADS_UP: UCI::Options["Threads"].set(std::to_string(std::min(1024,opt("Threads")+1))); invalidate(); break;
+      case A_MPV_DN: UCI::Options["MultiPV"].set(std::to_string(std::max(1,opt("MultiPV")-1))); invalidate(); break;
+      case A_MPV_UP: UCI::Options["MultiPV"].set(std::to_string(std::min(224,opt("MultiPV")+1))); invalidate(); break;
+      case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
+        UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
+      case A_SEND: sendFeedback(); break;
+    }
+  }
+
+  void click(int x,int y) {
+    x=(int)(x/Ui); y=(int)(y/Ui);
+    for (size_t i=0;i<hots.size();++i) {
+      RECT &r=hots[i].r;
+      if (x>=r.left && x<r.right && y>=r.top && y<r.bottom) {
+        if (hots[i].action==A_ELO) { dragging=true; SetCapture(win); setEloFromX(x); return; }
+        act(hots[i].action,hots[i].param); return;
       }
     }
-    note=mem || !ptr ? L"Could not copy PGN" : L"PGN copied";
-    if (mem) GlobalFree(mem);
-    invalidate();
   }
-  void draft() {
+
+  void sendFeedback() {
     wchar_t message[451]{};
     GetWindowTextW(edit,message,451);
-    if (wstring(message).find_first_not_of(L" \t\r\n")==wstring::npos) {
-      SetFocus(edit); return;
-    }
+    if (wstring(message).find_first_not_of(L" \t\r\n")==wstring::npos) { SetFocus(edit); return; }
     char bytes[2048]{};
     int n=WideCharToMultiByte(CP_UTF8,0,message,-1,bytes,sizeof(bytes),nullptr,nullptr);
     wstring url=L"mailto:cymevan@gmail.com?subject=Tritium%20feedback&body=";
     const wchar_t* hex=L"0123456789ABCDEF";
-    for (int i=0;i<n-1;i++) {
-      unsigned char c=bytes[i];
-      url+=L'%'; url+=hex[c>>4]; url+=hex[c&15];
-    }
+    for (int i=0;i<n-1;i++) { unsigned char c=bytes[i]; url+=L'%'; url+=hex[c>>4]; url+=hex[c&15]; }
     if (url.size()>2000 || (INT_PTR)ShellExecuteW(win,L"open",url.c_str(),nullptr,nullptr,SW_SHOWNORMAL)<=32)
-      MessageBoxW(win,L"Use a shorter message or email cymevan@gmail.com directly. Nothing was sent.",L"Tritium feedback",MB_OK);
+      MessageBoxW(win,L"Use a shorter message and try again. Nothing was sent.",L"Tritium feedback",MB_OK);
   }
-  void command(int id) {
-    switch (id) {
-      case WhiteGame: case BlackGame:
-        if (!game.moves.empty() && game.reason.empty() &&
-            MessageBoxW(win,L"End this game and start another?",L"New game",MB_YESNO|MB_DEFBUTTON2)!=IDYES) return;
-        begin(id==WhiteGame?WHITE:BLACK); break;
-      case Flip: flipped=!flipped; invalidate(); break;
-      case Undo:
-        if (game.moves.size()<=size_t(human==BLACK)) return;
-        cancel();
-        game.undo();
-        if (game.pos.sideToMove!=human) game.undo();
-        turn(); break;
-      case Copy: copy(); break;
-      case Feedback: case Back: {
-        feedback=id==Feedback;
-        RECT r; GetClientRect(win,&r); layout(r.right,r.bottom);
-        SetFocus(feedback?edit:win);
-        break;
-      }
-      case Send: draft(); break;
-    }
+
+  void layout() {
+    RECT r; GetClientRect(win,&r);
+    // feedback edit is positioned in paintFeedback
+    InvalidateRect(win,nullptr,FALSE);
   }
-  void close() {
-    cancel();
-    for (HFONT f : {font,bold,heading,small,piece}) DeleteObject(f);
+
+  void create() {
+    applyTheme(loadDark());
+    font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD);
+    edit=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN,
+      0,0,0,0,win,(HMENU)(INT_PTR)901,GetModuleHandleW(nullptr),nullptr);
+    SendMessageW(edit,WM_SETFONT,(WPARAM)font,FALSE);
+    SendMessageW(edit,EM_SETLIMITTEXT,450,0);
+    ShowWindow(edit,SW_HIDE);
   }
+  void close() { for (HFONT f : {font,bold,heading,small}) DeleteObject(f); }
 };
 
 Desktop app;
+
 LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
     case WM_CREATE: app.win=hwnd; app.create(); return 0;
-    case WM_GETMINMAXINFO: reinterpret_cast<MINMAXINFO*>(l)->ptMinTrackSize={840,640}; return 0;
-    case WM_SIZE: if (w!=SIZE_MINIMIZED) app.layout(LOWORD(l),HIWORD(l)); return 0;
+    case WM_GETMINMAXINFO: {
+      auto* mm=reinterpret_cast<MINMAXINFO*>(l);
+      mm->ptMinTrackSize={ (LONG)(900*Ui), (LONG)(600*Ui) };
+      return 0; }
+    case WM_SIZE: if (w!=SIZE_MINIMIZED) app.layout(); return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: app.render(); return 0;
-    case WM_DRAWITEM: app.drawButton(*reinterpret_cast<DRAWITEMSTRUCT*>(l)); return TRUE;
-    case WM_CTLCOLORSTATIC:
-      SetBkColor((HDC)w,bg); SetDCBrushColor((HDC)w,bg);
-      return (LRESULT)GetStockObject(DC_BRUSH);
     case WM_CTLCOLOREDIT:
-      SetTextColor((HDC)w,ink); SetBkColor((HDC)w,card); SetDCBrushColor((HDC)w,card);
+      SetTextColor((HDC)w,P.text); SetBkColor((HDC)w,P.panel); SetDCBrushColor((HDC)w,P.panel);
       return (LRESULT)GetStockObject(DC_BRUSH);
-    case WM_HSCROLL:
-      app.elo=TRITIUM_ELO_LOCK?TRITIUM_ELO_LOCK:100*(int)SendMessageW(app.slider,TBM_GETPOS,0,0);
-      app.invalidate(); return 0;
     case WM_LBUTTONDOWN: app.click(LOWORD(l),HIWORD(l)); return 0;
-    case WM_COMMAND: if (HIWORD(w)==BN_CLICKED) app.command(LOWORD(w)); return 0;
-    case WM_TIMER: app.tick(); return 0;
+    case WM_MOUSEMOVE: if (app.dragging) app.setEloFromX((int)(LOWORD(l)/Ui)); return 0;
+    case WM_LBUTTONUP: if (app.dragging) { app.dragging=false; ReleaseCapture(); } return 0;
+    case WM_COMMAND: return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
   }
   return DefWindowProcW(hwnd,msg,w,l);
@@ -455,30 +384,40 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
 } // namespace
 
 int runNativeGui() {
-  INITCOMMONCONTROLSEX controls{sizeof(controls),ICC_BAR_CLASSES};
-  if (!InitCommonControlsEx(&controls)) return 1;
+  installInterFonts();
+  {
+    auto setCtx=reinterpret_cast<BOOL(WINAPI*)(void*)>(
+      GetProcAddress(GetModuleHandleW(L"user32.dll"),"SetProcessDpiAwarenessContext"));
+    if (setCtx) setCtx((void*)-4);  // PER_MONITOR_AWARE_V2
+    else SetProcessDPIAware();
+    UINT dpi=0;
+    auto gdfs=reinterpret_cast<UINT(WINAPI*)()>(
+      GetProcAddress(GetModuleHandleW(L"user32.dll"),"GetDpiForSystem"));
+    if (gdfs) dpi=gdfs();
+    if (!dpi) { HDC screen=GetDC(nullptr); dpi=GetDeviceCaps(screen,LOGPIXELSX); ReleaseDC(nullptr,screen); }
+    Ui=dpi>0?dpi/96.0:1.0;
+  }
   WNDCLASSW wc{};
   wc.lpfnWndProc=windowProc;
   wc.hInstance=GetModuleHandleW(nullptr);
   wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));
   wc.lpszClassName=L"TritiumDesktop";
   if (!RegisterClassW(&wc)) return 1;
-  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"Tritium",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
-     CW_USEDEFAULT,CW_USEDEFAULT,1024,730,nullptr,nullptr,wc.hInstance,nullptr);
+  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"Tritium settings",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
+     CW_USEDEFAULT,CW_USEDEFAULT,(int)(1040*Ui),(int)(730*Ui),nullptr,nullptr,wc.hInstance,nullptr);
   if (!hwnd) return 1;
-  // Dark title bar to match the dark app chrome (Windows 10 20H1+ / 11).
-  auto darkTitle=reinterpret_cast<LONG(WINAPI*)(HWND,DWORD,LPCVOID,DWORD)>(
+  auto dwm=reinterpret_cast<LONG(WINAPI*)(HWND,DWORD,LPCVOID,DWORD)>(
     GetProcAddress(LoadLibraryW(L"dwmapi.dll"),"DwmSetWindowAttribute"));
-  if (darkTitle) { BOOL on=TRUE; darkTitle(hwnd,20,&on,sizeof(on)); }
+  gDwm=dwm;
+  if (dwm) {
+    BOOL on=darkTheme?TRUE:FALSE;
+    dwm(hwnd,20,&on,sizeof(on));
+    DWORD corner=2;  // DWMWCP_ROUND
+    dwm(hwnd,33,&corner,sizeof(corner));
+  }
   ShowWindow(hwnd,SW_SHOW);
   MSG m;
-  while (GetMessageW(&m,nullptr,0,0)>0) {
-    if (m.message==WM_KEYDOWN && m.wParam==VK_TAB) {
-      SetFocus(GetNextDlgTabItem(hwnd,GetFocus(),GetKeyState(VK_SHIFT)<0)); continue;
-    }
-    TranslateMessage(&m);
-    DispatchMessageW(&m);
-  }
+  while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }
   return 0;
 }
 #endif
