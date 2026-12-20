@@ -353,10 +353,13 @@ struct Desktop {
         if (bb>b) b=bb;
       }
       if (q > 1.0 + band/R) {
-        double gxr=gx-cx, gyr=gy-cy, rp=std::sqrt(gxr*gxr+gyr*gyr);
-        double env=0.28+0.72*std::exp(-rp/(R*2.4));
-        double wave=0.5+0.5*std::sin(rp*0.06 - tt*2.4);
-        double bg=0.03+0.24*wave*env;
+        double gxr=gx-cx, gyr=gy-cy;
+        double sdiag=gxr*0.84+gyr*0.54;
+        double wave=0.5+0.5*std::sin(sdiag*0.005 - tt*1.6 + 1.57);
+        wave*=wave;
+        double rp=std::sqrt(gxr*gxr+gyr*gyr);
+        double env=0.32+0.68*std::exp(-rp/(R*3.0));
+        double bg=0.03+0.55*wave*env;
         if (bg>b) b=bg;
       }
       if (b<0.025) continue;
