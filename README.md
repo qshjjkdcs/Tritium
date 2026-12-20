@@ -1,10 +1,14 @@
-## Builds
-
-See [BUILDS.md](BUILDS.md).
-
 # Tritium
 
 <p align="center"><img src="assets/icons/tritium-dark-card.png" width="120" alt="Tritium icon"></p>
+
+## Builds
+
+| Latest build | Windows x86-64 (AVX2) |
+| --- | --- |
+| **0.1.32** · 21 Dec 2026 | [Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Tritium.exe) · [Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium.exe) · [Deuterium-Home.zip](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium-Home.zip) · [SHA-256](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/SHA256SUMS.txt) |
+
+**[All builds → BUILDS.md](BUILDS.md)** — every Tritium build (v0.1.0–v0.1.32) with sizes, links and SHA-256 checksums.
 
 ## Windows desktop 0.1.32
 
