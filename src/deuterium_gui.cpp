@@ -15,6 +15,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include "deuterium_link.h"
+#include "subsystems.h"
 #include "home_wave.h"
 #include "deuterium_lessons.h"
 
@@ -71,13 +72,17 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_HINT, A_NEXT };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_HINT, A_NEXT, A_BOARD };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
 struct App {
   HWND win{};
   HFONT font{}, bold{}, heading{}, small{};
+  const Subsystems::Module* module=nullptr;
+  Subsystems::Check check=nullptr;
+  HICON mark{};
+  wstring result;
   bool attached=false,failed=false;
   std::vector<Hot> hots;
 
@@ -221,10 +226,17 @@ struct App {
     lastPose=now;
     int iconX=cx-size/2+int(std::round(size*.17*gazeX));
     int iconY=y+int(std::round(size*(.07*gazeY+(motion?.04*std::sin(now*.002):0))));
-    box(dc,iconX,iconY,size,size,RGB(255,255,255),size/3);
-    int dx=int(std::round(size*.105*gazeX)),dy=int(std::round(size*.085*gazeY));
-    for (int eye : {21,61})
-      box(dc,iconX+size*eye/100+dx,iconY+size/5+dy,size*18/100,size*31/100,0,size/10);
+    if (module) {
+      const int side=int(size*Ui);
+      if (!mark) mark=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module->icon),
+                                        IMAGE_ICON,256,256,LR_SHARED);
+      if (mark) DrawIconEx(dc,int(iconX*Ui),int(iconY*Ui),mark,side,side,0,nullptr,DI_NORMAL);
+    } else {
+      box(dc,iconX,iconY,size,size,RGB(255,255,255),size/3);
+      int dx=int(std::round(size*.105*gazeX)),dy=int(std::round(size*.085*gazeY));
+      for (int eye : {21,61})
+        box(dc,iconX+size*eye/100+dx,iconY+size/5+dy,size*18/100,size*31/100,0,size/10);
+    }
     int title=std::max(25,int(span*.070));
     if (title!=nameSize) {
       if (nameFont) DeleteObject(nameFont);
@@ -234,14 +246,14 @@ struct App {
     }
     int space=int(title*.29*Ui);
     int ty=y+size+title/2;
-    tracked(dc,nameFont,cx,ty+title/2+4,space,RGB(255,255,255),L"DEUTERIUM");
-    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
+    tracked(dc,nameFont,cx,ty+title/2+4,space,RGB(255,255,255),module?module->wordmark:L"DEUTERIUM");
+    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
     splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
   }
 
-  int lesson=0,selected=-1,boardX=0,boardY=0,cell=0;
+  int lesson=0,cursor=56,selected=-1,boardX=0,boardY=0,cell=0;
   HFONT pieces{};
   int glyphSize=0;
   wstring response;
@@ -290,6 +302,10 @@ struct App {
         if (k<6) text(dc,pieces,RGB(255,255,248),x,y,cell,cell,wstring(1,wchar_t(0x265a+k)),DT_CENTER);
         text(dc,pieces,RGB(20,28,40),x,y,cell,cell,wstring(1,wchar_t(0x2654+k)),DT_CENTER);
       }
+      if (focus==A_BOARD && cursor==i) {
+        frame(dc,x+1,y+1,cell-2,cell-2,RGB(0,0,0),3);
+        frame(dc,x+2,y+2,cell-4,cell-4,RGB(255,255,255),3);
+      }
       if (!(i%8)) text(dc,small,P.muted,boardX-18,y,16,cell,wstring(1,wchar_t('8'-sq/8)),DT_CENTER);
       if (i>=56) text(dc,small,P.muted,x,boardY+cell*8,cell,20,wstring(1,wchar_t('a'+sq%8)),DT_CENTER);
     }
@@ -301,7 +317,7 @@ struct App {
     RECT bounds{LONG(x*Ui),LONG((y+128)*Ui),LONG((x+260)*Ui),LONG((y+231)*Ui)};
     auto old=SelectObject(dc,font);
     SetTextColor(dc,P.muted);SetBkMode(dc,TRANSPARENT);
-    DrawTextW(dc,response.empty()?L"Select a piece, then choose a highlighted square.":response.c_str(),
+    DrawTextW(dc,response.empty()?L"Select a piece, then a highlighted square. Use the mouse or arrow keys and Enter.":response.c_str(),
               -1,&bounds,DT_WORDBREAK|DT_NOPREFIX);
     SelectObject(dc,old);
     pillButton(dc,x,y+246,112,L"Hint",false,A_HINT);
@@ -310,8 +326,21 @@ struct App {
 
 
   void key(WPARAM key) {
-    if (key==VK_ESCAPE && page!=Home) {navigate(page==Practice?Setup:Home);return;}
+    if (key==VK_ESCAPE && page!=Home) {result.clear();navigate(page==Practice?Setup:Home);return;}
+    if (page==Practice && key>=VK_LEFT && key<=VK_DOWN) {
+      if (focus==A_BOARD) {
+        if (key==VK_LEFT  && cursor%8>0) --cursor;
+        if (key==VK_RIGHT && cursor%8<7) ++cursor;
+        if (key==VK_UP    && cursor>=8) cursor-=8;
+        if (key==VK_DOWN  && cursor<56) cursor+=8;
+      }
+      focus=A_BOARD;invalidate();return;
+    }
+    if (page==Practice && focus==A_BOARD && (key==VK_RETURN || key==VK_SPACE)) {
+      trainingMove(Deuterium::lessons[lesson].black?63-cursor:cursor);return;
+    }
     std::vector<int> actions;
+    if (page==Practice) actions.push_back(A_BOARD);
     for (auto hit:hots)
       if (hit.action!=A_MIN && hit.action!=A_MAX && hit.action!=A_CLOSE) actions.push_back(hit.action);
     if (actions.empty()) return;
@@ -320,6 +349,7 @@ struct App {
       focus=current==actions.end() || ++current==actions.end()?actions.front():*current;
       invalidate();
     } else if (key==VK_RETURN || key==VK_SPACE) {
+      if (page==Practice && focus<0) {focus=A_BOARD;invalidate();return;}
       for (const auto& hit:hots) if (hit.action==(focus<0?actions.front():focus)) {
         waveX=(hit.r.left+hit.r.right)/2;waveY=(hit.r.top+hit.r.bottom)/2;
         act(hit.action);return;
@@ -347,7 +377,15 @@ struct App {
     if (started) y+=int(14*(1-progress));
     box(dc,x-20,y-18,560,288,P.window,20);
     pillButton(dc,x,y,106,L"Back",false,A_HOME);
-    text(dc,heading,P.text,x,y+56,520,46,L"Deuterium");
+    text(dc,heading,P.text,x,y+56,520,46,module?module->name:L"Deuterium");
+    if (module) {
+      text(dc,bold,P.text,x,y+112,520,25,module->check);
+      text(dc,font,P.muted,x,y+142,520,25,result);
+      text(dc,small,P.muted,x,y+172,520,23,L"Offline check only. No changes to play or training.");
+      pillButton(dc,x,y+216,150,L"Detach",false,A_DETACH);
+      pillButton(dc,x+166,y+216,168,L"Run again",true,A_ATTACH);
+      return;
+    }
     text(dc,bold,P.text,x,y+112,520,25,attached?L"Attached":L"Not attached");
     text(dc,font,P.muted,x,y+148,520,25,L"Keep Deuterium and Tritium in the same folder.");
     if (failed) text(dc,small,P.text,x,y+176,520,22,L"Could not save the setting. Check folder or state file.");
@@ -388,7 +426,7 @@ struct App {
   void act(int action) {
     switch (action) {
       case A_SETUP: navigate(Setup); break;
-      case A_HOME: navigate(Home); break;
+      case A_HOME: result.clear(); navigate(Home); break;
       case A_TRAIN:
         if (attached) {selected=-1;response.clear();navigate(Practice);}
         break;
@@ -397,6 +435,15 @@ struct App {
         lesson=(lesson+1)%std::size(Deuterium::lessons);
         selected=-1;response.clear();invalidate();break;
       case A_ATTACH: case A_DETACH:
+        if (module) {
+          if (action==A_DETACH) { result.clear();navigate(Home); }
+          else {
+            result=check?check(*module):L"Check unavailable";
+            if (page==Home) navigate(Setup);
+            else invalidate();
+          }
+          break;
+        }
         failed=!Deuterium::save(action==A_ATTACH);
         attached=Deuterium::attached();
         failed=failed || attached!=(action==A_ATTACH);
@@ -413,6 +460,7 @@ struct App {
     if (page==Practice && cell>0 && x>=boardX && y>=boardY &&
         x<boardX+8*cell && y<boardY+8*cell) {
       int i=(y-boardY)/cell*8+(x-boardX)/cell;
+      cursor=i;focus=A_BOARD;
       trainingMove(Deuterium::lessons[lesson].black?63-i:i);return;
     }
     waveX=x;waveY=y;
@@ -427,7 +475,7 @@ struct App {
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);
     motion=enabled!=FALSE;
     schedule();
-    attached=Deuterium::attached();
+    attached=!module && Deuterium::attached();
     font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD);
   }
   void close() { if (pieces) DeleteObject(pieces); if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
@@ -439,7 +487,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
     case WM_ACTIVATE:
       if (LOWORD(w)!=WA_INACTIVE && app.win) {
-        app.attached=Deuterium::attached();
+        app.attached=!app.module && Deuterium::attached();
         if (!app.attached && app.page==App::Practice) app.navigate(App::Setup);
         app.invalidate();
       }
@@ -490,7 +538,9 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
 }
 } // namespace
 
-int runDeuteriumGui(bool practice) {
+int runDeuteriumGui(bool practice,const Subsystems::Module* module,Subsystems::Check check) {
+  app.module=module;
+  app.check=check;
   installInterFonts();
   {
     auto setCtx=reinterpret_cast<BOOL(WINAPI*)(void*)>(
@@ -514,7 +564,7 @@ int runDeuteriumGui(bool practice) {
   SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
   int initialW=std::clamp(int((work.right-work.left)/Ui)-32,600,960);
   int initialH=std::clamp(int((work.bottom-work.top)/Ui)-32,360,590);
-  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"Deuterium",WS_POPUP|WS_THICKFRAME|WS_MINIMIZEBOX|WS_MAXIMIZEBOX|WS_CLIPCHILDREN,
+  auto hwnd=CreateWindowExW(0,wc.lpszClassName,module?module->name:L"Deuterium",WS_POPUP|WS_THICKFRAME|WS_MINIMIZEBOX|WS_MAXIMIZEBOX|WS_CLIPCHILDREN,
      CW_USEDEFAULT,CW_USEDEFAULT,(int)(initialW*Ui),(int)(initialH*Ui),nullptr,nullptr,wc.hInstance,nullptr);
   if (!hwnd) return 1;
   auto dwm=reinterpret_cast<LONG(WINAPI*)(HWND,DWORD,LPCVOID,DWORD)>(
@@ -528,8 +578,8 @@ int runDeuteriumGui(bool practice) {
     DWORD borderNone=0xFFFFFFFE;
     dwm(hwnd,34,&borderNone,sizeof(borderNone));
   }
-    { HICON bi=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(3),IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),0);
-    HICON si=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(3),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),0);
+    { HICON bi=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module?module->icon:3),IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),0);
+    HICON si=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module?module->icon:3),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),0);
     if (bi) SendMessageW(hwnd,WM_SETICON,ICON_BIG,(LPARAM)bi);
     if (si) SendMessageW(hwnd,WM_SETICON,ICON_SMALL,(LPARAM)si); }
   if (practice && app.attached) app.page=App::Practice;

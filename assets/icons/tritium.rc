@@ -2,3 +2,8 @@
 2 ICON "assets/icons/tritium-light.ico"
 
 3 ICON "assets/icons/deuterium.ico"
+4 ICON "assets/icons/subsystems/protium.ico"
+5 ICON "assets/icons/subsystems/helium.ico"
+6 ICON "assets/icons/subsystems/beryllium.ico"
+7 ICON "assets/icons/subsystems/boron.ico"
+8 ICON "assets/icons/subsystems/argon.ico"

@@ -22,7 +22,9 @@
 #if defined(_WIN32)
 #include <io.h>
 int runNativeGui();
-int runDeuteriumGui(bool practice);
+#include "subsystems.h"
+int runDeuteriumGui(bool practice, const Subsystems::Module*, Subsystems::Check);
+
 #include <windows.h>
 #else
 #include <unistd.h>
@@ -107,8 +109,14 @@ int main(int argc, char** argv)
   for (auto& ch : self) ch = (char)std::tolower((unsigned char)ch);
   const bool deuterium = practice || (argc == 2 && std::string(argv[1]) == "--deuterium") ||
                          self.find("deuterium") != std::string::npos;
+  const Subsystems::Module* module=nullptr;
+  bool diagnostic=false;
+  if (argc>=2 && (std::string(argv[1])=="--subsystem" || std::string(argv[1])=="--subsystem-check")) {
+    if (argc!=3 || !(module=Subsystems::find(argv[2]))) return 2;
+    diagnostic=std::string(argv[1])=="--subsystem-check";
+  }
   const bool desktop = wantsGui(argc, argv);
-  if (desktop || deuterium) FreeConsole();
+  if (!diagnostic && (desktop || deuterium || module)) FreeConsole();
 #else
   if (wantsGui(argc, argv)) return launchGui(argv[0]);
 #endif
@@ -136,7 +144,8 @@ int main(int argc, char** argv)
 
   int result = 0;
 #ifdef _WIN32
-  if (deuterium) result = runDeuteriumGui(practice);
+  if (diagnostic) std::wcout << Subsystems::runCheck(*module) << std::endl;
+  else if (deuterium || module) result = runDeuteriumGui(practice,module,Subsystems::runCheck);
   else if (desktop) result = runNativeGui();
   else
 #endif

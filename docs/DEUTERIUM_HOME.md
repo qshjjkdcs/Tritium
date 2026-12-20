@@ -26,13 +26,13 @@ Run these from the repository root with MinGW-w64 on Windows.
 npm ci --prefix plugins/deuterium --ignore-scripts
 node plugins/deuterium/export-native.mjs --check
 mingw32-make -j5 nopgo build=avx2 OPTIMIZE=-O2 EXE=Deuterium.exe
-g++ -std=c++17 tests/deuterium_home.cpp src/inter_fonts.cpp -o home-test.exe -lgdi32 -luser32 -static
+g++ -std=c++17 tests/deuterium_home.cpp src/inter_fonts.cpp src/app_icon.o -o home-test.exe -lgdi32 -luser32 -static
 ./home-test.exe
 ```
 
 The native test paints into memory at 960 by 590, 600 by 360 and 1440 by 800 logical pixels, including 150% scaling. It tests the single Attach button, attachment and detachment, keyboard routes, existing attachment state, transition completion and reduced motion. Supply a BMP output path to capture the first frame.
 
-Regenerate the checked-in C++ exercise bank and offline page with node plugins/deuterium/export-native.mjs after curriculum changes. The test plays a solution to each exercise. Link tests/tritium_home.cpp with the engine objects excluding main, both GUIs and app_icon. Include tbprobe and normal Windows desktop libraries. Place the test executable in an empty temporary folder because it exercises settings persistence and attachment.
+Regenerate the checked-in C++ exercise bank and offline page with node plugins/deuterium/export-native.mjs after curriculum changes. In practice, an arrow key focuses the board. Use arrows to move the outline, Enter or Space to choose the source and destination, and Tab to reach Hint, Next and Back. The test solves every exercise with both mouse and keyboard. Build src/app_icon.o with windres via the Windows makefile before compiling the home test. Link tests/tritium_home.cpp with the engine objects excluding main, both GUIs. Include tbprobe and normal Windows desktop libraries. Place the test executable in an empty temporary folder because it exercises settings persistence and attachment.
 
 For browser tests use Node 22+, Playwright and Edge. With Playwright available on the Node module path run the following.
 
