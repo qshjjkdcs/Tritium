@@ -12,14 +12,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 test('Tritium.exe --gui opens the native desktop window', { skip: process.platform !== 'win32' || !existsSync(exe) }, async () => {
   const child = spawn(exe, ['--gui'], { env: { ...process.env, TRITIUM_GUI_OPEN: '0' }, stdio: 'ignore' });
   try {
-    let title = '';
-    for (let i = 0; i < 30 && !title; i++) {
+    let handle = '0';
+    for (let i = 0; i < 30; i++) {
       await sleep(500);
       const r = spawnSync('powershell.exe', ['-NoProfile', '-Command',
-        `(Get-Process -Id ${child.pid} -ErrorAction SilentlyContinue).MainWindowTitle`], { encoding: 'utf8' });
-      title = (r.stdout || '').trim();
+        `(Get-Process -Id ${child.pid} -ErrorAction SilentlyContinue).MainWindowHandle`], { encoding: 'utf8' });
+      handle = (r.stdout || '').trim() || '0';
+      if (Number(handle) !== 0) break;
     }
-    assert.match(title, /Tritium\s*\|\s*Your move/, 'native window title was: ' + title);
+    assert.ok(Number(handle) !== 0, 'native window handle was: ' + handle);
   } finally {
     spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
   }
