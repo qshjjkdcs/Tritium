@@ -23,3 +23,17 @@ its own **measurable playing-strength gains through controlled testing**.
   pair-bootstrap intervals as in BENCHMARKS/PAIRED_ELO.md).
 - No Elo/strength claim without the controlled test; a single proxy comparison
   or a pilot is not a strength claim.
+
+## Frozen 2026-12-21 (DeepSeek pilot)
+
+- Binary: Obsidian160-avx2.exe from the official GitHub release v16.0 (https://github.com/gab8192/Obsidian/releases/download/v16.0/Obsidian160-avx2.exe), 32,239,104 bytes.
+- SHA-256: 00F9F5566E815275E29FEC85F1E4D1DFF0B8301CEB23F6BB79DE68DCDCE98743. UCI id: "Obsidian 16.0", author Gabriele Lombardo.
+- Local copy (outside repo): C:\Users\ihfie\Downloads\Obsidian160-avx2.exe
+
+## Pilot comparison 2026-12-21 (Tritium v0.1.35 vs Obsidian 16.0)
+
+- tools/uci_match.mjs, 8 games, movetime 100 ms, seed 1, single opening startpos (paired colours), maxPlies 300.
+- Result: +0 -0 =8, score 0.500, elo diff 0.0. Zero ply-limit draws.
+- Limitations: one opening, 8 games, 100 ms/move -> NOT strength evidence; no conclusion about surpassing Obsidian.
+- Next: larger controlled match with varied openings and pre-registered pairing to test for any difference.
+- Raw: BENCHMARKS/obsidian160_pilot_2026-12-21.json
