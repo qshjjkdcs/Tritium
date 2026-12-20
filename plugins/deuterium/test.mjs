@@ -30,6 +30,8 @@ test('root perspective, verified variations and exact scores only', () => {
   const actual = info(2, -110, 'f7f6');
   const get = lines => compare(lines, board.fen(), 'f7f6', 5);
   assert.equal(get([best, actual]).loss, 150);
+  for (const last of ['bestmove (none)', 'bestmove f7f6', ''])
+    assert.equal(compare([best,actual,last],board.fen(),'f7f6',5,true),null);
   assert.deepEqual(get([best, actual]).best.san, ['e5','Nf3']);
   assert.equal(get([best, actual.replace('cp -110','mate -3')]).loss, null);
   assert.equal(get([best, actual.replace('nodes','lowerbound nodes')]), null);
@@ -39,7 +41,7 @@ test('root perspective, verified variations and exact scores only', () => {
 
 test('disagreement between depths is not a diagnosis', async () => {
   const search = async () => [info(1, 200, 'e2e4'), info(2, 0, 'f2f3'),
-    info(1, 200, 'd2d4').replace('depth 5','depth 4'), info(2, 0, 'f2f3').replace('depth 5','depth 4')];
+    info(1, 200, 'd2d4').replace('depth 5','depth 4'), info(2, 0, 'f2f3').replace('depth 5','depth 4'), 'bestmove e2e4'];
   const { report } = await analyze({ search }, replay('1. f3 0-1'), 'w', 5, empty);
   assert.equal(report.counts.uncertain, 1);
   assert.equal(report.lessons.length, 0);
@@ -117,7 +119,7 @@ test('only unstable reviews spend a second search and persistent uncertainty sup
   const search = async (_, __, d) => {
     calls.push(d);
     return [d-1,d].flatMap(n => [info(1, n === d ? 101 : 575, 'e2e4'), info(2, 0, 'f2f3')]
-      .map(l => l.replace('depth 5','depth ' + n)));
+      .map(l => l.replace('depth 5','depth ' + n))).concat('bestmove e2e4');
   };
   const { report } = await analyze({ search }, replay('1. f3 0-1'), 'w', 5, empty);
   assert.deepEqual(calls, [5,7]);
@@ -127,7 +129,7 @@ test('only unstable reviews spend a second search and persistent uncertainty sup
 
 test('a matching played continuation is marked as observed only up to the first divergence', async () => {
   const search = async () => [4,5].flatMap(n => [info(1,130,'e2e4'),info(2,0,'f2f3 e7e5 g2g4')]
-    .map(l => l.replace('depth 5','depth ' + n)));
+    .map(l => l.replace('depth 5','depth ' + n))).concat('bestmove e2e4');
   const { report } = await analyze({ search }, replay('1. f3 e5 1/2-1/2'), 'w', 5, empty);
   assert.deepEqual(report.lessons[0].observed, ['f3','e5']);
 });

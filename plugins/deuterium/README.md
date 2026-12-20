@@ -1,0 +1,101 @@
+# Deuterium 0.1.0
+
+An optional post-game coach for Tritium. This prototype uses a statistical learner
+model and the existing engine. It runs only when invoked. It adds no core hooks,
+background tasks, telemetry, or competitive move selection.
+
+## Run locally
+
+Use Node 22+ and a trusted local Tritium executable with MultiPV. From this folder
+on Windows, after building Tritium at the repository root, run
+
+~~~powershell
+npm.cmd ci --ignore-scripts
+node cli.mjs check --engine ../../Tritium.exe
+node cli.mjs review game.pgn --side w --engine ../../Tritium.exe --html lesson.html
+~~~
+
+Open the new HTML file locally. Select a piece and destination or choose a legal
+move. Try the hint and reveal the suggested line. For a quick example save
+`1. f3 e5 2. g4 Qh4# 0-1` as game.pgn. Use --side b for Black.
+Supply one completed, authorized standard game with legal SAN and a final result.
+Custom starts, unfinished games, games over 600 plies and continuations after
+chess.js draw conditions are unsupported. A result marker cannot establish
+permission. Never use this tool to assist active competitive play.
+
+To install separately, run `npm.cmd pack` here, then
+`npm.cmd install --global ./tritium-deuterium-0.1.0.tgz --ignore-scripts`.
+Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same way.
+Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
+No engine modifications or public npm publishing are required.
+
+## Privacy and control
+
+Default reviews keep no profile. With the player's permission, add both
+`--profile learner1 --consent` to review. Omit both to disable all profile access.
+Use one alias per learner and one writer at a time. The directory
+`~/.deuterium/v1` contains private, unencrypted local files. Each entry stores
+a digest of side and move sequence plus per-topic evidence. A digest can be
+matched to a known game. Treat it as private. Avoid shared or synced folders.
+
+~~~powershell
+deuterium inspect --profile learner1
+deuterium export --profile learner1 > private-backup.json
+deuterium delete --profile learner1 --confirm
+~~~
+
+Deletion resets learning. Uninstalling leaves profiles intact. Explicit reports,
+console output, backups and source PGNs can reveal moves and must be managed
+separately. HTML creation refuses overwrites. A failed HTML write can follow a
+successful profile update. Replaying that game skips duplicate evidence.
+If a crash leaves a lock, verify no writer is active before removing that alias's
+.lock file. Invalid profiles fail closed.
+
+## Interface and limits
+
+Review prints JSON schema 1 with engine, starting depth, side, coverage counts,
+ranked lessons and optional reinforcement. --full includes all assessed records
+and unshortened lines. Depth defaults to 6 and accepts 4 through 10. All legal
+root moves are searched together after ucinewgame with actual move history.
+Scores are mover-relative UCI cp. Both adjacent depths must prefer the same
+move by at least 100 cp for a score-based lesson. Loss differences above 150 cp
+trigger one deeper check up to depth 10. Unsupported or unstable comparisons
+are withheld. Scores below 50 cp loss at both depths count as close choices.
+These thresholds are provisional. Consecutive depths share a search and cannot
+provide independent verification.
+
+The engine adapter checks the requested depth, exact scores, final bestmove and
+legality of compared lines. Mate scores never enter cp arithmetic. Immediate
+mates and escapes are checked separately by legal reply enumeration. Escapes
+only establish one-move safety. Matching played continuations are recorded as
+observations without inferring intent. The child has a 15 second request timeout.
+A broken engine or an illegal variation fails the review before profile update.
+
+The model uses one fractional observation per assessed game per topic with
+Beta(1,1) smoothing. Opening covers the first 20 plies, endgame at most 12 pieces,
+and middlegame the remainder. Finishing tracks missed mates in one. Defence tracks
+games containing an avoidable mate in one. Three flagged games among the last
+eight observations raise lesson priority and unlock more detailed guidance.
+Five or more observations with estimated risk below .20 reduce assistance.
+The current game's digest is excluded from its own prior. Spread is a model
+summary, not a calibrated confidence interval. These heuristics require testing
+on unseen players. They cannot estimate Elo or diagnose a person's thought process.
+
+## Verification
+
+~~~powershell
+$env:TRITIUM = '../../Tritium.exe'
+node --test test.mjs
+node benchmark.mjs ../../Tritium.exe
+~~~
+
+On the eight archived paired games in BENCHMARKS/nnue_head/match.json,
+both colours at depth 6 gave 1,158 decisions, 1,043 close choices, 102 uncertain,
+8 forced and 5 review flags. One position needed deeper analysis. Game one,
+ply 94, shifted from losses of 575 and 101 cp to 83 and 43 cp and was withheld.
+One Windows run took 29.34 seconds of analysis including IPC, excluding PGN
+replay and engine startup. Node 24.15.0, AVX2, one engine at a time.
+Tritium executable SHA256 6e633c1955c57e68f6a19d2e332330069a8d0bfbab1122f3a6aa9c67b8a418c1.
+These are functional checks on engine games. No human-learning benefit,
+coach agreement, or generalization has been measured. Neural human prediction,
+live practice play, spaced retention tests and multi-teacher checks remain open.

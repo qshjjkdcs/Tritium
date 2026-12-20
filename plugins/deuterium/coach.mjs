@@ -111,7 +111,7 @@ export async function analyze(engine, moves, side, depth, profile, full = false)
     const position = i ? 'startpos moves ' + lan.slice(0, i).join(' ') : 'startpos';
     const inspect = async d => {
       const lines = await engine.search(position, options.length, d);
-      const get = n => compare(lines, m.before, m.lan, n);
+      const get = n => compare(lines, m.before, m.lan, n, n === d);
       return { ...decision(m, i, before, new Chess(m.after), options, get(d - 1), get(d)), depth: d };
     };
     let finding = await inspect(depth);

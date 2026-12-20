@@ -61,7 +61,7 @@ export async function connect(path, timeout = 15000) {
 }
 
 // Scores share the root mover's perspective. Ignore bounds and incomplete iterations.
-export function compare(lines, fen, played, depth) {
+export function compare(lines, fen, played, depth, requireBest = false) {
   const results = new Map();
   for (const line of lines) {
     const row = /^info depth (\d+) multipv (\d+) score (cp|mate) (-?\d+) .* pv (.+)$/.exec(line);
@@ -81,6 +81,7 @@ export function compare(lines, fen, played, depth) {
   const best = results.get(1);
   const actual = [...results.values()].find(r => r.move === played);
   if (!best || !actual) return null;
+  if (requireBest && lines.at(-1)?.match(/^bestmove (\S+)/)?.[1] !== best.move) return null;
   const loss = best.unit === 'cp' && actual.unit === 'cp' ? best.value - actual.value : null;
   return { best, actual, loss };
 }
