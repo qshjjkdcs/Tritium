@@ -32,6 +32,8 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
       assert.deepEqual(await logo.boundingBox(),rest);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
       const buttons=await p.locator('nav a').all();
+      assert.equal(buttons.length,1);
+      assert.equal(await buttons[0].innerText(),'Attach');
       for(const a of buttons){
         const box=await a.boundingBox();
         assert.ok(box.x>=0 && box.x+box.width<=width && box.height>=44);
@@ -41,7 +43,7 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
       await view('download').waitFor();
       const link=view('download').getByRole('link',{name:/Download for Windows/});
       assert.equal(await link.getAttribute('href'),
-        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium.exe');
+        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Deuterium.exe');
       assert.ok(await view('download').evaluate(el=>document.activeElement===el));
       if(process.env.VERIFY_DEUTERIUM_DOWNLOAD==='1' && width===1672){
         const [download]=await Promise.all([
@@ -50,18 +52,17 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
         assert.equal(download.suggestedFilename(),'Deuterium.exe');
         const bytes=require('node:fs').readFileSync(await download.path());
         assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
-          'b58145959391db0d118bcae98bdb2e7e046e888a63fbc6983f457f58bd4f823f');
+          '79983e49e1db629a35b26a0cce89bfe62e3d8db5633b555d5a3623d93d70d75b');
         requests.length=0;
       }
       await p.goBack();await view('home').waitFor();
-      await buttons[1].click();await view('learn').waitFor();
-      await view('learn').getByText('Try 30 offline exercises').click();
+      await buttons[0].click();await view('download').waitFor();
+      await view('download').getByText('Try 30 offline exercises').click();
       await p.locator('#board button').first().waitFor();
       assert.equal(await p.locator('#board button').count(),64);
       await p.locator('#hint').click();
       await p.locator('#next').click();
-      await p.goBack();await view('learn').waitFor();
-      await view('learn').getByText('Get Started').click();
+      await p.goBack();await view('download').waitFor();
       await view('download').getByText(/Back to home/).click();
       await view('home').waitFor();
       await p.emulateMedia({reducedMotion:'no-preference'});

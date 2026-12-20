@@ -30,14 +30,16 @@ inline bool attached() {
 inline bool save(bool on) {
   auto path=stateFile();
   if (path.empty()) return false;
-  if (!on) return DeleteFileW(path.c_str()) || GetLastError()==ERROR_FILE_NOT_FOUND;
+  if (attached()) return on || DeleteFileW(path.c_str());
+  if (!on) return GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES &&
+                  GetLastError()==ERROR_FILE_NOT_FOUND;
   auto tmp=path.wstring()+L"."+std::to_wstring(GetCurrentProcessId())+L".tmp";
   HANDLE f=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
   if (f==INVALID_HANDLE_VALUE) return false;
   DWORD n=0;
   bool ok=WriteFile(f,"attached",8,&n,nullptr) && n==8;
   CloseHandle(f);
-  if (ok && MoveFileExW(tmp.c_str(),path.c_str(),MOVEFILE_REPLACE_EXISTING)) return true;
+  if (ok && MoveFileW(tmp.c_str(),path.c_str())) return true;
   DeleteFileW(tmp.c_str());
   return false;
 }
