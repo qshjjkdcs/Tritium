@@ -121,5 +121,65 @@ export const webPositions = [
   "license": "CC0",
   "rating": 1061,
   "themes": "attackingF2F7 mate mateIn1 middlegame oneMove"
+ },
+ {
+  "id": "web-d-0000H",
+  "topic": "defend",
+  "fen": "r4rk1/pp3ppp/8/2bqp2Q/3N4/P2Bn2P/1PPN1P2/R1B2RK1 w - - 0 1",
+  "hint": "Prevent checkmate: find a move that stops mate in one. (Derived from Lichess puzzle 0000H, rating 916)",
+  "source": "lichess-puzzle-db",
+  "license": "CC0",
+  "rating": 916,
+  "themes": "mate mateIn1 middlegame oneMove"
+ },
+ {
+  "id": "web-d-000pA",
+  "topic": "defend",
+  "fen": "5rk1/5pp1/7p/3p4/1KpPn3/4PPP1/1P2N1P1/r4R1R w - - 0 1",
+  "hint": "Prevent checkmate: find a move that stops mate in one. (Derived from Lichess puzzle 000pA, rating 975)",
+  "source": "lichess-puzzle-db",
+  "license": "CC0",
+  "rating": 975,
+  "themes": "endgame mate mateIn1 oneMove"
+ },
+ {
+  "id": "web-d-000rZ",
+  "topic": "defend",
+  "fen": "2kr1b1r/p1p2pp1/2pqN3/7p/6n1/2NPB3/PPP2PPP/R2Q1RK1 w - - 0 1",
+  "hint": "Prevent checkmate: find a move that stops mate in one. (Derived from Lichess puzzle 000rZ, rating 697)",
+  "source": "lichess-puzzle-db",
+  "license": "CC0",
+  "rating": 697,
+  "themes": "kingsideAttack mate mateIn1 oneMove opening"
+ },
+ {
+  "id": "web-d-001gi",
+  "topic": "defend",
+  "fen": "N6r/1p1k1ppp/2np4/b3p3/4P1b1/N1Q5/P4PPP/R3KB1R w KQ - 0 1",
+  "hint": "Prevent checkmate: find a move that stops mate in one. (Derived from Lichess puzzle 001gi, rating 782)",
+  "source": "lichess-puzzle-db",
+  "license": "CC0",
+  "rating": 782,
+  "themes": "bodenMate hangingPiece mate mateIn1 middlegame oneMove"
+ },
+ {
+  "id": "web-d-001KR",
+  "topic": "defend",
+  "fen": "6k1/p1p3pp/4N3/1p6/2q1r1n1/2B5/PP4PP/3R1R1K b - - 0 1",
+  "hint": "Prevent checkmate: find a move that stops mate in one. (Derived from Lichess puzzle 001KR, rating 533)",
+  "source": "lichess-puzzle-db",
+  "license": "CC0",
+  "rating": 533,
+  "themes": "mate mateIn1 middlegame oneMove"
+ },
+ {
+  "id": "web-d-001pC",
+  "topic": "defend",
+  "fen": "r4rk1/pp3ppp/3b4/2p1pPB1/7N/2PP3n/PP4PP/R2Q2RK w - - 0 1",
+  "hint": "Prevent checkmate: find a move that stops mate in one. (Derived from Lichess puzzle 001pC, rating 769)",
+  "source": "lichess-puzzle-db",
+  "license": "CC0",
+  "rating": 769,
+  "themes": "mate mateIn1 middlegame oneMove smotheredMate"
  }
 ];

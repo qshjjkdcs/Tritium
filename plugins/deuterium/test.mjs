@@ -263,13 +263,15 @@ test('CLI drill results require consent and are independent of the game profile'
   assert.equal(JSON.parse(run('export',...profile).stdout).drills,undefined);
 });
 
-test('web-sourced drills carry provenance and stay in the finish topic', () => {
+test('web-sourced drills carry provenance and are finish/defend', () => {
   const web = positions.filter(p => p.id.startsWith('web-'));
-  assert.equal(web.length, 12);
+  assert.equal(web.length, 18);
+  assert.equal(web.filter(p => p.topic === 'finish').length, 12);
+  assert.equal(web.filter(p => p.topic === 'defend').length, 6);
   for (const p of web) {
     assert.equal(p.source, 'lichess-puzzle-db');
     assert.equal(p.license, 'CC0');
-    assert.equal(p.topic, 'finish');
+    assert.ok(p.topic === 'finish' || p.topic === 'defend');
     assert.ok(Number.isInteger(p.rating) && p.rating <= 1200);
   }
 });

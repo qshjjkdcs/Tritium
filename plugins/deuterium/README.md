@@ -32,7 +32,7 @@ No engine modifications or public npm publishing are required.
 ## Tactical practice and spaced review
 
 No engine or PGN is required to open the practice bank. Generate a standalone
-page with all 24 positions and no progress tracking.
+page with all 30 positions and no progress tracking.
 
 ~~~powershell
 deuterium drill --full --html tactics.html
@@ -149,15 +149,15 @@ These are functional checks on engine games. No human-learning benefit,
 coach agreement, or generalization has been measured. Neural human prediction,
 live practice play, validated retention tests and multi-teacher checks remain open.
 
-Version 0.3.0 tests include legal enumeration on all 24 positions, a
+Version 0.3.0 tests include legal enumeration on all 30 positions, a
 60-day simulated schedule, invalid and stale result rejection and profile
-deletion. Edge smoke tests exercised all 24 reveals and resets, plus
+deletion. Edge smoke tests exercised all 30 reveals and resets, plus
 a three-position download and import with one pass, one miss and one assisted
 attempt. This verifies the mechanics only.
 
 ## Web-sourced drills (0.3.0)
 
-12 of the 24 positions come from the Lichess puzzle database (CC0,
+18 of the 30 positions come from the Lichess puzzle database (CC0,
 https://database.lichess.org/#puzzles), filtered to the mateIn1 + oneMove themes and
 rating <= 1200. 	ools/deuterium_web_import.mjs range-fetches the first 6 MB of the
 zstd-compressed CSV, applies the opponent's setup move, checks that the player's next
