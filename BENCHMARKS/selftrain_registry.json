@@ -1,0 +1,84 @@
+{
+ "schema": 1,
+ "nextId": 8,
+ "champion": "v0001",
+ "versions": {
+  "v0001": {
+   "id": "v0001",
+   "kind": "engine",
+   "artifacts": [],
+   "parent": null,
+   "note": "v0001 champion baseline Tritium (net87perm.bin; main 8aaa016)",
+   "status": "champion",
+   "createdAt": "2026-12-20T00:45:17.933Z",
+   "previousChampion": null,
+   "artifactDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "v0002": {
+   "id": "v0002",
+   "kind": "engine",
+   "artifacts": [],
+   "parent": null,
+   "note": "depth-5 search 1ep lr .002 (cand11) | gate 32g seed9 Elo -32.7 [-100.4,+32.7]; 64g seed12 -49.2 [-83.0,-16.3] -> reject",
+   "status": "rejected",
+   "createdAt": "2026-12-20T00:45:17.934Z",
+   "previousChampion": null,
+   "artifactDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "v0003": {
+   "id": "v0003",
+   "kind": "engine",
+   "artifacts": [],
+   "parent": null,
+   "note": "anchored L3 head cand16 | gate 32g seed18 Elo +10.9 [-32.7,+54.7] -> reject (CI spans 0)",
+   "status": "rejected",
+   "createdAt": "2026-12-20T00:45:17.934Z",
+   "previousChampion": null,
+   "artifactDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "v0004": {
+   "id": "v0004",
+   "kind": "engine",
+   "artifacts": [],
+   "parent": null,
+   "note": "depth-5 search lr .0005 (cand14) | gate 32g seed14 Elo -10.9 [-54.7,+32.7] -> reject",
+   "status": "rejected",
+   "createdAt": "2026-12-20T00:45:17.934Z",
+   "previousChampion": null,
+   "artifactDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "v0005": {
+   "id": "v0005",
+   "kind": "engine",
+   "artifacts": [],
+   "parent": null,
+   "note": "depth-5 search lr .0002 (cand15) | 64g seed17 Elo -16.3 [-49.2,+16.3] -> reject",
+   "status": "rejected",
+   "createdAt": "2026-12-20T00:45:17.934Z",
+   "previousChampion": null,
+   "artifactDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "v0006": {
+   "id": "v0006",
+   "kind": "engine",
+   "artifacts": [],
+   "parent": null,
+   "note": "batch32 searchCp (cand17) | 32g seed19 Elo -10.9 [-65.9,+43.7] -> reject",
+   "status": "rejected",
+   "createdAt": "2026-12-20T00:45:17.934Z",
+   "previousChampion": null,
+   "artifactDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  },
+  "v0007": {
+   "id": "v0007",
+   "kind": "engine",
+   "artifacts": [],
+   "parent": null,
+   "note": "wdl-mix .5 lr .0005 (cand18) | 32g seed20 Elo +21.7 [-43.7,+88.7] -> reject",
+   "status": "rejected",
+   "createdAt": "2026-12-20T00:45:17.934Z",
+   "previousChampion": null,
+   "artifactDigest": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+  }
+ }
+}
