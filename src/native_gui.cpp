@@ -311,7 +311,7 @@ struct Desktop {
       if (len>1.0) { ex+=dx/len*s; ey+=dy/len*s; }
     };
     double ex1,ey1,ex2,ey2; eyeAt(-1,ex1,ey1); eyeAt(1,ex2,ey2);
-    int bw=380, bh=54, bx=(w-bw)/2, b2y=h-58-bh, b1y=h-58-bh-bh-16;
+    int bw=400, bh=52, bx=(w-bw)/2, b2y=h-64-bh, b1y=h-64-bh-bh-14;
 
     auto oldBrush=SelectObject(dc,GetStockObject(DC_BRUSH));
     auto oldPen=SelectObject(dc,GetStockObject(NULL_PEN));
@@ -323,7 +323,7 @@ struct Desktop {
       double q=std::sqrt(qx*qx+qy*qy);
       double d=std::fabs(q-1.0)*R;
       double b=0.0;
-      if (d<band) b=1.0; else { double t=(d-band)/(R*0.15); b=std::exp(-t*t); }
+      if (d<band) b=1.0; else { double t=(d-band)/(R*0.22); b=std::exp(-t*t); }
       for (int k=0;k<2;k++) {
         double ex=k?ex2:ex1, ey=k?ey2:ey1;
         double u=(gx-ex)/eyeW, v=(gy-ey)/eyeH, q2=std::sqrt(u*u+v*v);
@@ -342,13 +342,14 @@ struct Desktop {
 
     bool hov1 = mouseX>=bx && mouseX<bx+bw && mouseY>=b1y && mouseY<b1y+bh;
     bool hov2 = mouseX>=bx && mouseX<bx+bw && mouseY>=b2y && mouseY<b2y+bh;
-    COLORREF grey = darkTheme ? (hov1?RGB(42,42,47):RGB(28,28,31)) : (hov1?RGB(214,214,222):RGB(228,228,234));
-    box(dc,bx,b1y,bw,bh,grey,13);
-    frame(dc,bx,b1y,bw,bh,darkTheme?RGB(62,62,68):RGB(196,196,206),13);
-    text(dc,btn,darkTheme?RGB(240,240,244):RGB(24,24,30),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
+    COLORREF gbg = darkTheme ? (hov1?RGB(34,34,39):RGB(22,22,25)) : (hov1?RGB(224,225,231):RGB(236,237,241));
+    COLORREF gborder = darkTheme ? (hov1?RGB(84,84,96):RGB(56,56,64)) : RGB(204,206,214);
+    box(dc,bx,b1y,bw,bh,gbg,12);
+    frame(dc,bx,b1y,bw,bh,gborder,12);
+    text(dc,btn,darkTheme?RGB(236,236,241):RGB(24,24,30),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
     hot(bx,b1y,bw,bh,A_HOME_CONFIGURE);
-    COLORREF blue = darkTheme ? (hov2?RGB(124,153,255):RGB(96,127,245)) : (hov2?RGB(88,117,236):RGB(72,102,224));
-    box(dc,bx,b2y,bw,bh,blue,13);
+    COLORREF blue = darkTheme ? (hov2?RGB(116,143,255):RGB(92,122,242)) : (hov2?RGB(88,117,236):RGB(72,102,224));
+    box(dc,bx,b2y,bw,bh,blue,12);
     text(dc,btn,P.accentText,bx,b2y,bw,bh,L"Attach supported platforms",DT_CENTER);
     hot(bx,b2y,bw,bh,A_HOME_ATTACH);
   }

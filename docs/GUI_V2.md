@@ -66,3 +66,7 @@ All setting descriptions were removed at the owner's request.
 - Two stacked rounded buttons (360x54): "Configure settings" (semi-dark grey, theme-aware) opens the settings
   sidebar; "Attach supported platforms" (blue accent fill) is a no-op for now.
 - Settings view: same pages as before; no way back to Home yet (reopen the app).
+
+## Home screen polish (v0.1.24, design references)
+Inspired by dot-grid hero landing pages (shadcnblocks Hero 368 magnet dots; shadcn centered hero with fading dot grid) and modern button hierarchy guides: one filled accent primary + quiet 1px-bordered secondary, 12px radius, 500-600 weight, hover states, generous spacing. Buttons 400x52, gap 14, bottom margin 64; halo widened (sigma R*0.22).
+
