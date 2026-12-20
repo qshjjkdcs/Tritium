@@ -33,7 +33,7 @@ export function progress(entries = []) {
   });
 }
 
-function queue(profile, day) {
+function queue(profile, day, pool = positions) {
   const history = profile.drills ?? [];
   const weights = {};
   for (const topic of topics) {
@@ -42,7 +42,7 @@ function queue(profile, day) {
     const difficult = recent.filter(e => e.result !== 'pass').length;
     weights[topic] = prior.risk + (prior.repeated ? 0.5 : 0) + difficult / (recent.length + 2);
   }
-  const rows = positions.map(p => ({ ...p, ...state(history, p.id) }));
+  const rows = pool.map(p => ({ ...p, ...state(history, p.id) }));
   const due = rows.filter(p => p.due !== null && p.due <= day)
     .sort((a,b) => a.due - b.due || weights[b.topic] - weights[a.topic]);
   const fresh = rows.filter(p => p.due === null).sort((a,b) => weights[b.topic] - weights[a.topic]);
@@ -58,8 +58,8 @@ function queue(profile, day) {
   return { selected, rows };
 }
 
-export function plan(profile, day = today(), alias = '', all = false) {
-  const { selected, rows } = queue(profile, day);
+export function plan(profile, day = today(), alias = '', all = false, pool = positions) {
+  const { selected, rows } = queue(profile, day, pool);
   const lessons = (all ? rows : selected).map(p => {
     const move = new Chess(p.fen).moves({ verbose:true }).find(m => solves(p, m));
     if (!move) throw new Error('Unsolvable drill');

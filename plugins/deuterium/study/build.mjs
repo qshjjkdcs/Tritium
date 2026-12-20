@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { plan, solves } from '../curriculum.mjs';
-import { positions } from '../positions.mjs';
+import { corePositions } from '../positions.mjs';
 
 const read = name => readFileSync(new URL(name, import.meta.url), 'utf8');
 const forms = JSON.parse(read('forms.json'));
@@ -18,7 +18,7 @@ function item(p) {
     throw Error('Invalid exercise ' + p.fen);
   return { ...p, legal, correct };
 }
-const bank = { practice:positions.map(item), forms:forms.map(form => form.map(item)) };
+const bank = { practice:corePositions.map(item), forms:forms.map(form => form.map(item)) };
 if (process.argv[2] === '--bank') {
   console.log(JSON.stringify(bank));
 } else {
@@ -27,7 +27,7 @@ if (process.argv[2] === '--bank') {
   const tree = {};
   function expand(bits, drills) {
     const day = bits.length / 3;
-    const { lessons } = plan({schema:1, games:[], drills}, day);
+    const { lessons } = plan({schema:1, games:[], drills}, day, '', false, corePositions);
     if (lessons.length !== 3) throw Error('Unequal practice budget');
     tree[bits] = lessons.map(l => l.id);
     if (day === 3) return;
