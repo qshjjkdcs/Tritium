@@ -1,0 +1,28 @@
+{
+  "name": "tritium-deuterium",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "bin": {
+    "deuterium": "cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "cli.mjs",
+    "coach.mjs",
+    "engine.mjs",
+    "model.mjs",
+    "LICENSE",
+    "practice.mjs",
+    "practice.html"
+  ],
+  "dependencies": {
+    "chess.js": "1.4.0"
+  },
+  "scripts": {
+    "test": "node --test test.mjs"
+  }
+}

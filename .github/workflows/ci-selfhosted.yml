@@ -37,6 +37,15 @@ jobs:
         shell: powershell
         run: if (-not (Test-Path .\Tritium.exe)) { throw 'Tritium.exe missing' }
 
+      - name: Optional Deuterium package and UCI integration
+        shell: powershell
+        working-directory: plugins/deuterium
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:TRITIUM = '../../Tritium.exe'
+          node --test test.mjs
+
       - name: Build shadow lab
         shell: powershell
         run: mingw32-make -f tools/shadow.mk shadow-check build=avx2
