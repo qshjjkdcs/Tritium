@@ -15,6 +15,8 @@ namespace Search {
     int64_t time[COLOR_NB], inc[COLOR_NB], movetime, startTime;
     int movestogo, depth;
     uint64_t nodes;
+    // Optional single-controller result. Read only after waitForSearch().
+    Move* selectedMove = nullptr;
     bool fullDepthRetries = false; // Offline comparison only
     bool ponder = false; // UCI pondering: no time limit until ponderhit
 

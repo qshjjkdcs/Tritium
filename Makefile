@@ -28,6 +28,7 @@ FLAGS = -s -pthread -std=c++17 -DNDEBUG -DEvalFile=\"$(EVALFILE)\" $(OPTIMIZE) $
 
 ifeq ($(OS),Windows_NT)
 	FLAGS += -static
+	DESKTOP_LIBS := -lgdi32 -luser32 -lshell32 -lcomctl32
 endif
 
 ifeq ($(build),)
@@ -72,13 +73,13 @@ endif
 	gcc $(FLAGS) -MMD -MP -c $< -o $@
 
 make: download-net $(FILES)
-	g++ $(FLAGS) $(FILES) -o $(EXE) -fprofile-generate="obs_pgo"
+	g++ $(FLAGS) $(FILES) -o $(EXE) $(DESKTOP_LIBS) -fprofile-generate="obs_pgo"
 ifeq ($(OS),Windows_NT)
 	$(EXE) bench
 else
 	./$(EXE) bench
 endif
-	g++ $(FLAGS) $(FILES) -o $(EXE) -fprofile-use="obs_pgo"
+	g++ $(FLAGS) $(FILES) -o $(EXE) $(DESKTOP_LIBS) -fprofile-use="obs_pgo"
 ifeq ($(OS),Windows_NT)
 	powershell.exe -Command "Remove-Item -Recurse -Force obs_pgo"
 else
@@ -86,9 +87,9 @@ else
 endif
 
 nopgo: download-net $(OBJS)
-	g++ $(FLAGS) $(OBJS) -o $(EXE)
+	g++ $(FLAGS) $(OBJS) -o $(EXE) $(DESKTOP_LIBS)
 
-TESTOBJS = $(filter-out src/main.o,$(OBJS))
+TESTOBJS = $(filter-out src/main.o src/native_gui.o,$(OBJS))
 
 ifeq ($(OS),Windows_NT)
 	TESTEXE := tritium_test.exe

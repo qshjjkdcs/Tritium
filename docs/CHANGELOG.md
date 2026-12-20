@@ -128,3 +128,8 @@ All notable changes to Tritium are recorded here, newest first.
 - New owner requirements: platform parity with Stockfish + downloadable exe (PLATFORM_SUPPORT.md); Obsidian 16.0 frozen comparison baseline + measurable strength gains through controlled testing (BENCHMARKS/OBSIDIAN_BASELINE.md).
 - CI: push trigger reduced to main only; GitHub Actions billing block recorded (owner action needed).
 - Training-technique v1 helpers added 2026-12-20: adversarialSelfPlay, continualLearning, quantizationAwareTraining, metaLearning opponent curriculum, targetedSearchControl; LLM techniques #42 Best-of-N, #43 Search-augmented reasoning, #44 Verifier-guided, #45 Iterative generate-evaluate-update (all UNDER RESEARCH/off by default).
+
+## 2026-12-20 18:40 — native desktop GUI
+- ChatGPT's native Win32 GUI (src/native_gui.cpp) merged: double-click/--gui opens a native Tritium board window (Play White/Black, Undo, Flip, Copy PGN, Feedback, Target Elo slider).
+- Restyled to an En Croissant-like look: neutral near-black chrome, slate board, teal accent, rounded cards, dark title bar, dark edit control.
+- tests/gui_launch now checks the native window ('Tritium | Your move') instead of the removed HTTP server on --gui.

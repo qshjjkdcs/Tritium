@@ -201,7 +201,7 @@ namespace {
       std::cout << "No such option: " << name << std::endl;
   }
 
-  void go(Position& pos, std::istringstream& is) {
+  void go(Position& pos, std::istringstream& is, Move* result = nullptr) {
 
     std::string token;
 
@@ -209,6 +209,7 @@ namespace {
     Search::Settings searchSettings;
     searchSettings.startTime = timeMillis();
     searchSettings.position = pos;
+    searchSettings.selectedMove = result;
     searchSettings.prevPositions = prevPositions;
 
     // TimeMan adds up to 49 increments to the remaining clock.
@@ -314,6 +315,14 @@ namespace {
     }
   }
 
+}
+
+void UCI::startDesktopSearch(Position pos, const std::vector<Key>& history, int elo, Move& result) {
+  prevPositions.assign(history.begin(), history.end());
+  Options["Elo"].set(std::to_string(elo));
+  std::istringstream limit("movetime 750");
+  result = MOVE_NONE;
+  go(pos, limit, &result);
 }
 
 void UCI::loop(int argc, char* argv[]) {

@@ -1560,6 +1560,7 @@ namespace Search {
         chosenMove = h;
     }
     Threads::waitForPonderRelease();
+    if (settings.selectedMove) *settings.selectedMove = chosenMove;
     printBestMove(chosenMove);
   }
 

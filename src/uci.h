@@ -58,6 +58,7 @@ namespace UCI {
 
   void init();
 
+  void startDesktopSearch(Position pos, const std::vector<Key>& history, int elo, Move& result);
   void loop(int argc, char* argv[]);
 
   int normalizeToCp(Score v);
