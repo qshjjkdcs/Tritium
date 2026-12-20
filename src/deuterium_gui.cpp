@@ -265,6 +265,10 @@ int runDeuteriumGui() {
     DWORD borderNone=0xFFFFFFFE;
     dwm(hwnd,34,&borderNone,sizeof(borderNone));
   }
+    { HICON bi=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(3),IMAGE_ICON,GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),0);
+    HICON si=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(3),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),0);
+    if (bi) SendMessageW(hwnd,WM_SETICON,ICON_BIG,(LPARAM)bi);
+    if (si) SendMessageW(hwnd,WM_SETICON,ICON_SMALL,(LPARAM)si); }
   ShowWindow(hwnd,SW_SHOW);
   MSG m;
   while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }
