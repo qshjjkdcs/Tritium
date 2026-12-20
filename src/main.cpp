@@ -22,7 +22,7 @@
 #if defined(_WIN32)
 #include <io.h>
 int runNativeGui();
-int runDeuteriumGui();
+int runDeuteriumGui(bool practice);
 #include <windows.h>
 #else
 #include <unistd.h>
@@ -102,8 +102,10 @@ int main(int argc, char** argv)
 {
 #ifdef _WIN32
   std::string self = argv[0] ? argv[0] : "";
+  self.erase(0,self.find_last_of("\\/")+1);
+  const bool practice=argc==2 && std::string(argv[1])=="--deuterium-practice";
   for (auto& ch : self) ch = (char)std::tolower((unsigned char)ch);
-  const bool deuterium = (argc == 2 && std::string(argv[1]) == "--deuterium") ||
+  const bool deuterium = practice || (argc == 2 && std::string(argv[1]) == "--deuterium") ||
                          self.find("deuterium") != std::string::npos;
   const bool desktop = wantsGui(argc, argv);
   if (desktop || deuterium) FreeConsole();
@@ -134,7 +136,7 @@ int main(int argc, char** argv)
 
   int result = 0;
 #ifdef _WIN32
-  if (deuterium) result = runDeuteriumGui();
+  if (deuterium) result = runDeuteriumGui(practice);
   else if (desktop) result = runNativeGui();
   else
 #endif

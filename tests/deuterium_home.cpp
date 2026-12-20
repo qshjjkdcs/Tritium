@@ -29,7 +29,7 @@ int main(int argc,char** argv) {
     auto render=[&]{
       a.paint(dc,w,h);
       GdiFlush();
-      assert(a.hots.size()==5);
+      assert(a.hots.size()==size_t(a.page==App::Practice || (a.page==App::Setup && a.attached)?6:5));
       for (auto hit:a.hots) {
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
       }
@@ -60,8 +60,22 @@ int main(int argc,char** argv) {
     a.key(VK_ESCAPE);render();assert(a.page==App::Home);
     a.key(VK_TAB);a.key(VK_TAB);a.key(VK_SPACE);render();
     assert(a.page==App::About);
-    a.attached=true;
-    hit(A_GET);render();assert(a.attached && a.hots.back().action==A_DETACH);
+    hit(A_GET);render();
+    a.attached=true;render();assert(a.hots.back().action==A_DETACH);
+    hit(A_TRAIN);render();assert(a.page==App::Practice);
+    for (const auto& lesson:Deuterium::lessons) {
+      std::string answer=lesson.solutions;
+      auto choose=[&](int offset) {
+        int sq=(8-(answer[offset+1]-'0'))*8+answer[offset]-'a';
+        int i=lesson.black?63-sq:sq;
+        a.click(int((a.boardX+i%8*a.cell+4)*Ui),int((a.boardY+i/8*a.cell+4)*Ui));
+      };
+      choose(1);choose(3);
+      assert(a.response.find(lesson.attack?L"Checkmate!":L"Immediate mate avoided.")!=wstring::npos);
+      hit(A_HINT);assert(a.response==lesson.hint);
+      hit(A_NEXT);render();
+    }
+    hit(A_GET);render();
     hit(A_HOME); render();
     a.motion=true;
     a.mouseX=w/4;a.mouseY=h/2;
