@@ -300,14 +300,14 @@ struct Desktop {
     double shx=0, shy=0;
     if (mouseX!=0 || mouseY!=0) {
       double dxm=mx-cx, dym=my-cy; double hl=std::sqrt(dxm*dxm+dym*dym);
-      if (hl>1.0) { double s=std::min(1.0,hl/(R*0.5))*R*0.07; shx=dxm/hl*s; shy=dym/hl*s; }
+      if (hl>1.0) { double s=std::min(1.0,hl/(R*0.35))*R*0.16; shx=dxm/hl*s; shy=dym/hl*s; }
     }
     double rx=R*1.085, ry=R*0.955;
     auto eyeAt=[&](int side,double &ex,double &ey) {
       ex=cx+side*eyeDX; ey=eyeY;
       if (mouseX==0 && mouseY==0) return;
       double dx=mx-ex, dy=my-ey; double len=std::sqrt(dx*dx+dy*dy);
-      double s=std::min(1.0,len/(R*0.5))*R*0.12;
+      double s=std::min(1.0,len/(R*0.35))*R*0.20;
       if (len>1.0) { ex+=dx/len*s; ey+=dy/len*s; }
     };
     double ex1,ey1,ex2,ey2; eyeAt(-1,ex1,ey1); eyeAt(1,ex2,ey2);
