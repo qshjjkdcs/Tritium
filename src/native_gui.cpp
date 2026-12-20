@@ -12,10 +12,14 @@
 #include <fstream>
 #include <string>
 #include <vector>
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
+#include "deuterium_link.h"
+#include "home_wave.h"
 
 #ifndef TRITIUM_ELO_LOCK
 #define TRITIUM_ELO_LOCK 0
@@ -48,12 +52,12 @@ bool installInterFonts() {
 
 void applyTheme(bool dark) {
   darkTheme = dark;
-  if (dark) P = { RGB(0,0,0), RGB(0,0,0), RGB(28,28,31), RGB(55,56,60),
-                  RGB(242,242,245), RGB(152,153,160), RGB(108,140,255), RGB(255,255,255),
-                  RGB(44,48,62), RGB(42,42,46) };
+  if (dark) P = { RGB(0,0,0), RGB(14,16,19), RGB(24,27,31), RGB(47,51,57),
+                  RGB(242,242,245), RGB(152,153,160), RGB(141,231,203), RGB(11,33,29),
+                  RGB(25,53,47), RGB(34,38,44) };
   else      P = { RGB(250,250,252), RGB(240,240,244), RGB(255,255,255), RGB(222,222,230),
-                  RGB(26,27,32), RGB(108,110,120), RGB(72,102,224), RGB(255,255,255),
-                  RGB(226,232,250), RGB(232,233,238) };
+                  RGB(26,27,32), RGB(108,110,120), RGB(18,104,87), RGB(255,255,255),
+                  RGB(211,238,229), RGB(232,235,239) };
 }
 
 std::string themeFile() {
@@ -86,7 +90,7 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_DEUTERIUM, A_PRACTICE };
 struct Hot { RECT r; int action; long param; };
 
 const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About" };
@@ -95,9 +99,9 @@ const int TOP=36;
 
 struct Desktop {
   HWND win{}, edit{};
-  HFONT font{}, bold{}, heading{}, small{}, btn{}, word{};
+  HFONT font{}, bold{}, heading{}, small{}, btn{}, word{},icons{};
   bool feedbackEdit=false;
-  bool home=true; bool attachView=false; int mouseX=0, mouseY=0;
+  bool home=true; bool attachView=false; int mouseX=-1, mouseY=-1;
   int trans=0, transTo=0; double transT=0, transX=0, transY=0;
   bool dragging=false;
   int eloX=286, eloW=420;
@@ -108,7 +112,7 @@ struct Desktop {
   int elo() const { return static_cast<int>(UCI::Options["Elo"]); }
   int opt(const char* n) const { return static_cast<int>(UCI::Options[n]); }
 
-  void invalidate() { InvalidateRect(win,nullptr,FALSE); }
+  void invalidate() { if (win) InvalidateRect(win,nullptr,FALSE); }
 
   static void box(HDC dc,int x,int y,int w,int h,COLORREF color,int radius=0) {
     x=(int)(x*Ui); y=(int)(y*Ui); w=(int)(w*Ui); h=(int)(h*Ui); radius=(int)(radius*Ui);
@@ -154,51 +158,65 @@ struct Desktop {
   }
   void separator(HDC dc,int x,int y,int w) { box(dc,x,y,w,1,P.line); }
 
-  int header(HDC dc,int x,int &y,int w,const wchar_t* title,const wchar_t* desc) {
-    (void)desc;
-    text(dc,heading,P.text,x,y,w,42,title);
-    y+=46;
-    separator(dc,x,y,w); y+=14;
-    return y;
+  bool over(int x,int y,int w,int h) const {
+    return mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+h;
   }
-  // Title + description on the left; returns row height used.
+  void card(HDC dc,int x,int y,int w,int h) {
+    box(dc,x,y,w,h,P.panel,21);
+    frame(dc,x,y,w,h,P.line,21);
+  }
+  int header(HDC dc,int x,int y,int w,const wchar_t* title,const wchar_t* desc) {
+    text(dc,heading,P.text,x,y,w,42,title);
+    text(dc,font,P.muted,x,y+48,w,24,desc);
+    return y+96;
+  }
   void rowText(HDC dc,int x,int y,int w,const wchar_t* title,const wchar_t* desc) {
-    (void)desc;
-    text(dc,bold,P.text,x,y,w-260,24,title);
+    text(dc,bold,P.text,x,y,w-164,23,title);
+    if (desc) text(dc,small,P.muted,x,y+24,w-164,20,desc);
   }
   void toggle(HDC dc,int x,int y,bool on) {
-    box(dc,x,y,46,24,on?P.accent:P.line,12);
-    box(dc,x+(on?22:2),y+2,20,20,on?P.accentText:P.panel,10);
+    box(dc,x,y,46,26,on?P.accent:P.line,26);
+    box(dc,x+(on?23:3),y+3,20,20,on?P.accentText:P.text,20);
   }
   void pillButton(HDC dc,int x,int y,int w,const wchar_t* label,bool primary,int action,long param=0) {
-    bool hov = mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+32;
-    if (primary) { box(dc,x,y,w,32,P.accent,10); text(dc,bold,P.accentText,x,y,w,32,label,DT_CENTER); }
-    else { box(dc,x,y,w,32,hov?P.hover:P.panel,10); frame(dc,x,y,w,32,P.line,10); text(dc,bold,P.text,x,y,w,32,label,DT_CENTER); }
-    hot(x,y,w,32,action,param);
+    bool hov=over(x,y,w,38);
+    box(dc,x,y,w,38,primary?(hov?P.text:P.accent):(hov?P.hover:P.panel),14);
+    if (!primary) frame(dc,x,y,w,38,P.line,14);
+    text(dc,font,primary?P.accentText:P.text,x,y,w,38,label,DT_CENTER);
+    hot(x,y,w,38,action,param);
   }
-  void spin(HDC dc,int x,int y,int value,int dn,int up,int step) {
-    box(dc,x,y-4,28,30,P.panel,8); frame(dc,x,y-4,28,30,P.line,8);
-    text(dc,bold,P.text,x,y-4,28,30,L"\u2212",DT_CENTER); hot(x,y-4,28,30,dn);
-    wchar_t buf[24]; _snwprintf_s(buf,24,_TRUNCATE,L"%d",value);
-    text(dc,bold,P.text,x+30,y-4,52,30,buf,DT_CENTER);
-    box(dc,x+84,y-4,28,30,P.panel,8); frame(dc,x+84,y-4,28,30,P.line,8);
-    text(dc,bold,P.text,x+84,y-4,28,30,L"+",DT_CENTER); hot(x+84,y-4,28,30,up);
-  }
-
-  void paintSidebar(HDC dc,int h) {
-    box(dc,0,0,250,h,P.sidebar);
-    box(dc,250,0,1,h,P.line);
-    text(dc,heading,P.text,22,18+TOP,200,36,L"Tritium");
-    text(dc,small,P.muted,22,54+TOP,200,20,L"UCI engine settings");
-    int y=96+TOP;
-    for (int i=0;i<PAGE_COUNT;i++) {
-      bool sel=(i==page);
-      if (sel) box(dc,10,y-4,230,36,P.sel,10);
-      text(dc,font,sel?P.text:P.muted,26,y-4,200,36,pages[i]);
-      hot(10,y-4,230,36,A_PAGE,i);
-      y+=42;
+  void spin(HDC dc,int x,int y,int value,int dn,int up) {
+    box(dc,x,y,154,36,P.sidebar,14);
+    frame(dc,x,y,154,36,P.line,14);
+    text(dc,font,P.text,x+34,y,86,36,std::to_wstring(value),DT_CENTER);
+    for(int i=0;i<2;++i) {
+      int a=x+i*118;
+      if(over(a,y,36,36)) box(dc,a+2,y+2,32,32,P.hover,10);
+      text(dc,bold,P.text,a,y,36,36,i?L"+":L"\u2212",DT_CENTER);
+      hot(a,y,36,36,i?up:dn);
     }
-    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.18  \u00b7  UCI engine");
+  }
+  void paintSidebar(HDC dc,int h) {
+    box(dc,0,TOP,240,h-TOP,P.sidebar);
+    box(dc,239,TOP,1,h-TOP,P.line);
+    frame(dc,26,TOP+30,33,30,P.text,30);
+    for(int i=0;i<2;i++) box(dc,35+11*i,TOP+39,5,9,P.text,5);
+    text(dc,btn,P.text,73,TOP+23,150,43,L"Tritium");
+    text(dc,small,P.muted,26,TOP+92,196,22,L"SETTINGS");
+    int y=TOP+126;
+    const wchar_t* symbols[]={L"\ue80f",L"\ue9d9",L"\ue790",L"\ue7fc",L"\ue939",L"\ue946"};
+    for (int i=0;i<PAGE_COUNT;i++) {
+      bool sel=i==page;
+      if (sel || over(14,y,212,43)) box(dc,14,y,212,43,sel?P.sel:P.hover,14);
+      text(dc,icons,sel?P.accent:P.muted,25,y,26,43,symbols[i],DT_CENTER);
+      text(dc,font,sel?P.accent:P.text,66,y,154,43,pages[i]);
+      hot(14,y,212,43,A_PAGE,i);
+      y+=48;
+    }
+    separator(dc,22,h-82,196);
+    text(dc,icons,P.muted,24,h-69,28,50,L"\ue72b",DT_CENTER);
+    text(dc,font,over(16,h-69,208,50)?P.accent:P.text,66,h-69,148,50,L"Back to home");
+    hot(16,h-69,208,50,A_ATTACH_BACK);
   }
 
   void topBar(HDC dc,int w) {
@@ -247,82 +265,115 @@ struct Desktop {
   }
 
   void paintGeneral(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"This app on this computer",nullptr);
-    rowText(dc,x,y,w,L"Engine",nullptr);
-    text(dc,small,P.muted,x+w-220,y,220,24,L"UCI",DT_RIGHT); y+=46;
-    separator(dc,x,y,w); y+=14;
-    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.18",DT_RIGHT); y+=46;
-    separator(dc,x,y,w); y+=14;
-    rowText(dc,x,y,w,L"Appearance",nullptr);
-    pillButton(dc,x+w-110,y,100,darkTheme?L"Dark":L"Light",false,A_THEME); y+=50;
+    y=header(dc,x,y,w,L"General",L"Your engine, display and training preferences.");
+    int gap=16,half=(w-gap)/2;
+    for (int i=0;i<2;i++) {
+      int xx=x+i*(half+gap);
+      card(dc,xx,y,half,120);
+      text(dc,small,P.muted,xx+22,y+18,half-44,24,i?L"ENGINE MEMORY":L"TARGET ELO");
+      text(dc,heading,P.text,xx+22,y+47,half-44,46,i?std::to_wstring(opt("Hash"))+L" MB":
+        elo()>=2800?L"Full strength":std::to_wstring(elo()));
+    }
+    y+=140;
+    card(dc,x,y,w,237);
+    const wchar_t* descriptions[]={L"Adjust playing strength and resources.",L"Choose a light or dark workspace.",L"Manage the optional training coach."};
+    for (int i=0;i<3;i++) {
+      int yy=y+79*i;
+      if (i) separator(dc,x+22,yy,w-44);
+      if (over(x+4,yy+3,w-8,73)) box(dc,x+4,yy+3,w-8,73,P.hover,15);
+      rowText(dc,x+22,yy+17,w-44,pages[i+1],descriptions[i]);
+      text(dc,icons,P.muted,x+w-54,yy,30,79,L"\ue76c",DT_CENTER);
+      hot(x+4,yy+3,w-8,73,A_PAGE,i+1);
+    }
   }
 
   void paintEngine(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Engine options",nullptr);
-    int e=elo();
-    text(dc,bold,P.text,x,y,w-260,24,L"Target Elo");
-    wchar_t val[40];
-#if TRITIUM_ELO_LOCK
-    _snwprintf_s(val,40,_TRUNCATE,L"%d (locked)",e);
-#else
-    if (e>=2800) wcscpy_s(val,40,L"2800 - Full strength"); else _snwprintf_s(val,40,_TRUNCATE,L"%d",e);
-#endif
-    text(dc,bold,P.accent,x+w-220,y,220,24,val,DT_RIGHT);
-    y+=36;
-    int sx=x, sw=420, sy=y+8, sh=8;
-    eloX=sx; eloW=sw;
-    box(dc,sx,sy,sw,sh,P.line,4);
-    int pos = e<=800 ? 0 : (e>=2800 ? sw : (e-800)*sw/2000);
-    box(dc,sx,sy,pos,sh,P.accent,4);
-    box(dc,sx+pos-7,sy-3,14,14,P.accentText,7); frame(dc,sx+pos-7,sy-3,14,14,P.accent,7);
-    if (!TRITIUM_ELO_LOCK) hot(sx-10,sy-10,sw+20,32,A_ELO);
+    y=header(dc,x,y,w,L"Engine",L"Set a strength target and choose how Tritium searches.");
+    int e=elo(),sx=x+26,sw=w-52,sy=y+66;
+    card(dc,x,y,w,122);
+    text(dc,bold,P.text,sx,y+18,206,26,L"Target Elo");
+    wstring val=e>=2800?L"Full strength":std::to_wstring(e);
+    if (TRITIUM_ELO_LOCK) val+=L" (locked)";
+    text(dc,bold,P.accent,x+w-248,y+18,222,26,val,DT_RIGHT);
+    eloX=sx;eloW=sw;
+    box(dc,sx,sy,sw,6,P.line,6);
+    int pos=std::clamp((e-800)*sw/2000,0,sw);
+    if (pos) box(dc,sx,sy,pos,6,P.accent,6);
+    box(dc,sx+pos-10,sy-7,20,20,P.accent,20);
+    box(dc,sx+pos-5,sy-2,10,10,P.accentText,10);
+    if (!TRITIUM_ELO_LOCK) hot(sx-10,sy-14,sw+20,34,A_ELO);
     text(dc,small,P.muted,sx,sy+18,60,20,L"800");
+    text(dc,small,P.muted,sx,sy+18,sw,20,L"Estimated skill tiers",DT_CENTER);
     text(dc,small,P.muted,sx+sw-60,sy+18,60,20,L"2800",DT_RIGHT);
-    y+=58;
-    separator(dc,x,y,w); y+=16;
-    text(dc,bold,P.text,x,y,w,24,L"Resources"); y+=32;
-    rowText(dc,x,y,w,L"Hash (MB)",nullptr); spin(dc,x+w-210,y,opt("Hash"),A_HASH_DN,A_HASH_UP,0); y+=46;
-    rowText(dc,x,y,w,L"Threads",nullptr); spin(dc,x+w-210,y,opt("Threads"),A_THREADS_DN,A_THREADS_UP,0); y+=46;
-    rowText(dc,x,y,w,L"MultiPV",nullptr); spin(dc,x+w-210,y,opt("MultiPV"),A_MPV_DN,A_MPV_UP,0); y+=46;
-    separator(dc,x,y,w); y+=14;
-    bool human=std::string(UCI::Options["HumanLike"])==std::string("true");
-    rowText(dc,x,y,w,L"Human-like play",nullptr);
-    toggle(dc,x+w-56,y+2,human); hot(x+w-70,y-4,90,40,A_HUMAN); y+=46;
+    y+=138;
+    card(dc,x,y,w,264);
+    const wchar_t* labels[]={L"Hash memory",L"CPU threads",L"Analysis lines",L"Human-like play"};
+    const wchar_t* details[]={L"Search cache size in MB",L"Workers available for search",L"Candidate lines to show (MultiPV)",L"Use the human move selection model"};
+    const char* options[]={"Hash","Threads","MultiPV"};
+    for(int i=0;i<4;++i) {
+      int yy=y+i*66;
+      if (i) separator(dc,x+22,yy,w-44);
+      rowText(dc,x+22,yy+11,w-44,labels[i],details[i]);
+      if (i<3) spin(dc,x+w-176,yy+15,opt(options[i]),A_HASH_DN+i*2,A_HASH_UP+i*2);
+      else {
+        toggle(dc,x+w-68,yy+20,std::string(UCI::Options["HumanLike"])=="true");
+        hot(x+w-82,yy+10,76,46,A_HUMAN);
+      }
+    }
   }
-
   void paintAppearance(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Appearance",nullptr);
-    rowText(dc,x,y,w,L"Theme",nullptr);
-    int bx=x+w-190;
-    box(dc,bx,y-2,90,34,darkTheme?P.accent:P.panel,10); frame(dc,bx,y-2,90,34,darkTheme?P.accent:P.line,10);
-    text(dc,bold,darkTheme?P.accentText:P.text,bx,y-2,90,34,L"Dark",DT_CENTER); hot(bx,y-2,90,34,A_THEME);
-    box(dc,bx+94,y-2,90,34,!darkTheme?P.accent:P.panel,10); frame(dc,bx+94,y-2,90,34,!darkTheme?P.accent:P.line,10);
-    text(dc,bold,!darkTheme?P.accentText:P.text,bx+94,y-2,90,34,L"Light",DT_CENTER); hot(bx+94,y-2,90,34,A_THEME);
-    y+=50;
+    y=header(dc,x,y,w,L"Appearance",L"Choose a theme for Tritium and Deuterium.");
+    int half=(w-20)/2;
+    for(int i=0;i<2;i++) {
+      int xx=x+i*(half+20);
+      bool active=darkTheme==(i==0);
+      auto paper=i?RGB(244,245,248):RGB(16,18,21);
+      auto block=i?RGB(217,220,226):RGB(50,53,59);
+      card(dc,xx,y,half,202);
+      box(dc,xx+14,y+14,half-28,122,paper,14);
+      box(dc,xx+25,y+26,half/4,98,block,10);
+      for(int j=0;j<3;j++) box(dc,xx+36+half/4,y+26+j*36,half-half/4-61,26,block,8);
+      box(dc,xx+32,y+39,half/4-14,13,i?RGB(37,94,86):RGB(133,228,200),6);
+      text(dc,bold,P.text,xx+22,y+148,half-74,38,i?L"Light":L"Dark");
+      if (active) text(dc,icons,P.accent,xx+half-60,y+148,40,38,L"\ue73e",DT_CENTER);
+      frame(dc,xx,y,half,202,active?P.accent:over(xx,y,half,202)?P.muted:P.line,21);
+      if (!active) hot(xx,y,half,202,A_THEME);
+    }
   }
-
   void paintDeuterium(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Deuterium",nullptr);
-    rowText(dc,x,y,w,L"Status",nullptr);
-    text(dc,small,P.muted,x+w-160,y,160,24,L"optional",DT_RIGHT); y+=46;
-    separator(dc,x,y,w); y+=14;
-    rowText(dc,x,y,w,L"Game-data sharing",nullptr);
-    text(dc,small,P.muted,x+w-160,y,160,24,L"external",DT_RIGHT); y+=46;
+    y=header(dc,x,y,w,L"Deuterium",L"Practise chess tactics with the offline coach.");
+    bool linked=Deuterium::attached();
+    card(dc,x,y,w,184);
+    rowText(dc,x+22,y+20,w-44,L"Training plugin",L"30 exercises for attack and defence");
+    text(dc,font,linked?P.accent:P.muted,x+w-176,y+22,154,25,linked?L"Attached":L"Not attached",DT_RIGHT);
+    separator(dc,x+22,y+84,w-44);
+    if (linked) pillButton(dc,x+22,y+114,172,L"Start practice",true,A_PRACTICE);
+    pillButton(dc,x+(linked?206:22),y+114,200,linked?L"Manage Deuterium":L"Open Deuterium",!linked,A_DEUTERIUM);
+    text(dc,small,P.muted,x,y+202,w,26,L"Practice stays on this device. No game data is sent.");
   }
-
   void paintFeedback(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Feedback",nullptr);
+    y=header(dc,x,y,w,L"Feedback",L"Tell Evan what worked or what needs attention.");
     feedbackEdit=true;
-    MoveWindow(edit,(int)(x*Ui),(int)(y*Ui),(int)((w-40)*Ui),(int)(160*Ui),TRUE);
-    ShowWindow(edit,SW_SHOW);
-    pillButton(dc,x,y+176,180,L"Open email draft",true,A_SEND);
+    card(dc,x,y,w,194);
+    if (edit) {
+      MoveWindow(edit,int((x+16)*Ui),int((y+14)*Ui),int((w-32)*Ui),int(165*Ui),TRUE);
+      ShowWindow(edit,SW_SHOW);
+    }
+    text(dc,small,P.muted,x,y+212,w,28,L"Review the draft in your mail app before sending. Your email address will be visible.");
+    pillButton(dc,x,y+264,196,L"Open email draft",true,A_SEND);
   }
-
   void paintAbout(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"About Tritium",nullptr);
-    rowText(dc,x,y,w,L"License",nullptr); text(dc,small,P.muted,x+w-160,y,160,24,L"GPL-3.0",DT_RIGHT); y+=46;
-    separator(dc,x,y,w); y+=14;
-    rowText(dc,x,y,w,L"Repository",nullptr); text(dc,small,P.muted,x+w-160,y,160,24,L"public",DT_RIGHT); y+=46;
+    y=header(dc,x,y,w,L"About Tritium",L"Adaptive chess intelligence");
+    card(dc,x,y,w,216);
+    const wchar_t* labels[]={L"Desktop version",L"Engine protocol",L"License"};
+    wstring version(engineVersion.begin(),engineVersion.end());
+    const wchar_t* values[]={version.c_str(),L"UCI",L"GPL-3.0"};
+    for(int i=0;i<3;++i) {
+      int yy=y+72*i;
+      if (i) separator(dc,x+22,yy,w-44);
+      text(dc,font,P.text,x+22,yy,w/2,72,labels[i]);
+      text(dc,font,P.muted,x+w/2,yy,w/2-22,72,values[i],DT_RIGHT);
+    }
   }
 
   void spacedText(HDC dc,HFONT face,COLORREF color,int centre,int y,const wchar_t* label,int tracking) {
@@ -338,118 +389,42 @@ struct Desktop {
     SelectObject(dc,old);
   }
 
-  static constexpr unsigned char kHomeWave[30][60] = {
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,9,14,19,20,19,15,13,12,13,12,9,5,1,0,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,6,13,22,30,36,38,36,30,26,25,27,25,21,15,8,2,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,6,9,12,19,30,44,56,64,66,62,53,47,46,49,47,41,31,21,11,3,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,10,16,22,27,38,54,74,88,96,96,90,77,70,69,74,72,65,52,38,23,11,1,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,8,19,30,40,48,62,82,106,120,126,122,112,97,89,89,96,96,89,74,57,38,20,8,2},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,12,28,45,58,66,82,104,128,142,145,137,124,107,99,99,108,109,103,89,70,48,28,13,6},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,2,17,40,61,76,82,94,113,135,146,146,136,121,103,94,95,105,108,104,92,75,53,33,16,9},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,5,9,11,9,4,0,5,23,51,75,88,88,93,104,121,128,127,115,101,84,76,76,85,90,89,80,68,49,32,17,10},
-    {0,0,0,2,5,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,6,14,22,27,26,19,13,16,38,71,98,107,99,94,96,106,109,104,92,78,63,56,57,65,71,73,69,61,46,32,19,12},
-    {0,0,3,12,17,13,7,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,13,23,35,45,49,44,37,40,64,98,125,128,111,96,88,92,90,83,71,58,45,39,40,48,54,59,58,54,43,32,20,15},
-    {0,0,11,25,32,27,18,10,8,6,4,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,8,17,28,42,56,66,67,65,70,93,124,147,145,121,98,85,85,80,72,59,47,36,31,32,40,46,52,53,52,43,34,23,17},
-    {0,0,20,40,50,43,32,22,19,16,12,7,3,0,0,0,0,0,0,0,0,0,0,0,0,0,3,8,16,26,39,55,68,77,83,91,109,130,142,133,108,84,70,68,63,55,44,34,25,21,23,29,35,41,43,43,36,29,20,16},
-    {0,3,28,52,66,60,49,39,35,30,24,16,9,4,1,0,1,1,0,0,0,0,0,0,0,0,0,4,9,16,26,39,51,63,73,82,94,104,106,96,76,58,49,48,44,38,30,22,16,13,14,19,24,28,30,31,26,21,15,11},
-    {0,4,32,59,75,71,61,52,50,44,35,24,15,8,3,2,3,2,0,0,0,0,0,0,0,0,0,0,0,3,9,17,26,35,44,52,58,60,57,48,36,28,25,25,23,20,15,10,6,4,5,8,11,15,16,17,14,11,7,5},
-    {0,3,30,56,74,72,67,61,62,57,48,35,23,14,8,5,6,5,1,0,0,0,0,0,0,0,0,0,0,0,2,5,8,12,15,18,20,19,15,11,7,7,8,10,10,8,5,2,0,0,0,2,4,6,6,7,5,3,0,0},
-    {0,0,22,45,61,62,62,62,67,66,58,46,34,22,15,12,12,11,7,3,0,0,0,0,4,9,14,17,18,16,15,14,14,12,10,7,4,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,14,33,47,52,59,68,80,84,80,69,56,41,32,28,29,28,26,21,17,15,17,24,35,46,57,62,62,56,50,46,42,34,26,17,9,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,7,22,36,44,57,74,94,105,108,100,86,68,57,53,57,59,58,53,49,46,49,61,79,97,112,118,114,102,90,80,72,60,46,33,22,12,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,3,16,30,40,58,81,108,126,135,131,118,98,87,85,94,101,104,100,93,87,90,104,125,145,159,161,150,130,110,94,82,68,52,38,25,16,8,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,10,22,32,51,76,105,129,145,147,139,121,112,115,132,144,150,147,138,126,124,134,152,165,171,165,149,123,99,80,66,53,40,28,19,12,6,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,4,14,23,38,61,89,115,136,145,143,129,127,137,161,178,189,186,174,155,146,145,153,156,153,143,125,102,80,63,52,42,32,23,15,8,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,5,11,23,41,65,89,113,127,130,123,126,141,169,189,202,198,185,161,145,136,139,137,136,129,118,103,88,77,70,64,56,44,29,15,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,3,11,24,41,62,83,98,104,102,109,127,155,175,187,184,171,146,128,119,129,142,157,163,163,158,151,147,144,140,129,107,74,39,13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,2,10,22,36,53,65,71,72,80,96,120,137,147,145,134,112,99,100,130,167,205,227,236,236,234,233,232,229,216,183,129,70,24,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,1,8,17,28,36,41,43,51,65,84,97,106,104,96,79,72,84,129,185,239,255,255,255,255,255,255,255,255,231,165,91,33,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,1,6,12,16,20,22,29,40,53,63,70,69,63,51,48,63,108,163,214,243,255,255,255,255,255,255,243,212,153,86,31,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,3,6,9,11,16,24,34,42,47,47,42,34,31,41,72,110,144,164,172,173,172,172,172,172,165,145,105,59,21,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,1,3,6,11,18,23,26,26,24,18,15,19,32,50,66,76,79,79,79,79,79,79,76,67,48,26,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,6,9,11,11,9,6,4,4,7,12,17,20,21,20,20,20,20,20,19,17,11,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
-  };
+  bool motion=true;
+  uint32_t* pixels=nullptr;
+  int pixelWidth=0,pixelHeight=0;
 
   void paintHome(HDC dc,int w,int h) {
-    double cx=w/2.0, cy=h*0.29;
-    double rx=w*0.106, ry=rx*0.75, R=(rx+ry)/2.0;
-    double band=6.5;
-    double eyeW=rx*0.095, eyeH=ry*0.27, eyeDX=rx*0.365, eyeCY=cy;
-    double mx=(double)mouseX, my=(double)mouseY;
-    double shx=0, shy=0;
-    if (mouseX!=0 || mouseY!=0) {
-      double dxm=mx-cx, dym=my-cy; double hl=std::sqrt(dxm*dxm+dym*dym);
-      if (hl>1.0) { double s=std::min(1.0,hl/(R*0.35))*R*0.16; shx=dxm/hl*s; shy=dym/hl*s; }
+    if (!pixels || w<400 || h<320) return;
+    const double clock=nowS();
+    const double progress=trans==1?std::clamp((clock-transT)/.72,0.,1.):-1.;
+    GdiFlush();
+    HomeWave::draw(pixels,pixelWidth,pixelHeight,w,h,TOP,Ui,darkTheme,motion?clock*.58:0,
+                   motion?mouseX:-1,mouseY,progress,transX,transY,false);
+    // Match the ring and eyes from the application icon. The ring stays
+    // stationary while the gaze follows the cursor within its inner bounds.
+    const int block=std::clamp(h-TOP,500,880);
+    const double cx=w*.5,cy=TOP+(h-TOP)*.5-block*.205;
+    const double rx=block*.122,ry=rx*.92;
+    const double dx=mouseX-cx,dy=mouseY-cy;
+    const double gaze=(mouseX<0 || !motion)?0:rx*.095/std::max(rx,std::hypot(dx,dy));
+    int margin=int((rx*1.10)*Ui)+2;
+    for (int y=std::max(0,int(cy*Ui)-margin);y<std::min(pixelHeight,int(cy*Ui)+margin);++y) {
+      for (int x=std::max(0,int(cx*Ui)-margin);x<std::min(pixelWidth,int(cx*Ui)+margin);++x) {
+        const double ax=x/Ui-cx,ay=y/Ui-cy;
+        double ring=(std::abs(std::sqrt(ax*ax/(rx*rx)+ay*ay/(ry*ry))-1.)-.044)*ry;
+        double ex=(std::abs(ax-dx*gaze)-rx*.33)/.13,ey=(ay-dy*gaze+ry*.12)/.21;
+        double eye=(std::sqrt(ex*ex+ey*ey)-rx)*.13;
+        double alpha=std::clamp(.5-std::min(ring,eye)*Ui,0.,1.);
+        if (alpha>0) {
+          auto& px=pixels[y*pixelWidth+x];
+          px=uint32_t((px&255)*(1-alpha)+(darkTheme?255:20)*alpha)*0x010101u;
+        }
+      }
     }
-    auto eyeAt=[&](int side,double &ex,double &ey) {
-      ex=cx+side*eyeDX; ey=eyeCY;
-      if (mouseX==0 && mouseY==0) return;
-      double dx=mx-ex, dy=my-ey; double len=std::sqrt(dx*dx+dy*dy);
-      double s=std::min(1.0,len/(R*0.35))*R*0.26;
-      if (len>1.0) { ex+=dx/len*s; ey+=dy/len*s; }
-    };
-    double ex1,ey1,ex2,ey2; eyeAt(-1,ex1,ey1); eyeAt(1,ex2,ey2);
-    double tt=(double)(GetTickCount64()%1000000)/1000.0;
-    int bw=340, bh=50, bx=(w-bw)/2, b1y=h-200, b2y=b1y+bh+14;
-
-    int pw=(int)(w*Ui), ph=(int)(h*Ui);
-    BITMAPINFO bmi{};
-    bmi.bmiHeader.biSize=sizeof(BITMAPINFOHEADER);
-    bmi.bmiHeader.biWidth=pw; bmi.bmiHeader.biHeight=-ph;
-    bmi.bmiHeader.biPlanes=1; bmi.bmiHeader.biBitCount=32; bmi.bmiHeader.biCompression=BI_RGB;
-    void* bits=nullptr;
-    HDC md=CreateCompatibleDC(dc);
-    HBITMAP bm=CreateDIBSection(dc,&bmi,DIB_RGB_COLORS,&bits,nullptr,0);
-    HGDIOBJ obm=SelectObject(md,bm);
-    DWORD bgc=(DWORD)(GetRValue(P.window) | (GetGValue(P.window)<<8) | (GetBValue(P.window)<<16));
-    DWORD* px=(DWORD*)bits;
-    for (int i=0;i<pw*ph;i++) px[i]=bgc;
-    const int G=6;
-    for (int gy=TOP+6; gy<h-6; gy+=G) for (int gx=4; gx<w-4; gx+=G) {
-      if (gx>=bx-4 && gx<bx+bw+4 && ((gy>=b1y-4&&gy<b1y+bh+4)||(gy>=b2y-4&&gy<b2y+bh+4))) continue;
-      double dx=gx-cx-shx, dy=gy-cy-shy;
-      double qx=dx/rx, qy=dy/ry, q=std::sqrt(qx*qx+qy*qy);
-      double d=std::fabs(q-1.0)*R;
-      double b=0.0;
-      if (d<band) b=1.0; else { double t=(d-band)/(R*0.12); b=std::exp(-t*t); }
-      for (int k=0;k<2;k++) {
-        double ex=k?ex2:ex1, ey=k?ey2:ey1;
-        double u=(gx-ex)/eyeW, v=(gy-ey)/eyeH, q2=std::sqrt(u*u+v*v);
-        double bb = q2<=1.0 ? 1.0 : std::exp(-std::pow(((q2-1.0)*eyeH)/(R*0.08),2));
-        if (bb>b) b=bb;
-      }
-      if (q > 1.0 + band/R) {
-        double fx=(gx/(double)w)*60.0-0.5 + tt*3.0;
-        double fy=(gy/(double)h)*30.0-0.5 + tt*0.6;
-        int x0=(int)std::floor(fx), y0=(int)std::floor(fy);
-        double tx=fx-x0, ty=fy-y0;
-        auto at=[&](int ix,int iy)->double { ix=((ix%60)+60)%60; iy=((iy%30)+30)%30; return kHomeWave[iy][ix]/255.0; };
-        double f=(at(x0,y0)*(1-tx)+at(x0+1,y0)*tx)*(1-ty)+(at(x0,y0+1)*(1-tx)+at(x0+1,y0+1)*tx)*ty;
-        double bg=0.025+0.64*f;
-        if (bg>b) b=bg;
-      }
-      if (trans==1) {
-        double ddx=gx-transX, ddy=gy-transY; double dr=std::sqrt(ddx*ddx+ddy*ddy);
-        double age=nowS()-transT;
-        double ring=std::exp(-std::pow((dr-age*900.0)/70.0,2));
-        double rb=ring*std::max(0.0,1.0-age/0.72);
-        if (rb>b) b=rb;
-      }
-      if (b<0.025) continue;
-      if (b>1.0) b=1.0;
-      int v;
-      if (darkTheme) v=(int)(255*b); else v=(int)(250 - (250-24)*b);
-      double rad=1.15+0.75*b;
-      int pcx=(int)(gx*Ui), pcy=(int)(gy*Ui), pr=(int)(rad*Ui+0.5);
-      DWORD col=(DWORD)((v<<16)|(v<<8)|v);
-      for (int yy=-pr; yy<=pr; ++yy) { int y=pcy+yy; if (y<0||y>=ph) continue; int dy2=yy*yy; DWORD* row=px+y*pw; for (int xx=-pr; xx<=pr; ++xx) if (xx*xx+dy2<=pr*pr) { int x=pcx+xx; if (x>=0&&x<pw) row[x]=col; } }
-    }
-    BitBlt(dc,0,0,pw,ph,md,0,0,SRCCOPY);
-    SelectObject(md,obm); DeleteObject(bm); DeleteDC(md);
-
-    spacedText(dc,word,darkTheme?RGB(244,244,248):RGB(20,20,24),w/2,(int)(h*0.452),L"TRITIUM",16);
-    spacedText(dc,small,darkTheme?RGB(186,186,194):RGB(100,101,110),w/2,(int)(h*0.612),L"ADAPTIVE CHESS INTELLIGENCE",4);
+    int title=int(cy+ry+block*.042);
+    int bw=340,bh=50,bx=(w-bw)/2,b1y=title+100+block/30,b2y=b1y+bh+14;
+    spacedText(dc,word,darkTheme?RGB(244,244,248):RGB(20,20,24),w/2,title,L"TRITIUM",16);
+    spacedText(dc,small,darkTheme?RGB(186,186,194):RGB(100,101,110),w/2,title+64,L"ADAPTIVE CHESS INTELLIGENCE",4);
 
     bool hov1 = mouseX>=bx && mouseX<bx+bw && mouseY>=b1y && mouseY<b1y+bh;
     bool hov2 = mouseX>=bx && mouseX<bx+bw && mouseY>=b2y && mouseY<b2y+bh;
@@ -467,11 +442,12 @@ struct Desktop {
   void paint(HDC dc,int w,int h) {
     clientW=w; clientH=h; hots.clear(); feedbackEdit=false;
     box(dc,0,0,w,h,P.window);
-    if (home) { topBar(dc,w); paintHome(dc,w,h); if (!feedbackEdit) ShowWindow(edit,SW_HIDE); return; }
-    if (attachView) { topBar(dc,w); paintAttachView(dc,w,h); if (!feedbackEdit) ShowWindow(edit,SW_HIDE); return; }
+    if (home) { topBar(dc,w); paintHome(dc,w,h); if (!feedbackEdit && edit) ShowWindow(edit,SW_HIDE); return; }
+    if (attachView) { topBar(dc,w); paintAttachView(dc,w,h); if (!feedbackEdit && edit) ShowWindow(edit,SW_HIDE); return; }
+    box(dc,0,TOP,w,h-TOP,darkTheme?RGB(10,12,15):P.window);
     paintSidebar(dc,h);
     topBar(dc,w);
-    int x=286, y=26+TOP, cw=w-x-30;
+    int cw=std::min(w-320,820), x=240+(w-240-cw)/2, y=TOP+std::clamp((h-552)/4,22,72);
     switch (page) {
       case 0: paintGeneral(dc,x,y,cw); break;
       case 1: paintEngine(dc,x,y,cw); break;
@@ -480,7 +456,7 @@ struct Desktop {
       case 4: paintFeedback(dc,x,y,cw); break;
       case 5: paintAbout(dc,x,y,cw); break;
     }
-    if (!feedbackEdit) ShowWindow(edit,SW_HIDE);
+    if (!feedbackEdit && edit) ShowWindow(edit,SW_HIDE);
   }
 
   void render() {
@@ -490,7 +466,21 @@ struct Desktop {
     static HDC dc=nullptr; static HBITMAP buffer=nullptr; static HGDIOBJ old=nullptr; static int bw=0,bh=0;
     if (!dc || bw!=r.right || bh!=r.bottom) {
       if (dc) { SelectObject(dc,old); DeleteObject(buffer); DeleteDC(dc); }
-      dc=CreateCompatibleDC(dst); buffer=CreateCompatibleBitmap(dst,r.right,r.bottom); old=SelectObject(dc,buffer); bw=r.right; bh=r.bottom;
+      dc=CreateCompatibleDC(dst);
+      pixelWidth=bw=r.right;pixelHeight=bh=r.bottom;
+      BITMAPINFO bmi{};
+      auto& bi=bmi.bmiHeader;
+      bi.biSize=sizeof(bi);bi.biWidth=bw;bi.biHeight=-bh;
+      bi.biPlanes=1;bi.biBitCount=32;bi.biCompression=BI_RGB;
+      void* bits=nullptr;
+      buffer=CreateDIBSection(dst,&bmi,DIB_RGB_COLORS,&bits,nullptr,0);
+      if (!buffer || !dc) {
+        if (buffer) DeleteObject(buffer);
+        if (dc) DeleteDC(dc);
+        dc=nullptr;EndPaint(win,&ps);return;
+      }
+      pixels=static_cast<uint32_t*>(bits);
+      old=SelectObject(dc,buffer);
     }
     paint(dc,(int)(r.right/Ui),(int)(r.bottom/Ui));
     double fade=0;
@@ -503,16 +493,18 @@ struct Desktop {
 
   double nowS() const { return (double)GetTickCount64()/1000.0; }
   void startTransition(int to) {
-    trans=1; transTo=to; transT=nowS(); transX=clientW/2.0;
-    double hh=clientH;
-    transY=(to==1)? hh-200+25 : hh-200+50+14+25;
-    SetTimer(win,1,25,nullptr);
+    if (!motion) {
+      home=false;attachView=to==2;page=0;invalidate();return;
+    }
+    trans=1;transTo=to;transT=nowS();
+    transX=mouseX;transY=mouseY;
+    SetTimer(win,1,16,nullptr);
     invalidate();
   }
   void tick() {
     if (trans==1) { if (nowS()-transT>=0.72) { home=false; if (transTo==1) { attachView=false; page=0; } else attachView=true; trans=2; transT=nowS(); } invalidate(); }
-    else if (trans==2) { if (nowS()-transT>=0.35) { trans=0; SetTimer(win,1,70,nullptr); } invalidate(); }
-    else if (home) invalidate();
+    else if (trans==2) { if (nowS()-transT>=0.35) { trans=0; KillTimer(win,1); } invalidate(); }
+    else if (home && !IsIconic(win)) invalidate();
   }
   void fadeBlack(HDC dc,int w,int h,double alpha) {
     if (alpha<=0.01) return;
@@ -527,7 +519,7 @@ struct Desktop {
     double t=(double)(clickX-eloX)/eloW; t=std::max(0.0,std::min(1.0,t));
     int v=800+(int)(t*2000+0.5);
     UCI::Options["Elo"].set(std::to_string(v));
-    saveEngineSettings();
+    if (!dragging) saveEngineSettings();
     invalidate();
   }
 
@@ -547,19 +539,24 @@ struct Desktop {
       case A_MPV_UP: UCI::Options["MultiPV"].set(std::to_string(std::min(224,opt("MultiPV")+1))); invalidate(); break;
       case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
         UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
+      case A_DEUTERIUM: case A_PRACTICE:
+        if (!Deuterium::launch(action==A_PRACTICE && Deuterium::attached()))
+          MessageBoxW(win,L"Could not open Deuterium.",L"Tritium",MB_OK|MB_ICONERROR);
+        break;
       case A_SEND: sendFeedback(); break;
       case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
       case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
-      case A_ATTACH_BACK: attachView=false; home=true; invalidate(); break;
+      case A_ATTACH_BACK: attachView=false; home=true; if (motion) SetTimer(win,1,25,nullptr); invalidate(); break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
     }
-    saveEngineSettings();
+    if (action>=A_HASH_DN && action<=A_HUMAN) saveEngineSettings();
   }
 
   void click(int x,int y) {
     x=(int)(x/Ui); y=(int)(y/Ui);
+    mouseX=x;mouseY=y;
     if (trans) return;
     for (size_t i=0;i<hots.size();++i) {
       RECT &r=hots[i].r;
@@ -590,6 +587,9 @@ struct Desktop {
   }
 
   void create() {
+    BOOL enabled=TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);
+    motion=enabled!=FALSE;
     applyTheme(loadDark());
     font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD); btn=face(18,FW_SEMIBOLD); word=face(46,FW_SEMIBOLD);
     edit=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN,
@@ -598,13 +598,14 @@ struct Desktop {
     SendMessageW(edit,EM_SETLIMITTEXT,450,0);
     ShowWindow(edit,SW_HIDE);
   }
-  void close() { for (HFONT f : {font,bold,heading,small,btn,word}) DeleteObject(f); }
+  void close() { if (dragging && win) saveEngineSettings(); for (HFONT f : {font,bold,heading,small,btn,word,icons}) DeleteObject(f); }
 };
 
 Desktop app;
 
 LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
+    case WM_ACTIVATE: if (LOWORD(w)!=WA_INACTIVE) InvalidateRect(hwnd,nullptr,FALSE); break;
     case WM_CREATE: app.win=hwnd; app.create(); return 0;
     case WM_GETMINMAXINFO: {
       auto* mm=reinterpret_cast<MINMAXINFO*>(l);
@@ -630,14 +631,28 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       if (L) return HTLEFT; if (R) return HTRIGHT; if (T) return HTTOP; if (B) return HTBOTTOM;
       return HTCLIENT;
     }
+    case WM_SETCURSOR: {
+      if (LOWORD(l)!=HTCLIENT) break;
+      POINT pt;
+      if (!GetCursorPos(&pt) || !ScreenToClient(hwnd,&pt)) break;
+      pt.x=LONG(pt.x/Ui);pt.y=LONG(pt.y/Ui);
+      for (auto hit:app.hots) if (PtInRect(&hit.r,pt)) {
+        SetCursor(LoadCursorW(nullptr,MAKEINTRESOURCEW(32649)));return TRUE;
+      }
+      break;
+    }
     case WM_LBUTTONDOWN: app.click(LOWORD(l),HIWORD(l)); return 0;
+    case WM_MOUSELEAVE: app.mouseX=app.mouseY=-1;app.invalidate();return 0;
     case WM_MOUSEMOVE: {
+      TRACKMOUSEEVENT track{sizeof(track),TME_LEAVE,hwnd,0};
+      TrackMouseEvent(&track);
       int lx=(int)(LOWORD(l)/Ui), ly=(int)(HIWORD(l)/Ui);
       app.mouseX=lx; app.mouseY=ly;
       if (app.dragging) app.setEloFromX(lx);
       app.invalidate();
       return 0; }
-    case WM_LBUTTONUP: if (app.dragging) { app.dragging=false; ReleaseCapture(); } return 0;
+    case WM_CAPTURECHANGED: if(app.dragging) saveEngineSettings(); app.dragging=false; return 0;
+    case WM_LBUTTONUP: if (app.dragging) { ReleaseCapture(); } return 0;
     case WM_COMMAND: return 0;
     case WM_TIMER: app.tick(); return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
@@ -682,7 +697,7 @@ int runNativeGui() {
   }
   ShowWindow(hwnd,SW_SHOW);
   setWindowIcons(hwnd);
-  SetTimer(hwnd,1,70,nullptr);
+  if (app.motion) SetTimer(hwnd,1,25,nullptr);
   MSG m;
   while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }
   return 0;
