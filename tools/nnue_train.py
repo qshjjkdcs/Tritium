@@ -240,6 +240,17 @@ def fit_head(net, rows, rng, args):
     return result
 
 
+def relative_drift(reference, candidate):
+    """RMSE in champion standard deviations on the same validation rows."""
+    a, b = np.asarray(reference, dtype=float), np.asarray(candidate, dtype=float)
+    if a.ndim != 1 or a.size < 2 or b.shape != a.shape or not np.isfinite(a).all():
+        raise ValueError('drift check needs paired finite champion evaluations')
+    scale = a.std()
+    if not np.isfinite(scale) or scale == 0:
+        raise ValueError('drift check needs nonconstant champion evaluations')
+    return np.sqrt(np.mean(np.square(b - a))) / scale if np.isfinite(b).all() else np.inf
+
+
 def report(net, candidate, val):
     if not val:
         return
@@ -295,7 +306,11 @@ def main():
     ap.add_argument('--batch', type=int, default=1)
     ap.add_argument('--wdl-mix', type=float, default=0.0,
                     help='with --target-field searchCp: fraction of WDL BCE mixed into the searchCp MSE')
+    ap.add_argument('--max-val-drift', type=float,
+                    help='reject quantized SGD epochs above this RMSE in champion validation standard deviations (0 to <1)')
     args = ap.parse_args()
+    if args.max_val_drift is not None and (args.anchored_head or not 0 <= args.max_val_drift < 1):
+        ap.error('--max-val-drift requires ordinary SGD and a finite limit in [0, 1)')
     if Path(args.out).exists() and Path(args.out).samefile(args.net):
         ap.error('refusing to overwrite the input net')
     if not (args.batch > 0 and args.epochs > 0 and 0 < args.lr < np.inf and (args.val_frac is None or 0 <= args.val_frac < 1)
@@ -355,16 +370,21 @@ def main():
 
     print('startpos raw before: %.1f' % eval_fen(f, 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'))
 
-    def val_loss(model):
-        if not val_idx:
-            return float('nan')
-        tot = 0.0
+    def validate(model):
+        scores = []
+        total = 0.0
         for i in val_idx:
             out, _ = forward(model, feats[i], bkts[i])
-            tot += sample_loss(out, rows[i], args.target_field, args.wdl_mix)[0]
-        return tot / len(val_idx)
+            scores.append(out)
+            total += sample_loss(out, rows[i], args.target_field, args.wdl_mix)[0]
+        return (total / len(scores) if scores else float('nan')), scores
 
-    best_val = val_loss(net)
+    best_val, reference = validate(net)
+    if args.max_val_drift is not None:
+        try:
+            relative_drift(reference, reference)
+        except ValueError as exc:
+            ap.error(str(exc))
     best_f = None
     print('val rows %d, val loss before %.4f' % (len(val_idx), best_val))
     total_steps = args.epochs * ((len(train_idx) + args.batch - 1) // args.batch)
@@ -427,13 +447,19 @@ def main():
                 for keys, dacc in grads['FW']:
                     f['FW'][keys] -= gf * dacc
                 f['FB'] -= gf * grads['FB']
-        vl = val_loss(quantize(f) if val_idx else f)
-        if vl < best_val:
+        vl, scores = validate(quantize(f) if val_idx else f)
+        eligible = True
+        if args.max_val_drift is not None:
+            drift = relative_drift(reference, scores)
+            eligible = drift <= args.max_val_drift
+            print('validation relative drift %.6f%s' % (drift, '' if eligible else ' rejected'))
+        improved = eligible and vl < best_val
+        if improved:
             best_val = vl
             best_f = {k: v.copy() for k, v in f.items()}
-        print('epoch %d loss %.4f val %.4f%s' % (ep + 1, loss / len(train_idx), vl, ' *best' if best_f is not None and vl == best_val else ''))
+        print('epoch %d loss %.4f val %.4f%s' % (ep + 1, loss / len(train_idx), vl, ' *best' if improved else ''))
     if val_idx and best_f is None:
-        print('no improvement, keeping champion')
+        print('no eligible improvement, keeping champion')
         write_net(net, args.out)
         return
     if best_f is not None:
