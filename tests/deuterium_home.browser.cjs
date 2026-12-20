@@ -43,7 +43,7 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
       await view('download').waitFor();
       const link=view('download').getByRole('link',{name:/Download for Windows/});
       assert.equal(await link.getAttribute('href'),
-        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.34-games/Deuterium.exe');
+        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.35/Deuterium.exe');
       assert.ok(await view('download').evaluate(el=>document.activeElement===el));
       if(process.env.VERIFY_DEUTERIUM_DOWNLOAD==='1' && width===1672){
         const [download]=await Promise.all([
@@ -52,7 +52,7 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
         assert.equal(download.suggestedFilename(),'Deuterium.exe');
         const bytes=require('node:fs').readFileSync(await download.path());
         assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
-          'c48c29f6ba199600565ec8dec00b7a039184c963a46397029dc719ac508e5449');
+          '1ad567219bba411ea3a74ce6aff0fd05df952f21c6a3640c80cce2a20c430626');
         requests.length=0;
       }
       await p.goBack();await view('home').waitFor();

@@ -4,6 +4,7 @@
 #include <string>
 #include <fstream>
 #include <filesystem>
+#include "subsystems.h"
 
 namespace Deuterium {
 inline std::wstring executable() {
@@ -14,23 +15,26 @@ inline std::wstring executable() {
   return path;
 }
 
-inline std::filesystem::path stateFile() {
+inline std::filesystem::path stateFile(const Subsystems::Module* module=nullptr) {
   auto path=std::filesystem::path(executable());
-  return path.empty()?path:path.parent_path()/L"deuterium-state.txt";
+  if (path.empty()) return {};
+  if (!module) return path.parent_path()/L"deuterium-state.txt";
+  if (Subsystems::find(module->id)!=module) return {};
+  return path.parent_path()/(std::string("tritium-plugin-")+module->id+".txt");
 }
 
-inline bool attached() {
-  std::ifstream file(stateFile(),std::ios::binary);
+inline bool attached(const Subsystems::Module* module=nullptr) {
+  std::ifstream file(stateFile(module),std::ios::binary);
   char bytes[11]{};
   file.read(bytes,sizeof(bytes));
   auto marker=std::string(bytes,size_t(file.gcount()));
   return marker=="attached" || marker=="attached\n" || marker=="attached\r\n";
 }
 
-inline bool save(bool on) {
-  auto path=stateFile();
+inline bool save(bool on,const Subsystems::Module* module=nullptr) {
+  auto path=stateFile(module);
   if (path.empty()) return false;
-  if (attached()) return on || DeleteFileW(path.c_str());
+  if (attached(module)) return on || DeleteFileW(path.c_str());
   if (!on) return GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES &&
                   GetLastError()==ERROR_FILE_NOT_FOUND;
   auto tmp=path.wstring()+L"."+std::to_wstring(GetCurrentProcessId())+L".tmp";

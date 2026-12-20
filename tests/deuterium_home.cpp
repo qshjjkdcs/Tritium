@@ -173,6 +173,8 @@ int main(int argc,char** argv) {
     assert(!a.attaching && a.attached && Deuterium::attached() && a.page==App::Home);
     a.motion=false;
     capture("attached");
+    a.click(int(52*Ui),int(18*Ui));render();
+    assert(a.attached && a.page==App::Home && !a.active && !a.attaching);
     assert(a.hots[3].action==A_DETACH && a.hots.back().action==A_TRAIN);
     hit(A_TRAIN);render();
     assert(a.page==App::Practice && !a.game.black && a.game.opponent==1400);
@@ -231,16 +233,20 @@ int main(int argc,char** argv) {
     a.check=[](const Subsystems::Module& m){return std::wstring(m.name);};
     for (auto& m:Subsystems::catalog) {
       assert(Subsystems::find(m.id)==&m);
+      assert(!std::filesystem::exists(Deuterium::stateFile(&m)));
       a.module=&m;
       a.mark=nullptr;
       render();
       assert(a.mark && a.hots.back().action==A_ATTACH);
       capture(m.id);
       hit(A_ATTACH);render();
-      assert(a.page==App::Setup && a.result==m.name && !a.attached);
-      hit(A_ATTACH);render();
+      assert(a.page==App::Setup && a.result==m.name && a.attached && Deuterium::attached(&m));
+      hit(A_HOME);render();
+      assert(a.hots.back().action==A_CHECK && a.attached && !Deuterium::attached());
+      hit(A_CHECK);render();assert(a.result==m.name);
+      hit(A_CHECK);render();
       hit(A_DETACH);render();
-      assert(a.page==App::Home && a.result.empty() && !std::filesystem::exists(Deuterium::stateFile()));
+      assert(a.page==App::Home && a.result.empty() && !a.attached && !std::filesystem::exists(Deuterium::stateFile(&m)));
     }
 
     a.close();

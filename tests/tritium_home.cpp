@@ -7,6 +7,7 @@ int main(int argc,char** argv) {
   assert(!std::filesystem::exists(Deuterium::stateFile()));
   auto settings=Deuterium::stateFile().parent_path()/L"tritium-settings.txt";
   assert(!std::filesystem::exists(settings));
+  for (auto& m:Subsystems::catalog) assert(!std::filesystem::exists(Deuterium::stateFile(&m)));
   installInterFonts(); UCI::init();
   HDC dc=CreateCompatibleDC(nullptr);
   Desktop ui;
@@ -59,7 +60,7 @@ int main(int argc,char** argv) {
     ui.home=false;
     for (bool dark:{true,false}) for (int page=0;page<PAGE_COUNT;++page) {
       applyTheme(dark);
-      ui.page=page;ui.paint(dc,w,h);GdiFlush();
+      ui.act(A_PAGE,page);ui.paint(dc,w,h);GdiFlush();
       size_t modules=0;
       for(auto hit:ui.hots) {
         if (hit.action==A_MODULE) assert(hit.param==long(modules++));
@@ -78,6 +79,40 @@ int main(int argc,char** argv) {
         std::fwrite(pixels,1,n,f);std::fclose(f);
       }
     }
+    auto boron=Subsystems::find("boron"), argon=Subsystems::find("argon");
+    assert(boron && argon);
+    ui.act(A_PAGE,PLUGINS_PAGE);
+    assert(std::count(ui.linkedPlugins.begin(),ui.linkedPlugins.end(),true)==0);
+    assert(Deuterium::save(true,boron) && Deuterium::save(true,argon) && Deuterium::save(true));
+    ui.refreshPlugins();
+    assert(ui.linkedPlugins[0] && ui.linkedPlugins[4] && ui.linkedPlugins[5]);
+    for (bool dark:{false,true}) {
+      applyTheme(dark);
+      ui.paint(dc,w,h);GdiFlush();
+      std::vector<long> order;
+      for (auto hit:ui.hots) {
+        if (hit.action==A_DEUTERIUM) order.push_back(-1);
+        if (hit.action==A_MODULE) order.push_back(hit.param);
+      }
+      assert((order==std::vector<long>{-1,3,4,0,1,2}));
+      if (argc>2 && w==1200) {
+        auto name=std::string(argv[2])+(dark?"-plugins-dark.bmp":"-plugins-light.bmp");
+        int n=ui.pixelWidth*ui.pixelHeight*4;
+        BITMAPFILEHEADER header{0x4D42,DWORD(54+n),0,0,54};
+        auto f=std::fopen(name.c_str(),"wb");assert(f);
+        std::fwrite(&header,sizeof(header),1,f);std::fwrite(&bi,sizeof(bi),1,f);
+        std::fwrite(pixels,1,n,f);std::fclose(f);
+      }
+    }
+    assert(Deuterium::save(false,boron));
+    ui.refreshPlugins();
+    assert(ui.linkedPlugins[0] && !ui.linkedPlugins[4] && ui.linkedPlugins[5]);
+    assert(Deuterium::save(false,argon) && Deuterium::save(false));
+    auto path=Deuterium::stateFile(boron);
+    std::ofstream(path)<<"unrelated";
+    assert(!Deuterium::save(true,boron) && !Deuterium::save(false,boron));
+    assert(!Deuterium::attached(boron) && std::filesystem::file_size(path)==9);
+    std::filesystem::remove(path);
     ui.page=1; ui.paint(dc,w,h);
     ui.setEloFromX(ui.eloX); assert(ui.elo()==800);
     ui.setEloFromX(ui.eloX+ui.eloW); assert(ui.elo()==2800);

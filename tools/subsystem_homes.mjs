@@ -25,7 +25,7 @@ for(const [,id,name,word,tagline,check] of modules){
     .replace(/<p class="tagline">.*?<\/p>/,'<p class="tagline">'+escape(tagline)+'</p>')
     .replace(/<h2 id="get">[\s\S]*?(?=<a class="back")/,
       '<h2 id="get">Open '+name+'</h2><p>'+escape(check)+'</p>'+
-      '<p>Open Tritium.exe on Windows. In Configure settings, choose Subsystems, then '+name+' and Attach.</p>'+
+      '<p>Open Tritium.exe on Windows. In Configure settings, choose Plugins, then '+name+' and Attach.</p>'+
       '<small>This offline check leaves playing settings unchanged.<br><a href="index.html">All subsystems</a></small>')
     .replaceAll('eyes.', 'eyes?.');
   if(/deuterium|practice\.html/i.test(page) || !page.includes('class="logo" alt=""')) throw new Error('Home template changed');

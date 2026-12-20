@@ -4,7 +4,7 @@
 
 ## Builds
 
-Windows desktop builds (Tritium.exe, Deuterium.exe, sizes, SHA-256 checksums, all versions): see [BUILDS.md](BUILDS.md). Latest: v0.1.33.
+Windows desktop builds (Tritium.exe, Deuterium.exe, sizes, SHA-256 checksums, all versions): see [BUILDS.md](BUILDS.md). The current release is [v0.1.35](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.35).
 
 Tritium is an advanced, adaptive, continuously improving chess engine and
 research ecosystem. It is being built on top of the

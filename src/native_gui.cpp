@@ -20,6 +20,7 @@
 #include <shellapi.h>
 #include "deuterium_link.h"
 #include "subsystems.h"
+#include <array>
 #include "home_wave.h"
 
 #ifndef TRITIUM_ELO_LOCK
@@ -94,7 +95,8 @@ enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A
               A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_DEUTERIUM, A_PRACTICE, A_MODULE };
 struct Hot { RECT r; int action; long param; };
 
-const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Subsystems" };
+const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Plugins" };
+constexpr int PLUGINS_PAGE=6;
 const int PAGE_COUNT = int(std::size(pages));
 const int TOP=36;
 
@@ -341,20 +343,43 @@ struct Desktop {
       if (!active) hot(xx,y,half,202,A_THEME);
     }
   }
-  void paintModules(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Subsystems",L"Open a module to run a local check. Playing settings stay unchanged.");
-    const int row=76;
-    card(dc,x,y,w,row*int(std::size(Subsystems::catalog)));
-    for (const auto& module:Subsystems::catalog) {
-      int i=int(&module-Subsystems::catalog), top=y+i*row;
-      if (i) separator(dc,x+20,top,w-40);
+  // Slot zero is the independent coach. The rest use stable catalog indexes.
+  std::array<bool,1+std::size(Subsystems::catalog)> linkedPlugins{};
+  void refreshPlugins() {
+    auto next=linkedPlugins;
+    next[0]=Deuterium::attached();
+    for (size_t i=1;i<next.size();++i)
+      next[i]=Deuterium::attached(&Subsystems::catalog[i-1]);
+    if (next!=linkedPlugins) { linkedPlugins=next;invalidate(); }
+  }
+  void paintPlugins(HDC dc,int x,int y,int w) {
+    int count=int(std::count(linkedPlugins.begin(),linkedPlugins.end(),true));
+    auto summary=std::to_wstring(count)+L" of "+std::to_wstring(linkedPlugins.size())+L" attached";
+    text(dc,heading,P.text,x,y,w,42,L"Plugins");
+    text(dc,bold,count?P.accent:P.muted,x+w-180,y,180,42,summary,DT_RIGHT);
+    text(dc,font,P.muted,x,y+48,w,24,count?L"Select a plugin to open it or change its attachment.":
+      L"No plugins attached. Select a plugin to get started.");
+    y+=90;
+    int row=std::clamp((clientH-y-30)/int(linkedPlugins.size()),64,82);
+    card(dc,x,y,w,row*int(linkedPlugins.size()));
+    int n=0;
+    for (bool linked:{true,false}) for (size_t i=0;i<linkedPlugins.size();++i) {
+      if (linkedPlugins[i]!=linked) continue;
+      const auto* m=i?&Subsystems::catalog[i-1]:nullptr;
+      int top=y+row*n++,cy=top+row/2;
+      if (top!=y) separator(dc,x+20,top,w-40);
       if (over(x+4,top+3,w-8,row-6)) box(dc,x+4,top+3,w-8,row-6,P.hover,15);
-      box(dc,x+17,top+14,48,48,0,14);
-      auto icon=LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module.icon));
-      DrawIconEx(dc,int((x+23)*Ui),int((top+20)*Ui),icon,int(36*Ui),int(36*Ui),0,nullptr,DI_NORMAL);
-      rowText(dc,x+82,top+15,w-140,module.name,module.check);
-      text(dc,icons,P.muted,x+w-54,top,30,row,L"\ue76c",DT_CENTER);
-      hot(x+4,top+3,w-8,row-6,A_MODULE,i);
+      box(dc,x+18,cy-21,42,42,0,14);
+      auto icon=LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(m?m->icon:3));
+      if (icon) DrawIconEx(dc,int((x+23)*Ui),int((cy-16)*Ui),icon,int(32*Ui),int(32*Ui),0,nullptr,DI_NORMAL);
+      text(dc,bold,P.text,x+76,cy-22,w-252,23,m?m->name:L"Deuterium");
+      text(dc,small,P.muted,x+76,cy+2,w-252,20,m?m->check:L"Calibration and training games");
+      int sx=x+w-166;
+      if (linked) box(dc,sx,cy-14,114,28,P.sel,28);
+      box(dc,sx+11,cy-3,7,7,linked?P.accent:P.muted,7);
+      text(dc,small,linked?P.accent:P.muted,sx+24,cy-14,90,28,linked?L"Attached":L"Available");
+      text(dc,icons,P.muted,x+w-48,top,30,row,L"\ue76c",DT_CENTER);
+      hot(x+4,top+3,w-8,row-6,m?A_MODULE:A_DEUTERIUM,m?long(i-1):0);
     }
   }
   void paintDeuterium(HDC dc,int x,int y,int w) {
@@ -471,7 +496,7 @@ struct Desktop {
       case 2: paintAppearance(dc,x,y,cw); break;
       case 3: paintDeuterium(dc,x,y,cw); break;
       case 4: paintFeedback(dc,x,y,cw); break;
-      case 6: paintModules(dc,x,y,cw); break;
+      case PLUGINS_PAGE: paintPlugins(dc,x,y,cw); break;
       case 5: paintAbout(dc,x,y,cw); break;
     }
     if (!feedbackEdit && edit) ShowWindow(edit,SW_HIDE);
@@ -543,7 +568,13 @@ struct Desktop {
 
   void act(int action,long param) {
     switch (action) {
-      case A_PAGE: page=(int)param; invalidate(); break;
+      case A_PAGE:
+        page=int(param);
+        if (page==PLUGINS_PAGE) {
+          refreshPlugins();
+          if (win) SetTimer(win,2,1000,nullptr);
+        } else if (win) KillTimer(win,2);
+        invalidate();break;
       case A_THEME: applyTheme(!darkTheme); saveTheme(darkTheme);
         if (gDwm) { BOOL d=darkTheme?TRUE:FALSE; gDwm(win,20,&d,sizeof(d)); }
         setWindowIcons(win);
@@ -571,7 +602,7 @@ struct Desktop {
       case A_SEND: sendFeedback(); break;
       case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
       case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
-      case A_ATTACH_BACK: attachView=false; home=true; if (motion) SetTimer(win,1,25,nullptr); invalidate(); break;
+      case A_ATTACH_BACK: if (win) KillTimer(win,2); attachView=false; home=true; if (motion) SetTimer(win,1,25,nullptr); invalidate(); break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -630,7 +661,12 @@ Desktop app;
 
 LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
-    case WM_ACTIVATE: if (LOWORD(w)!=WA_INACTIVE) InvalidateRect(hwnd,nullptr,FALSE); break;
+    case WM_ACTIVATE:
+      if (LOWORD(w)!=WA_INACTIVE) {
+        if (!app.home && app.page==PLUGINS_PAGE) app.refreshPlugins();
+        InvalidateRect(hwnd,nullptr,FALSE);
+      }
+      break;
     case WM_CREATE: app.win=hwnd; app.create(); return 0;
     case WM_GETMINMAXINFO: {
       auto* mm=reinterpret_cast<MINMAXINFO*>(l);
@@ -679,7 +715,10 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_CAPTURECHANGED: if(app.dragging) saveEngineSettings(); app.dragging=false; return 0;
     case WM_LBUTTONUP: if (app.dragging) { ReleaseCapture(); } return 0;
     case WM_COMMAND: return 0;
-    case WM_TIMER: app.tick(); return 0;
+    case WM_TIMER:
+      if (w==1) app.tick();
+      if (w==2 && !app.home && app.page==PLUGINS_PAGE && !IsIconic(hwnd)) app.refreshPlugins();
+      return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
   }
   return DefWindowProcW(hwnd,msg,w,l);
