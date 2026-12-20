@@ -2,9 +2,9 @@
 
 <p align="center"><img src="assets/icons/tritium-dark-card.png" width="120" alt="Tritium icon"></p>
 
-## Windows desktop 0.1.31
+## Windows desktop 0.1.32
 
-[Download Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Tritium.exe) · [Download Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Deuterium.exe) · [Checksums and release notes](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.31)
+[Download Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Tritium.exe) · [Download Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium.exe) · [Checksums and release notes](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.32)
 
 Both executables require 64-bit Windows and an AVX2-capable processor. They use the same unsigned build with different entry points selected by filename. Save them together in a writable folder and keep the original names. No installer, browser or Node runtime is required for the desktop apps.
 
@@ -16,10 +16,10 @@ Open **Configure settings** to adjust the Elo target, search resources, human-li
 
 Open **Get Started** and choose **Attach to Tritium**. Select **Start practice** here or in Tritium under **Configure settings → Deuterium**. Choose a piece and a highlighted destination. Use Hint to see a clue. The 30 offline exercises do not save answers or share games. Detach removes the local attachment marker.
 
-For game review, personal profiles and scheduled practice, see the [separate coach](https://github.com/qshjjkdcs/Tritium/tree/v0.1.31/plugins/deuterium).
+For game review, personal profiles and scheduled practice, see the [separate coach](https://github.com/qshjjkdcs/Tritium/tree/v0.1.32/plugins/deuterium).
 
 ## Source and license
 
-[Source for this release](https://github.com/qshjjkdcs/Tritium/tree/v0.1.31) · [Development branch](https://github.com/qshjjkdcs/Tritium/tree/develop) · [All releases](https://github.com/qshjjkdcs/Tritium/releases)
+[Source for this release](https://github.com/qshjjkdcs/Tritium/tree/v0.1.32) · [Development branch](https://github.com/qshjjkdcs/Tritium/tree/develop) · [All releases](https://github.com/qshjjkdcs/Tritium/releases)
 
 GPL-3.0. See [LICENSE](LICENSE).
