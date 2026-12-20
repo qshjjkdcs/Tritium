@@ -118,12 +118,17 @@ def forward(net, idx, bkt):
     return out, cache
 
 
-def sample_loss(out, r, target_field):
+def sample_loss(out, r, target_field, wdl_mix=0.0):
     """Returns (loss, d loss / d out) for one row."""
     if target_field == 'searchCp':
         # Invert UCI::normalizeToCp for Tritium, up to integer truncation.
         s = r['searchCp'] * 2.4 / 400.0
-        return 0.5 * (out - s) ** 2, out - s
+        lm, dm = 0.5 * (out - s) ** 2, out - s
+        if wdl_mix > 0:
+            t = r['target']
+            lb, db = np.logaddexp(0, out) - t * out, sigmoid(out) - t
+            return (1 - wdl_mix) * lm + wdl_mix * lb, (1 - wdl_mix) * dm + wdl_mix * db
+        return lm, dm
     t = r['target']
     return np.logaddexp(0, out) - t * out, sigmoid(out) - t
 
@@ -288,6 +293,8 @@ def main():
     ap.add_argument('--max-drift', type=float, default=8., help='raw NNUE units')
     ap.add_argument('--target-field', choices=['target', 'searchCp'], default='target')
     ap.add_argument('--batch', type=int, default=1)
+    ap.add_argument('--wdl-mix', type=float, default=0.0,
+                    help='with --target-field searchCp: fraction of WDL BCE mixed into the searchCp MSE')
     args = ap.parse_args()
     if Path(args.out).exists() and Path(args.out).samefile(args.net):
         ap.error('refusing to overwrite the input net')
@@ -354,7 +361,7 @@ def main():
         tot = 0.0
         for i in val_idx:
             out, _ = forward(model, feats[i], bkts[i])
-            tot += sample_loss(out, rows[i], args.target_field)[0]
+            tot += sample_loss(out, rows[i], args.target_field, args.wdl_mix)[0]
         return tot / len(val_idx)
 
     best_val = val_loss(net)
@@ -405,7 +412,7 @@ def main():
             for i in chunk:
                 r = rows[i]
                 out, cache = forward(f, feats[i], bkts[i])
-                l_i, d_i = sample_loss(out, r, args.target_field)
+                l_i, d_i = sample_loss(out, r, args.target_field, args.wdl_mix)
                 loss += l_i
                 w = float(r.get('sampleWeight', 1.0)) * (args.decisive_boost if r['target'] != 0.5 else 1.0)
                 backward(f, bkts[i], d_i * w, cache, grads)
