@@ -8,6 +8,7 @@
 #include "uci.h"
 
 #include <cstdio>
+#include <cctype>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
@@ -20,6 +21,7 @@
 #if defined(_WIN32)
 #include <io.h>
 int runNativeGui();
+int runDeuteriumGui();
 #include <windows.h>
 #else
 #include <unistd.h>
@@ -98,8 +100,12 @@ bool wantsGui(int argc, char** argv) {
 int main(int argc, char** argv)
 {
 #ifdef _WIN32
+  std::string self = argv[0] ? argv[0] : "";
+  for (auto& ch : self) ch = (char)std::tolower((unsigned char)ch);
+  const bool deuterium = (argc == 2 && std::string(argv[1]) == "--deuterium") ||
+                         self.find("deuterium") != std::string::npos;
   const bool desktop = wantsGui(argc, argv);
-  if (desktop) FreeConsole();
+  if (desktop || deuterium) FreeConsole();
 #else
   if (wantsGui(argc, argv)) return launchGui(argv[0]);
 #endif
@@ -125,7 +131,8 @@ int main(int argc, char** argv)
 
   int result = 0;
 #ifdef _WIN32
-  if (desktop) result = runNativeGui();
+  if (deuterium) result = runDeuteriumGui();
+  else if (desktop) result = runNativeGui();
   else
 #endif
     UCI::loop(argc, argv);

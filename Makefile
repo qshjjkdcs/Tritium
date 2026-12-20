@@ -96,7 +96,7 @@ endif
 nopgo: download-net $(OBJS)
 	g++ $(FLAGS) $(OBJS) -o $(EXE) $(DESKTOP_LIBS)
 
-TESTOBJS = $(filter-out src/main.o src/native_gui.o,$(OBJS))
+TESTOBJS = $(filter-out src/main.o src/native_gui.o src/deuterium_gui.o,$(OBJS))
 
 ifeq ($(OS),Windows_NT)
 	TESTEXE := tritium_test.exe
