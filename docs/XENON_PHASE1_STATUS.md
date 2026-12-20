@@ -30,3 +30,5 @@ animated circle-with-eyes mark (assets/icons/subsystems/xenon.*).
   (bounded by maximumTime; auto-deescalation).
 - Controlled paired testing vs standard Tritium before any default enablement.
   Fair play first; no claim without measurement.
+
+## Clock sanity check (2026-12-21 12:31)\n\n- wtime 20000 / btime 20000 / movestogo 20 startpos; Normal copy vs Boost copy with tritium-plugin-xenon.txt attached + xenonmode=boost.\n- Round 0: normal 2521 ms, boost 2503 ms. Round 1: normal 2437 ms, boost 2473 ms. Same bestmove e2e4.\n- Interpretation: startpos best move is stable -> searchStability > 1 -> burst correctly did not fire. No crash, no timing difference. Burst measurement needs unstable positions / the paired_clock harness.\n
