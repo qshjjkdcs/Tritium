@@ -77,9 +77,19 @@ int main(int argc,char** argv) {
     }
     hit(A_GET);render();
     hit(A_HOME); render();
+    auto button=a.hots.back().r;
+    a.mouseX=0;a.mouseY=h-1;render();
+    assert(a.gazeX==0 && a.gazeY==0);
     a.motion=true;
-    a.mouseX=w/4;a.mouseY=h/2;
-    render();
+    for(int side:{-1,1}) {
+      a.mouseX=side<0?0:w-1;
+      a.lastPose=GetTickCount64()-500;
+      render();
+      assert(side*a.gazeX>.90 && a.gazeY>.90);
+      assert(EqualRect(&button,&a.hots.back().r));
+    }
+    a.mouseX=-1;a.lastPose=GetTickCount64()-600;render();
+    assert(std::abs(a.gazeX)<.01 && std::abs(a.gazeY)<.01);
     hit(A_GET);assert(a.started && a.waveX>0 && a.waveY>0);
     a.paint(dc,w,h);assert(a.hots.size()==3);
     a.started=GetTickCount64()-900;

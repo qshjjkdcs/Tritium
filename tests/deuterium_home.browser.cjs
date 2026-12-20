@@ -20,12 +20,16 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
       const view=id=>p.locator('#'+id);
       await view('home').waitFor();
       assert.equal(await p.locator('h1').innerText(),'DEUTERIUM');
+      assert.equal(await p.locator('.tagline').textContent(),'Adaptive Chess Training Sub-Engine');
+      const logo=p.locator('.logo');
+      const rest=await logo.boundingBox();
       const stamp=()=>p.evaluate(()=>document.querySelector('canvas').toDataURL().slice(200,12000));
       const before=await stamp();
       await p.mouse.move(20,40);
       assert.equal(await stamp(),before);
       assert.deepEqual(requests,[]);
       assert.equal(await view('eyes').getAttribute('transform'),null);
+      assert.deepEqual(await logo.boundingBox(),rest);
       assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth),width);
       const buttons=await p.locator('nav a').all();
       for(const a of buttons){
@@ -37,7 +41,7 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
       await view('download').waitFor();
       const link=view('download').getByRole('link',{name:/Download for Windows/});
       assert.equal(await link.getAttribute('href'),
-        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Deuterium.exe');
+        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium.exe');
       assert.ok(await view('download').evaluate(el=>document.activeElement===el));
       if(process.env.VERIFY_DEUTERIUM_DOWNLOAD==='1' && width===1672){
         const [download]=await Promise.all([
@@ -46,7 +50,7 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
         assert.equal(download.suggestedFilename(),'Deuterium.exe');
         const bytes=require('node:fs').readFileSync(await download.path());
         assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
-          '9f4e2a530494c79c7095c6d0da64d35a19df6e2a96581e46c7fb4d0c66111c35');
+          'b58145959391db0d118bcae98bdb2e7e046e888a63fbc6983f457f58bd4f823f');
         requests.length=0;
       }
       await p.goBack();await view('home').waitFor();
@@ -61,10 +65,24 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
       await view('download').getByText(/Back to home/).click();
       await view('home').waitFor();
       await p.emulateMedia({reducedMotion:'no-preference'});
-      await p.mouse.move(120,120);
+      const title=await p.locator('h1').boundingBox();
+      for(const side of [-1,1]){
+        await p.mouse.move(side===1?width-2:2,height-2);
+        await p.waitForFunction(({rest,side})=>{
+          const box=document.querySelector('.logo').getBoundingClientRect();
+          return (box.left-rest.x)*side>rest.width*.13;
+        },{rest,side});
+        const pose=await logo.boundingBox();
+        assert.ok(pose.y+pose.height<title.y);
+        assert.deepEqual(await p.locator('h1').boundingBox(),title);
+      }
       await p.waitForFunction(()=>document.querySelector('#eyes').hasAttribute('transform'));
       await p.waitForFunction(()=>last>0);
       assert.notEqual(await stamp(),before);
+      await p.emulateMedia({reducedMotion:'reduce'});
+      await p.waitForFunction(()=>!document.querySelector('.logo').style.transform);
+      assert.deepEqual(await logo.boundingBox(),rest);
+      await p.emulateMedia({reducedMotion:'no-preference'});
       await buttons[0].click();
       await p.waitForFunction(()=>wave && Number.isFinite(wave.x) && Number.isFinite(wave.y));
       await p.waitForFunction(()=>wave===null);

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#000000">
-<title>Deuterium — Adaptive Chess Training</title>
+<title>Deuterium — Adaptive Chess Training Sub-Engine</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;color:#fff;background:#000;font:16px "Segoe UI",Arial,sans-serif;color-scheme:dark}
@@ -15,7 +15,8 @@ section{min-width:0;width:100%;max-width:44rem}
 .logo{display:block;margin:auto;width:clamp(6rem,min(23vh,32vw),15rem);height:auto;filter:drop-shadow(0 0 36px #ffffff0b)}
 h1,h2,p{margin:0;font-weight:400}
 h1{font-size:clamp(1.45rem,min(7vh,8.45vw),5rem);letter-spacing:.29em;padding-left:.29em;line-height:1.12;margin-top:.46em}
-.tagline{font-size:clamp(.65rem,min(2.35vh,3.15vw),1.55rem);color:#bbb;letter-spacing:.32em;padding-left:.32em;margin-top:.8em;text-transform:uppercase}
+.tagline{font-size:clamp(.7rem,min(2.15vh,2.8vw),1.35rem);color:#bbb;letter-spacing:.24em;padding-left:.24em;margin-top:.8em;line-height:1.55;text-transform:uppercase;text-wrap:balance}
+.tagline span{white-space:nowrap}
 nav{display:flex;justify-content:center;gap:clamp(.7rem,2vw,2rem);margin-top:clamp(2rem,6.2vh,4.4rem)}
 a{color:inherit;text-decoration:none}
 nav a,.primary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:0;width:clamp(9.5rem,24vh,16rem);padding:.74em .85em;font-size:clamp(.96rem,2.32vh,1.5rem);border-radius:99px;border:1px solid #eee;transition:background .2s,transform .2s;line-height:1.14}
@@ -47,15 +48,15 @@ small a{text-decoration:underline;text-underline-offset:.2em}
       <g id="eyes"><rect x="42" y="40" width="36" height="62" rx="10"/><rect x="122" y="40" width="36" height="62" rx="10"/></g>
     </svg>
     <h1 id="name">DEUTERIUM</h1>
-    <p class="tagline">Adaptive Chess Training</p>
+    <p class="tagline">Adaptive Chess <span>Training Sub-Engine</span></p>
     <nav aria-label="Deuterium"><a class="primary" href="#download">Get Started</a><a href="#learn">Learn More</a></nav>
   </section>
   <section id="download" class="detail" tabindex="-1" aria-labelledby="get" hidden>
     <div class="kicker">DEUTERIUM</div>
     <h2 id="get">Get Deuterium</h2>
     <p>Save both apps together. Open Deuterium, choose <strong>Get Started</strong>, then <strong>Attach to Tritium</strong> and <strong>Start practice</strong>.</p>
-    <a class="primary" href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Deuterium.exe" download>Download for Windows ↓</a>
-    <small>Windows x64 AVX2 · <a href="https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.31">v0.1.31</a> · <a href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Tritium.exe">Download Tritium</a></small>
+    <a class="primary" href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium.exe" download>Download for Windows ↓</a>
+    <small>Windows x64 AVX2 · <a href="https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.32">v0.1.32</a> · <a href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Tritium.exe">Download Tritium</a></small>
     <a class="back" href="#home">← Back to home</a>
   </section>
   <section id="learn" class="detail" tabindex="-1" aria-labelledby="about" hidden>
@@ -63,7 +64,7 @@ small a{text-decoration:underline;text-underline-offset:.2em}
     <h2 id="about">Train from your games</h2>
     <p>Deuterium is Tritium’s optional chess coach. Review completed games, spot recurring tactical mistakes and practise positions chosen for you.</p>
     <a class="primary" href="#download">Get Started</a>
-    <small><a href="practice.html">Try 30 offline exercises</a><br>For post-game analysis and profiles, see the <a href="https://github.com/qshjjkdcs/Tritium/tree/v0.1.31/plugins/deuterium">coach setup guide</a>.</small>
+    <small><a href="practice.html">Try 30 offline exercises</a><br>For post-game analysis and profiles, see the <a href="https://github.com/qshjjkdcs/Tritium/tree/v0.1.32/plugins/deuterium">coach setup guide</a>.</small>
     <a class="back" href="#home">← Back to home</a>
   </section>
 </main>
@@ -114,7 +115,20 @@ function draw(now){
   }
   ctx.globalAlpha=1;
 }
+const logo=document.querySelector('.logo');
+let gazeX=0,gazeY=0,lastPose=0;
 function animate(now){
+  if(!views[0].hidden){
+    const ease=1-Math.exp(-(now-lastPose)/105);
+    const x=pointer?Math.tanh((pointer.x/width-.5)*4):0;
+    const y=pointer?Math.tanh((pointer.y/height-.38)*4):0;
+    gazeX+=(x-gazeX)*ease;
+    gazeY+=(y-gazeY)*ease;
+    const bob=Math.sin(now*.002)*4;
+    logo.style.transform='translate('+gazeX*17+'%,'+(gazeY*7+bob)+'%)';
+    eyes.setAttribute('transform','translate('+gazeX*21+' '+gazeY*17+')');
+  }
+  lastPose=now;
   if(now-last>=(wave?15:31)){draw(now);last=now}
   frame=requestAnimationFrame(animate);
 }
@@ -125,7 +139,10 @@ function update(){
   canvas.width=width*scale;canvas.height=height*scale;
   ctx.setTransform(scale,0,0,scale,0,0);
   gap=Math.max(12,Math.sqrt(width*height/4100));
-  if(reduced.matches){pointer=wave=null;eyes.removeAttribute('transform')}
+  if(reduced.matches){
+    pointer=wave=null;gazeX=gazeY=0;
+    logo.style.transform='';eyes.removeAttribute('transform');
+  }
   draw(performance.now());
   if(!reduced.matches&&!document.hidden) frame=requestAnimationFrame(animate);
 }
@@ -150,9 +167,8 @@ document.addEventListener('click',e=>{
 addEventListener('pointermove',e=>{
   if(reduced.matches)return;
   pointer={x:e.clientX,y:e.clientY};
-  eyes.setAttribute('transform','translate('+((pointer.x/width-.5)*13)+' '+((pointer.y/height-.4)*12)+')');
 });
-document.documentElement.addEventListener('pointerleave',()=>{pointer=null;eyes.removeAttribute('transform')});
+document.documentElement.addEventListener('pointerleave',()=>{pointer=null});
 addEventListener('hashchange',()=>route());
 addEventListener('resize',update);
 document.addEventListener('visibilitychange',update);
