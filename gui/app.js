@@ -151,7 +151,7 @@ function renderSettings() {
   const el = document.getElementById('settings');
   el.innerHTML = '';
   for (const o of optionDefs) {
-    if (o.type === 'button' || !o.name) continue;
+    if (o.type === 'button' || !o.name || o.name === 'Elo') continue; // Elo is the slider above
     const label = document.createElement('label');
     label.textContent = o.name;
     el.appendChild(label);
@@ -190,6 +190,7 @@ document.getElementById('start-engine').addEventListener('click', async () => {
     document.getElementById('engine-status').textContent = 'engine: ' + (r.name || 'Tritium');
     optionDefs = (r.options || []).map(parseOption).filter(o => o.name);
     renderSettings();
+    await pushElo();
     updateStatus('engine ready');
   } catch (e) {
     engineRunning = false;
@@ -296,6 +297,7 @@ async function init() {
       engineRunning = true;
       optionDefs = (s.options || []).map(parseOption).filter(o => o.name);
       renderSettings();
+      await pushElo();
     }
   } catch { /* offline page: the board still works */ }
   renderBoard();
@@ -361,3 +363,8 @@ if (fbBtn) fbBtn.addEventListener('click', async () => {
     else if (r.mailto) { window.location.href = r.mailto; st.textContent = 'Opening your email app to send the feedback to Evan…'; }
   } catch (e) { st.textContent = 'Feedback failed: ' + e.message; }
 });
+
+async function pushElo() {
+  if (!engineRunning || typeof eloRange === 'undefined' || !eloRange) return;
+  try { await fetch('/api/engine/option', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'Elo', value: eloRange.value }) }); } catch {}
+}
