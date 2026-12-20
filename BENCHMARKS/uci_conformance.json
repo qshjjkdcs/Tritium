@@ -1,6 +1,6 @@
 {
  "exe": ".\\Tritium.exe",
- "when": "2026-12-20T08:22:57.101Z",
+ "when": "2026-12-20T22:38:38.560Z",
  "passed": 22,
  "failed": 0,
  "results": [
@@ -12,7 +12,7 @@
   {
    "name": "id name Tritium",
    "ok": true,
-   "detail": "id name Tritium 0.1.0"
+   "detail": "id name Tritium 0.1.35"
   },
   {
    "name": "id author",
@@ -62,7 +62,7 @@
   {
    "name": "go movetime 100 responds",
    "ok": true,
-   "detail": "92 ms"
+   "detail": "90 ms"
   },
   {
    "name": "go with clocks responds",
