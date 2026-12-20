@@ -317,7 +317,13 @@ namespace {
 
 }
 
-void UCI::startDesktopSearch(Position pos, const std::vector<Key>& history, int elo, Move& result) {
+void UCI::resetDesktopGame() {
+  Threads::waitForSearch();
+  newGame();
+}
+
+// Avoid a by-value copy of 32-byte aligned Position on the Win64 stack.
+void UCI::startDesktopSearch(Position& pos, const std::vector<Key>& history, int elo, Move& result) {
   prevPositions.assign(history.begin(), history.end());
   Options["Elo"].set(std::to_string(elo));
   std::istringstream limit("movetime 750");

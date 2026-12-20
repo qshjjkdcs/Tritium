@@ -60,12 +60,15 @@ int main(int argc,char** argv) {
     for (bool dark:{true,false}) for (int page=0;page<PAGE_COUNT;++page) {
       applyTheme(dark);
       ui.page=page;ui.paint(dc,w,h);GdiFlush();
+      size_t modules=0;
       for(auto hit:ui.hots) {
+        if (hit.action==A_MODULE) assert(hit.param==long(modules++));
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
         if (hit.action==A_THEME && page==2) {
           assert((hit.r.left>w/2)==dark);
         }
       }
+      assert(modules==(page==6?std::size(Subsystems::catalog):0));
       if (w==1200 && argc>2 && ((dark && page==1)||(!dark && page==0))) {
         auto name=std::string(argv[2])+(dark?"-engine.bmp":"-general.bmp");
         int n=ui.pixelWidth*ui.pixelHeight*4;

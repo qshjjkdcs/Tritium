@@ -45,10 +45,11 @@ inline bool save(bool on) {
 }
 
 // Start our own embedded module. Never execute a sibling program by name.
-inline bool launch(bool practice) {
+inline bool launch(bool practice, const std::wstring& module=L"") {
   auto path=executable();
   if (path.empty()) return false;
   auto cmd=L"\""+path+(practice?L"\" --deuterium-practice":L"\" --deuterium");
+  if (!module.empty()) cmd=L"\""+path+L"\" --subsystem "+module;
   STARTUPINFOW si{};si.cb=sizeof(si);
   PROCESS_INFORMATION pi{};
   if (!CreateProcessW(path.c_str(),cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,

@@ -43,7 +43,7 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
       await view('download').waitFor();
       const link=view('download').getByRole('link',{name:/Download for Windows/});
       assert.equal(await link.getAttribute('href'),
-        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Deuterium.exe');
+        'https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.34-games/Deuterium.exe');
       assert.ok(await view('download').evaluate(el=>document.activeElement===el));
       if(process.env.VERIFY_DEUTERIUM_DOWNLOAD==='1' && width===1672){
         const [download]=await Promise.all([
@@ -52,17 +52,13 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
         assert.equal(download.suggestedFilename(),'Deuterium.exe');
         const bytes=require('node:fs').readFileSync(await download.path());
         assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
-          '79983e49e1db629a35b26a0cce89bfe62e3d8db5633b555d5a3623d93d70d75b');
+          'c48c29f6ba199600565ec8dec00b7a039184c963a46397029dc719ac508e5449');
         requests.length=0;
       }
       await p.goBack();await view('home').waitFor();
       await buttons[0].click();await view('download').waitFor();
-      await view('download').getByText('Try 30 offline exercises').click();
-      await p.locator('#board button').first().waitFor();
-      assert.equal(await p.locator('#board button').count(),64);
-      await p.locator('#hint').click();
-      await p.locator('#next').click();
-      await p.goBack();await view('download').waitFor();
+      assert.match(await view('download').innerText(),/Play game 1/);
+      assert.equal(await p.locator('a[href="practice.html"]').count(),0);
       await view('download').getByText(/Back to home/).click();
       await view('home').waitFor();
       await p.emulateMedia({reducedMotion:'no-preference'});

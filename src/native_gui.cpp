@@ -19,6 +19,7 @@
 #include <windows.h>
 #include <shellapi.h>
 #include "deuterium_link.h"
+#include "subsystems.h"
 #include "home_wave.h"
 
 #ifndef TRITIUM_ELO_LOCK
@@ -90,11 +91,11 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_DEUTERIUM, A_PRACTICE };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_DEUTERIUM, A_PRACTICE, A_MODULE };
 struct Hot { RECT r; int action; long param; };
 
-const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About" };
-const int PAGE_COUNT = 6;
+const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Subsystems" };
+const int PAGE_COUNT = int(std::size(pages));
 const int TOP=36;
 
 struct Desktop {
@@ -204,7 +205,7 @@ struct Desktop {
     text(dc,btn,P.text,73,TOP+23,150,43,L"Tritium");
     text(dc,small,P.muted,26,TOP+92,196,22,L"SETTINGS");
     int y=TOP+126;
-    const wchar_t* symbols[]={L"\ue80f",L"\ue9d9",L"\ue790",L"\ue7fc",L"\ue939",L"\ue946"};
+    const wchar_t* symbols[]={L"\ue80f",L"\ue9d9",L"\ue790",L"\ue7fc",L"\ue939",L"\ue946",L"\ue74c"};
     for (int i=0;i<PAGE_COUNT;i++) {
       bool sel=i==page;
       if (sel || over(14,y,212,43)) box(dc,14,y,212,43,sel?P.sel:P.hover,14);
@@ -340,16 +341,32 @@ struct Desktop {
       if (!active) hot(xx,y,half,202,A_THEME);
     }
   }
+  void paintModules(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"Subsystems",L"Open a module to run a local check. Playing settings stay unchanged.");
+    const int row=76;
+    card(dc,x,y,w,row*int(std::size(Subsystems::catalog)));
+    for (const auto& module:Subsystems::catalog) {
+      int i=int(&module-Subsystems::catalog), top=y+i*row;
+      if (i) separator(dc,x+20,top,w-40);
+      if (over(x+4,top+3,w-8,row-6)) box(dc,x+4,top+3,w-8,row-6,P.hover,15);
+      box(dc,x+17,top+14,48,48,0,14);
+      auto icon=LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module.icon));
+      DrawIconEx(dc,int((x+23)*Ui),int((top+20)*Ui),icon,int(36*Ui),int(36*Ui),0,nullptr,DI_NORMAL);
+      rowText(dc,x+82,top+15,w-140,module.name,module.check);
+      text(dc,icons,P.muted,x+w-54,top,30,row,L"\ue76c",DT_CENTER);
+      hot(x+4,top+3,w-8,row-6,A_MODULE,i);
+    }
+  }
   void paintDeuterium(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Deuterium",L"Practise chess tactics with the offline coach.");
+    y=header(dc,x,y,w,L"Deuterium",L"Play full training games against Tritium.");
     bool linked=Deuterium::attached();
     card(dc,x,y,w,184);
-    rowText(dc,x+22,y+20,w-44,L"Training plugin",L"30 exercises for attack and defence");
+    rowText(dc,x+22,y+20,w-44,L"Training plugin",L"Two games to set your starting level");
     text(dc,font,linked?P.accent:P.muted,x+w-176,y+22,154,25,linked?L"Attached":L"Not attached",DT_RIGHT);
     separator(dc,x+22,y+84,w-44);
-    if (linked) pillButton(dc,x+22,y+114,172,L"Start practice",true,A_PRACTICE);
+    if (linked) pillButton(dc,x+22,y+114,172,L"Play games",true,A_PRACTICE);
     pillButton(dc,x+(linked?206:22),y+114,200,linked?L"Manage Deuterium":L"Open Deuterium",!linked,A_DEUTERIUM);
-    text(dc,small,P.muted,x,y+202,w,26,L"Practice stays on this device. No game data is sent.");
+    text(dc,small,P.muted,x,y+202,w,26,L"Training stays on this device. No game data is sent.");
   }
   void paintFeedback(HDC dc,int x,int y,int w) {
     y=header(dc,x,y,w,L"Feedback",L"Tell Evan what worked or what needs attention.");
@@ -454,6 +471,7 @@ struct Desktop {
       case 2: paintAppearance(dc,x,y,cw); break;
       case 3: paintDeuterium(dc,x,y,cw); break;
       case 4: paintFeedback(dc,x,y,cw); break;
+      case 6: paintModules(dc,x,y,cw); break;
       case 5: paintAbout(dc,x,y,cw); break;
     }
     if (!feedbackEdit && edit) ShowWindow(edit,SW_HIDE);
@@ -539,6 +557,13 @@ struct Desktop {
       case A_MPV_UP: UCI::Options["MultiPV"].set(std::to_string(std::min(224,opt("MultiPV")+1))); invalidate(); break;
       case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
         UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
+      case A_MODULE: {
+        if (param<0 || size_t(param)>=std::size(Subsystems::catalog)) break;
+        std::string id=Subsystems::catalog[param].id;
+        if (!Deuterium::launch(false,std::wstring(id.begin(),id.end())))
+          MessageBoxW(win,L"Could not open subsystem.",L"Tritium",MB_OK|MB_ICONERROR);
+        break;
+      }
       case A_DEUTERIUM: case A_PRACTICE:
         if (!Deuterium::launch(action==A_PRACTICE && Deuterium::attached()))
           MessageBoxW(win,L"Could not open Deuterium.",L"Tritium",MB_OK|MB_ICONERROR);

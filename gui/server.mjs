@@ -22,7 +22,7 @@ function listPlugins() {
   const dir = path.join(ROOT, 'plugins');
 
   const out = [];
-  const fallback = { deuterium: 'Optional human-chess training plugin: offline post-game analysis, weakness profiling and practice drills.' };
+  const fallback = { deuterium: 'Optional human-chess training plugin: two calibration games, training games and post-game analysis.' };
   for (const id of existsSync(dir) ? readdirSync(dir) : []) {
     const pj = path.join(dir, id, 'package.json');
     if (!existsSync(pj)) continue;
