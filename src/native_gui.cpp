@@ -296,8 +296,16 @@ struct Desktop {
     double band=R*0.070;
     double eyeDX=R*0.34, eyeW=R*0.135, eyeH=R*0.20, eyeY=cy-R*0.20;
     double mx=(double)mouseX, my=(double)mouseY;
+    double rot=0.0;
+    if (mouseX!=0 || mouseY!=0) {
+      double dxm=mx-cx, dym=my-cy; double hl=std::sqrt(dxm*dxm+dym*dym);
+      if (hl>1.0) rot=0.08*dxm/hl;
+    }
+    double cs=std::cos(rot), sn=std::sin(rot);
+    double rx=R*1.085, ry=R*0.955;
     auto eyeAt=[&](int side,double &ex,double &ey) {
-      ex=cx+side*eyeDX; ey=eyeY;
+      double bx=side*eyeDX, by=eyeY-cy;
+      ex=cx+bx*cs-by*sn; ey=cy+bx*sn+by*cs;
       if (mouseX==0 && mouseY==0) return;
       double dx=mx-ex, dy=my-ey; double len=std::sqrt(dx*dx+dy*dy);
       double s=std::min(1.0,len/(R*0.5))*R*0.12;
@@ -311,14 +319,16 @@ struct Desktop {
     const int G=10;
     for (int gy=TOP+8; gy<h-8; gy+=G) for (int gx=4; gx<w-4; gx+=G) {
       if (gx>=bx-4 && gx<bx+bw+4 && ((gy>=b1y-4&&gy<b1y+bh+4)||(gy>=b2y-4&&gy<b2y+bh+4))) continue;
-      double dx=gx-cx, dy=gy-cy, rr=std::sqrt(dx*dx+dy*dy);
-      double d=std::fabs(rr-R);
+      double dx=gx-cx, dy=gy-cy;
+      double qx=(dx*cs+dy*sn)/rx, qy=(-dx*sn+dy*cs)/ry;
+      double q=std::sqrt(qx*qx+qy*qy);
+      double d=std::fabs(q-1.0)*R;
       double b=0.0;
       if (d<band) b=1.0; else { double t=(d-band)/(R*0.15); b=std::exp(-t*t); }
       for (int k=0;k<2;k++) {
         double ex=k?ex2:ex1, ey=k?ey2:ey1;
-        double u=(gx-ex)/eyeW, v=(gy-ey)/eyeH, q=std::sqrt(u*u+v*v);
-        double bb = q<=1.0 ? 1.0 : std::exp(-std::pow(((q-1.0)*eyeH)/(R*0.09),2));
+        double u=(gx-ex)/eyeW, v=(gy-ey)/eyeH, q2=std::sqrt(u*u+v*v);
+        double bb = q2<=1.0 ? 1.0 : std::exp(-std::pow(((q2-1.0)*eyeH)/(R*0.09),2));
         if (bb>b) b=bb;
       }
       if (b<0.035) continue;
