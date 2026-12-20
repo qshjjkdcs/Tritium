@@ -62,11 +62,11 @@ validation yet. Self-test: `tests/humanlike_selftest.cpp`.
 
 ## Verification (2026-12-19)
 
-- 	ests/humanlike_selftest.cpp also checks a synthetic calibration: on the
+- tests/humanlike_selftest.cpp also checks a synthetic calibration: on the
   same five candidates (scores 200,150,100,50,0) the mean chosen score over
   300 seeds rises monotonically with skill:
   107.8 -> 118.8 -> 141.7 -> 170.3 -> 195.5 -> 200.0.
-- 	ools/humanlike_gate.mjs (CI): HumanLike/HumanSkill/HumanStyle options
+- tools/humanlike_gate.mjs (CI): HumanLike/HumanSkill/HumanStyle options
   present; beginner caps depth at 2; master caps at 12; active-mode info
   string emitted; bestmove legal; same position gives the same bestmove
   (deterministic); disabling restores the requested depth (5).

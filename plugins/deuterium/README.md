@@ -159,9 +159,11 @@ attempt. This verifies the mechanics only.
 
 18 of the 30 positions come from the Lichess puzzle database (CC0,
 https://database.lichess.org/#puzzles), filtered to the mateIn1 + oneMove themes and
-rating <= 1200. 	ools/deuterium_web_import.mjs range-fetches the first 6 MB of the
+rating <= 1200. tools/deuterium_web_import.mjs range-fetches the first 6 MB of the
 zstd-compressed CSV, applies the opponent's setup move, checks that the player's next
 move is checkmate and that at least one wrong legal move exists, then writes
 plugins/deuterium/web-positions.mjs (id web-<puzzleId>, plus source/license/rating
-fields). The original 12 stay unchanged as corePositions; positions is the union.
+fields). 12 are finish drills; 6 are defend drills derived by flipping the side to move
+(must not be in check; at least one move must stop mate in 1). The original 12 stay
+unchanged as corePositions; positions is the union.
 Hints name the Lichess puzzle id and rating.
