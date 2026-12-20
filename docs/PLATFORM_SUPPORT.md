@@ -34,3 +34,6 @@ Source builds work anywhere a C++17 toolchain exists.
 6. Document per-platform build commands and known limits in this file.
 
 Nothing in this file is claimed as done except the Windows and Linux rows.
+
+## GUI launch from the exe (2026-12-20)
+Implemented: double-clicking the exe (no args, console stdin) or running `Tritium.exe --gui` starts `gui/server.mjs --engine <exe> --open` and opens the default browser. UCI GUIs spawn with piped stdin and still get the UCI loop. Requires node + gui/ + tools/node_modules beside the exe; no packaged release exists yet (no zip/installer, no GitHub Release). `tests/gui_launch.test.mjs` covers the launcher.

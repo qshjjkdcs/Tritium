@@ -14,6 +14,19 @@ node gui/server.mjs [--port 8765] [--engine path/to/Tritium(.exe)]
 
 Open the printed URL (default <http://127.0.0.1:8765>).
 
+## Open the GUI from the exe
+
+`Tritium.exe` (or `Tritium` on Linux/macOS) doubles as the GUI launcher:
+
+- **Double-click** the exe (no arguments, console stdin), or run `Tritium.exe --gui`.
+  It starts `gui/server.mjs --engine <this exe> --open` beside the exe, prints the
+  URL and opens the default browser. Requires `node` on PATH (override with
+  `TRITIUM_NODE`) and the `gui/` folder + `tools/node_modules` next to the exe.
+- UCI GUIs (cutechess, Arena, …) spawn the exe with **piped stdin**, so they still
+  get the normal UCI loop — no GUI is started.
+- Set `TRITIUM_GUI_OPEN=0` to suppress the automatic browser open (the URL is
+  still printed). `--open` on the server does the same thing for any caller.
+
 ## Features
 
 - 8×8 board with Unicode pieces; click a piece then a destination to move

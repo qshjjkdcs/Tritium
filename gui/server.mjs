@@ -1,4 +1,4 @@
-﻿// Tritium local web GUI (M4): Node HTTP server (no external dependencies).
+// Tritium local web GUI (M4): Node HTTP server (no external dependencies).
 //
 //   node gui/server.mjs [--port 8765] [--engine path/to/Tritium(.exe)]
 //
@@ -19,9 +19,11 @@ const ROOT = path.resolve(__dirname, '..');
 const argv = process.argv.slice(2);
 let port = Number(process.env.PORT || 8765);
 let engineDefault = process.platform === 'win32' ? path.join(ROOT, 'Tritium.exe') : path.join(ROOT, 'Tritium');
+let openAfterStart = false;
 for (let i = 0; i < argv.length; i++) {
   if (argv[i] === '--port') port = Number(argv[++i]);
   else if (argv[i] === '--engine') engineDefault = argv[++i];
+  else if (argv[i] === '--open') openAfterStart = true;
 }
 
 class Engine {
@@ -339,4 +341,13 @@ server.listen(port, '127.0.0.1', () => {
   const actual = server.address().port;
   console.log(`Tritium GUI: http://127.0.0.1:${actual}`);
   console.log(`Engine default: ${engineDefault} (${existsSync(engineDefault) ? 'found' : 'missing — build it first'})`);
+  if (openAfterStart) {
+    const url = `http://127.0.0.1:${actual}`;
+    try {
+      if (process.platform === 'win32')
+        spawn(process.env.ComSpec || 'cmd', ['/c', 'start', '', url], { stdio: 'ignore', windowsHide: true }).unref();
+      else if (process.platform === 'darwin') spawn('open', [url], { stdio: 'ignore' }).unref();
+      else spawn('xdg-open', [url], { stdio: 'ignore' }).unref();
+    } catch { /* browser launch is best-effort; the URL is printed above */ }
+  }
 });

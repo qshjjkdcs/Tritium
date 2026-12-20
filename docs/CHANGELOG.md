@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased — 2026-12-20
+- Tritium.exe now doubles as a GUI launcher: double-click (no args, console stdin) or `Tritium.exe --gui` starts the local web GUI server and opens the browser; piped-stdin UCI usage is unchanged. `gui/server.mjs --open` option; tests/gui_launch.test.mjs.
+
 All notable changes to Tritium are recorded here, newest first.
 
 ## [Unreleased] — Milestones M2–M8
