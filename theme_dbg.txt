@@ -1,4 +1,0 @@
-path=[C:\Users\ihfie\AppData\Local\Tritium\ui.txt]
-open=0000000000000000 err=183
-path=[C:\Users\ihfie\AppData\Local\Tritium\ui.txt]
-open=0000000000000000 err=183
