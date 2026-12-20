@@ -87,8 +87,8 @@ enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A
               A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH };
 struct Hot { RECT r; int action; long param; };
 
-const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About" };
-const int PAGE_COUNT = 6;
+const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Attach" };
+const int PAGE_COUNT = 7;
 const int TOP=36;
 
 struct Desktop {
@@ -96,6 +96,7 @@ struct Desktop {
   HFONT font{}, bold{}, heading{}, small{}, btn{}, word{};
   bool feedbackEdit=false;
   bool home=true; int mouseX=0, mouseY=0;
+  int trans=0, transTo=0; double transT=0, transX=0, transY=0;
   bool dragging=false;
   int eloX=286, eloW=420;
   int page=0;
@@ -212,6 +213,27 @@ struct Desktop {
     hot(x0+2*bw,0,bw,TOP,A_CLOSE);
   }
 
+  void paintAttach(HDC dc,int x,int y,int w) {
+    y=header(dc,x,y,w,L"Attach supported platforms",nullptr);
+    y+=8;
+    text(dc,small,P.muted,x,y,w,20,L"Supported platforms"); y+=30;
+    struct Pl { const wchar_t* name; const wchar_t* note; };
+    static const Pl plats[] = {
+      {L"En Croissant", L"Add Tritium.exe as a UCI engine"},
+      {L"ChessBase / Fritz", L"Add Tritium.exe as a UCI engine"},
+      {L"Nibbler", L"path to Tritium.exe"},
+      {L"CuteChess GUI", L"path to Tritium.exe"},
+      {L"Arena", L"path to Tritium.exe"},
+      {L"Android / DroidFish", L"coming soon"},
+    };
+    for (const auto &p : plats) {
+      box(dc,x,y,w,40,P.panel,10);
+      text(dc,bold,P.text,x+16,y,w-260,40,p.name);
+      text(dc,small,P.muted,x+20,y,w-36,40,p.note,DT_RIGHT);
+      y+=46;
+    }
+  }
+
   void paintGeneral(HDC dc,int x,int y,int w) {
     y=header(dc,x,y,w,L"This app on this computer",nullptr);
     rowText(dc,x,y,w,L"Engine",nullptr);
@@ -304,6 +326,39 @@ struct Desktop {
     SelectObject(dc,old);
   }
 
+  static constexpr unsigned char kHomeWave[30][60] = {
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,9,14,19,20,19,15,13,12,13,12,9,5,1,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,6,13,22,30,36,38,36,30,26,25,27,25,21,15,8,2,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,6,9,12,19,30,44,56,64,66,62,53,47,46,49,47,41,31,21,11,3,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,4,10,16,22,27,38,54,74,88,96,96,90,77,70,69,74,72,65,52,38,23,11,1,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,8,19,30,40,48,62,82,106,120,126,122,112,97,89,89,96,96,89,74,57,38,20,8,2},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,12,28,45,58,66,82,104,128,142,145,137,124,107,99,99,108,109,103,89,70,48,28,13,6},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,2,17,40,61,76,82,94,113,135,146,146,136,121,103,94,95,105,108,104,92,75,53,33,16,9},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,5,9,11,9,4,0,5,23,51,75,88,88,93,104,121,128,127,115,101,84,76,76,85,90,89,80,68,49,32,17,10},
+    {0,0,0,2,5,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,6,14,22,27,26,19,13,16,38,71,98,107,99,94,96,106,109,104,92,78,63,56,57,65,71,73,69,61,46,32,19,12},
+    {0,0,3,12,17,13,7,2,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,5,13,23,35,45,49,44,37,40,64,98,125,128,111,96,88,92,90,83,71,58,45,39,40,48,54,59,58,54,43,32,20,15},
+    {0,0,11,25,32,27,18,10,8,6,4,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,3,8,17,28,42,56,66,67,65,70,93,124,147,145,121,98,85,85,80,72,59,47,36,31,32,40,46,52,53,52,43,34,23,17},
+    {0,0,20,40,50,43,32,22,19,16,12,7,3,0,0,0,0,0,0,0,0,0,0,0,0,0,3,8,16,26,39,55,68,77,83,91,109,130,142,133,108,84,70,68,63,55,44,34,25,21,23,29,35,41,43,43,36,29,20,16},
+    {0,3,28,52,66,60,49,39,35,30,24,16,9,4,1,0,1,1,0,0,0,0,0,0,0,0,0,4,9,16,26,39,51,63,73,82,94,104,106,96,76,58,49,48,44,38,30,22,16,13,14,19,24,28,30,31,26,21,15,11},
+    {0,4,32,59,75,71,61,52,50,44,35,24,15,8,3,2,3,2,0,0,0,0,0,0,0,0,0,0,0,3,9,17,26,35,44,52,58,60,57,48,36,28,25,25,23,20,15,10,6,4,5,8,11,15,16,17,14,11,7,5},
+    {0,3,30,56,74,72,67,61,62,57,48,35,23,14,8,5,6,5,1,0,0,0,0,0,0,0,0,0,0,0,2,5,8,12,15,18,20,19,15,11,7,7,8,10,10,8,5,2,0,0,0,2,4,6,6,7,5,3,0,0},
+    {0,0,22,45,61,62,62,62,67,66,58,46,34,22,15,12,12,11,7,3,0,0,0,0,4,9,14,17,18,16,15,14,14,12,10,7,4,1,0,0,0,0,0,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,14,33,47,52,59,68,80,84,80,69,56,41,32,28,29,28,26,21,17,15,17,24,35,46,57,62,62,56,50,46,42,34,26,17,9,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,7,22,36,44,57,74,94,105,108,100,86,68,57,53,57,59,58,53,49,46,49,61,79,97,112,118,114,102,90,80,72,60,46,33,22,12,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,3,16,30,40,58,81,108,126,135,131,118,98,87,85,94,101,104,100,93,87,90,104,125,145,159,161,150,130,110,94,82,68,52,38,25,16,8,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,10,22,32,51,76,105,129,145,147,139,121,112,115,132,144,150,147,138,126,124,134,152,165,171,165,149,123,99,80,66,53,40,28,19,12,6,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,4,14,23,38,61,89,115,136,145,143,129,127,137,161,178,189,186,174,155,146,145,153,156,153,143,125,102,80,63,52,42,32,23,15,8,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,5,11,23,41,65,89,113,127,130,123,126,141,169,189,202,198,185,161,145,136,139,137,136,129,118,103,88,77,70,64,56,44,29,15,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,3,11,24,41,62,83,98,104,102,109,127,155,175,187,184,171,146,128,119,129,142,157,163,163,158,151,147,144,140,129,107,74,39,13,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,2,10,22,36,53,65,71,72,80,96,120,137,147,145,134,112,99,100,130,167,205,227,236,236,234,233,232,229,216,183,129,70,24,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,1,8,17,28,36,41,43,51,65,84,97,106,104,96,79,72,84,129,185,239,255,255,255,255,255,255,255,255,231,165,91,33,4,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,1,6,12,16,20,22,29,40,53,63,70,69,63,51,48,63,108,163,214,243,255,255,255,255,255,255,243,212,153,86,31,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,3,6,9,11,16,24,34,42,47,47,42,34,31,41,72,110,144,164,172,173,172,172,172,172,165,145,105,59,21,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,1,3,6,11,18,23,26,26,24,18,15,19,32,50,66,76,79,79,79,79,79,79,76,67,48,26,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,2,6,9,11,11,9,6,4,4,7,12,17,20,21,20,20,20,20,20,19,17,11,3,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+    {0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0},
+  };
+
   void paintHome(HDC dc,int w,int h) {
     double cx=w/2.0, cy=h*0.29;
     double rx=w*0.106, ry=rx*0.75, R=(rx+ry)/2.0;
@@ -353,14 +408,21 @@ struct Desktop {
         if (bb>b) b=bb;
       }
       if (q > 1.0 + band/R) {
-        double gxr=gx-cx, gyr=gy-cy;
-        double sdiag=gxr*0.84+gyr*0.54;
-        double wave=0.5+0.5*std::sin(sdiag*0.005 - tt*1.6 + 1.57);
-        wave*=wave;
-        double rp=std::sqrt(gxr*gxr+gyr*gyr);
-        double env=0.32+0.68*std::exp(-rp/(R*3.0));
-        double bg=0.03+0.55*wave*env;
+        double fx=(gx/(double)w)*60.0-0.5 + tt*3.0;
+        double fy=(gy/(double)h)*30.0-0.5 + tt*0.6;
+        int x0=(int)std::floor(fx), y0=(int)std::floor(fy);
+        double tx=fx-x0, ty=fy-y0;
+        auto at=[&](int ix,int iy)->double { ix=((ix%60)+60)%60; iy=((iy%30)+30)%30; return kHomeWave[iy][ix]/255.0; };
+        double f=(at(x0,y0)*(1-tx)+at(x0+1,y0)*tx)*(1-ty)+(at(x0,y0+1)*(1-tx)+at(x0+1,y0+1)*tx)*ty;
+        double bg=0.025+0.64*f;
         if (bg>b) b=bg;
+      }
+      if (trans==1) {
+        double ddx=gx-transX, ddy=gy-transY; double dr=std::sqrt(ddx*ddx+ddy*ddy);
+        double age=nowS()-transT;
+        double ring=std::exp(-std::pow((dr-age*900.0)/70.0,2));
+        double rb=ring*std::max(0.0,1.0-age/0.72);
+        if (rb>b) b=rb;
       }
       if (b<0.025) continue;
       if (b>1.0) b=1.0;
@@ -404,6 +466,7 @@ struct Desktop {
       case 3: paintDeuterium(dc,x,y,cw); break;
       case 4: paintFeedback(dc,x,y,cw); break;
       case 5: paintAbout(dc,x,y,cw); break;
+      case 6: paintAttach(dc,x,y,cw); break;
     }
     if (!feedbackEdit) ShowWindow(edit,SW_HIDE);
   }
@@ -416,9 +479,38 @@ struct Desktop {
     auto buffer=CreateCompatibleBitmap(dst,r.right,r.bottom);
     auto old=SelectObject(dc,buffer);
     paint(dc,(int)(r.right/Ui),(int)(r.bottom/Ui));
+    double fade=0;
+    if (trans==1) fade=std::min(0.85,std::max(0.0,(nowS()-transT-0.08)/0.55));
+    else if (trans==2) fade=std::max(0.0,1.0-(nowS()-transT)/0.35);
+    if (fade>0.01) fadeBlack(dc,(int)(r.right/Ui),(int)(r.bottom/Ui),fade);
     BitBlt(dst,0,0,r.right,r.bottom,dc,0,0,SRCCOPY);
     SelectObject(dc,old); DeleteObject(buffer); DeleteDC(dc);
     EndPaint(win,&ps);
+  }
+
+  double nowS() const { return (double)GetTickCount64()/1000.0; }
+  void startTransition(int to) {
+    trans=1; transTo=to; transT=nowS(); transX=clientW/2.0;
+    double hh=clientH;
+    transY=(to==1)? hh-200+25 : hh-200+50+14+25;
+    invalidate();
+  }
+  void tick() {
+    if (trans==1) { if (nowS()-transT>=0.72) { home=false; page=(transTo==1)?0:6; trans=2; transT=nowS(); } invalidate(); }
+    else if (trans==2) { if (nowS()-transT>=0.35) trans=0; invalidate(); }
+    else if (home) invalidate();
+  }
+  void fadeBlack(HDC dc,int w,int h,double alpha) {
+    if (alpha<=0.01) return;
+    int W=(int)(w*Ui), H=(int)(h*Ui);
+    HDC md=CreateCompatibleDC(dc);
+    HBITMAP bm=CreateCompatibleBitmap(dc,1,1);
+    auto old=SelectObject(md,bm);
+    RECT rr{0,0,1,1};
+    FillRect(md,&rr,(HBRUSH)GetStockObject(BLACK_BRUSH));
+    BLENDFUNCTION bf; bf.BlendOp=AC_SRC_OVER; bf.BlendFlags=0; bf.SourceConstantAlpha=(BYTE)(alpha*255); bf.AlphaFormat=0;
+    AlphaBlend(dc,0,0,W,H,md,0,0,1,1,bf);
+    SelectObject(md,old); DeleteObject(bm); DeleteDC(md);
   }
 
   void setEloFromX(int clickX) {
@@ -446,8 +538,8 @@ struct Desktop {
       case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
         UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
       case A_SEND: sendFeedback(); break;
-      case A_HOME_CONFIGURE: home=false; page=0; invalidate(); break;
-      case A_HOME_ATTACH: break;
+      case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
+      case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -457,6 +549,7 @@ struct Desktop {
 
   void click(int x,int y) {
     x=(int)(x/Ui); y=(int)(y/Ui);
+    if (trans) return;
     for (size_t i=0;i<hots.size();++i) {
       RECT &r=hots[i].r;
       if (x>=r.left && x<r.right && y>=r.top && y<r.bottom) {
@@ -535,7 +628,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       return 0; }
     case WM_LBUTTONUP: if (app.dragging) { app.dragging=false; ReleaseCapture(); } return 0;
     case WM_COMMAND: return 0;
-    case WM_TIMER: if (app.home) app.invalidate(); return 0;
+    case WM_TIMER: app.tick(); return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
   }
   return DefWindowProcW(hwnd,msg,w,l);
