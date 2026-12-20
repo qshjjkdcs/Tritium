@@ -37,30 +37,3 @@ test('piped stdin still speaks UCI (not the GUI)', { skip: process.platform !== 
   assert.match(out, /uciok/);
   assert.doesNotMatch(out, /Tritium GUI/);
 });
-
-test('Tritium.exe --web-gui starts the Node GUI with the Deuterium sharing settings', { skip: process.platform !== 'win32' || !existsSync(exe) }, async () => {
-  const child = spawn(exe, ['--web-gui'], {
-    env: { ...process.env, TRITIUM_GUI_OPEN: '0' },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  let url = null;
-  try {
-    await new Promise((resolve, reject) => {
-      child.stdout.setEncoding('utf8');
-      let buf = '';
-      const timer = setTimeout(() => reject(new Error('web GUI did not start: ' + buf)), 20000);
-      child.stdout.on('data', d => {
-        buf += d;
-        const m = buf.match(/Tritium GUI: (http:\/\/127\.0\.0\.1:\d+)/);
-        if (m && !url) { url = m[1]; clearTimeout(timer); resolve(); }
-      });
-      child.once('exit', code => reject(new Error('exited early: ' + code + ' ' + buf)));
-    });
-    const plugins = await fetch(url + '/api/plugins').then(r => r.json());
-    const d = plugins.find(p => p.id === 'deuterium');
-    assert.ok(d && d.settings && d.settings.value === 'off');
-    assert.deepEqual(d.settings.options.map(o => o.value), ['off', 'session', 'on']);
-  } finally {
-    spawnSync('taskkill', ['/pid', String(child.pid), '/T', '/F'], { stdio: 'ignore' });
-  }
-});

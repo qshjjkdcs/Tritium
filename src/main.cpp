@@ -19,7 +19,6 @@
 
 #if defined(_WIN32)
 #include <io.h>
-#include <process.h>
 int runNativeGui();
 #include <windows.h>
 #else
@@ -37,18 +36,12 @@ bool stdinIsTerminal() {
 #endif
 }
 
+#ifndef _WIN32
 std::string executablePath(const char* argv0) {
-#if defined(_WIN32)
-  char buf[MAX_PATH];
-  DWORD n = GetModuleFileNameA(nullptr, buf, MAX_PATH);
-  if (n > 0 && n < MAX_PATH) return std::string(buf, n);
-  return argv0 ? std::string(argv0) : std::string();
-#else
   char buf[PATH_MAX];
   ssize_t n = readlink("/proc/self/exe", buf, sizeof(buf) - 1);
   if (n > 0) { buf[n] = 0; return std::string(buf); }
   return argv0 ? std::string(argv0) : std::string();
-#endif
 }
 
 std::string parentDir(const std::string& p) {
@@ -56,10 +49,11 @@ std::string parentDir(const std::string& p) {
   return slash == std::string::npos ? std::string(".") : p.substr(0, slash);
 }
 
-// Explicit --web-gui: the original local web GUI (Node server + browser).
-// Needed for Deuterium's plugin settings / consent + automatic game sharing
-// UI. The default double-click / --gui path is the native desktop window.
-int launchWebGui(const char* argv0) {
+// A plain double-click (no arguments and a console stdin) or an explicit
+// --gui starts the local web GUI: Node runs gui/server.mjs beside the exe and
+// the default browser is opened. UCI GUIs spawn the engine with piped stdin,
+// so they still get the normal UCI loop.
+int launchGui(const char* argv0) {
   const std::string exe = executablePath(argv0);
   std::string server = parentDir(exe) + "/gui/server.mjs";
   std::string tempDir;
@@ -83,23 +77,16 @@ int launchWebGui(const char* argv0) {
   const char* openEnv = std::getenv("TRITIUM_GUI_OPEN");
   const bool openBrowser = !(openEnv && std::strcmp(openEnv, "0") == 0);
   int rc = 1;
-  #if defined(_WIN32)
-  const char* openArg = openBrowser ? "--open" : nullptr;
-  const std::string scriptArg = "\"" + server + "\"";
-  const std::string engineArg = "\"" + exe + "\"";
-  intptr_t r = _spawnlp(_P_WAIT, node.c_str(), node.c_str(), scriptArg.c_str(), "--engine", engineArg.c_str(), openArg, nullptr);
-  rc = r == -1 ? 1 : static_cast<int>(r);
-  #else
   std::string cmd = "\"" + node + "\" \"" + server + "\" --engine \"" + exe + "\"";
   if (openBrowser) cmd += " --open";
   rc = std::system(cmd.c_str());
-  #endif
   if (!tempDir.empty()) {
     std::error_code ec;
     std::filesystem::remove_all(tempDir, ec);
   }
   return rc;
 }
+#endif
 
 bool wantsGui(int argc, char** argv) {
   if (argc == 2 && std::string(argv[1]) == "--gui") return true;
@@ -110,12 +97,11 @@ bool wantsGui(int argc, char** argv) {
 
 int main(int argc, char** argv)
 {
-  if (argc == 2 && std::string(argv[1]) == "--web-gui") return launchWebGui(argv[0]);
 #ifdef _WIN32
   const bool desktop = wantsGui(argc, argv);
   if (desktop) FreeConsole();
 #else
-  if (wantsGui(argc, argv)) return launchWebGui(argv[0]);
+  if (wantsGui(argc, argv)) return launchGui(argv[0]);
 #endif
 
   std::cout << "Tritium " << engineVersion << " (based on Obsidian 16.0 by Gabriele Lombardo)" << std::endl;

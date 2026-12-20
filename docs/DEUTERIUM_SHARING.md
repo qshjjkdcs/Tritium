@@ -24,12 +24,7 @@ This is a private pilot receiver. Before public deployment provision per-install
 
 Run node tools/embed_gui.mjs before rebuilding Tritium. The single-file build embeds the sharing UI and chess rules. Node remains required. The full offline coach CLI installs separately. Run node --test tests/gui_deuterium.test.mjs with OpenSSL or set TEST_TLS_DIR to a directory with key.pem and cert.pem trusted for IP 127.0.0.1 in that test only.
 
-## Opening the sharing UI (2026-12-20)
-- Default double-click / --gui opens the native Tritium desktop window (play + Elo, no sharing UI).
-- For Deuterium data collection run: Tritium.exe --web-gui (Node required). This opens the original browser GUI whose Plugins -> Deuterium dropdown has Off / On for this session / On - remember, plus receipts and withdrawal, and automatically submits finished games while sharing is On (HTTPS via DEUTERIUM_ENDPOINT + DEUTERIUM_INGEST_TOKEN, or the email draft path).
-- Play the tester games in that web GUI so the game tracker sees them; the native window does not submit games.
-
-## Optional email relay (Cloudflare Worker, 2026-12-20)
-- workers/deuterium-email-relay/: same /v1/games contract, but emails each accepted submission to cymevan@gmail.com via Resend and keeps proof-bound receipts in KV. Deploy steps in its README (wrangler, KV namespace, DEUTERIUM_INGEST_TOKEN + RESEND_API_KEY secrets).
-- Tester sets DEUTERIUM_ENDPOINT=https://<worker-url>/v1/games and DEUTERIUM_INGEST_TOKEN, launches Tritium.exe --web-gui, enables Deuterium sharing. No domain needed (workers.dev).
-- Withdrawal tombstones in KV; an already-delivered email cannot be recalled - operator deletes the inbox copy.
+## Opening the sharing UI (updated 2026-12-20 19:05)
+- Main Tritium.exe: native desktop window only - for controlling the engine (play, Elo, undo, flip, PGN copy, feedback). The web GUI is no longer in the main exe (gui_bundle.cpp filtered out of the build).
+- The Deuterium web-GUI build is a separate exe in the owner's Downloads: Tritium-Deuterium-webgui.exe (run with --web-gui; Node required). It opens the browser GUI with Plugins -> Deuterium dropdown (Off / On for this session / On - remember on this device), receipts, withdrawal, and automatic submit of finished games while sharing is On (HTTPS via DEUTERIUM_ENDPOINT + DEUTERIUM_INGEST_TOKEN, or the email draft path).
+- Restricted tester build in Downloads: Tritium-1200-Elo.exe - native window with the Elo locked at 1200 (UCI option Elo min=max=1200, casual tier maxDepth 3; slider disabled).

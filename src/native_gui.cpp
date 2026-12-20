@@ -12,6 +12,10 @@
 #include <commctrl.h>
 #include <shellapi.h>
 
+#ifndef TRITIUM_ELO_LOCK
+#define TRITIUM_ELO_LOCK 0
+#endif
+
 namespace {
 using std::wstring;
 const char* start = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
@@ -121,7 +125,7 @@ struct Desktop {
   Game game;
   bool thinking=false, flipped=false, feedback=false;
   Color human=WHITE;
-  int selected=-1, elo=2800, cell=0, left=0, top=0, panel=0, panelY=0;
+  int selected=-1, elo=TRITIUM_ELO_LOCK?TRITIUM_ELO_LOCK:2800, cell=0, left=0, top=0, panel=0, panelY=0;
   Move reply=MOVE_NONE;
   wstring note;
 
@@ -267,7 +271,7 @@ struct Desktop {
       return;
     }
     text(dc,small,muted,x,y+152,120,26,L"TARGET ELO");
-    text(dc,bold,mint,x+102,y+152,174,26,elo==2800?L"Full strength":std::to_wstring(elo),DT_RIGHT);
+    text(dc,bold,mint,x+102,y+152,174,26,TRITIUM_ELO_LOCK?std::to_wstring(elo)+L" (locked)":(elo==2800?L"Full strength":std::to_wstring(elo)),DT_RIGHT);
     text(dc,small,muted,x,y+215,276,24,L"800       Estimated skill tiers       2800",DT_CENTER);
     text(dc,small,muted,x,y+252,276,24,L"RECENT MOVES");
     int end=int(game.notation.size());
@@ -330,8 +334,14 @@ struct Desktop {
     edit=control(Editor,L"EDIT",L"",WS_BORDER|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN|WS_VSCROLL);
     SendMessageW(edit,EM_SETLIMITTEXT,450,0);
     slider=control(Strength,TRACKBAR_CLASSW,L"Target Elo",TBS_NOTICKS);
+  #if TRITIUM_ELO_LOCK
+    SendMessageW(slider,TBM_SETRANGE,FALSE,MAKELPARAM(TRITIUM_ELO_LOCK/100,TRITIUM_ELO_LOCK/100));
+    SendMessageW(slider,TBM_SETPOS,TRUE,TRITIUM_ELO_LOCK/100);
+    EnableWindow(slider,FALSE);
+  #else
     SendMessageW(slider,TBM_SETRANGE,FALSE,MAKELPARAM(8,28));
     SendMessageW(slider,TBM_SETPOS,TRUE,28);
+  #endif
     SendMessageW(slider,TBM_SETPAGESIZE,0,1);
     begin(WHITE);
   }
@@ -433,7 +443,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       SetTextColor((HDC)w,ink); SetBkColor((HDC)w,card); SetDCBrushColor((HDC)w,card);
       return (LRESULT)GetStockObject(DC_BRUSH);
     case WM_HSCROLL:
-      app.elo=100*(int)SendMessageW(app.slider,TBM_GETPOS,0,0);
+      app.elo=TRITIUM_ELO_LOCK?TRITIUM_ELO_LOCK:100*(int)SendMessageW(app.slider,TBM_GETPOS,0,0);
       app.invalidate(); return 0;
     case WM_LBUTTONDOWN: app.click(LOWORD(l),HIWORD(l)); return 0;
     case WM_COMMAND: if (HIWORD(w)==BN_CLICKED) app.command(LOWORD(w)); return 0;
