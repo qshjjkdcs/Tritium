@@ -32,3 +32,32 @@ test('adaptive search allocation: deterministic with seed; control varies with r
   const c3 = new AdaptiveSearchAllocator({ rng: lcg(99) }).allocate(cands, 10).assignments.filter(x => x.control).map(x => x.key).join(',');
   assert.notEqual(c1, c3);
 });
+
+test('invalid and exhausted budgets stay shallow without consuming control randomness', () => {
+  const a = new AdaptiveSearchAllocator({ rng: () => assert.fail('no budget') });
+  const rows = Array.from({length:50}, (_, key) => ({key, uncertainty:.5}));
+  for (const budget of [undefined, null, '3', NaN, Infinity, -Infinity, -1, 0, .99]) {
+    const {stats, assignments} = a.allocate(rows, budget);
+    assert.deepEqual(stats, { n:50, deepBudget:0, deepened:0, control:0, meanPriorityScore:0 });
+    assert.ok(assignments.every(x => x.depth===8 && !x.control && x.score===.2));
+  }
+  assert.deepEqual(a.allocate([], 5).assignments, []);
+});
+
+test('controls count toward the deep budget even at the boundaries', () => {
+  const rows = Array.from({length:17}, (_, key) => ({key, uncertainty:key/17}));
+  for (const controlFraction of [0, .1, .5, 1]) {
+    const a = new AdaptiveSearchAllocator({controlFraction, rng:lcg(7)});
+    for (const budget of [1, 2.5, 9, 17, 200]) {
+      const {stats, assignments} = a.allocate(rows, budget);
+      assert.equal(stats.deepened, Math.min(rows.length, Math.floor(budget)));
+      assert.equal(assignments.filter(x => x.depth===12).length, stats.deepened);
+      assert.equal(assignments.filter(x => x.control).length, stats.control);
+      assert.ok(stats.control>=1 && stats.control<=stats.deepened);
+      assert.ok(assignments.every(x => !x.control || x.depth===12));
+    }
+  }
+  for (const options of [{controlFraction:NaN}, {controlFraction:1.1}, {shallowDepth:0},
+    {deepDepth:8}, {deepDepth:Infinity}, {rng:()=>1}, {rng:()=>NaN}])
+    assert.throws(() => new AdaptiveSearchAllocator(options).allocate(rows, 2), RangeError);
+});
