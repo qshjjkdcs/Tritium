@@ -26,14 +26,6 @@ static const char GUI_F0[] = R"TRITG(<!doctype html>
         <button id="flip">Flip</button>
         <button id="stop">Stop</button>
         <label class="inline"><input type="checkbox" id="auto-reply" checked> engine replies</label>
-        <label class="inline">promotion
-          <select id="promotion">
-            <option value="q">Queen</option>
-            <option value="r">Rook</option>
-            <option value="b">Bishop</option>
-            <option value="n">Knight</option>
-          </select>
-        </label>
       </div>
       <div id="status"></div>
       <div id="eval"></div>
@@ -197,7 +189,7 @@ boardEl.addEventListener('click', e => {
   if (!sq || busy) return;
   if (selected) {
     try {
-      const promotion = document.getElementById('promotion').value || 'q';
+      const promotion = 'q'; // auto-promote: no dropdown; Tritium handles promotion itself
       const m = game.move({ from: selected, to: sq, promotion });
       lastMove = m;
       humanPlayed = true;

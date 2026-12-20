@@ -83,7 +83,7 @@ boardEl.addEventListener('click', e => {
   if (!sq || busy) return;
   if (selected) {
     try {
-      const promotion = document.getElementById('promotion').value || 'q';
+      const promotion = 'q'; // auto-promote: no dropdown; Tritium handles promotion itself
       const m = game.move({ from: selected, to: sq, promotion });
       lastMove = m;
       humanPlayed = true;
