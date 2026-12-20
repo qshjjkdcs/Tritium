@@ -17,7 +17,7 @@
 #include "deuterium_link.h"
 #include "subsystems.h"
 #include "home_wave.h"
-#include "deuterium_lessons.h"
+#include "calibration.h"
 
 namespace {
 using std::wstring;
@@ -72,7 +72,7 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_HINT, A_NEXT, A_BOARD };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
@@ -169,6 +169,7 @@ struct App {
   }
 
   void navigate(Page to) {
+    if (page==Practice && to!=Practice) pauseGame();
     previousPage=page;
     page=to;
     focus=-1;
@@ -255,36 +256,85 @@ struct App {
     tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
-    if (attached) splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
+    if (attached) {
+      splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
+      int linkY=std::min(h-36,by+bh+10);
+      text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,L"Play games",DT_CENTER);
+      if (focus==A_TRAIN) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
+      hot(cx-bw/2,linkY,bw,30,A_TRAIN);
+    }
     else splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
   }
 
-  int lesson=0,cursor=56,selected=-1,boardX=0,boardY=0,cell=0;
+  Deuterium::Level level;
+  Deuterium::Game game;
+  std::filesystem::path progressFile;
+  bool active=false,saveError=false,calibrating=false;
+  int roundNo=0;
+  int cursor=56,selected=-1,boardX=0,boardY=0,cell=0;
   HFONT pieces{};
   int glyphSize=0;
-  wstring response;
+
   static std::string coordinate(int square) {
     return {char('a'+square%8),char('8'-square/8)};
   }
+  void pauseGame() {
+    if (win) KillTimer(win,2);
+    game.stop();
+  }
+  void drive() {
+    if (game.outcome) {
+      if (active && calibrating && level.record(game.outcome))
+        saveError=!level.save(progressFile);
+      active=false;focus=-1;selected=-1;
+      pauseGame();
+    } else if (!game.humanTurn() && game.reason.empty()) {
+      game.requestReply();
+      if (win && !SetTimer(win,2,32,nullptr)) {
+        game.stop();game.reason=L"Timer unavailable";
+      }
+    }
+    invalidate();
+  }
+  void playGame() {
+    if (!attached || module) return;
+    if (!active) {
+      calibrating=!level.ready();
+      roundNo=int(level.results.size())+1;
+      bool black=calibrating?roundNo==2:(!game.board.empty() && !game.black);
+      game.start(black,level.target());
+      active=true;cursor=56;selected=-1;
+    }
+    if (page!=Practice) navigate(Practice);
+    else { focus=-1;hots.clear(); }
+    drive();
+  }
   void trainingMove(int square) {
-    const auto& item=Deuterium::lessons[lesson];
-    std::string legal=item.legal;
+    if (!game.humanTurn()) return;
+    const auto& legal=game.legal;
     auto to=coordinate(square);
     if (selected>=0) {
       auto move=coordinate(selected)+to;
-      if (legal.find(" "+move+"q ")!=std::string::npos) move+="q";
-      if (legal.find(" "+move+" ")!=std::string::npos) {
-        bool good=std::string(item.solutions).find(" "+move+" ")!=std::string::npos;
-        response=wstring(move.begin(),move.end())+ (good?
-          (item.attack?L"  Checkmate!":L"  Immediate mate avoided."):L"  Try another move.");
-        selected=-1; invalidate();return;
+      if (legal.find(" "+move+"q ")!=std::string::npos) {
+        HMENU choices=CreatePopupMenu();
+        if (!choices) return;
+        AppendMenuW(choices,MF_STRING,1,L"Queen");
+        AppendMenuW(choices,MF_STRING,2,L"Rook");
+        AppendMenuW(choices,MF_STRING,3,L"Bishop");
+        AppendMenuW(choices,MF_STRING,4,L"Knight");
+        POINT at{LONG((boardX+cursor%8*cell)*Ui),LONG((boardY+cursor/8*cell)*Ui)};
+        ClientToScreen(win,&at);
+        int pick=TrackPopupMenu(choices,TPM_RETURNCMD,at.x,at.y,0,win,nullptr);
+        DestroyMenu(choices);
+        if (!pick || page!=Practice) return;
+        move+=" qrbn"[pick];
       }
+      if (game.play(move)) { selected=-1;drive();return; }
     }
     selected=selected==square || legal.find(" "+to)==std::string::npos?-1:square;
-    response.clear();invalidate();
+    invalidate();
   }
   void training(HDC dc,int w,int h) {
-    const auto& item=Deuterium::lessons[lesson];
     cell=std::min({(w-316)/8,(h-TOP-44)/8,80});
     if (cell<10) return;
     boardX=(w-8*cell-279)/2;
@@ -295,15 +345,17 @@ struct App {
     }
     const std::string symbols="KQRBNPkqrbnp";
     const std::string targets=selected<0?"":" "+coordinate(selected);
-    const std::string legal=item.legal;
+    const auto& legal=game.legal;
     for(int i=0;i<64;++i) {
       int x=boardX+i%8*cell,y=boardY+i/8*cell;
-      int sq=item.black?63-i:i;
+      int sq=game.black?63-i:i;
       bool candidate=selected>=0 && legal.find(targets+coordinate(sq))!=std::string::npos;
+      auto here=coordinate(sq);
+      bool recent=game.last.substr(0,2)==here || (game.last.size()>=4 && game.last.substr(2,2)==here);
       auto color=selected==sq?RGB(246,199,98):candidate?RGB(122,218,183):
-        (i/8+i%8)%2?RGB(101,147,143):RGB(221,234,225);
+        recent?RGB(196,197,109):(i/8+i%8)%2?RGB(101,147,143):RGB(221,234,225);
       box(dc,x,y,cell,cell,color);
-      auto k=symbols.find(item.board[sq]);
+      auto k=symbols.find(game.board[sq]);
       if (k!=std::string::npos) {
         if (k<6) text(dc,pieces,RGB(255,255,248),x,y,cell,cell,wstring(1,wchar_t(0x265a+k)),DT_CENTER);
         text(dc,pieces,RGB(20,28,40),x,y,cell,cell,wstring(1,wchar_t(0x2654+k)),DT_CENTER);
@@ -317,23 +369,41 @@ struct App {
     }
     int x=boardX+8*cell+25,y=(h+TOP-290)/2;
     pillButton(dc,x,y,100,L"Back",false,A_SETUP);
-    text(dc,small,P.muted,x+108,y,144,34,std::to_wstring(lesson+1)+L" / "+std::to_wstring(std::size(Deuterium::lessons)),DT_RIGHT);
-    text(dc,bold,P.text,x,y+52,258,30,item.black?L"Black to move":L"White to move");
-    text(dc,font,P.text,x,y+86,258,30,item.attack?L"Deliver mate in one.":L"Prevent mate on the next move.");
-    RECT bounds{LONG(x*Ui),LONG((y+128)*Ui),LONG((x+260)*Ui),LONG((y+231)*Ui)};
+    wstring phase=calibrating?L"Calibration "+std::to_wstring(roundNo)+L" of 2":L"Training game";
+    text(dc,small,P.muted,x+108,y,148,34,phase,DT_RIGHT);
+    wstring status=game.outcome=='W'?L"You won":game.outcome=='L'?L"You lost":
+      game.outcome=='D'?L"Draw":!game.reason.empty()?game.reason:
+      game.thinking?L"Tritium is thinking...":game.check?L"Your move - check":L"Your move";
+    text(dc,bold,P.text,x,y+48,258,28,status);
+    text(dc,font,P.muted,x,y+80,258,26,wstring(game.black?L"Black":L"White")+L"   /   Tritium "+std::to_wstring(game.opponent));
+    wstring note;
+    if (game.outcome) {
+      note=game.reason+L". ";
+      if (calibrating && level.ready())
+        note+=L"Provisional Elo: "+std::to_wstring(level.target())+L". A rough training level from two games only.";
+      else if (calibrating)
+        note+=L"Next, play Black against level "+std::to_wstring(level.target())+L".";
+      else note+=L"Play the other colour next.";
+    } else if (!game.reason.empty()) note=L"Retry the engine move. This game has not been scored.";
+    else {
+      if (!game.last.empty()) note=L"Last move: "+wstring(game.last.begin(),game.last.end())+L"\n";
+      note+=L"Choose a piece and destination. Use the mouse or arrow keys and Enter.";
+    }
+    RECT bounds{LONG(x*Ui),LONG((y+116)*Ui),LONG((x+258)*Ui),LONG((y+210)*Ui)};
     auto old=SelectObject(dc,font);
     SetTextColor(dc,P.muted);SetBkMode(dc,TRANSPARENT);
-    DrawTextW(dc,response.empty()?L"Select a piece, then a highlighted square. Use the mouse or arrow keys and Enter.":response.c_str(),
-              -1,&bounds,DT_WORDBREAK|DT_NOPREFIX);
+    DrawTextW(dc,note.c_str(),-1,&bounds,DT_WORDBREAK|DT_NOPREFIX);
     SelectObject(dc,old);
-    pillButton(dc,x,y+246,112,L"Hint",false,A_HINT);
-    pillButton(dc,x+122,y+246,132,L"Next",true,A_NEXT);
+    if (saveError) text(dc,small,P.text,x,y+214,258,22,L"Progress is session-only.");
+    if (game.outcome)
+      pillButton(dc,x,y+246,240,level.ready()?L"Play training game":L"Play game 2",true,A_NEXT);
+    else if (!game.reason.empty()) pillButton(dc,x,y+246,200,L"Retry",true,A_NEXT);
+    else pillButton(dc,x,y+246,128,L"Resign",false,A_RESIGN);
   }
-
 
   void key(WPARAM key) {
     if (key==VK_ESCAPE && page!=Home) {result.clear();navigate(page==Practice?Setup:Home);return;}
-    if (page==Practice && key>=VK_LEFT && key<=VK_DOWN) {
+    if (page==Practice && !game.outcome && key>=VK_LEFT && key<=VK_DOWN) {
       if (focus==A_BOARD) {
         if (key==VK_LEFT  && cursor%8>0) --cursor;
         if (key==VK_RIGHT && cursor%8<7) ++cursor;
@@ -343,10 +413,10 @@ struct App {
       focus=A_BOARD;invalidate();return;
     }
     if (page==Practice && focus==A_BOARD && (key==VK_RETURN || key==VK_SPACE)) {
-      trainingMove(Deuterium::lessons[lesson].black?63-cursor:cursor);return;
+      trainingMove(game.black?63-cursor:cursor);return;
     }
     std::vector<int> actions;
-    if (page==Practice) actions.push_back(A_BOARD);
+    if (page==Practice && !game.outcome) actions.push_back(A_BOARD);
     for (auto hit:hots)
       if (hit.action!=A_MIN && hit.action!=A_MAX && hit.action!=A_CLOSE) actions.push_back(hit.action);
     if (actions.empty()) return;
@@ -355,7 +425,9 @@ struct App {
       focus=current==actions.end() || ++current==actions.end()?actions.front():*current;
       invalidate();
     } else if (key==VK_RETURN || key==VK_SPACE) {
-      if (page==Practice && focus<0) {focus=A_BOARD;invalidate();return;}
+      if (focus<0 && page==Practice && !game.outcome) {focus=A_BOARD;invalidate();return;}
+      if (focus<0 && page==Practice && game.outcome) focus=A_NEXT;
+      if (focus<0 && page!=Practice && attached) focus=A_TRAIN;
       for (const auto& hit:hots) if (hit.action==(focus<0?actions.front():focus)) {
         waveX=(hit.r.left+hit.r.right)/2;waveY=(hit.r.top+hit.r.bottom)/2;
         act(hit.action);return;
@@ -375,7 +447,7 @@ struct App {
     if (landing || (started && darkTheme)) dots(dc,w,h,progress);
     if (landing) {
       splash(dc,w,h);
-      if (leaving) hots.pop_back(); // Keep only title bar controls active during exit.
+      if (leaving) hots.resize(3); // Keep only title bar controls active during exit.
       return;
     }
     if (page==Practice) {training(dc,w,h);return;}
@@ -392,11 +464,14 @@ struct App {
       pillButton(dc,x+166,y+216,168,L"Run again",true,A_ATTACH);
       return;
     }
-    text(dc,bold,P.text,x,y+112,520,25,attached?L"Attached":L"Not attached");
-    text(dc,font,P.muted,x,y+148,520,25,L"Keep Deuterium and Tritium in the same folder.");
+    wstring intro=level.ready()?L"Provisional training Elo: "+std::to_wstring(level.target()):
+      level.results.empty()?L"Play two calibration games":L"One more calibration game";
+    text(dc,bold,P.text,x,y+112,520,25,attached?intro:L"Not attached");
+    text(dc,font,P.muted,x,y+148,520,25,attached?L"Play full games against Tritium. Results stay on this device.":L"Keep Deuterium and Tritium in the same folder.");
     if (failed) text(dc,small,P.text,x,y+176,520,22,L"Could not save the setting. Check folder or state file.");
-    if (attached) pillButton(dc,x+232,y+216,220,L"Start practice",true,A_TRAIN);
-    pillButton(dc,x,y+216,220,attached?L"Unattach":L"Attach to Tritium",!attached,attached?A_DETACH:A_ATTACH);
+    if (attached) pillButton(dc,x+232,y+216,220,active?L"Resume game":level.ready()?L"Play training game":level.results.empty()?L"Play game 1":L"Play game 2",true,A_TRAIN);
+    if (attached) splashButton(dc,x,y+216,220,34,L"Unattach",false,A_DETACH,true);
+    else pillButton(dc,x,y+216,220,L"Attach to Tritium",true,A_ATTACH);
   }
 
   void render() {
@@ -433,13 +508,17 @@ struct App {
     switch (action) {
       case A_SETUP: navigate(Setup); break;
       case A_HOME: result.clear(); navigate(Home); break;
-      case A_TRAIN:
-        if (attached) {selected=-1;response.clear();navigate(Practice);}
+      case A_TRAIN: playGame();break;
+      case A_RESIGN:
+        if (active && MessageBoxW(win,L"Resign this game? It will count as a loss.",L"Deuterium",
+              MB_YESNO|MB_DEFBUTTON2|MB_ICONQUESTION)==IDYES && active && page==Practice) {
+          game.resign();drive();focus=-1;
+        }
         break;
-      case A_HINT: response=Deuterium::lessons[lesson].hint;invalidate();break;
       case A_NEXT:
-        lesson=(lesson+1)%std::size(Deuterium::lessons);
-        selected=-1;response.clear();invalidate();break;
+        if (active) {game.reason.clear();drive();}
+        else playGame();
+        break;
       case A_ATTACH: case A_DETACH:
         if (module) {
           if (action==A_DETACH) { result.clear();navigate(Home); }
@@ -463,11 +542,11 @@ struct App {
   }
   void click(int x,int y) {
     x=(int)(x/Ui); y=(int)(y/Ui);
-    if (page==Practice && cell>0 && x>=boardX && y>=boardY &&
+    if (page==Practice && game.humanTurn() && cell>0 && x>=boardX && y>=boardY &&
         x<boardX+8*cell && y<boardY+8*cell) {
       int i=(y-boardY)/cell*8+(x-boardX)/cell;
       cursor=i;focus=A_BOARD;
-      trainingMove(Deuterium::lessons[lesson].black?63-i:i);return;
+      trainingMove(game.black?63-i:i);return;
     }
     waveX=x;waveY=y;
     for (size_t i=0;i<hots.size();++i) {
@@ -482,9 +561,14 @@ struct App {
     motion=enabled!=FALSE;
     schedule();
     attached=!module && Deuterium::attached();
+    if (!module) {
+      if (auto root=_wgetenv(L"LOCALAPPDATA"))
+        progressFile=std::filesystem::path(root)/L"Tritium"/L"deuterium-level-v1.txt";
+      saveError=progressFile.empty() || !level.load(progressFile);
+    }
     font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD);
   }
-  void close() { if (pieces) DeleteObject(pieces); if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
+  void close() { pauseGame(); if (pieces) DeleteObject(pieces); if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
 };
 
 App app;
@@ -501,7 +585,10 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_CREATE: app.win=hwnd; app.create(); return 0;
     case WM_GETMINMAXINFO: { auto* mm=reinterpret_cast<MINMAXINFO*>(l); mm->ptMinTrackSize={(LONG)(600*Ui),(LONG)(360*Ui)}; return 0; }
     case WM_SIZE: app.schedule(); app.invalidate(); return 0;
-    case WM_TIMER: if (w==1) app.invalidate(); return 0;
+    case WM_TIMER:
+      if (w==1) app.invalidate();
+      if (w==2 && app.game.poll()) { KillTimer(hwnd,2);app.drive(); }
+      return 0;
     case WM_KEYDOWN: if (!(l & (1L<<30))) app.key(w); return 0;
     case WM_MOUSEMOVE: {
       app.mouseX=int((short)LOWORD(l)/Ui); app.mouseY=int((short)HIWORD(l)/Ui);
@@ -588,7 +675,7 @@ int runDeuteriumGui(bool practice,const Subsystems::Module* module,Subsystems::C
     HICON si=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module?module->icon:3),IMAGE_ICON,GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),0);
     if (bi) SendMessageW(hwnd,WM_SETICON,ICON_BIG,(LPARAM)bi);
     if (si) SendMessageW(hwnd,WM_SETICON,ICON_SMALL,(LPARAM)si); }
-  if (practice && app.attached) app.page=App::Practice;
+  if (practice && app.attached) app.playGame();
   ShowWindow(hwnd,SW_SHOW);
   MSG m;
   while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }

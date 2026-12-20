@@ -2,7 +2,79 @@
 // Compile without NDEBUG. Run the test binary in its own writable directory.
 #ifdef _WIN32
 #include <cassert>
+#include <sstream>
+#include "../src/cuckoo.h"
+#include "../src/threads.h"
+#include "../src/tt.h"
+#include "../src/uci.h"
 #include "../src/deuterium_gui.cpp"
+
+static void reply(Deuterium::Game& game) {
+  assert(game.thinking);
+  for (int i=0;i<5000;++i) {
+    if (game.poll()) {assert(!game.last.empty() && game.reason.empty());return;}
+    Sleep(2);
+  }
+  assert(false);
+}
+static void calibrationTests() {
+  Deuterium::Game g;
+  int initialElo=int(UCI::Options["Elo"]);
+  for (bool black:{false,true}) {
+    g.start(black,black?1000:1400);
+    bool interrupted=false;
+    int plies=0;
+    for (;plies<400 && !g.outcome;++plies) {
+      if (g.humanTurn()) {
+        std::istringstream moves(g.legal);
+        std::string first;
+        moves>>first;
+        assert(g.play(first));
+      } else {
+        g.requestReply();
+        if (!interrupted) {
+          g.stop();interrupted=true;
+          assert(!g.thinking && !g.outcome);
+          g.requestReply();
+        }
+        for (int i=0;!g.poll();++i) {assert(i<5000);Sleep(1);}
+        assert(g.outcome || g.humanTurn());
+      }
+    }
+    assert(interrupted && g.outcome && int(UCI::Options["Elo"])==initialElo);
+    std::printf("Full game %s: %d plies, %c\n",black?"black":"white",plies,g.outcome);
+  }
+  for (bool black:{false,true}) {
+    g.start(black,1400);
+    assert(!g.play("e2e5") && g.board[60]=='K' && g.board[4]=='k');
+    for (auto m:{"f2f3","e7e5","g2g4","d8h4"}) assert(g.play(m));
+    assert(g.outcome==(black?'W':'L') && g.reason==L"Checkmate" && !g.play("a2a3"));
+    g.start(black,1400);
+    for (int i=0;i<2;++i)
+      for (auto m:{"g1f3","g8f6","f3g1","f6g8"}) assert(g.play(m));
+    assert(g.outcome=='D' && g.reason==L"Threefold repetition");
+  }
+  g.start(false,1400);
+  for (auto m:{"e2e4","a7a6","e4e5","d7d5","e5d6"}) assert(g.play(m));
+  assert(g.board[19]=='P' && g.board[27]=='.');
+  g.start(false,1400);
+  for (auto m:{"e2e4","e7e5","g1f3","b8c6","f1c4","g8f6","e1g1"}) assert(g.play(m));
+  assert(g.board[62]=='K' && g.board[61]=='R');
+  for (auto promotion:{"b7a8n","b7a8r","b7a8q","b7a8b"}) {
+    g.start(false,1400);
+    for(auto m:{"a2a4","h7h5","a4a5","h5h4","a5a6","h4h3","a6b7","h3g2"}) assert(g.play(m));
+    assert(g.play(promotion) && g.board[0]==std::toupper(promotion[4]));
+  }
+  for (char first:std::string("LDW")) for (char second:std::string("LDW")) {
+    Deuterium::Level l;
+    assert(!l.record('?') && l.record(first) && !l.ready());
+    int target=l.target();
+    assert(target==(first=='L'?1000:first=='D'?1400:1800));
+    assert(l.record(second) && l.ready() && !l.record('W'));
+    assert(l.target()==target+(second=='L'?-200:second=='W'?200:0));
+  }
+}
+
 
 int main(int argc,char** argv) {
   if (std::filesystem::exists(Deuterium::stateFile())) return 2;
@@ -15,6 +87,9 @@ int main(int argc,char** argv) {
     assert(content=="other");
     std::filesystem::remove(path);
   }
+  Zobrist::init();Bitboards::init();positionInit();Cuckoo::init();
+  Search::init();UCI::init();Threads::setThreadCount(1);TT::resize(16);NNUE::loadWeights();
+  calibrationTests();
   applyTheme(true);
   installInterFonts();
   auto dc=CreateCompatibleDC(nullptr);
@@ -32,6 +107,17 @@ int main(int argc,char** argv) {
     assert(image && pixels);
     auto previous=SelectObject(dc,image);
     App a;
+    a.progressFile=Deuterium::stateFile().parent_path()/L"test-level.txt";
+    assert(!std::filesystem::exists(a.progressFile));
+    {
+      std::ofstream(a.progressFile)<<"unrelated";
+      Deuterium::Level stale;
+      assert(!stale.load(a.progressFile) && stale.record('W') && !stale.save(a.progressFile));
+      std::string data;
+      std::ifstream(a.progressFile)>>data;
+      assert(data=="unrelated");
+      std::filesystem::remove(a.progressFile);
+    }
     a.pixels=static_cast<uint32_t*>(pixels);a.width=bi.biWidth;a.height=-bi.biHeight;
     a.motion=false;
     a.font=App::face(16);a.bold=App::face(17,FW_SEMIBOLD);
@@ -39,7 +125,9 @@ int main(int argc,char** argv) {
     auto render=[&]{
       a.paint(dc,w,h);
       GdiFlush();
-      assert(a.hots.size()==size_t(a.page==App::Home?4:a.page==App::Practice || (a.page==App::Setup && (a.attached || a.module))?6:5));
+      size_t expected=a.page==App::Home?(a.attached?5:4):
+        a.page==App::Setup && (a.attached || a.module)?6:5;
+      assert(a.hots.size()==expected);
       for (auto hit:a.hots) {
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
       }
@@ -56,6 +144,18 @@ int main(int argc,char** argv) {
       std::fwrite(pixels,1,bytes,file);
       std::fclose(file);
     }
+    auto capture=[&](const char* name) {
+      if (argc!=2 || w!=960) return;
+      const int bytes=w*h*4;
+      BITMAPFILEHEADER header{0x4D42,DWORD(54+bytes),0,0,54};
+      auto path=std::string(argv[1])+"-"+name+".bmp";
+      auto file=std::fopen(path.c_str(),"wb");
+      assert(file);
+      std::fwrite(&header,sizeof(header),1,file);
+      std::fwrite(&bi,sizeof(bi),1,file);
+      std::fwrite(pixels,1,bytes,file);
+      std::fclose(file);
+    };
     auto hit=[&](int action) {
       for (auto item:a.hots) if(item.action==action) {
         a.click(int((item.r.left+5)*Ui),int((item.r.top+5)*Ui));return;
@@ -69,35 +169,43 @@ int main(int argc,char** argv) {
     a.key(VK_TAB);a.key(VK_RETURN);render();
     assert(a.page==App::Setup && !a.started && a.attached);
     a.key(VK_ESCAPE);render();assert(a.page==App::Home);
-    a.key(VK_SPACE);render();
-    assert(a.page==App::Setup && a.hots.back().action==A_DETACH);
-    hit(A_TRAIN);render();assert(a.page==App::Practice);
-    for (const auto& lesson:Deuterium::lessons) {
-      std::string answer=lesson.solutions;
-      auto choose=[&](int offset) {
-        int sq=(8-(answer[offset+1]-'0'))*8+answer[offset]-'a';
-        int i=lesson.black?63-sq:sq;
-        a.click(int((a.boardX+i%8*a.cell+4)*Ui),int((a.boardY+i/8*a.cell+4)*Ui));
-      };
-      choose(1);choose(3);
-      assert(a.response.find(lesson.attack?L"Checkmate!":L"Immediate mate avoided.")!=wstring::npos);
-      a.key(VK_TAB); // Leave the board and re-enter it with an arrow.
-      a.key(VK_UP);
-      assert(a.focus==A_BOARD);
-      for (int offset:{1,3}) {
-        int square=(8-(answer[offset+1]-'0'))*8+answer[offset]-'a';
-        int goal=lesson.black?63-square:square;
-        for (int n=0;n<8 && a.cursor/8!=goal/8;++n) a.key(a.cursor<goal?VK_DOWN:VK_UP);
-        for (int n=0;n<8 && a.cursor!=goal;++n) a.key(a.cursor<goal?VK_RIGHT:VK_LEFT);
-        assert(a.cursor==goal);
-        a.key(offset==1?VK_SPACE:VK_RETURN);
-      }
-      assert(a.response.find(lesson.attack?L"Checkmate!":L"Immediate mate avoided.")!=wstring::npos);
-      hit(A_HINT);assert(a.response==lesson.hint);
-      hit(A_NEXT);render();
-    }
+    capture("attached");
+    assert(a.hots[3].action==A_DETACH && a.hots.back().action==A_TRAIN);
+    hit(A_TRAIN);render();
+    assert(a.page==App::Practice && !a.game.black && a.game.opponent==1400);
+    int elo=int(UCI::Options["Elo"]);
+    auto choose=[&](int i) {
+      a.click(int((a.boardX+i%8*a.cell+4)*Ui),int((a.boardY+i/8*a.cell+4)*Ui));
+    };
+    choose(52);a.key(VK_UP);a.key(VK_UP);a.key(VK_RETURN);
+    assert(a.game.thinking && a.game.last=="e2e4");
+    reply(a.game);a.drive();render();
+    capture("game");
+    assert(a.game.humanTurn() && int(UCI::Options["Elo"])==elo);
     hit(A_SETUP);render();
-    hit(A_HOME); render();
+    assert(a.level.results.empty() && !std::filesystem::exists(a.progressFile));
+    hit(A_TRAIN);render();
+    assert(a.game.board[36]=='P');
+    a.game.resign();a.drive();render();
+    assert(a.level.results=="L" && !a.saveError);
+    Deuterium::Level reloaded;
+    assert(reloaded.load(a.progressFile) && reloaded.results=="L");
+    assert(!reloaded.save(a.progressFile));
+    hit(A_NEXT);render();
+    assert(a.game.black && a.game.opponent==1000 && a.game.thinking);
+    reply(a.game);a.drive();render();
+    assert(a.game.humanTurn());
+    a.game.resign();a.drive();render();
+    capture("complete");
+    assert(reloaded.load(a.progressFile) && reloaded.results=="LL" && reloaded.target()==800);
+    hit(A_NEXT);render();
+    assert(!a.calibrating && a.game.opponent==800);
+    a.game.resign();a.drive();
+    assert(a.level.results=="LL");
+    std::filesystem::remove(a.progressFile);
+    hit(A_SETUP);render();
+    hit(A_DETACH);render();
+    hit(A_HOME);render();
     auto button=a.hots.back().r;
     a.mouseX=0;a.mouseY=h-1;render();
     assert(a.gazeX==0 && a.gazeY==0);
@@ -125,17 +233,7 @@ int main(int argc,char** argv) {
       a.mark=nullptr;
       render();
       assert(a.mark && a.hots.back().action==A_ATTACH);
-      if (argc==2 && w==960) {
-        const int bytes=w*h*4;
-        BITMAPFILEHEADER header{0x4D42,DWORD(54+bytes),0,0,54};
-        auto path=std::string(argv[1])+"-"+m.id+".bmp";
-        auto file=std::fopen(path.c_str(),"wb");
-        assert(file);
-        std::fwrite(&header,sizeof(header),1,file);
-        std::fwrite(&bi,sizeof(bi),1,file);
-        std::fwrite(pixels,1,bytes,file);
-        std::fclose(file);
-      }
+      capture(m.id);
       hit(A_ATTACH);render();
       assert(a.page==App::Setup && a.result==m.name && !a.attached);
       hit(A_ATTACH);render();
@@ -146,5 +244,6 @@ int main(int argc,char** argv) {
     SelectObject(dc,previous);DeleteObject(image);
   }
   DeleteDC(dc);
+  Threads::setThreadCount(0);
 }
 #endif

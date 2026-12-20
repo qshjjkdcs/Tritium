@@ -358,15 +358,15 @@ struct Desktop {
     }
   }
   void paintDeuterium(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Deuterium",L"Practise chess tactics with the offline coach.");
+    y=header(dc,x,y,w,L"Deuterium",L"Play full training games against Tritium.");
     bool linked=Deuterium::attached();
     card(dc,x,y,w,184);
-    rowText(dc,x+22,y+20,w-44,L"Training plugin",L"30 exercises for attack and defence");
+    rowText(dc,x+22,y+20,w-44,L"Training plugin",L"Two games to set your starting level");
     text(dc,font,linked?P.accent:P.muted,x+w-176,y+22,154,25,linked?L"Attached":L"Not attached",DT_RIGHT);
     separator(dc,x+22,y+84,w-44);
-    if (linked) pillButton(dc,x+22,y+114,172,L"Start practice",true,A_PRACTICE);
+    if (linked) pillButton(dc,x+22,y+114,172,L"Play games",true,A_PRACTICE);
     pillButton(dc,x+(linked?206:22),y+114,200,linked?L"Manage Deuterium":L"Open Deuterium",!linked,A_DEUTERIUM);
-    text(dc,small,P.muted,x,y+202,w,26,L"Practice stays on this device. No game data is sent.");
+    text(dc,small,P.muted,x,y+202,w,26,L"Training stays on this device. No game data is sent.");
   }
   void paintFeedback(HDC dc,int x,int y,int w) {
     y=header(dc,x,y,w,L"Feedback",L"Tell Evan what worked or what needs attention.");

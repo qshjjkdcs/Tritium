@@ -135,7 +135,12 @@ int main(int argc, char** argv)
 
   UCI::init();
 
-  loadEngineSettings();
+  // Training games run in their own process. Keep the same opponent settings
+  // across learners regardless of desktop MultiPV, HumanLike or worker count.
+#ifdef _WIN32
+  if (!deuterium || module)
+#endif
+    loadEngineSettings();
 
   Threads::setThreadCount(UCI::Options["Threads"]);
   TT::resize(UCI::Options["Hash"]);
