@@ -203,19 +203,28 @@ struct App {
     hot(x,y,w,h,action);
   }
 
+  double gazeX=0,gazeY=0;
+  ULONGLONG lastPose=0;
   void splash(HDC dc,int w,int h) {
     int span=std::min({h-TOP,int(w*.69),960});
     int size=int(span*.235),cx=w/2,cy=(h+TOP)/2;
     int y=cy-int(span*.23)-10;
-    int iconX=cx-size/2;
-    box(dc,iconX,y,size,size,RGB(255,255,255),size/3);
-    int dx=0,dy=0;
-    if (motion && mouseX>=0) {
-      dx=int((double(mouseX)/w-.5)*size*.065);
-      dy=int((double(mouseY)/h-.4)*size*.06);
-    }
+    // Animate the mark independently so the wordmark and targets stay fixed.
+    auto now=GetTickCount64();
+    if (motion) {
+      double ease=1-std::exp(-double(now-lastPose)/105.);
+      double gx=mouseX<0?0:std::tanh((double(mouseX)/w-.5)*4);
+      double gy=mouseX<0?0:std::tanh((double(mouseY)/h-.38)*4);
+      gazeX+=(gx-gazeX)*ease;
+      gazeY+=(gy-gazeY)*ease;
+    } else gazeX=gazeY=0;
+    lastPose=now;
+    int iconX=cx-size/2+int(std::round(size*.17*gazeX));
+    int iconY=y+int(std::round(size*(.07*gazeY+(motion?.04*std::sin(now*.002):0))));
+    box(dc,iconX,iconY,size,size,RGB(255,255,255),size/3);
+    int dx=int(std::round(size*.105*gazeX)),dy=int(std::round(size*.085*gazeY));
     for (int eye : {21,61})
-      box(dc,iconX+size*eye/100+dx,y+size/5+dy,size*18/100,size*31/100,0,size/10);
+      box(dc,iconX+size*eye/100+dx,iconY+size/5+dy,size*18/100,size*31/100,0,size/10);
     int title=std::max(25,int(span*.070));
     if (title!=nameSize) {
       if (nameFont) DeleteObject(nameFont);
@@ -226,7 +235,7 @@ struct App {
     int space=int(title*.29*Ui);
     int ty=y+size+title/2;
     tracked(dc,nameFont,cx,ty+title/2+4,space,RGB(255,255,255),L"DEUTERIUM");
-    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/3),RGB(191,191,191),L"ADAPTIVE CHESS TRAINING");
+    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240),gap=std::max(16,span/30);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
     splashButton(dc,cx-gap/2-bw,by,bw,bh,L"Get Started",true,A_GET);
