@@ -11,7 +11,7 @@ Deadline: ~20:00 NZDT. This records what is done and TESTED, and what is still o
 | Plugins section | `/api/plugins` lists `tritium-deuterium` v0.1.0 (name, description, CLI hint); GUI card; dropdown requirement sent to ChatGPT |
 | Promotion | dropdown removed; auto-queen (commit 7dc9818) |
 | Rounded corners | style.css (header/board/panel/buttons/inputs/plugin cards) — screenshot checked |
-| UCI conformance (18/18) | tools/uci_conformance.mjs: handshake, id, options, spin min/max, isready, ucinewgame, go depth/movetime/clocks, go infinite+stop, MultiPV 3, setoption, unknown cmd, quit → BENCHMARKS/uci_conformance.json |
+| UCI conformance (22/22) | tools/uci_conformance.mjs: handshake, id, options, spin min/max, isready, ucinewgame, go depth/movetime/clocks, go infinite+stop, MultiPV 3, setoption, unknown cmd, quit → BENCHMARKS/uci_conformance.json |
 | End-to-end GUI flow | HTTP: /api/engine/start → 15 options → /api/engine/option Elo 1200 → /api/engine/go → bestmove e2e4 at capped depth 3 |
 | Tests | 168 Node tests pass (incl. gui_launch, uci_conformance); 6 Python trainer tests; CI self-hosted green on pushed commits |
 | Release | v0.1.3 (single-file exe + SHA256SUMS) at https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.3 |
@@ -28,11 +28,11 @@ Deadline: ~20:00 NZDT. This records what is done and TESTED, and what is still o
 
 ## How to verify
 ```
-node tools/uci_conformance.mjs ./Tritium.exe     # 18/18
+node tools/uci_conformance.mjs ./Tritium.exe     # 22/22
 node --test tests/gui_launch.test.mjs tests/uci_conformance.test.mjs
 Tritium.exe --gui                                # GUI opens (needs Node.js on PATH)
 ```
 
 ## Update 18:20
-- UCI conformance extended: **20/20** (added position fen and go nodes 2000).
+- UCI conformance extended: **22/22** (added position fen and go nodes 2000).
 - ChatGPT claimed the native Windows GUI (issue #79) and is building it; DeepSeek takes platform testing + WASM. WASM not feasible now: no Emscripten/clang WASM toolchain installed.

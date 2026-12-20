@@ -39,7 +39,7 @@ Nothing in this file is claimed as done except the Windows and Linux rows.
 Implemented: double-clicking the exe (no args, console stdin) or running `Tritium.exe --gui` starts `gui/server.mjs --engine <exe> --open` and opens the default browser. UCI GUIs spawn with piped stdin and still get the UCI loop. Requires node + gui/ + tools/node_modules beside the exe; no packaged release exists yet (no zip/installer, no GitHub Release). `tests/gui_launch.test.mjs` covers the launcher.
 
 ## UCI compatibility test (2026-12-20)
-- tools/uci_conformance.mjs: 18/18 checks pass (uci handshake/id/options, isready, ucinewgame, go depth/movetime/clocks, go infinite+stop, MultiPV 3, setoption Hash/Threads, unknown command, quit).
+- tools/uci_conformance.mjs: 22/22 checks pass (uci handshake/id/options, isready, ucinewgame, go depth/movetime/clocks, go infinite+stop, MultiPV 3, setoption Hash/Threads, unknown command, quit).
 - The screenshot's list (Lichess, Chess.com, ChessKid, ICC, En Croissant, Chessify, ChessMonitor, ChessBase, Chessis, DroidFish): Lichess/Chess.com/ChessKid/ICC/Chessify/ChessMonitor are web/mobile platforms that do not load a local UCI engine (no plugin hook) -> not directly testable; En Croissant/ChessBase/Chessis/DroidFish are UCI-capable GUIs -> covered by the UCI conformance test; the actual third-party apps were not installed in this environment, so that is protocol-level evidence only.
 - Elo adjuster: UCI option Elo 800..2800 (default 2800 = full strength) caps search depth to human-like tiers; GUI slider added.
 - Feedback: GUI Feedback box -> /api/feedback -> mailto to cymevan@gmail.com (or HTTPS TRITIUM_FEEDBACK_URL); no extra files needed.

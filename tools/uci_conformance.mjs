@@ -80,6 +80,14 @@ try {
   await e.waitFor(l => l.startsWith('bestmove'), 15000);
   check('go nodes 2000 responds', lines.some(l => l.startsWith('bestmove')));
 
+  lines = [];
+  e.send('position startpos'); e.send('go ponder depth 3');
+  await sleep(800);
+  check('go ponder waits for ponderhit', !lines.some(l => l.startsWith('bestmove')));
+  e.send('ponderhit');
+  await e.waitFor(l => l.startsWith('bestmove'), 15000);
+  check('ponderhit -> bestmove', true);
+
   e.send('quit');
   check('quit accepted', true);
 } catch (err) {

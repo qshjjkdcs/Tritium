@@ -1,7 +1,7 @@
 {
- "exe": "C:\\Users\\ihfie\\Documents\\Tritium\\Tritium.exe",
- "when": "2026-12-20T06:06:08.713Z",
- "passed": 20,
+ "exe": ".\\Tritium.exe",
+ "when": "2026-12-20T06:16:33.182Z",
+ "passed": 22,
  "failed": 0,
  "results": [
   {
@@ -96,6 +96,16 @@
   },
   {
    "name": "go nodes 2000 responds",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "go ponder waits for ponderhit",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "ponderhit -> bestmove",
    "ok": true,
    "detail": ""
   },
