@@ -66,8 +66,19 @@ bool loadDark() {
 void saveTheme(bool dark) {
   std::string p = themeFile();
   CreateDirectoryA(p.substr(0, p.find_last_of('\\')).c_str(), nullptr);
-  std::ofstream f(p, std::ios::trunc);
-  f << (dark ? "dark" : "light");
+  std::FILE* f = std::fopen(p.c_str(), "w");
+  if (f) { std::fputs(dark ? "dark" : "light", f); std::fclose(f); }
+}
+
+void setWindowIcons(HWND hwnd) {
+  HINSTANCE hi=GetModuleHandleW(nullptr);
+  int id=darkTheme?1:2;
+  HICON big=(HICON)LoadImageW(hi,MAKEINTRESOURCEW(id),IMAGE_ICON,
+    GetSystemMetrics(SM_CXICON),GetSystemMetrics(SM_CYICON),0);
+  HICON small=(HICON)LoadImageW(hi,MAKEINTRESOURCEW(id),IMAGE_ICON,
+    GetSystemMetrics(SM_CXSMICON),GetSystemMetrics(SM_CYSMICON),0);
+  if (big) SendMessageW(hwnd,WM_SETICON,ICON_BIG,(LPARAM)big);
+  if (small) SendMessageW(hwnd,WM_SETICON,ICON_SMALL,(LPARAM)small);
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
@@ -302,6 +313,7 @@ struct Desktop {
       case A_PAGE: page=(int)param; invalidate(); break;
       case A_THEME: applyTheme(!darkTheme); saveTheme(darkTheme);
         if (gDwm) { BOOL d=darkTheme?TRUE:FALSE; gDwm(win,20,&d,sizeof(d)); }
+        setWindowIcons(win);
         invalidate(); break;
       case A_ELO: setEloFromX((int)param); break;
       case A_HASH_DN: UCI::Options["Hash"].set(std::to_string(std::max(1,opt("Hash")/2))); invalidate(); break;
@@ -416,6 +428,7 @@ int runNativeGui() {
     dwm(hwnd,33,&corner,sizeof(corner));
   }
   ShowWindow(hwnd,SW_SHOW);
+  setWindowIcons(hwnd);
   MSG m;
   while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }
   return 0;

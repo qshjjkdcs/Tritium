@@ -1,5 +1,7 @@
 # Tritium
 
+<p align="center"><img src="assets/icons/tritium-dark-card.png" width="120" alt="Tritium icon"></p>
+
 Tritium is an advanced, adaptive, continuously improving chess engine and
 research ecosystem. It is being built on top of the
 [Obsidian](https://github.com/gab8192/Obsidian) chess engine (a strong C++17

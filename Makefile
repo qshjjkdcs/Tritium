@@ -22,6 +22,13 @@ FILES = $(filter-out src/gui_bundle.cpp,$(wildcard src/*.cpp)) src/fathom/src/tb
 OBJS = $(FILES:.cpp=.o)
 OBJS := $(OBJS:.c=.o)
 
+ifeq ($(OS),Windows_NT)
+ICONOBJ := src/app_icon.o
+OBJS += $(ICONOBJ)
+src/app_icon.o: assets/icons/tritium-dark.ico assets/icons/tritium-light.ico assets/icons/tritium.rc
+	windres -I. -i assets/icons/tritium.rc -o $@
+endif
+
 OPTIMIZE = -O3 -fno-stack-protector -fno-math-errno -funroll-loops -fno-exceptions -flto -flto-partition=one
 
 FLAGS = -s -pthread -std=c++17 -DNDEBUG -DEvalFile=\"$(EVALFILE)\" $(OPTIMIZE) $(EXTRA_FLAGS)
