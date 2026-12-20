@@ -415,7 +415,7 @@ int runNativeGui() {
   wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));
   wc.lpszClassName=L"TritiumDesktop";
   if (!RegisterClassW(&wc)) return 1;
-  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"Tritium settings",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
+  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
      CW_USEDEFAULT,CW_USEDEFAULT,(int)(1040*Ui),(int)(730*Ui),nullptr,nullptr,wc.hInstance,nullptr);
   if (!hwnd) return 1;
   auto dwm=reinterpret_cast<LONG(WINAPI*)(HWND,DWORD,LPCVOID,DWORD)>(
