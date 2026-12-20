@@ -85,3 +85,6 @@ data/*.pgn
 data/*.txt
 .cache/
 data/donations.jsonl
+
+# Deuterium tester submissions (private, never commit)
+data/deuterium-inbox/
