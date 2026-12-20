@@ -275,3 +275,11 @@ test('web-sourced drills carry provenance and are finish/defend', () => {
     assert.ok(Number.isInteger(p.rating) && p.rating <= 1200);
   }
 });
+
+test('profiles with core-only drill evidence stay valid after web drills were added', () => {
+  assert.doesNotThrow(() => validate({ schema: 1, games: [], drills: [
+    { id: 'corridor', day: 1, result: 'pass' }, { id: 'window', day: 2, result: 'miss' } ] }));
+  assert.throws(() => validate({ schema: 1, games: [], drills: [{ id: 'not-a-drill', day: 1, result: 'pass' }] }));
+  const web = positions.find(p => p.id.startsWith('web-'));
+  assert.doesNotThrow(() => validate({ schema: 1, games: [], drills: [{ id: web.id, day: 1, result: 'pass' }] }));
+});
