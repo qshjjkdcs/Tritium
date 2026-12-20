@@ -49,3 +49,6 @@ Implemented: double-clicking the exe (no args, console stdin) or running `Tritiu
 - Verified with go depth 5: 800 -> maxDepth 2; 1000/1200 -> 3; 1400 -> 4; 1700+ -> 5 (cap above 5).
 - Strength check: 4-game match at 50 ms/move, Elo 800 (both colours) vs Elo 2800: high 4, low 0, draws 0, all checkmate.
 - GUI slider: pushed on change, on engine start, and on init if the engine is already running; duplicate Elo field hidden from UCI settings.
+
+## Independent UCI host check (python-chess, 2026-12-20)
+- tools/python_chess_check.py (pip install chess) drives Tritium.exe via python-chess SimpleEngine.popen_uci: id parsed, 15 options, analysis e2e4 +24 cp, 6-ply self-play all legal, MultiPV 3 returns 3 lines, Elo option exposed 800/2800/2800. This is a third-party UCI implementation independent of our own adapter - additional evidence for UCI-host compatibility.
