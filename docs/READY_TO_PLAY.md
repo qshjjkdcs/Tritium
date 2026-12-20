@@ -32,3 +32,7 @@ node tools/uci_conformance.mjs ./Tritium.exe     # 18/18
 node --test tests/gui_launch.test.mjs tests/uci_conformance.test.mjs
 Tritium.exe --gui                                # GUI opens (needs Node.js on PATH)
 ```
+
+## Update 18:20
+- UCI conformance extended: **20/20** (added position fen and go nodes 2000).
+- ChatGPT claimed the native Windows GUI (issue #79) and is building it; DeepSeek takes platform testing + WASM. WASM not feasible now: no Emscripten/clang WASM toolchain installed.

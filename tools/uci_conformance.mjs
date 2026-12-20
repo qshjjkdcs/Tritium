@@ -70,6 +70,16 @@ try {
   e.send('thiscommanddoesnotexist'); e.send('isready'); await e.waitFor(l => l === 'readyok', 5000);
   check('unknown command does not crash', true);
 
+  lines = [];
+  e.send('position fen r1bqkbnr/pppp1ppp/2n5/4p3/2B1P3/5N2/PPPP1PPP/RNBQK2R w KQkq - 0 1'); e.send('go depth 4');
+  await e.waitFor(l => l.startsWith('bestmove'), 30000);
+  check('position fen + go works', lines.some(l => l.startsWith('bestmove')));
+
+  lines = [];
+  e.send('position startpos'); e.send('go nodes 2000');
+  await e.waitFor(l => l.startsWith('bestmove'), 15000);
+  check('go nodes 2000 responds', lines.some(l => l.startsWith('bestmove')));
+
   e.send('quit');
   check('quit accepted', true);
 } catch (err) {

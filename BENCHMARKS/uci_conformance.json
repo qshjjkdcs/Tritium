@@ -1,7 +1,7 @@
 {
  "exe": "./Tritium.exe",
- "when": "2026-12-20T05:17:17.627Z",
- "passed": 18,
+ "when": "2026-12-20T05:17:58.900Z",
+ "passed": 20,
  "failed": 0,
  "results": [
   {
@@ -62,7 +62,7 @@
   {
    "name": "go movetime 100 responds",
    "ok": true,
-   "detail": "91 ms"
+   "detail": "92 ms"
   },
   {
    "name": "go with clocks responds",
@@ -86,6 +86,16 @@
   },
   {
    "name": "unknown command does not crash",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "position fen + go works",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "go nodes 2000 responds",
    "ok": true,
    "detail": ""
   },
