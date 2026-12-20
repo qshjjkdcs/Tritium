@@ -1,0 +1,28 @@
+{
+  "protocol": "Xenon burst pilot (pre-registered 2026-12-21, see BENCHMARKS/XENON_BURST_PILOT_PLAN.md)",
+  "controllerAndCandidateRecipe": "c0afe035ae4c7a421bf8c3e65da6f633f40aadef",
+  "bothEngineSources": "f10b3f75af55659aaa57c645a61ad569029ca41b",
+  "old": "a3be73c1107f168e49d2de0342f1ad56746a01337219542a8482f301247743da",
+  "new": "a3be73c1107f168e49d2de0342f1ad56746a01337219542a8482f301247743da",
+  "network": "26cc34cc2f8df06d2c0c0cc0c2fade6cd354326c5c73e363fa6284d3e3362b16",
+  "openings": "1b7cce39539583ef6b3312c73f933ea5cf51a3b798834df4fb021f81ea42712c",
+  "source": "CC0 lichess-org/chess-openings 48a8c0e733facfdc9a3723fe882e51ec28014074",
+  "selection": "Unique ECO, family before colon, and root. Old depth 8 absolute UCI cp <=45. Frozen list, never reuse for confirmation.",
+  "treatment": "Same binary for both arms. old: xenonmode=Normal, no Xenon marker. new: tritium-plugin-xenon.txt attached + xenonmode=Boost. Only the Xenon instability time-burst differs (optimum-time threshold x1.5 when searchStability<=1, still bounded by maxTime).",
+  "machine": "Windows 11 Pro 26300, Ryzen AI 9 HX 370, inherited process affinity mask 0xffffff, no other planned compute, serial",
+  "build": "MinGW-w64 GCC 16.2.0 r3 x86_64 ucrt posix seh, nopgo build=avx2 OPTIMIZE=-O2 EXTRA_FLAGS=-Wl,--no-insert-timestamp",
+  "runtime": "Node 24.15.0, chess.js 1.4.0",
+  "options": {
+    "Threads": 1,
+    "Hash": 64,
+    "MultiPV": 1,
+    "Move Overhead": 10,
+    "HumanLike": false,
+    "ModularEval": false,
+    "Contempt": 0
+  },
+  "otherOptions": "Defaults, no pondering, tablebases or profile, fresh processes per game",
+  "design": "50 families, two reversed games each, seeded shuffle and first colour 1927. Both clocks 10000 ms plus 100 ms per completed move. Charge monotonic elapsed from position dispatch through bestmove. Flag before increment.",
+  "rules": "chess.js checkmate, stalemate, insufficient material, claim threefold and fifty immediately. No caps. In-play crash, illegal move or timeout loses and blocks promotion. Controller or startup failure suspends and repeats the entire incomplete pair, retain partial logs.",
+  "analysis": "No outcome peeking or early success stop. New side W/D/L, failures, time, nodes, peak memory, five pair counts. Fixed 10000 whole-pair resamples LCG seed 1927, percentile ranks 250/9750 then Elo transform. Degenerate interval inconclusive. Pilot only regardless of sign."
+}

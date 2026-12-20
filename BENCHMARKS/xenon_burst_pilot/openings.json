@@ -1,0 +1,302 @@
+[
+  {
+    "eco": "C56",
+    "family": "Italian Game",
+    "opening": "startpos moves e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 d2d4",
+    "cp": 7
+  },
+  {
+    "eco": "E20",
+    "family": "Nimzo-Indian Defense",
+    "opening": "startpos moves d2d4 g8f6 c2c4 e7e6 b1c3 f8b4",
+    "cp": 24
+  },
+  {
+    "eco": "C44",
+    "family": "Ponziani Opening",
+    "opening": "startpos moves e2e4 e7e5 g1f3 b8c6 c2c3 g8e7",
+    "cp": 22
+  },
+  {
+    "eco": "C45",
+    "family": "Scotch Game",
+    "opening": "startpos moves e2e4 e7e5 g1f3 b8c6 d2d4 e5d4 f3d4 d8h4 b1c3 f8b4",
+    "cp": 28
+  },
+  {
+    "eco": "C47",
+    "family": "Four Knights Game",
+    "opening": "startpos moves e2e4 e7e5 g1f3 b8c6 b1c3 g8f6 a2a3",
+    "cp": 39
+  },
+  {
+    "eco": "B23",
+    "family": "Sicilian Defense",
+    "opening": "startpos moves e2e4 c7c5 b1c3 e7e6 f2f4 b8c6 g1f3 d7d5 f1b5",
+    "cp": 0
+  },
+  {
+    "eco": "E73",
+    "family": "King's Indian Defense",
+    "opening": "startpos moves d2d4 g8f6 c2c4 g7g6 b1c3 f8g7 e2e4 d7d6 f1e2 e8g8 c1g5",
+    "cp": -36
+  },
+  {
+    "eco": "D00",
+    "family": "Blackmar-Diemer Gambit Accepted",
+    "opening": "startpos moves d2d4 d7d5 e2e4 d5e4 b1c3 g8f6 f2f3 e4f3",
+    "cp": -42
+  },
+  {
+    "eco": "B01",
+    "family": "Van Geet Opening",
+    "opening": "startpos moves e2e4 d7d5 b1c3 d5e4 c3e4 e7e5",
+    "cp": 18
+  },
+  {
+    "eco": "C35",
+    "family": "King's Gambit Accepted",
+    "opening": "startpos moves e2e4 e7e5 f2f4 e5f4 g1f3 f8e7",
+    "cp": -2
+  },
+  {
+    "eco": "A13",
+    "family": "English Opening",
+    "opening": "startpos moves c2c4 e7e6 g1f3 d7d5 g2g3 g8f6 f1g2 f8d6",
+    "cp": 33
+  },
+  {
+    "eco": "D17",
+    "family": "Slav Defense",
+    "opening": "startpos moves d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 d5c4 a2a4 c8f5 f3h4",
+    "cp": -7
+  },
+  {
+    "eco": "D03",
+    "family": "Queen's Pawn Game",
+    "opening": "startpos moves d2d4 d7d5 g1f3 g8f6 c1g5 e7e6 e2e3 c7c5 b1d2",
+    "cp": 0
+  },
+  {
+    "eco": "C11",
+    "family": "French Defense",
+    "opening": "startpos moves e2e4 e7e6 d2d4 d7d5 b1c3 g8f6",
+    "cp": 35
+  },
+  {
+    "eco": "D35",
+    "family": "Queen's Gambit Declined",
+    "opening": "startpos moves d2d4 g8f6 c2c4 e7e6 b1c3 d7d5 c4d5",
+    "cp": -19
+  },
+  {
+    "eco": "C23",
+    "family": "Bishop's Opening",
+    "opening": "startpos moves e2e4 e7e5 f1c4 f8c5 c2c3 d7d5",
+    "cp": -7
+  },
+  {
+    "eco": "C42",
+    "family": "Petrov's Defense",
+    "opening": "startpos moves e2e4 e7e5 g1f3 g8f6 f3e5 d7d6 e5f3 f6e4",
+    "cp": 30
+  },
+  {
+    "eco": "A83",
+    "family": "Dutch Defense",
+    "opening": "startpos moves d2d4 f7f5 e2e4 f5e4 b1c3 g8f6 c1g5 g7g6 f2f3",
+    "cp": -17
+  },
+  {
+    "eco": "D44",
+    "family": "Semi-Slav Defense",
+    "opening": "startpos moves d2d4 d7d5 c2c4 c7c6 g1f3 g8f6 b1c3 e7e6 c1g5 d5c4 e2e4",
+    "cp": 17
+  },
+  {
+    "eco": "C79",
+    "family": "Ruy Lopez",
+    "opening": "startpos moves e2e4 e7e5 g1f3 b8c6 f1b5 a7a6 b5a4 g8f6 e1g1 d7d6",
+    "cp": 42
+  },
+  {
+    "eco": "E15",
+    "family": "Queen's Indian Defense",
+    "opening": "startpos moves d2d4 g8f6 c2c4 e7e6 g1f3 b7b6 g2g3 c8a6 d1b3",
+    "cp": -10
+  },
+  {
+    "eco": "A07",
+    "family": "King's Indian Attack",
+    "opening": "startpos moves g1f3 d7d5 g2g3 c7c6 f1g2 c8g4 e1g1 b8d7",
+    "cp": 28
+  },
+  {
+    "eco": "A12",
+    "family": "Réti Opening",
+    "opening": "startpos moves c2c4 g8f6 g2g3 c7c6 g1f3 d7d5 b2b3 c8g4",
+    "cp": 12
+  },
+  {
+    "eco": "A61",
+    "family": "Benoni Defense",
+    "opening": "startpos moves d2d4 g8f6 c2c4 e7e6 g1f3 c7c5 d4d5 e6d5 c4d5 d7d6 b1c3 g7g6 c1g5",
+    "cp": -21
+  },
+  {
+    "eco": "D93",
+    "family": "Grünfeld Defense",
+    "opening": "startpos moves d2d4 g8f6 c2c4 g7g6 b1c3 d7d5 g1f3 f8g7 c1f4 e8g8 e2e3",
+    "cp": -3
+  },
+  {
+    "eco": "C30",
+    "family": "King's Gambit Declined",
+    "opening": "startpos moves e2e4 e7e5 f2f4 f8c5 g1f3 d7d6 c2c3 f7f5",
+    "cp": 29
+  },
+  {
+    "eco": "B02",
+    "family": "Alekhine Defense",
+    "opening": "startpos moves e2e4 g8f6 e4e5 f6d5 f1c4 d5b6 c4b3 c7c5 d2d3",
+    "cp": -20
+  },
+  {
+    "eco": "B09",
+    "family": "Pirc Defense",
+    "opening": "startpos moves e2e4 d7d6 d2d4 g8f6 b1c3 g7g6 f2f4 f8g7 g1f3 e8g8 e4e5",
+    "cp": -35
+  },
+  {
+    "eco": "E11",
+    "family": "Bogo-Indian Defense",
+    "opening": "startpos moves d2d4 g8f6 c2c4 e7e6 g1f3 f8b4 c1d2 c7c5",
+    "cp": 27
+  },
+  {
+    "eco": "A45",
+    "family": "Trompowsky Attack",
+    "opening": "startpos moves d2d4 g8f6 c1g5 c7c5 d4d5 d8b6 b1c3",
+    "cp": -32
+  },
+  {
+    "eco": "B12",
+    "family": "Caro-Kann Defense",
+    "opening": "startpos moves e2e4 c7c6 d2d4 d7d5 e4e5 c8f5 g1e2",
+    "cp": -15
+  },
+  {
+    "eco": "A05",
+    "family": "Zukertort Opening",
+    "opening": "startpos moves g1f3 g8f6 g2g3 g7g6 b2b3 f8g7 c1b2 e8g8 f1g2 d7d6 e1g1",
+    "cp": 0
+  },
+  {
+    "eco": "A48",
+    "family": "London System, with Be2",
+    "opening": "startpos moves d2d4 g8f6 g1f3 g7g6 c1f4 f8g7 e2e3 d7d6 f1e2",
+    "cp": 3
+  },
+  {
+    "eco": "C25",
+    "family": "Vienna Gambit, with Max Lange Defense",
+    "opening": "startpos moves e2e4 e7e5 b1c3 b8c6 f2f4 e5f4 g1f3 f8e7",
+    "cp": 29
+  },
+  {
+    "eco": "D01",
+    "family": "Richter-Veresov Attack",
+    "opening": "startpos moves d2d4 g8f6 b1c3 d7d5 c1g5 b8d7 g1f3",
+    "cp": 3
+  },
+  {
+    "eco": "E14",
+    "family": "Queen's Indian Defense, with e3",
+    "opening": "startpos moves d2d4 g8f6 g1f3 e7e6 e2e3 b7b6 f1d3 c8b7 e1g1 c7c5 c2c4 f8e7",
+    "cp": 34
+  },
+  {
+    "eco": "D20",
+    "family": "Queen's Gambit Accepted",
+    "opening": "startpos moves d2d4 d7d5 c2c4 d5c4 e2e3 e7e5 f1c4 e5d4 d1b3 d8e7 e1f1",
+    "cp": 39
+  },
+  {
+    "eco": "E06",
+    "family": "Catalan Opening",
+    "opening": "startpos moves d2d4 g8f6 c2c4 e7e6 g2g3 d7d5 f1g2 f8e7 g1f3",
+    "cp": -27
+  },
+  {
+    "eco": "E10",
+    "family": "Blumenfeld Countergambit",
+    "opening": "startpos moves d2d4 g8f6 c2c4 e7e6 g1f3 c7c5 d4d5 b7b5 c1g5",
+    "cp": -25
+  },
+  {
+    "eco": "C41",
+    "family": "Philidor Defense",
+    "opening": "startpos moves e2e4 e7e5 g1f3 d7d6 d2d4 g8f6 b1c3 b8d7",
+    "cp": 42
+  },
+  {
+    "eco": "A00",
+    "family": "Polish Opening",
+    "opening": "startpos moves b2b4 c7c6 c1b2 a7a5 b4b5 c6b5 e2e4",
+    "cp": 28
+  },
+  {
+    "eco": "A40",
+    "family": "Mikenas Defense",
+    "opening": "startpos moves d2d4 b8c6 c2c4 e7e5 d4e5 c6e5 b1c3 e5c4",
+    "cp": 28
+  },
+  {
+    "eco": "C22",
+    "family": "Center Game",
+    "opening": "startpos moves e2e4 e7e5 d2d4 e5d4 d1d4 b8c6",
+    "cp": 32
+  },
+  {
+    "eco": "B21",
+    "family": "Bird Opening",
+    "opening": "startpos moves e2e4 c7c5 f2f4 d7d5 g1f3 d5e4",
+    "cp": -37
+  },
+  {
+    "eco": "C29",
+    "family": "Vienna Game",
+    "opening": "startpos moves e2e4 e7e5 b1c3 g8f6 f2f4 d7d5 f4e5 f6e4 g1f3 c8g4 d1e2",
+    "cp": -26
+  },
+  {
+    "eco": "D05",
+    "family": "Rubinstein Opening",
+    "opening": "startpos moves d2d4 g8f6 g1f3 e7e6 e2e3 c7c5 f1d3 d7d5 b2b3 b8c6 e1g1 f8e7 c1b2 e8g8",
+    "cp": 8
+  },
+  {
+    "eco": "D33",
+    "family": "Tarrasch Defense",
+    "opening": "startpos moves d2d4 d7d5 c2c4 e7e6 b1c3 c7c5 c4d5 e6d5 g1f3 b8c6 g2g3",
+    "cp": -41
+  },
+  {
+    "eco": "B00",
+    "family": "Nimzowitsch Defense",
+    "opening": "startpos moves e2e4 b8c6 d2d4 d7d5 b1c3 d5e4",
+    "cp": 14
+  },
+  {
+    "eco": "B27",
+    "family": "Pterodactyl Defense",
+    "opening": "startpos moves e2e4 c7c5 g1f3 g7g6 d2d4 f8g7 d4c5 d8a5 b1c3 g7c3 b2c3",
+    "cp": -4
+  },
+  {
+    "eco": "D78",
+    "family": "Neo-Grünfeld Defense",
+    "opening": "startpos moves d2d4 g8f6 c2c4 g7g6 g1f3 f8g7 g2g3 e8g8 f1g2 c7c6 e1g1 d7d5",
+    "cp": 21
+  }
+]
