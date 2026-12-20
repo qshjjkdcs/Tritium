@@ -36,3 +36,9 @@ Tritium.exe --gui                                # GUI opens (needs Node.js on P
 ## Update 18:20
 - UCI conformance extended: **22/22** (added position fen and go nodes 2000).
 - ChatGPT claimed the native Windows GUI (issue #79) and is building it; DeepSeek takes platform testing + WASM. WASM not feasible now: no Emscripten/clang WASM toolchain installed.
+
+## Update — 19:25 NZDT (after Deuterium / platform / GUI-split work)
+- Main Tritium.exe GUI: native desktop window only for engine control (no --web-gui, gui_bundle not compiled; 32,461,312 bytes). Deuterium web-GUI build: Downloads\Tritium-Deuterium-webgui.exe (--web-gui). Restricted: Downloads\Tritium-1200-Elo.exe (Elo option min=max=1200, slider disabled, GUI shows "1200 (locked)").
+- Deuterium 0.3.0: 30 drills = 12 core + 12 web finish + 6 web defend (Lichess puzzle DB CC0, tools/deuterium_web_import.mjs). Study pilot stays on core 12 (plan/queue optional pool).
+- UCI conformance 22/22 (adds go ponder / ponderhit); python-chess independent host check OK (tools/python_chess_check.py); 173 Node tests pass with TEST_TLS_DIR (172 + 1 skip without); Deuterium 18 tests; study check 3/3 + python verify OK; benchmark unchanged (1158 decisions).
+- Releases: v0.1.4 = native En Croissant-style GUI (pre GUI-split). Builds after that are committed only (no new release asset yet).
