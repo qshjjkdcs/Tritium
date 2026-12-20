@@ -191,7 +191,7 @@ struct Desktop {
       hot(10,y-4,230,36,A_PAGE,i);
       y+=42;
     }
-    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.6  \u00b7  UCI engine");
+    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.11  \u00b7  UCI engine");
   }
 
   void topBar(HDC dc,int w) {
@@ -213,7 +213,7 @@ struct Desktop {
     rowText(dc,x,y,w,L"Engine",nullptr);
     text(dc,small,P.muted,x+w-220,y,220,24,L"UCI",DT_RIGHT); y+=46;
     separator(dc,x,y,w); y+=14;
-    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.6",DT_RIGHT); y+=46;
+    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.11",DT_RIGHT); y+=46;
     separator(dc,x,y,w); y+=14;
     rowText(dc,x,y,w,L"Appearance",nullptr);
     pillButton(dc,x+w-110,y,100,darkTheme?L"Dark":L"Light",false,A_THEME); y+=50;
@@ -459,6 +459,8 @@ int runNativeGui() {
     dwm(hwnd,20,&on,sizeof(on));
     DWORD corner=2;  // DWMWCP_ROUND
     dwm(hwnd,33,&corner,sizeof(corner));
+    DWORD borderNone=0xFFFFFFFE;  // DWMWA_COLOR_NONE
+    dwm(hwnd,34,&borderNone,sizeof(borderNone));  // DWMWA_BORDER_COLOR
   }
   ShowWindow(hwnd,SW_SHOW);
   setWindowIcons(hwnd);
