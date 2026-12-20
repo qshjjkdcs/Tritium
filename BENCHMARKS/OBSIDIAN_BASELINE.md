@@ -49,3 +49,12 @@ its own **measurable playing-strength gains through controlled testing**.
 
 - Tritium embedded network: net87perm.bin, SHA-256 26CC34CC2F8DF06D2C0C0CC0C2FADE6CD354326C5C73E363FA6284D3E3362B16 (restored to repo root from an actions-runner copy after a clean; ignored by git; required by tools/nnue_train.py tests).
 - Obsidian160-avx2.exe has its own embedded network; match uses each exe as released.
+
+## net89 candidate test 2026-12-21 (Tritium v0.1.37 net89perm.bin vs Obsidian 16.0)
+
+- Change: embedded network switched from net87perm.bin to upstream Obsidian HEAD default net89perm.bin (sha B7ABA52339040FD65F66B18E8E84A079F8BAD19746A1633A65818CCFEC358B8F, from Obsidian-nets nets release). Upstream commit messages reported net changes at ~+5 to +8 Elo in their SPRT.
+- Set A (seed 1, 40 games, 20 openings, 100 ms/move): +5 -3 =32, score 52.5% (+17.4 descriptive).
+- Set B (seed 11, same openings, 100 ms/move): +2 -2 =36, score 50.0%.
+- Combined 80 games: +7 -5 =68 -> 51.25% (+8.7 descriptive Elo). 95% CI includes zero. NOT significant; exploratory (not pre-registered) - no strength claim.
+- Raw: BENCHMARKS/obsidian160_net89_seed1_40g_2026-12-21.json, BENCHMARKS/obsidian160_net89_seed11_40g_2026-12-21.json
+- Need: pre-registered larger paired test (and/or SPRT) before calling this a gain.

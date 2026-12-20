@@ -226,26 +226,37 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   }
 
   double gazeX=0,gazeY=0;
-  // Xenon's mark: a red circle with eyes whose edge subtly distorts and moves.
+  // Xenon's mark: a neon synthwave ring whose circumference distorts and moves,
+  // with a cyan/magenta chromatic fringe and glowing eyes.
   void xenonMark(HDC dc,int x,int y,int size,ULONGLONG now) {
     const double t=motion?double(now)*.001:0.;
-    const COLORREF red=RGB(255,77,77);
-    const double cx=x+size*.5,cy=y+size*.5,R=size*.40,stroke=size*.035;
+    const double cx=x+size*.5,cy=y+size*.5,R=size*.40;
     const double dx=double(gazeX)*size*.04,dy=double(gazeY)*size*.04;
-    const int N=96;
-    for (int i=0;i<N;++i) {
-      const double a=2.*3.14159265358979*i/N;
-      const double wob=1.+.035*std::sin(5*a+t*1.9)+.022*std::sin(3*a-t*1.3)+.012*std::sin(9*a+t*2.6);
-      const double px=cx+dx+std::cos(a)*R*wob,py=cy+dy+std::sin(a)*R*wob;
-      const int rr=std::max(1,int(stroke/2));
-      box(dc,int(px-rr),int(py-rr),rr*2,rr*2,red,rr);
-    }
+    const int N=110;
+    auto ring=[&](double thickness,COLORREF col,double ox,double oy,double amp){
+      for (int i=0;i<N;++i) {
+        const double a=2.*3.14159265358979*i/N;
+        const double wob=1.+amp*(.035*std::sin(5*a+t*1.9)+.022*std::sin(3*a-t*1.3)+.012*std::sin(9*a+t*2.6));
+        const double px=cx+dx+ox+std::cos(a)*R*wob,py=cy+dy+oy+std::sin(a)*R*wob;
+        const int rr=std::max(1,int(thickness/2));
+        box(dc,int(px-rr),int(py-rr),rr*2,rr*2,col,rr);
+      }
+    };
+    ring(size*.115,RGB(46,0,22),0,0,.75);
+    ring(size*.075,RGB(120,8,42),0,0,.9);
+    ring(size*.040,RGB(0,150,190),-size*.014,0,1.);
+    ring(size*.040,RGB(200,30,160), size*.014,0,1.);
+    ring(size*.030,RGB(255,64,92),0,0,1.);
+    ring(size*.012,RGB(255,190,170),0,0,1.05);
     const int ew=std::max(2,int(size*.055)),eh=int(size*.125);
     const int top=int(y+size*.44-eh/2);
-    for (double ex:{-0.095,0.095})
-      box(dc,int(cx+dx+ex*size-ew/2.),top,ew,eh,red,ew/2);
+    for (double ex:{-0.095,0.095}) {
+      box(dc,int(cx+dx+ex*size-ew/2.-1),top+1,ew,eh,RGB(0,150,190),ew/2);
+      box(dc,int(cx+dx+ex*size-ew/2.+1),top-1,ew,eh,RGB(200,30,160),ew/2);
+      box(dc,int(cx+dx+ex*size-ew/2.),top,ew,eh,RGB(255,80,100),ew/2);
+      box(dc,int(cx+dx+ex*size-ew/4.),top+eh/4,ew/2,eh/2,RGB(255,200,185),ew/4);
+    }
   }
-
 
   ULONGLONG lastPose=0;
   void splash(HDC dc,int w,int h) {
