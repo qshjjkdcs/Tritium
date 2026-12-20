@@ -10,10 +10,10 @@ const {pathToFileURL}=require('node:url');
 const expected={
   protium:/8902 nodes/, helium:/e7e5 leads among 20 replies/,
   beryllium:/White score: [1-9]\d+/, boron:/\d+ threads?.*\d+ MB hash/,
-  argon:/deviation: [1-9]\d+/
+  argon:/deviation: [1-9]\d+/, xenon:/Normal mode ready/
 };
 
-test('all five offline homes use the shared navigation and work without a network',async t=>{
+test('all six offline homes use the shared navigation and work without a network',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'tritium-homes-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   execFileSync(process.execPath,[join(__dirname,'../tools/subsystem_homes.mjs'),dir]);
@@ -26,7 +26,7 @@ test('all five offline homes use the shared navigation and work without a networ
     p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
     p.setDefaultTimeout(4000);
     await p.goto(pathToFileURL(join(dir,'index.html')).href);
-    assert.equal(await p.locator('nav a').count(),5);
+    assert.equal(await p.locator('nav a').count(),6);
     for(const id of Object.keys(expected)){
       await p.locator('a[href="'+id+'.html"]').click();
       assert.equal(await p.locator('h1').innerText(),id.toUpperCase());

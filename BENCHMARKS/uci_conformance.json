@@ -1,6 +1,6 @@
 {
  "exe": ".\\Tritium.exe",
- "when": "2026-12-20T22:38:38.560Z",
+ "when": "2026-12-20T22:55:52.959Z",
  "passed": 22,
  "failed": 0,
  "results": [
@@ -12,7 +12,7 @@
   {
    "name": "id name Tritium",
    "ok": true,
-   "detail": "id name Tritium 0.1.35"
+   "detail": "id name Tritium 0.1.36"
   },
   {
    "name": "id author",
@@ -57,12 +57,12 @@
   {
    "name": "bestmove legal format",
    "ok": true,
-   "detail": "bestmove b1c3"
+   "detail": "bestmove d2d4"
   },
   {
    "name": "go movetime 100 responds",
    "ok": true,
-   "detail": "90 ms"
+   "detail": "91 ms"
   },
   {
    "name": "go with clocks responds",

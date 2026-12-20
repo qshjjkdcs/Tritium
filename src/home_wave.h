@@ -9,7 +9,7 @@ namespace HomeWave {
   inline double bell(double x) {return std::exp(-x*x);}
   inline void draw(uint32_t* pixels,int width,int height,int w,int h,int top,double Ui,
                    bool dark,double t,double mouseX,double mouseY,
-                   double progress,double waveX,double waveY,bool leaving) {
+                   double progress,double waveX,double waveY,bool leaving,uint32_t tint=0xffffffu) {
     if (w<=0 || h<=top) return;
     const double gap=std::max(10.,std::sqrt(double(w)*h/4100));
     const double radius=progress*std::hypot(w,h);
@@ -51,7 +51,13 @@ namespace HomeWave {
             if (coverage==0) continue;
             auto& pixel=pixels[yy*width+xx];
             auto grey=uint32_t(std::min(1.,level)*coverage*255);
-            if (dark) pixel=std::max(pixel&0xffffffu,grey*0x010101u);
+            if (dark) {
+              const uint32_t tr=(tint>>16)&255,tg=(tint>>8)&255,tb=tint&255;
+              const uint32_t r=std::max((pixel>>16)&255u,grey*tr/255);
+              const uint32_t g=std::max((pixel>>8)&255u,grey*tg/255);
+              const uint32_t b=std::max(pixel&255u,grey*tb/255);
+              pixel=(pixel&0xff000000u)|(r<<16)|(g<<8)|b;
+            }
             else pixel=std::min(pixel&0xffffffu,(250-grey*226/255)*0x010101u);
           }
         }

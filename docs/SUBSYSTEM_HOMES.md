@@ -1,6 +1,6 @@
-# Five subsystem homes · Windows preview
+# Six subsystem homes · Windows preview
 
-In the updated Windows source, **Configure settings → Plugins** lists Deuterium, Protium, Helium, Beryllium, Boron and Argon. Attached plugins appear first with a green badge. The page refreshes on entry, on focus and every second while visible. Select any row to open its home.
+In the updated Windows source, **Configure settings → Plugins** lists Deuterium, Protium, Helium, Beryllium, Boron, Argon and Xenon. Attached plugins appear first with a green badge. The page refreshes on entry, on focus and every second while visible. Select any row to open its home.
 
 **Attach** connects a subsystem and runs its offline check. **Run check** repeats it on future visits. Back and Escape clear the result while preserving attachment. **Unattach** removes the connection. Each subsystem stores a marker named `tritium-plugin-<id>.txt` beside the executable. Deuterium keeps its existing `deuterium-state.txt` marker and dedicated training tab. The folder must be writable. An attachment never enables competitive search changes, training jobs or data sharing.
 
@@ -16,7 +16,7 @@ This preview reuses the icon assets, Deuterium layout and wave renderer. No comp
 
 ## Reproduce
 
-Use the IDs protium, helium, beryllium, boron or argon. On Windows, run the following from the repository with the preview binary. The browser tests need Playwright and Edge. Use a new directory for generated web files.
+Use the IDs protium, helium, beryllium, boron, argon or xenon. On Windows, run the following from the repository with the preview binary. The browser tests need Playwright and Edge. Use a new directory for generated web files.
 
 ~~~powershell
 ./Tritium.exe --subsystem helium

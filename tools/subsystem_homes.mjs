@@ -8,7 +8,7 @@ if (!output) throw new Error('Usage: node tools/subsystem_homes.mjs OUTPUT_DIREC
 const read=path=>readFileSync(new URL('../'+path,import.meta.url));
 const catalog=read('src/subsystems.h').toString();
 const modules=[...catalog.matchAll(/\{"([a-z]+)", L"([^"]+)", L"([A-Z]+)", L"([^"]+)", L"([^"]+)", (\d+)\}/g)];
-if(modules.length!==5 || new Set(modules.map(m=>m[1])).size!==5) throw new Error('Check desktop catalog');
+if(modules.length!==6 || new Set(modules.map(m=>m[1])).size!==6) throw new Error('Check desktop catalog');
 const home=read('website/deuterium/index.html').toString();
 const destination=resolve(output);
 mkdirSync(destination,{recursive:true});

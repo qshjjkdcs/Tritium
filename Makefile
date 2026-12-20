@@ -4,7 +4,7 @@ else
 	EXE := Tritium
 endif
 
-DEFAULT_NET = net87perm.bin
+DEFAULT_NET = net89perm.bin
 
 ifndef EVALFILE
 	EVALFILE = $(DEFAULT_NET)

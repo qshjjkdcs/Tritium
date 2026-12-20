@@ -188,8 +188,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
 
   void dots(HDC,int w,int h,double progress) {
     GdiFlush();
+    const bool xenon=module && std::string(module->id)=="xenon";
     HomeWave::draw(pixels,width,height,w,h,TOP,Ui,true,motion?GetTickCount64()*.00058:0,
-                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home);
+                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home,xenon?0xff5a5au:0xffffffu);
   }
 
   void tracked(HDC dc,HFONT f,int cx,int cy,int gap,COLORREF color,const wstring& s) {
@@ -225,6 +226,27 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   }
 
   double gazeX=0,gazeY=0;
+  // Xenon's mark: a red circle with eyes whose edge subtly distorts and moves.
+  void xenonMark(HDC dc,int x,int y,int size,ULONGLONG now) {
+    const double t=motion?double(now)*.001:0.;
+    const COLORREF red=RGB(255,77,77);
+    const double cx=x+size*.5,cy=y+size*.5,R=size*.40,stroke=size*.035;
+    const double dx=double(gazeX)*size*.04,dy=double(gazeY)*size*.04;
+    const int N=96;
+    for (int i=0;i<N;++i) {
+      const double a=2.*3.14159265358979*i/N;
+      const double wob=1.+.035*std::sin(5*a+t*1.9)+.022*std::sin(3*a-t*1.3)+.012*std::sin(9*a+t*2.6);
+      const double px=cx+dx+std::cos(a)*R*wob,py=cy+dy+std::sin(a)*R*wob;
+      const int rr=std::max(1,int(stroke/2));
+      box(dc,int(px-rr),int(py-rr),rr*2,rr*2,red,rr);
+    }
+    const int ew=std::max(2,int(size*.055)),eh=int(size*.125);
+    const int top=int(y+size*.44-eh/2);
+    for (double ex:{-0.095,0.095})
+      box(dc,int(cx+dx+ex*size-ew/2.),top,ew,eh,red,ew/2);
+  }
+
+
   ULONGLONG lastPose=0;
   void splash(HDC dc,int w,int h) {
     int span=std::min({h-TOP,int(w*.69),960});
@@ -242,7 +264,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     lastPose=now;
     int iconX=cx-size/2+int(std::round(size*.17*gazeX));
     int iconY=y+int(std::round(size*(.07*gazeY+(motion?.04*std::sin(now*.002):0))));
-    if (module) {
+    if (module && std::string(module->id)=="xenon") {
+      xenonMark(dc,iconX,iconY,size,now);
+    } else if (module) {
       const int side=int(size*Ui);
       if (!mark) mark=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module->icon),
                                         IMAGE_ICON,256,256,LR_SHARED);
@@ -262,8 +286,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     }
     int space=int(title*.29*Ui);
     int ty=y+size+title/2;
-    tracked(dc,nameFont,cx,ty+title/2+4,space,RGB(255,255,255),module?module->wordmark:L"DEUTERIUM");
-    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
+    const bool xenonTheme=module && std::string(module->id)=="xenon";
+    tracked(dc,nameFont,cx,ty+title/2+4,space,xenonTheme?RGB(255,90,90):RGB(255,255,255),module?module->wordmark:L"DEUTERIUM");
+    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),xenonTheme?RGB(255,160,160):RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
     if (failed) text(dc,small,RGB(255,150,150),0,TOP+4,w,23,L"Could not update attachment. Check the folder permissions.",DT_CENTER);

@@ -237,7 +237,7 @@ int main(int argc,char** argv) {
       a.module=&m;
       a.mark=nullptr;
       render();
-      assert(a.mark && a.hots.back().action==A_ATTACH);
+      assert((a.mark || std::string(m.id)=="xenon") && a.hots.back().action==A_ATTACH);
       capture(m.id);
       hit(A_ATTACH);render();
       assert(a.page==App::Setup && a.result==m.name && a.attached && Deuterium::attached(&m));
