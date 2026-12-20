@@ -2,6 +2,7 @@
 //
 
 #include "cuckoo.h"
+#include "engine_settings.h"
 #include "gui_bundle.h"
 #include "threads.h"
 #include "tt.h"
@@ -123,6 +124,8 @@ int main(int argc, char** argv)
   Search::init();
 
   UCI::init();
+
+  loadEngineSettings();
 
   Threads::setThreadCount(UCI::Options["Threads"]);
   TT::resize(UCI::Options["Hash"]);

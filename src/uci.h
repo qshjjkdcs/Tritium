@@ -39,6 +39,9 @@ namespace UCI {
 
     void set(const std::string&);
 
+    // Used by persisted GUI settings: make the stored value the reported default.
+    void setDefaultValue(const std::string& v) { defaultValue = v; currentValue = v; }
+
     operator int() const;
 
     operator std::string() const;

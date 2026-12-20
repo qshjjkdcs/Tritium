@@ -1,6 +1,7 @@
 #ifdef _WIN32
 #include "uci.h"
 #include "inter_fonts.h"
+#include "engine_settings.h"
 
 #include <algorithm>
 #include <cstdio>
@@ -321,6 +322,7 @@ struct Desktop {
     double t=(double)(clickX-eloX)/eloW; t=std::max(0.0,std::min(1.0,t));
     int v=800+(int)(t*2000+0.5);
     UCI::Options["Elo"].set(std::to_string(v));
+    saveEngineSettings();
     invalidate();
   }
 
@@ -345,6 +347,7 @@ struct Desktop {
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
     }
+    saveEngineSettings();
   }
 
   void click(int x,int y) {
