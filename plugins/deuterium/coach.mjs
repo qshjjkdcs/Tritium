@@ -34,6 +34,27 @@ function phase(board, ply) {
   return ply < 20 ? 'opening' : 'middlegame';
 }
 
+// A legal mating PV demonstrates one continuation, not all defences.
+// Keep such studies out of the estimated rate of missed mates in one.
+export function matingStudy(shallow, deep) {
+  if (!shallow || !deep || shallow.best.move !== deep.best.move) return null;
+  for (const key of ['best', 'actual']) {
+    const a = shallow[key], b = deep[key];
+    if (a.unit !== b.unit || (a.unit === 'mate' && (!a.endsInMate || !b.endsInMate || a.value !== b.value)))
+      return null;
+  }
+  const { best, actual } = deep;
+  if (best.unit === 'mate' && best.value > 0) {
+    if (actual.unit === 'mate' && actual.value > 0) return { kind: 'success' };
+    return { kind: 'mate-study', mateIn: best.value, line: best.san,
+      reason: 'The engine found a mating line in ' + best.value + '. Explore the replies.' };
+  }
+  if (best.unit === 'cp' && actual.unit === 'mate' && actual.value < 0)
+    return { kind: 'mate-study', mateAgainst: -actual.value, line: best.san,
+      playedLine: actual.san, reason: 'The engine found a mating reply sequence after your move.' };
+  return null;
+}
+
 function decision(move, ply, before, after, options, shallow, deep) {
   const info = { ply: ply + 1, played: move.san, fen: move.before, topic: phase(before, ply) };
   const mate = options.find(m => m.san.endsWith('#'));
@@ -51,6 +72,8 @@ function decision(move, ply, before, after, options, shallow, deep) {
     return { ...info, kind: 'forced' };
   }
 
+  const study = matingStudy(shallow, deep);
+  if (study) return { ...info, ...study };
   if (!deep || !shallow || deep.loss === null || shallow.loss === null
       || deep.loss < 0 || shallow.loss < 0) return { ...info, kind: 'uncertain' };
   const scores = { cpLoss: deep.loss, earlierCpLoss: shallow.loss };
@@ -67,9 +90,11 @@ function decision(move, ply, before, after, options, shallow, deep) {
 export function summarize(records, history, full) {
   // Defence measures whether this game contained an avoidable mate in one.
   const evidence = records.some(r => r.kind !== 'forced') ? { defend: 0 } : {};
-  const candidates = [];
+  const candidates = records.filter(r => r.kind === 'mate-study').map(r => ({
+    ...r, prior: estimate(history, r.topic), priority: 450
+  }));
   for (const topic of topics) {
-    const assessed = records.filter(r => r.topic === topic && (r.kind === 'success' || r.line));
+    const assessed = records.filter(r => r.topic === topic && r.kind !== 'mate-study' && (r.kind === 'success' || r.line));
     if (!assessed.length) continue;
     const flags = assessed.filter(r => r.kind !== 'success');
     evidence[topic] = flags.length / assessed.length;
@@ -83,7 +108,7 @@ export function summarize(records, history, full) {
   const lessons = candidates.slice(0, full ? undefined : 3).map(r => {
     const hint = r.topic === 'defend' ? 'What check does the opponent threaten?'
       : r.topic === 'finish' ? 'Which checks leave no escape?' : 'Compare forcing moves and the replies they allow.';
-    const length = full ? undefined : r.prior.hint === 'guided' ? 4 : 2;
+    const length = full || r.kind === 'mate-study' ? undefined : r.prior.hint === 'guided' ? 4 : 2;
     return { ...r, line: r.line.slice(0, length), playedLine: r.playedLine?.slice(0, length),
       exercise: r.prior.hint === 'independent' && !full ? 'Choose a move before checking the line.' : hint };
   });

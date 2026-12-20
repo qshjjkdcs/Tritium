@@ -76,7 +76,10 @@ export function compare(lines, fen, played, depth, requireBest = false) {
       if (step.lan !== move) throw new Error('Illegal variation');
       san.push(step.san);
     }
-    results.set(+row[2], { move: pv[0], san, unit: row[3], value: +row[4] });
+    const value = +row[4];
+    const matePlies = 2 * Math.abs(value) - (value > 0 ? 1 : 0);
+    const endsInMate = row[3] === 'mate' && pv.length === matePlies && board.isCheckmate();
+    results.set(+row[2], { move: pv[0], san, unit: row[3], value, endsInMate });
   }
   const best = results.get(1);
   const actual = [...results.values()].find(r => r.move === played);

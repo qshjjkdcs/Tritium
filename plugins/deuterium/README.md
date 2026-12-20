@@ -67,7 +67,11 @@ provide independent verification.
 The engine adapter checks the requested depth, exact scores, final bestmove and
 legality of compared lines. Mate scores never enter cp arithmetic. Immediate
 mates and escapes are checked separately by legal reply enumeration. Escapes
-only establish one-move safety. Matching played continuations are recorded as
+only establish one-move safety. Longer mating studies require the same signed
+mate distance at both depths and a legal line ending in checkmate at that
+distance. One line does not prove every defence fails. A longer winning mate
+counts as a success. These studies do not train the mate-in-one risk estimate.
+Matching played continuations are recorded as
 observations without inferring intent. The child has a 15 second request timeout.
 A broken engine or an illegal variation fails the review before profile update.
 

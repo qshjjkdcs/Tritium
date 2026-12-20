@@ -97,7 +97,8 @@ function show(i) {
   };
   $('reveal').onclick = () => {
     const actual = l.observed ? 'The game followed ' + l.observed.join(' ') + '. ' : 'You played ' + l.played + '. ';
-    $('answer').textContent = (l.kind === 'allows-mate' ? '' : actual) + l.reason + ' Try ' + l.line.join(' ') + '.';
+    const reply = l.mateAgainst ? ' Example continuation ' + l.playedLine.join(' ') + '.' : '';
+    $('answer').textContent = (l.kind === 'allows-mate' ? '' : actual) + l.reason + reply + ' Try ' + l.line.join(' ') + '.';
     $('answer').hidden = false;
   };
   $('prev').disabled = i === 0;

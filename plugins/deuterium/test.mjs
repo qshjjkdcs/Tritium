@@ -8,7 +8,7 @@ import { Chess } from 'chess.js';
 import { practice } from './practice.mjs';
 import { connect, compare } from './engine.mjs';
 import { estimate, validate, profilePath } from './model.mjs';
-import { analyze, summarize, replay } from './coach.mjs';
+import { analyze, summarize, replay, matingStudy } from './coach.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -132,4 +132,28 @@ test('a matching played continuation is marked as observed only up to the first 
     .map(l => l.replace('depth 5','depth ' + n))).concat('bestmove e2e4');
   const { report } = await analyze({ search }, replay('1. f3 e5 1/2-1/2'), 'w', 5, empty);
   assert.deepEqual(report.lessons[0].observed, ['f3','e5']);
+});
+
+test('long mating variations need legal terminal evidence at two depths and never become cp losses', () => {
+  const mate = value => ({ move:'e2e4', unit:'mate', value, endsInMate:true, san:['example'] });
+  const cp = { move:'d2d4', unit:'cp', value:600 };
+  const sample = (best,actual) => ({best,actual});
+  const missed = sample(mate(2),cp);
+  const study = matingStudy(missed,missed);
+  assert.equal(study.mateIn,2);
+  assert.equal(study.cpLoss,undefined);
+  assert.equal(matingStudy(missed,sample(mate(3),cp)),null);
+  assert.equal(matingStudy(missed,sample({...mate(2),endsInMate:false},cp)),null);
+  for (const n of [2,3]) {
+    const win = sample(mate(2),mate(n));
+    assert.equal(matingStudy(win,win).kind,'success');
+  }
+  const danger = sample(cp,mate(-3));
+  assert.equal(matingStudy(danger,danger).mateAgainst,3);
+  const b = new Chess();
+  b.move('f3');
+  const line = info(1,0,'e7e5 g2g4 d8h4').replace('cp 0','mate 2');
+  const row = compare([line, info(2,200,'d7d5')],b.fen(),'d7d5',5);
+  assert.equal(row.best.endsInMate,true);
+  assert.equal(compare([line.replace('mate 2','mate 3')],b.fen(),'e7e5',5).best.endsInMate,false);
 });
