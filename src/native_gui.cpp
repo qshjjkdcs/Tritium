@@ -84,18 +84,18 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK };
 struct Hot { RECT r; int action; long param; };
 
-const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Attach" };
-const int PAGE_COUNT = 7;
+const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About" };
+const int PAGE_COUNT = 6;
 const int TOP=36;
 
 struct Desktop {
   HWND win{}, edit{};
   HFONT font{}, bold{}, heading{}, small{}, btn{}, word{};
   bool feedbackEdit=false;
-  bool home=true; int mouseX=0, mouseY=0;
+  bool home=true; bool attachView=false; int mouseX=0, mouseY=0;
   int trans=0, transTo=0; double transT=0, transX=0, transY=0;
   bool dragging=false;
   int eloX=286, eloW=420;
@@ -213,10 +213,11 @@ struct Desktop {
     hot(x0+2*bw,0,bw,TOP,A_CLOSE);
   }
 
-  void paintAttach(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Attach supported platforms",nullptr);
-    y+=8;
-    text(dc,small,P.muted,x,y,w,20,L"Supported platforms"); y+=30;
+  void paintAttachView(HDC dc,int w,int h) {
+    int x=60, y=56, cw=w-120;
+    text(dc,heading,P.text,x,y,cw,44,L"Attach supported platforms");
+    text(dc,small,P.muted,x,y+52,cw,20,L"Supported platforms");
+    y+=92;
     struct Pl { const wchar_t* name; const wchar_t* note; };
     static const Pl plats[] = {
       {L"En Croissant", L"Add Tritium.exe as a UCI engine"},
@@ -225,13 +226,17 @@ struct Desktop {
       {L"CuteChess GUI", L"path to Tritium.exe"},
       {L"Arena", L"path to Tritium.exe"},
       {L"Android / DroidFish", L"coming soon"},
+      {L"Chess.com", L"web platform - needs WASM build (coming soon)"},
     };
     for (const auto &p : plats) {
-      box(dc,x,y,w,40,P.panel,10);
-      text(dc,bold,P.text,x+16,y,w-260,40,p.name);
-      text(dc,small,P.muted,x+20,y,w-36,40,p.note,DT_RIGHT);
-      y+=46;
+      box(dc,x,y,cw,46,P.panel,10);
+      text(dc,bold,P.text,x+18,y,cw-300,46,p.name);
+      text(dc,small,P.muted,x+22,y,cw-40,46,p.note,DT_RIGHT);
+      y+=52;
     }
+    box(dc,x,h-70,110,36,P.panel,10); frame(dc,x,h-70,110,36,P.line,10);
+    text(dc,bold,P.text,x,h-70,110,36,L"Back",DT_CENTER);
+    hot(x,h-70,110,36,A_ATTACH_BACK);
   }
 
   void paintGeneral(HDC dc,int x,int y,int w) {
@@ -456,6 +461,7 @@ struct Desktop {
     clientW=w; clientH=h; hots.clear(); feedbackEdit=false;
     box(dc,0,0,w,h,P.window);
     if (home) { topBar(dc,w); paintHome(dc,w,h); if (!feedbackEdit) ShowWindow(edit,SW_HIDE); return; }
+    if (attachView) { topBar(dc,w); paintAttachView(dc,w,h); if (!feedbackEdit) ShowWindow(edit,SW_HIDE); return; }
     paintSidebar(dc,h);
     topBar(dc,w);
     int x=286, y=26+TOP, cw=w-x-30;
@@ -466,7 +472,6 @@ struct Desktop {
       case 3: paintDeuterium(dc,x,y,cw); break;
       case 4: paintFeedback(dc,x,y,cw); break;
       case 5: paintAbout(dc,x,y,cw); break;
-      case 6: paintAttach(dc,x,y,cw); break;
     }
     if (!feedbackEdit) ShowWindow(edit,SW_HIDE);
   }
@@ -496,7 +501,7 @@ struct Desktop {
     invalidate();
   }
   void tick() {
-    if (trans==1) { if (nowS()-transT>=0.72) { home=false; page=(transTo==1)?0:6; trans=2; transT=nowS(); } invalidate(); }
+    if (trans==1) { if (nowS()-transT>=0.72) { home=false; if (transTo==1) { attachView=false; page=0; } else attachView=true; trans=2; transT=nowS(); } invalidate(); }
     else if (trans==2) { if (nowS()-transT>=0.35) trans=0; invalidate(); }
     else if (home) invalidate();
   }
@@ -540,6 +545,7 @@ struct Desktop {
       case A_SEND: sendFeedback(); break;
       case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
       case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
+      case A_ATTACH_BACK: attachView=false; home=true; invalidate(); break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
