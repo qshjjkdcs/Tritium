@@ -193,11 +193,16 @@ struct App {
     SelectObject(dc,old);
   }
 
-  void splashButton(HDC dc,int x,int y,int w,int h,const wchar_t* label,bool primary,int action) {
+  void splashButton(HDC dc,int x,int y,int w,int h,const wchar_t* label,bool primary,int action,bool red=false) {
     const bool hover=mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+h;
     const COLORREF white=RGB(255,255,255);
-    box(dc,x,y,w,h,primary?(hover?RGB(220,220,220):white):(hover?RGB(38,38,38):0),h);
-    if (!primary) frame(dc,x,y,w,h,white,h);
+    if (red) {
+      box(dc,x,y,w,h,hover?RGB(24,0,0):RGB(0,0,0),h);
+      frame(dc,x,y,w,h,RGB(235,60,60),h);
+    } else {
+      box(dc,x,y,w,h,primary?(hover?RGB(220,220,220):white):(hover?RGB(38,38,38):0),h);
+      if (!primary) frame(dc,x,y,w,h,white,h);
+    }
     if (focus==action) frame(dc,x-4,y-4,w+8,h+8,white,h+8);
     text(dc,font,primary?0:white,x,y,w,h,label,DT_CENTER);
     hot(x,y,w,h,action);
@@ -238,7 +243,8 @@ struct App {
     tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
-    splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
+    if (attached) splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
+    else splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
   }
 
   int lesson=0,selected=-1,boardX=0,boardY=0,cell=0;
@@ -352,7 +358,7 @@ struct App {
     text(dc,font,P.muted,x,y+148,520,25,L"Keep Deuterium and Tritium in the same folder.");
     if (failed) text(dc,small,P.text,x,y+176,520,22,L"Could not save the setting. Check folder or state file.");
     if (attached) pillButton(dc,x+232,y+216,220,L"Start practice",true,A_TRAIN);
-    pillButton(dc,x,y+216,220,attached?L"Detach":L"Attach to Tritium",!attached,attached?A_DETACH:A_ATTACH);
+    pillButton(dc,x,y+216,220,attached?L"Unattach":L"Attach to Tritium",!attached,attached?A_DETACH:A_ATTACH);
   }
 
   void render() {
