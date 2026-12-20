@@ -302,3 +302,28 @@ async function init() {
   updateStatus();
 }
 init();
+
+// Optional plugins section (Deuterium etc.): the server scans plugins/*/package.json.
+async function loadPlugins() {
+  const el = document.getElementById('plugins-list');
+  if (!el) return;
+  try {
+    const list = await fetch('/api/plugins').then(r => r.json());
+    el.innerHTML = '';
+    if (!Array.isArray(list) || !list.length) { el.textContent = 'No optional plugins installed.'; return; }
+    for (const p of list) {
+      const card = document.createElement('div');
+      card.className = 'plugin';
+      const head = document.createElement('div');
+      const nm = document.createElement('span'); nm.className = 'plugin-name'; nm.textContent = p.name || p.id;
+      const ver = document.createElement('span'); ver.className = 'plugin-version'; ver.textContent = p.version ? 'v' + p.version : '';
+      head.appendChild(nm); head.appendChild(ver); card.appendChild(head);
+      const desc = document.createElement('div'); desc.className = 'plugin-desc'; desc.textContent = p.description || ''; card.appendChild(desc);
+      const hint = document.createElement('div'); hint.className = 'plugin-hint';
+      hint.textContent = p.command ? 'CLI: ' + p.command : (p.kind || 'optional plugin');
+      card.appendChild(hint);
+      el.appendChild(card);
+    }
+  } catch { el.textContent = 'Plugin list unavailable.'; }
+}
+loadPlugins();

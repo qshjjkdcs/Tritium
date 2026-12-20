@@ -2,6 +2,7 @@
 //
 
 #include "cuckoo.h"
+#include "gui_bundle.h"
 #include "threads.h"
 #include "tt.h"
 #include "uci.h"
@@ -9,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <iomanip>
 #include <iostream>
 #include <sstream>
@@ -59,28 +61,47 @@ std::string parentDir(const std::string& p) {
 // so they still get the normal UCI loop.
 int launchGui(const char* argv0) {
   const std::string exe = executablePath(argv0);
-  const std::string server = parentDir(exe) + "/gui/server.mjs";
+  std::string server = parentDir(exe) + "/gui/server.mjs";
+  std::string tempDir;
   std::FILE* f = std::fopen(server.c_str(), "rb");
   if (!f) {
-    std::fprintf(stderr, "Tritium GUI not found next to the exe (expected %s).\n", server.c_str());
-    std::fprintf(stderr, "Run the engine through a UCI GUI, or use a release package that includes gui/ and node.\n");
-    return 2;
+    // Single-file exe: the GUI is embedded (src/gui_bundle.cpp); extract it to
+    // a per-process temp folder when no gui/ folder sits beside the exe.
+    std::error_code ec;
+#if defined(_WIN32)
+    const long pid = _getpid();
+#else
+    const long pid = (long)getpid();
+#endif
+    tempDir = (std::filesystem::temp_directory_path(ec) / ("tritium-gui-" + std::to_string(pid))).string();
+    if (!extractGuiBundle(tempDir)) {
+      std::fprintf(stderr, "Tritium GUI: could not extract the embedded GUI to %s\n", tempDir.c_str());
+      return 2;
+    }
+    server = tempDir + "/gui/server.mjs";
+  } else {
+    std::fclose(f);
   }
-  std::fclose(f);
   const char* nodeEnv = std::getenv("TRITIUM_NODE");
   const std::string node = nodeEnv && *nodeEnv ? nodeEnv : "node";
   const char* openEnv = std::getenv("TRITIUM_GUI_OPEN");
   const bool openBrowser = !(openEnv && std::strcmp(openEnv, "0") == 0);
+  int rc = 1;
 #if defined(_WIN32)
   // _spawnlp avoids cmd.exe /c quoting pitfalls with paths that contain spaces.
   const char* openArg = openBrowser ? "--open" : nullptr;
-  intptr_t rc = _spawnlp(_P_WAIT, node.c_str(), node.c_str(), server.c_str(), "--engine", exe.c_str(), openArg, nullptr);
-  return rc == -1 ? 1 : static_cast<int>(rc);
+  intptr_t r = _spawnlp(_P_WAIT, node.c_str(), node.c_str(), server.c_str(), "--engine", exe.c_str(), openArg, nullptr);
+  rc = r == -1 ? 1 : static_cast<int>(r);
 #else
   std::string cmd = "\"" + node + "\" \"" + server + "\" --engine \"" + exe + "\"";
   if (openBrowser) cmd += " --open";
-  return std::system(cmd.c_str());
+  rc = std::system(cmd.c_str());
 #endif
+  if (!tempDir.empty()) {
+    std::error_code ec;
+    std::filesystem::remove_all(tempDir, ec);
+  }
+  return rc;
 }
 
 bool wantsGui(int argc, char** argv) {

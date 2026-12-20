@@ -74,3 +74,16 @@ input[type=text], input[type=number] {
 #engine-path { flex: 1; }
 .settings { display: grid; grid-template-columns: 1fr auto; gap: 0.25rem 0.5rem; font-size: 0.82rem; align-items: center; }
 .settings input { width: 110px; }
+
+/* Rounded corners (owner request 2026-12-20) */
+header { background: var(--panel); border-radius: 0 0 14px 14px; margin-bottom: 0.3rem; }
+#board { border-radius: 12px; overflow: hidden; }
+#panel { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 0.5rem 1rem 1rem; }
+button, input[type=text], input[type=number], select { border-radius: 8px; }
+#status, #eval { border-radius: 8px; }
+#eval:not(:empty) { padding: 0.3rem 0.45rem; background: #191c21; }
+.plugin { border: 1px solid var(--line); border-radius: 12px; padding: 0.5rem 0.6rem; margin-bottom: 0.5rem; }
+.plugin .plugin-name { font-weight: 600; }
+.plugin .plugin-version { color: var(--muted); font-size: 0.78rem; margin-left: 0.35rem; }
+.plugin .plugin-desc { color: var(--muted); font-size: 0.78rem; margin-top: 0.2rem; }
+.plugin .plugin-hint { color: var(--muted); font-size: 0.74rem; margin-top: 0.2rem; font-family: Consolas, monospace; }

@@ -7,7 +7,7 @@
 // UCI engine process (start, setoption, go, stop, quit).
 import http from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { existsSync, readFileSync, appendFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, appendFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn } from 'node:child_process';
@@ -16,6 +16,23 @@ import { VolunteerWorker } from '../tools/volunteer_worker.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
+
+function listPlugins() {
+  const dir = path.join(ROOT, 'plugins');
+  if (!existsSync(dir)) return [];
+  const out = [];
+  const fallback = { deuterium: 'Optional human-chess training plugin: offline post-game analysis, weakness profiling and practice drills.' };
+  for (const id of readdirSync(dir)) {
+    const pj = path.join(dir, id, 'package.json');
+    if (!existsSync(pj)) continue;
+    try {
+      const p = JSON.parse(readFileSync(pj, 'utf8'));
+      out.push({ id, name: p.name || id, version: p.version || '', description: p.description || fallback[id] || '',
+        command: 'node plugins/' + id + '/cli.mjs --help' });
+    } catch { /* skip broken plugin manifests */ }
+  }
+  return out;
+}
 const argv = process.argv.slice(2);
 let port = Number(process.env.PORT || 8765);
 let engineDefault = process.platform === 'win32' ? path.join(ROOT, 'Tritium.exe') : path.join(ROOT, 'Tritium');
@@ -289,6 +306,9 @@ const server = http.createServer(async (req, res) => {
     }
     if (url.pathname === '/api/volunteer/status') {
       return json(res, 200, volunteerStatus());
+    }
+    if (url.pathname === '/api/plugins') {
+      return json(res, 200, listPlugins());
     }
     if (url.pathname === '/api/volunteer/seed' && req.method === 'POST') {
       const b = await body(req);

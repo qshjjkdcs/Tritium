@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased — 2026-12-20 (later)
+- Single-file exe: the web GUI (index/app/style/position/server + tools deps + chess.js) is embedded via generated src/gui_bundle.cpp and extracted to a temp folder when no gui/ folder is beside the exe. 
+- GUI: new Plugins section (api/plugins lists plugins/*, Deuterium shown) and rounded corners.
+
 ## Unreleased — 2026-12-20
 - Tritium.exe now doubles as a GUI launcher: double-click (no args, console stdin) or `Tritium.exe --gui` starts the local web GUI server and opens the browser; piped-stdin UCI usage is unchanged. `gui/server.mjs --open` option; tests/gui_launch.test.mjs.
 
