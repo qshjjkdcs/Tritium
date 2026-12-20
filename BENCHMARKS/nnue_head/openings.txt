@@ -1,4 +1,0 @@
-startpos moves e2e4 c7c5
-startpos moves d2d4 g8f6
-startpos moves c2c4 e7e5
-startpos moves g1f3 d7d5
