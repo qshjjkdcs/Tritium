@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#000000">
+<title>Deuterium — Adaptive Chess Training</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#fff;background:#000;font:16px "Segoe UI",Arial,sans-serif;color-scheme:dark}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;display:grid;place-items:center;min-height:100vh;min-height:100svh;padding:calc(2rem + 5vh) 1rem 2rem;text-align:center}
+section{min-width:0;width:100%;max-width:44rem}
+[hidden]{display:none}
+.logo{display:block;margin:auto;width:clamp(6rem,min(23vh,32vw),15rem);height:auto;filter:drop-shadow(0 0 36px #ffffff0b)}
+h1,h2,p{margin:0;font-weight:400}
+h1{font-size:clamp(1.45rem,min(7vh,8.45vw),5rem);letter-spacing:.29em;padding-left:.29em;line-height:1.12;margin-top:.46em}
+.tagline{font-size:clamp(.65rem,min(2.35vh,3.15vw),1.55rem);color:#bbb;letter-spacing:.32em;padding-left:.32em;margin-top:.8em;text-transform:uppercase}
+nav{display:flex;justify-content:center;gap:clamp(.7rem,2vw,2rem);margin-top:clamp(2rem,6.2vh,4.4rem)}
+a{color:inherit;text-decoration:none}
+nav a,.primary{display:inline-flex;align-items:center;justify-content:center;min-height:46px;min-width:0;width:clamp(9.5rem,24vh,16rem);padding:.74em .85em;font-size:clamp(.96rem,2.32vh,1.5rem);border-radius:99px;border:1px solid #eee;transition:background .2s,transform .2s;line-height:1.14}
+.primary{background:white;color:#080808;font-weight:500}
+a:hover{color:white}
+nav a:hover,.primary:hover{transform:translateY(-3px);background:#222}
+.primary:hover{background:#e3e3e3;color:black}
+a:active{transform:scale(.97)}
+a:focus-visible{outline:2px solid white;outline-offset:6px}
+section:focus{outline:none}
+.detail{max-width:34rem;background:radial-gradient(ellipse,#000 46%,transparent 73%);text-shadow:0 2px 9px black}
+.detail h2{font-size:clamp(2rem,5vh,3.8rem);letter-spacing:-.03em;margin:.6em 0}
+.detail p{color:#ccc;line-height:1.65;font-size:clamp(1rem,2vh,1.25rem)}
+.detail .primary{margin:1.7rem auto 1rem;width:auto;padding-inline:1.7em;text-shadow:none;font-size:1.1rem}
+small{color:#aaa;display:block;line-height:1.65}
+small a{text-decoration:underline;text-underline-offset:.2em}
+.back{display:inline-block;color:#ccc;margin-top:1.6rem;padding:.6rem}
+.kicker{letter-spacing:.34em;padding-left:.34em;font-size:.8rem}
+@media(max-width:430px){nav{gap:12px}nav a,nav .primary{flex:1;width:auto;font-size:clamp(.95rem,4.3vw,1.12rem);padding-inline:.35rem}nav a:not(.primary){background:#000a}.tagline{letter-spacing:.23em}}
+@media(prefers-reduced-motion:reduce){a,nav a,.primary{transition:none;transform:none!important}}
+</style>
+</head>
+<body>
+<canvas aria-hidden="true"></canvas>
+<main>
+  <section id="home" tabindex="-1" aria-labelledby="name">
+    <svg class="logo" viewBox="0 0 200 200" aria-hidden="true">
+      <rect width="200" height="200" rx="32" fill="white"/>
+      <g id="eyes"><rect x="42" y="40" width="36" height="62" rx="10"/><rect x="122" y="40" width="36" height="62" rx="10"/></g>
+    </svg>
+    <h1 id="name">DEUTERIUM</h1>
+    <p class="tagline">Adaptive Chess Training</p>
+    <nav aria-label="Deuterium"><a class="primary" href="#download">Get Started</a><a href="#learn">Learn More</a></nav>
+  </section>
+  <section id="download" class="detail" tabindex="-1" aria-labelledby="get" hidden>
+    <div class="kicker">DEUTERIUM</div>
+    <h2 id="get">Get Deuterium</h2>
+    <p>Save Deuterium.exe in the same folder as Tritium. Open it and choose <strong>Attach to Tritium</strong>.</p>
+    <a class="primary" href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.17/Deuterium.exe" download>Download for Windows ↓</a>
+    <small>Windows x64 · <a href="https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.17">v0.1.17 pre-release</a> · Attachment utility</small>
+    <a class="back" href="#home">← Back to home</a>
+  </section>
+  <section id="learn" class="detail" tabindex="-1" aria-labelledby="about" hidden>
+    <div class="kicker">DEUTERIUM</div>
+    <h2 id="about">Train from your games</h2>
+    <p>Deuterium is Tritium’s optional chess coach. Review completed games, spot recurring tactical mistakes and practise positions chosen for you.</p>
+    <a class="primary" href="#download">Get Started</a>
+    <small>The Windows utility manages attachment.<br>For analysis and practice, see the <a href="https://github.com/qshjjkdcs/Tritium/tree/main/plugins/deuterium">coach setup guide</a>.</small>
+    <a class="back" href="#home">← Back to home</a>
+  </section>
+</main>
+<noscript><style>#download[hidden],#learn[hidden]{display:block;margin:3rem auto}</style></noscript>
+<script>
+'use strict';
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d');
+const eyes=document.querySelector('#eyes'), reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const views=[...document.querySelectorAll('section')];
+let width,height,gap,frame,last=-Infinity,pointer=null,wave=null,origin=null;
+const bell=x=>Math.exp(-x*x);
+
+function draw(now){
+  const t=reduced.matches?0:now*.00058;
+  const progress=wave?(now-wave.time)/640:0;
+  if(wave && progress>=1) wave=null;
+  const radius=progress*Math.hypot(width,height);
+  ctx.clearRect(0,0,width,height);
+  ctx.fillStyle='#fff';
+  for(let col=-1;col<=width/gap+1;col++){
+    const x=col*gap, u=x/width;
+    const crest=.55-.105*Math.sin(11*u+t*.55)-.49*bell((u-.935)/.202);
+    const under=.75+.112*Math.cos(8*u+1.5+t*.46);
+    const left=bell((u-.155)/.167),right=bell((u-.812)/.183);
+    const bottom=bell((u-.70)/.159);
+    for(let row=-3;row<=height/gap+3;row++){
+      const y=row*gap, v=y/height;
+      const a=(left+right)*bell((v-crest)/.095), b=bottom*bell((v-under)/.084);
+      const phase=col*.53+row*.92+t;
+      let px=x+gap*(.16*Math.sin(phase)+.44*Math.cos(phase*.58))*(a+b);
+      let py=y+gap*(.38*Math.sin(phase*1.3)+1.6*Math.sin(12*u+t))*(a+b);
+      const seed=.5+.5*Math.sin(col*73.3+row*21.89+Math.sin(row*col));
+      let light=.025+.085*seed+(a+b)*(.76+.75*seed);
+      if(width<640)light*=1-.82*bell((v-.54)/.17);
+      if(pointer){
+        const dx=px-pointer.x,dy=py-pointer.y,d=Math.sqrt(dx*dx+dy*dy);
+        const halo=bell(d/115);
+        px+=dx*.33*halo;py+=dy*.33*halo;light+=.54*halo;
+      }
+      if(wave){
+        const dx=px-wave.x,dy=py-wave.y,d=Math.sqrt(dx*dx+dy*dy);
+        const pulse=bell((d-radius)/50)*(1-progress);
+        px+=dx*24*pulse/(d+1);py+=dy*24*pulse/(d+1);light+=pulse*1.65;
+      }
+      ctx.globalAlpha=Math.min(1,light);
+      ctx.beginPath();ctx.arc(px,py,(.79+Math.min(1.55,light)*1.36)*gap/17,0,2*Math.PI);ctx.fill();
+    }
+  }
+  ctx.globalAlpha=1;
+}
+function animate(now){
+  if(now-last>=(wave?15:31)){draw(now);last=now}
+  frame=requestAnimationFrame(animate);
+}
+function update(){
+  cancelAnimationFrame(frame);
+  width=innerWidth;height=innerHeight;
+  const scale=Math.min(2,devicePixelRatio||1);
+  canvas.width=width*scale;canvas.height=height*scale;
+  ctx.setTransform(scale,0,0,scale,0,0);
+  gap=Math.max(12,Math.sqrt(width*height/4100));
+  if(reduced.matches){pointer=wave=null;eyes.removeAttribute('transform')}
+  draw(performance.now());
+  if(!reduced.matches&&!document.hidden) frame=requestAnimationFrame(animate);
+}
+function route(initial=false){
+  const target=views.find(v=>v.id===location.hash.slice(1))||views[0];
+  for(const view of views) view.hidden=view!==target;
+  if(!initial){
+    target.focus({preventScroll:true});
+    if(!reduced.matches){
+      wave={...(origin||{x:width/2,y:height/2}),time:performance.now()};
+      target.animate?.([{opacity:0,transform:'translateY(14px)'},{opacity:1,transform:'none'}],{duration:480,easing:'ease-out'});
+    }
+  }
+  origin=null;
+}
+document.addEventListener('click',e=>{
+  const link=e.target.closest('a[href^="#"]');
+  if(!link||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+  const r=link.getBoundingClientRect();
+  origin=e.detail?{x:e.clientX,y:e.clientY}:{x:r.x+r.width/2,y:r.y+r.height/2};
+});
+addEventListener('pointermove',e=>{
+  if(reduced.matches)return;
+  pointer={x:e.clientX,y:e.clientY};
+  eyes.setAttribute('transform','translate('+((pointer.x/width-.5)*13)+' '+((pointer.y/height-.4)*12)+')');
+});
+document.documentElement.addEventListener('pointerleave',()=>{pointer=null;eyes.removeAttribute('transform')});
+addEventListener('hashchange',()=>route());
+addEventListener('resize',update);
+document.addEventListener('visibilitychange',update);
+reduced.addEventListener('change',update);
+route(true);update();
+</script>
+</body>
+</html>

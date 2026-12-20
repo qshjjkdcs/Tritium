@@ -2,12 +2,16 @@
 #include "inter_fonts.h"
 
 #include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <cstdio>
 #include <cstdlib>
 #include <cerrno>
 #include <string>
 #include <vector>
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 
@@ -84,17 +88,17 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_GET, A_LEARN, A_HOME };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
 struct App {
   HWND win{};
   HFONT font{}, bold{}, heading{}, small{};
-  bool attached=false;
+  bool attached=false,failed=false;
   std::vector<Hot> hots;
 
-  void invalidate() { InvalidateRect(win,nullptr,FALSE); }
+  void invalidate() { if (win) InvalidateRect(win,nullptr,FALSE); }
   static void box(HDC dc,int x,int y,int w,int h,COLORREF color,int radius=0) {
     x=(int)(x*Ui); y=(int)(y*Ui); w=(int)(w*Ui); h=(int)(h*Ui); radius=(int)(radius*Ui);
     auto brush=SelectObject(dc,GetStockObject(DC_BRUSH));
@@ -129,6 +133,7 @@ struct App {
   void pillButton(HDC dc,int x,int y,int w,const wchar_t* label,bool primary,int action) {
     if (primary) { box(dc,x,y,w,34,P.accent,10); text(dc,bold,P.accentText,x,y,w,34,label,DT_CENTER); }
     else { box(dc,x,y,w,34,P.panel,10); frame(dc,x,y,w,34,P.line,10); text(dc,bold,P.text,x,y,w,34,label,DT_CENTER); }
+    if (focus==action) frame(dc,x-4,y-4,w+8,42,P.text,12);
     hot(x,y,w,34,action);
   }
 
@@ -146,21 +151,194 @@ struct App {
     hot(x0+2*bw,0,bw,TOP,A_CLOSE);
   }
 
+  enum Page { Home, Setup, About };
+  Page page=Home,previousPage=Home;
+  int mouseX=-1, mouseY=-1, focus=-1;
+  int waveX=0,waveY=0;
+  ULONGLONG started=0;
+  bool motion=true;
+  HDC buffer{};
+  HBITMAP bitmap{};
+  uint32_t* pixels=nullptr;
+  HGDIOBJ saved{};
+  int width=0,height=0;
+  HFONT nameFont{},tagFont{};
+  int nameSize=0;
+
+  void releaseBuffer() {
+    if (!buffer) return;
+    SelectObject(buffer,saved);
+    DeleteObject(bitmap);
+    DeleteDC(buffer);
+    buffer=nullptr;
+  }
+
+  void schedule() {
+    if (!win) return;
+    if (motion && !IsIconic(win) && (page==Home || started))
+      SetTimer(win,1,started?20:40,nullptr);
+    else KillTimer(win,1);
+  }
+
+  void navigate(Page to) {
+    previousPage=page;
+    page=to;
+    focus=-1;
+    started=motion?GetTickCount64():0;
+    hots.clear();
+    schedule();
+    invalidate();
+  }
+
+  static double bell(double x) {return std::exp(-x*x);}
+
+  void dots(HDC dc,int w,int h,double progress) {
+    const double t=motion?GetTickCount64()*.00058:0;
+    const double gap=std::max(10.,std::sqrt(double(w)*h/4100));
+    const double radius=progress*std::hypot(w,h);
+    // Flush GDI before blending small, subpixel circles into the top-down DIB.
+    GdiFlush();
+    if (!pixels) return;
+    for (int i=0;i*gap<w+gap;i++) {
+      const double u=i*gap/w;
+      const double crest=.55-.105*std::sin(11*u+t*.55)-.49*bell((u-.935)/.202);
+      const double under=.75+.112*std::cos(8*u+1.5+t*.46);
+      const double side=bell((u-.155)/.167)+bell((u-.812)/.183);
+      const double low=bell((u-.70)/.159);
+      for (int j=-2;j*gap<h+gap*2;j++) {
+        const double v=j*gap/h;
+        const double band=side*bell((v-crest)/.095)+low*bell((v-under)/.084);
+        const double phase=i*.53+j*.92+t;
+        double x=i*gap+gap*(.16*std::sin(phase)+.44*std::cos(phase*.58))*band;
+        double y=j*gap+gap*(.38*std::sin(phase*1.3)+1.6*std::sin(12*u+t))*band;
+        const double seed=.5+.5*std::sin(i*73.3+j*21.89+std::sin(double(i*j)));
+        double level=.025+.085*seed+band*(.76+.75*seed);
+        if (mouseX>=0 && motion && page==Home) {
+          const double dx=x-mouseX,dy=y-mouseY,halo=std::exp(-(dx*dx+dy*dy)/13225.);
+          x+=dx*.33*halo; y+=dy*.33*halo; level+=.54*halo;
+        }
+        if (started) {
+          const double dx=x-waveX,dy=y-waveY,d=std::sqrt(dx*dx+dy*dy);
+          const double pulse=bell((d-radius)/50)*(1-progress);
+          x+=dx*24*pulse/(d+1); y+=dy*24*pulse/(d+1); level+=pulse*1.65;
+          if (page!=Home) level*=1-progress;
+        }
+        double px=x*Ui,py=y*Ui;
+        double r=(.79+std::min(1.55,level)*1.36)*gap*Ui/17;
+        if (py-r<TOP*Ui) continue;
+        for (int yy=std::max(0,int(py-r-.5));yy<=std::min(height-1,int(py+r+.5));++yy) {
+          for (int xx=std::max(0,int(px-r-.5));xx<=std::min(width-1,int(px+r+.5));++xx) {
+            double dist=std::sqrt((px-xx)*(px-xx)+(py-yy)*(py-yy));
+            double coverage=std::clamp(r+.5-dist,0.,1.);
+            if (coverage==0) continue;
+            auto& pixel=pixels[yy*width+xx];
+            auto grey=uint32_t(std::min(1.,level)*coverage*255);
+            pixel=std::max(pixel&0xffffffu,grey*0x010101u);
+          }
+        }
+      }
+    }
+  }
+
+  void tracked(HDC dc,HFONT f,int cx,int cy,int gap,COLORREF color,const wstring& s) {
+    auto old=SelectObject(dc,f);
+    SetBkMode(dc,TRANSPARENT);SetTextColor(dc,color);
+    SIZE size{};
+    GetTextExtentPoint32W(dc,s.data(),int(s.size()),&size);
+    int x=int(cx*Ui)-(size.cx+gap*int(s.size()-1))/2;
+    for (auto letter:s) {
+      GetTextExtentPoint32W(dc,&letter,1,&size);
+      TextOutW(dc,x,int(cy*Ui)-size.cy/2,&letter,1);
+      x+=size.cx+gap;
+    }
+    SelectObject(dc,old);
+  }
+
+  void splashButton(HDC dc,int x,int y,int w,int h,const wchar_t* label,bool primary,int action) {
+    const bool hover=mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+h;
+    const COLORREF white=RGB(255,255,255);
+    box(dc,x,y,w,h,primary?(hover?RGB(220,220,220):white):(hover?RGB(38,38,38):0),h);
+    if (!primary) frame(dc,x,y,w,h,white,h);
+    if (focus==action) frame(dc,x-4,y-4,w+8,h+8,white,h+8);
+    text(dc,font,primary?0:white,x,y,w,h,label,DT_CENTER);
+    hot(x,y,w,h,action);
+  }
+
+  void splash(HDC dc,int w,int h) {
+    int span=std::min({h-TOP,int(w*.69),960});
+    int size=int(span*.235),cx=w/2,cy=(h+TOP)/2;
+    int y=cy-int(span*.23)-10;
+    int iconX=cx-size/2;
+    box(dc,iconX,y,size,size,RGB(255,255,255),size/3);
+    int dx=0,dy=0;
+    if (motion && mouseX>=0) {
+      dx=int((double(mouseX)/w-.5)*size*.065);
+      dy=int((double(mouseY)/h-.4)*size*.06);
+    }
+    for (int eye : {21,61})
+      box(dc,iconX+size*eye/100+dx,y+size/5+dy,size*18/100,size*31/100,0,size/10);
+    int title=std::max(25,int(span*.070));
+    if (title!=nameSize) {
+      if (nameFont) DeleteObject(nameFont);
+      if (tagFont) DeleteObject(tagFont);
+      nameSize=title;
+      nameFont=face(title); tagFont=face(std::max(11,int(title*.34)));
+    }
+    int space=int(title*.29*Ui);
+    int ty=y+size+title/2;
+    tracked(dc,nameFont,cx,ty+title/2+4,space,RGB(255,255,255),L"DEUTERIUM");
+    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/3),RGB(191,191,191),L"ADAPTIVE CHESS TRAINING");
+    int bw=std::clamp(int(span*.25),146,240),gap=std::max(16,span/30);
+    int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
+    splashButton(dc,cx-gap/2-bw,by,bw,bh,L"Get Started",true,A_GET);
+    splashButton(dc,cx+gap/2,by,bw,bh,L"Learn More",false,A_LEARN);
+  }
+
+  void key(WPARAM key) {
+    int first=page==Home?A_GET:A_HOME;
+    int second=page==Home?A_LEARN:page==About?A_GET:attached?A_DETACH:A_ATTACH;
+    if (key==VK_ESCAPE && page!=Home) {navigate(Home);return;}
+    if (key==VK_TAB || key==VK_LEFT || key==VK_RIGHT) {
+      focus=focus==first?second:first;
+      invalidate();
+    } else if (key==VK_RETURN || key==VK_SPACE) {
+      for (const auto& hit:hots) if (hit.action==(focus<0?first:focus)) {
+        waveX=(hit.r.left+hit.r.right)/2;waveY=(hit.r.top+hit.r.bottom)/2;
+        act(hit.action);return;
+      }
+    }
+  }
+
   void paint(HDC dc,int w,int h) {
     hots.clear();
-    box(dc,0,0,w,h,P.window);
+    if (h<=TOP || w<=0) return;
+    double progress=started?(GetTickCount64()-started)/640.:0;
+    if (progress>=1) {started=0;schedule();}
+    bool leaving=started && previousPage==Home && progress<.32;
+    bool landing=page==Home || leaving;
+    box(dc,0,0,w,h,landing?0:P.window);
     topBar(dc,w);
-    text(dc,heading,P.text,44,52,w-88,42,L"Deuterium");
-    text(dc,small,P.muted,44,98,w-88,20,L"Optional training plugin for Tritium");
-    box(dc,44,132,w-88,1,P.line);
-    if (attached) pillButton(dc,44,168,220,L"Deattach",false,A_DETACH);
-    else pillButton(dc,44,168,220,L"Attach to Tritium",true,A_ATTACH);
-    if (attached) {
-      text(dc,bold,P.accent,44,244,w-88,24,L"Attached");
-      text(dc,small,P.muted,44,278,w-88,22,L"Deuterium is attached to Tritium on this computer.");
+    if (landing || (started && darkTheme)) dots(dc,w,h,progress);
+    if (landing) {
+      splash(dc,w,h);
+      if (leaving) hots.erase(hots.end()-2,hots.end()); // Keep only title bar controls active during exit.
+      return;
+    }
+    int x=(w-520)/2,y=(h+TOP-250)/2;
+    if (started) y+=int(14*(1-progress));
+    box(dc,x-20,y-18,560,288,P.window,20);
+    pillButton(dc,x,y,106,L"Back",false,A_HOME);
+    text(dc,heading,P.text,x,y+56,520,46,L"Deuterium");
+    if (page==About) {
+      text(dc,font,P.text,x,y+112,520,24,L"An optional chess training companion for Tritium.");
+      text(dc,font,P.muted,x,y+142,520,24,L"Review completed games and practise tactical decisions");
+      text(dc,font,P.muted,x,y+168,520,24,L"with the separate offline coach. This app manages attachment.");
+      pillButton(dc,x,y+216,202,L"Get Started",true,A_GET);
     } else {
-      text(dc,bold,P.muted,44,244,w-88,24,L"Not attached");
-      text(dc,small,P.muted,44,278,w-88,22,L"Use Attach to Tritium to enable Deuterium.");
+      text(dc,bold,P.text,x,y+112,520,25,attached?L"Attached":L"Not attached");
+      text(dc,font,P.muted,x,y+148,520,25,L"Keep Deuterium and Tritium in the same folder.");
+      if (failed) text(dc,small,P.text,x,y+176,520,22,L"Could not save the setting. Check folder permissions.");
+      pillButton(dc,x,y+216,220,attached?L"Detach":L"Attach to Tritium",!attached,attached?A_DETACH:A_ATTACH);
     }
   }
 
@@ -168,19 +346,42 @@ struct App {
     PAINTSTRUCT ps;
     HDC dst=BeginPaint(win,&ps);
     RECT r; GetClientRect(win,&r);
-    HDC dc=CreateCompatibleDC(dst);
-    auto buffer=CreateCompatibleBitmap(dst,r.right,r.bottom);
-    auto old=SelectObject(dc,buffer);
-    paint(dc,(int)(r.right/Ui),(int)(r.bottom/Ui));
-    BitBlt(dst,0,0,r.right,r.bottom,dc,0,0,SRCCOPY);
-    SelectObject(dc,old); DeleteObject(buffer); DeleteDC(dc);
+    if (width!=r.right || height!=r.bottom || !buffer) {
+      releaseBuffer();
+      width=r.right;height=r.bottom;
+      buffer=CreateCompatibleDC(dst);
+      BITMAPINFO info{};
+      auto& bi=info.bmiHeader;
+      bi.biSize=sizeof(bi);bi.biWidth=width;bi.biHeight=-height;
+      bi.biPlanes=1;bi.biBitCount=32;bi.biCompression=BI_RGB;
+      void* bits=nullptr;
+      bitmap=CreateDIBSection(dst,&info,DIB_RGB_COLORS,&bits,nullptr,0);
+      pixels=static_cast<uint32_t*>(bits);
+      if (!bitmap || !buffer) {
+        if (bitmap) DeleteObject(bitmap);
+        if (buffer) DeleteDC(buffer);
+        buffer=nullptr;
+        EndPaint(win,&ps);
+        return;
+      }
+      saved=SelectObject(buffer,bitmap);
+    }
+    paint(buffer,int(width/Ui),int(height/Ui));
+    BitBlt(dst,0,0,width,height,buffer,0,0,SRCCOPY);
     EndPaint(win,&ps);
   }
 
+
   void act(int action) {
     switch (action) {
-      case A_ATTACH: attached=true; saveAttached(true); invalidate(); break;
-      case A_DETACH: attached=false; saveAttached(false); invalidate(); break;
+      case A_GET: navigate(Setup); break;
+      case A_LEARN: navigate(About); break;
+      case A_HOME: navigate(Home); break;
+      case A_ATTACH: case A_DETACH:
+        saveAttached(action==A_ATTACH);
+        attached=loadAttached();
+        failed=attached!=(action==A_ATTACH);
+        focus=-1;invalidate();break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -188,6 +389,7 @@ struct App {
   }
   void click(int x,int y) {
     x=(int)(x/Ui); y=(int)(y/Ui);
+    waveX=x;waveY=y;
     for (size_t i=0;i<hots.size();++i) {
       RECT &r=hots[i].r;
       if (x>=r.left && x<r.right && y>=r.top && y<r.bottom) { act(hots[i].action); return; }
@@ -195,10 +397,14 @@ struct App {
   }
   void create() {
     applyTheme(loadDark());
+    BOOL enabled=TRUE;
+    SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);
+    motion=enabled!=FALSE;
+    schedule();
     attached=loadAttached();
     font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD);
   }
-  void close() { for (HFONT f : {font,bold,heading,small}) DeleteObject(f); }
+  void close() { if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
 };
 
 App app;
@@ -207,7 +413,27 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
     case WM_CREATE: app.win=hwnd; app.create(); return 0;
     case WM_GETMINMAXINFO: { auto* mm=reinterpret_cast<MINMAXINFO*>(l); mm->ptMinTrackSize={(LONG)(600*Ui),(LONG)(360*Ui)}; return 0; }
-    case WM_SIZE: if (w!=SIZE_MINIMIZED) InvalidateRect(hwnd,nullptr,FALSE); return 0;
+    case WM_SIZE: app.schedule(); app.invalidate(); return 0;
+    case WM_TIMER: if (w==1) app.invalidate(); return 0;
+    case WM_KEYDOWN: if (!(l & (1L<<30))) app.key(w); return 0;
+    case WM_MOUSEMOVE: {
+      app.mouseX=int((short)LOWORD(l)/Ui); app.mouseY=int((short)HIWORD(l)/Ui);
+      TRACKMOUSEEVENT track{sizeof(track),TME_LEAVE,hwnd,0};
+      TrackMouseEvent(&track);
+      if (!app.motion) app.invalidate();
+      return 0;
+    }
+    case WM_SETCURSOR: {
+      if (LOWORD(l)!=HTCLIENT) break;
+      POINT pt;
+      if (!GetCursorPos(&pt) || !ScreenToClient(hwnd,&pt)) break;
+      pt.x=LONG(pt.x/Ui);pt.y=LONG(pt.y/Ui);
+      for (auto hit:app.hots) if (PtInRect(&hit.r,pt)) {
+        SetCursor(LoadCursorW(nullptr,MAKEINTRESOURCEW(32649)));return TRUE;
+      }
+      break;
+    }
+    case WM_MOUSELEAVE: app.mouseX=app.mouseY=-1; app.invalidate();return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: app.render(); return 0;
     case WM_NCCALCSIZE: if (w) return 0; break;
@@ -251,8 +477,12 @@ int runDeuteriumGui() {
   wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));
   wc.lpszClassName=L"TritiumDeuterium";
   if (!RegisterClassW(&wc)) return 1;
-  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"",WS_POPUP|WS_THICKFRAME|WS_MINIMIZEBOX|WS_MAXIMIZEBOX|WS_CLIPCHILDREN,
-     CW_USEDEFAULT,CW_USEDEFAULT,(int)(760*Ui),(int)(430*Ui),nullptr,nullptr,wc.hInstance,nullptr);
+  RECT work{};
+  SystemParametersInfoW(SPI_GETWORKAREA,0,&work,0);
+  int initialW=std::clamp(int((work.right-work.left)/Ui)-32,600,960);
+  int initialH=std::clamp(int((work.bottom-work.top)/Ui)-32,360,590);
+  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"Deuterium",WS_POPUP|WS_THICKFRAME|WS_MINIMIZEBOX|WS_MAXIMIZEBOX|WS_CLIPCHILDREN,
+     CW_USEDEFAULT,CW_USEDEFAULT,(int)(initialW*Ui),(int)(initialH*Ui),nullptr,nullptr,wc.hInstance,nullptr);
   if (!hwnd) return 1;
   auto dwm=reinterpret_cast<LONG(WINAPI*)(HWND,DWORD,LPCVOID,DWORD)>(
     GetProcAddress(LoadLibraryW(L"dwmapi.dll"),"DwmSetWindowAttribute"));

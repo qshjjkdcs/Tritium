@@ -1,5 +1,10 @@
 # Deuterium 0.3.0
 
+[Open the download page](../../website/deuterium/index.html) locally in a browser.
+[Native home screen and verification](../../docs/DEUTERIUM_HOME.md) covers the
+Windows attachment utility, release asset and keyboard controls.
+
+
 An optional post-game coach for Tritium. This prototype uses a statistical learner
 model and the existing engine. It runs only when invoked. It adds no core hooks,
 background tasks, telemetry, or competitive move selection.
