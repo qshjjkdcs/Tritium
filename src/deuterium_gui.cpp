@@ -79,6 +79,7 @@ struct App {
   HWND win{};
   HFONT font{}, bold{}, heading{}, small{};
   bool attached=false,failed=false;
+bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   std::vector<Hot> hots;
 
   void invalidate() { if (win) InvalidateRect(win,nullptr,FALSE); }
@@ -193,7 +194,7 @@ struct App {
     SelectObject(dc,old);
   }
 
-  void splashButton(HDC dc,int x,int y,int w,int h,const wchar_t* label,bool primary,int action,bool red=false) {
+  void splashButton(HDC dc,int x,int y,int w,int h,const wchar_t* label,bool primary,int action,bool red=false,int percent=-1) {
     const bool hover=mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+h;
     const COLORREF white=RGB(255,255,255);
     if (red) {
@@ -204,7 +205,10 @@ struct App {
       if (!primary) frame(dc,x,y,w,h,white,h);
     }
     if (focus==action) frame(dc,x-4,y-4,w+8,h+8,white,h+8);
-    text(dc,font,primary?0:white,x,y,w,h,label,DT_CENTER);
+    if (percent>=0) {
+      text(dc,small,0,x,y+1,w,18,label,DT_CENTER);
+      text(dc,small,0,x,y+h-21,w,18,std::to_wstring(percent)+L"%",DT_CENTER);
+    } else text(dc,font,primary?0:white,x,y,w,h,label,DT_CENTER);
     hot(x,y,w,h,action);
   }
 
@@ -243,7 +247,12 @@ struct App {
     tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
+    if (attaching) {
+      attachPercent=std::min(100,(int)((GetTickCount64()-attachStart)*100/600));
+      if (attachPercent>=100) finishAttach();
+    }
     if (attached) splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
+    else if (attaching) splashButton(dc,cx-bw/2,by,bw,bh,L"Attaching",true,A_ATTACH,false,attachPercent);
     else splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
   }
 
@@ -391,6 +400,14 @@ struct App {
   }
 
 
+  void finishAttach() {
+    if (!attaching) return;
+    failed=!Deuterium::save(true);
+    attached=Deuterium::attached();
+    failed=failed || !attached;
+    attaching=false; attachPercent=100;
+    invalidate();
+  }
   void act(int action) {
     switch (action) {
       case A_SETUP: navigate(Setup); break;
@@ -402,12 +419,17 @@ struct App {
       case A_NEXT:
         lesson=(lesson+1)%std::size(Deuterium::lessons);
         selected=-1;response.clear();invalidate();break;
-      case A_ATTACH: case A_DETACH:
-        failed=!Deuterium::save(action==A_ATTACH);
+      case A_ATTACH:
+        if (attached || attaching) break;
+        if (!motion) { failed=!Deuterium::save(true); attached=Deuterium::attached(); failed=failed || !attached; focus=-1; invalidate(); break; }
+        attaching=true; attachPercent=0; attachStart=GetTickCount64(); focus=-1; invalidate();
+        break;
+      case A_DETACH:
+        if (attaching) break;
+        failed=!Deuterium::save(false);
         attached=Deuterium::attached();
-        failed=failed || attached!=(action==A_ATTACH);
-        if (page==Home) navigate(Setup);
-        else { focus=-1;invalidate(); }
+        failed=failed || attached;
+        focus=-1; invalidate();
         break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;

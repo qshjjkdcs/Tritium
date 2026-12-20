@@ -63,14 +63,16 @@ int main(int argc,char** argv) {
       assert(false);
     };
     assert(!Deuterium::attached());
-    hit(A_ATTACH);render();assert(a.page==App::Setup && a.attached && Deuterium::attached());
+    hit(A_ATTACH);render();assert(a.page==App::Home && a.attached && Deuterium::attached());
+    assert(a.hots.back().action==A_DETACH);
     hit(A_DETACH);render();assert(!a.attached && !Deuterium::attached());
-    hit(A_HOME);render();
-    a.key(VK_TAB);a.key(VK_RETURN);render();
-    assert(a.page==App::Setup && !a.started && a.attached);
-    a.key(VK_ESCAPE);render();assert(a.page==App::Home);
-    a.key(VK_SPACE);render();
-    assert(a.page==App::Setup && a.hots.back().action==A_DETACH);
+    assert(a.hots.back().action==A_ATTACH);
+    a.motion=true;
+    hit(A_ATTACH);assert(a.attaching && a.page==App::Home);
+    a.attachStart=GetTickCount64()-700; render();
+    assert(!a.attaching && a.attached && Deuterium::attached() && a.page==App::Home);
+    a.motion=false;
+    a.navigate(App::Setup); render();
     hit(A_TRAIN);render();assert(a.page==App::Practice);
     for (const auto& lesson:Deuterium::lessons) {
       std::string answer=lesson.solutions;
@@ -99,11 +101,11 @@ int main(int argc,char** argv) {
     }
     a.mouseX=-1;a.lastPose=GetTickCount64()-600;render();
     assert(std::abs(a.gazeX)<.01 && std::abs(a.gazeY)<.01);
-    hit(A_ATTACH);assert(a.started && a.waveX>0 && a.waveY>0);
-    a.paint(dc,w,h);assert(a.hots.size()==3);
-    a.started=GetTickCount64()-900;
-    render();assert(!a.started && a.page==App::Setup && a.attached);
-    hit(A_DETACH);assert(!Deuterium::attached());
+    hit(A_DETACH); render(); assert(!a.attached && !Deuterium::attached());
+    hit(A_ATTACH); assert(a.attaching && a.page==App::Home);
+    a.attachStart=GetTickCount64()-700; render();
+    assert(!a.attaching && a.attached && Deuterium::attached() && a.page==App::Home);
+    hit(A_DETACH); assert(!Deuterium::attached());
     a.close();
     SelectObject(dc,previous);DeleteObject(image);
   }
