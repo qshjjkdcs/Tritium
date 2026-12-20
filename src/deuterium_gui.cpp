@@ -71,7 +71,7 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_GET, A_LEARN, A_HOME, A_TRAIN, A_HINT, A_NEXT };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_HINT, A_NEXT };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
@@ -134,7 +134,7 @@ struct App {
     hot(x0+2*bw,0,bw,TOP,A_CLOSE);
   }
 
-  enum Page { Home, Setup, About, Practice };
+  enum Page { Home, Setup, Practice };
   Page page=Home,previousPage=Home;
   int mouseX=-1, mouseY=-1, focus=-1;
   int waveX=0,waveY=0;
@@ -236,10 +236,9 @@ struct App {
     int ty=y+size+title/2;
     tracked(dc,nameFont,cx,ty+title/2+4,space,RGB(255,255,255),L"DEUTERIUM");
     tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),RGB(191,191,191),L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
-    int bw=std::clamp(int(span*.25),146,240),gap=std::max(16,span/30);
+    int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
-    splashButton(dc,cx-gap/2-bw,by,bw,bh,L"Get Started",true,A_GET);
-    splashButton(dc,cx+gap/2,by,bw,bh,L"Learn More",false,A_LEARN);
+    splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
   }
 
   int lesson=0,selected=-1,boardX=0,boardY=0,cell=0;
@@ -295,7 +294,7 @@ struct App {
       if (i>=56) text(dc,small,P.muted,x,boardY+cell*8,cell,20,wstring(1,wchar_t('a'+sq%8)),DT_CENTER);
     }
     int x=boardX+8*cell+25,y=(h+TOP-290)/2;
-    pillButton(dc,x,y,100,L"Back",false,A_GET);
+    pillButton(dc,x,y,100,L"Back",false,A_SETUP);
     text(dc,small,P.muted,x+108,y,144,34,std::to_wstring(lesson+1)+L" / "+std::to_wstring(std::size(Deuterium::lessons)),DT_RIGHT);
     text(dc,bold,P.text,x,y+52,258,30,item.black?L"Black to move":L"White to move");
     text(dc,font,P.text,x,y+86,258,30,item.attack?L"Deliver mate in one.":L"Prevent mate on the next move.");
@@ -340,7 +339,7 @@ struct App {
     if (landing || (started && darkTheme)) dots(dc,w,h,progress);
     if (landing) {
       splash(dc,w,h);
-      if (leaving) hots.erase(hots.end()-2,hots.end()); // Keep only title bar controls active during exit.
+      if (leaving) hots.pop_back(); // Keep only title bar controls active during exit.
       return;
     }
     if (page==Practice) {training(dc,w,h);return;}
@@ -349,18 +348,11 @@ struct App {
     box(dc,x-20,y-18,560,288,P.window,20);
     pillButton(dc,x,y,106,L"Back",false,A_HOME);
     text(dc,heading,P.text,x,y+56,520,46,L"Deuterium");
-    if (page==About) {
-      text(dc,font,P.text,x,y+112,520,24,L"An optional chess training companion for Tritium.");
-      text(dc,font,P.muted,x,y+142,520,24,L"Attach to unlock offline tactical exercises from the coach.");
-      text(dc,font,P.muted,x,y+168,520,24,L"Practice runs locally without recording your answers.");
-      pillButton(dc,x,y+216,202,L"Get Started",true,A_GET);
-    } else {
-      text(dc,bold,P.text,x,y+112,520,25,attached?L"Attached":L"Not attached");
-      text(dc,font,P.muted,x,y+148,520,25,L"Keep Deuterium and Tritium in the same folder.");
-      if (failed) text(dc,small,P.text,x,y+176,520,22,L"Could not save the setting. Check folder permissions.");
-      if (attached) pillButton(dc,x+232,y+216,220,L"Start practice",true,A_TRAIN);
-      pillButton(dc,x,y+216,220,attached?L"Detach":L"Attach to Tritium",!attached,attached?A_DETACH:A_ATTACH);
-    }
+    text(dc,bold,P.text,x,y+112,520,25,attached?L"Attached":L"Not attached");
+    text(dc,font,P.muted,x,y+148,520,25,L"Keep Deuterium and Tritium in the same folder.");
+    if (failed) text(dc,small,P.text,x,y+176,520,22,L"Could not save the setting. Check folder or state file.");
+    if (attached) pillButton(dc,x+232,y+216,220,L"Start practice",true,A_TRAIN);
+    pillButton(dc,x,y+216,220,attached?L"Detach":L"Attach to Tritium",!attached,attached?A_DETACH:A_ATTACH);
   }
 
   void render() {
@@ -395,8 +387,7 @@ struct App {
 
   void act(int action) {
     switch (action) {
-      case A_GET: navigate(Setup); break;
-      case A_LEARN: navigate(About); break;
+      case A_SETUP: navigate(Setup); break;
       case A_HOME: navigate(Home); break;
       case A_TRAIN:
         if (attached) {selected=-1;response.clear();navigate(Practice);}
@@ -409,7 +400,9 @@ struct App {
         failed=!Deuterium::save(action==A_ATTACH);
         attached=Deuterium::attached();
         failed=failed || attached!=(action==A_ATTACH);
-        focus=-1;invalidate();break;
+        if (page==Home) navigate(Setup);
+        else { focus=-1;invalidate(); }
+        break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;

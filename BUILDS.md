@@ -4,14 +4,14 @@ Windows x86-64 desktop builds. AVX2-capable CPU required. The executables are un
 
 All builds live on the [GitHub Releases](https://github.com/qshjjkdcs/Tritium/releases) page.
 
-## Latest — v0.1.32 (2026-12-21)
+## Latest — v0.1.33 (2026-12-21)
 
 | File | Size | SHA-256 |
 | --- | ---: | --- |
-| [Deuterium-Home.zip](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium-Home.zip) | 23 KB | 718d0ddf9f9892cbac058ee2d2893ba61ea53b86da7d40ff82e7cb5be592a52f |
-| [Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium.exe) | 32.1 MB | b58145959391db0d118bcae98bdb2e7e046e888a63fbc6983f457f58bd4f823f |
-| [SHA256SUMS.txt](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/SHA256SUMS.txt) | 246 B |  |
-| [Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Tritium.exe) | 32.1 MB | b58145959391db0d118bcae98bdb2e7e046e888a63fbc6983f457f58bd4f823f |
+| [Deuterium-Home.zip](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Deuterium-Home.zip) | 23 KB | 67fe9e8a19ae07040b95864837bb5697caa4bd4a2e26ae51682872bc16e467bf |
+| [Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Deuterium.exe) | 32.1 MB | 79983e49e1db629a35b26a0cce89bfe62e3d8db5633b555d5a3623d93d70d75b |
+| [SHA256SUMS.txt](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/SHA256SUMS.txt) | 246 B |  |
+| [Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Tritium.exe) | 32.1 MB | 79983e49e1db629a35b26a0cce89bfe62e3d8db5633b555d5a3623d93d70d75b |
 
 `Tritium.exe` and `Deuterium.exe` are the same binary — the filename selects the entry point (Tritium home/settings or the Deuterium home screen). Keep both names in one writable folder.
 
@@ -19,6 +19,7 @@ All builds live on the [GitHub Releases](https://github.com/qshjjkdcs/Tritium/re
 
 | Version | Date (NZ) | Download | Files |
 | --- | --- | --- | --- |
+| v0.1.33 | 2026-12-21 | [v0.1.33](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.33) | [Deuterium-Home.zip](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Deuterium-Home.zip) · [Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Deuterium.exe) · [SHA256SUMS.txt](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/SHA256SUMS.txt) · [Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.33/Tritium.exe) |
 | v0.1.32 | 2026-12-21 | [v0.1.32](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.32) | [Deuterium-Home.zip](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium-Home.zip) · [Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Deuterium.exe) · [SHA256SUMS.txt](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/SHA256SUMS.txt) · [Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.32/Tritium.exe) |
 | v0.1.31 | 2026-12-20 | [v0.1.31](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.31) | [Deuterium-Home.zip](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Deuterium-Home.zip) · [Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Deuterium.exe) · [SHA256SUMS.txt](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/SHA256SUMS.txt) · [Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Tritium.exe) |
 | v0.1.30 | 2026-12-20 | [v0.1.30](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.30) | [SHA256SUMS.txt](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.30/SHA256SUMS.txt) · [Tritium-0.1.30.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.30/Tritium-0.1.30.exe) |

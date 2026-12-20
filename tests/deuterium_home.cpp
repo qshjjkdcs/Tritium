@@ -1,10 +1,20 @@
 // Standalone Win32 off-screen rendering and navigation tests.
-// Compile without NDEBUG. Does not invoke attachment actions or launch a GUI.
+// Compile without NDEBUG. Run the test binary in its own writable directory.
 #ifdef _WIN32
 #include <cassert>
 #include "../src/deuterium_gui.cpp"
 
 int main(int argc,char** argv) {
+  if (std::filesystem::exists(Deuterium::stateFile())) return 2;
+  {
+    auto path=Deuterium::stateFile();
+    std::ofstream(path,std::ios::binary)<<"other";
+    assert(!Deuterium::save(true) && !Deuterium::save(false));
+    std::string content;
+    std::ifstream(path)>>content;
+    assert(content=="other");
+    std::filesystem::remove(path);
+  }
   applyTheme(true);
   installInterFonts();
   auto dc=CreateCompatibleDC(nullptr);
@@ -29,7 +39,7 @@ int main(int argc,char** argv) {
     auto render=[&]{
       a.paint(dc,w,h);
       GdiFlush();
-      assert(a.hots.size()==size_t(a.page==App::Practice || (a.page==App::Setup && a.attached)?6:5));
+      assert(a.hots.size()==size_t(a.page==App::Home?4:a.page==App::Practice || (a.page==App::Setup && a.attached)?6:5));
       for (auto hit:a.hots) {
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
       }
@@ -52,16 +62,15 @@ int main(int argc,char** argv) {
       }
       assert(false);
     };
-    hit(A_LEARN);render();assert(a.page==App::About);
-    hit(A_GET);render();assert(a.page==App::Setup && !a.attached);
+    assert(!Deuterium::attached());
+    hit(A_ATTACH);render();assert(a.page==App::Setup && a.attached && Deuterium::attached());
+    hit(A_DETACH);render();assert(!a.attached && !Deuterium::attached());
     hit(A_HOME);render();
     a.key(VK_TAB);a.key(VK_RETURN);render();
-    assert(a.page==App::Setup && !a.started && !a.attached);
+    assert(a.page==App::Setup && !a.started && a.attached);
     a.key(VK_ESCAPE);render();assert(a.page==App::Home);
-    a.key(VK_TAB);a.key(VK_TAB);a.key(VK_SPACE);render();
-    assert(a.page==App::About);
-    hit(A_GET);render();
-    a.attached=true;render();assert(a.hots.back().action==A_DETACH);
+    a.key(VK_SPACE);render();
+    assert(a.page==App::Setup && a.hots.back().action==A_DETACH);
     hit(A_TRAIN);render();assert(a.page==App::Practice);
     for (const auto& lesson:Deuterium::lessons) {
       std::string answer=lesson.solutions;
@@ -75,7 +84,7 @@ int main(int argc,char** argv) {
       hit(A_HINT);assert(a.response==lesson.hint);
       hit(A_NEXT);render();
     }
-    hit(A_GET);render();
+    hit(A_SETUP);render();
     hit(A_HOME); render();
     auto button=a.hots.back().r;
     a.mouseX=0;a.mouseY=h-1;render();
@@ -90,10 +99,11 @@ int main(int argc,char** argv) {
     }
     a.mouseX=-1;a.lastPose=GetTickCount64()-600;render();
     assert(std::abs(a.gazeX)<.01 && std::abs(a.gazeY)<.01);
-    hit(A_GET);assert(a.started && a.waveX>0 && a.waveY>0);
+    hit(A_ATTACH);assert(a.started && a.waveX>0 && a.waveY>0);
     a.paint(dc,w,h);assert(a.hots.size()==3);
     a.started=GetTickCount64()-900;
     render();assert(!a.started && a.page==App::Setup && a.attached);
+    hit(A_DETACH);assert(!Deuterium::attached());
     a.close();
     SelectObject(dc,previous);DeleteObject(image);
   }
