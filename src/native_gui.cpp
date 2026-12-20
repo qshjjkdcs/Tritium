@@ -82,11 +82,12 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE };
 struct Hot { RECT r; int action; long param; };
 
 const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About" };
 const int PAGE_COUNT = 6;
+const int TOP=36;
 
 struct Desktop {
   HWND win{}, edit{};
@@ -180,9 +181,9 @@ struct Desktop {
   void paintSidebar(HDC dc,int h) {
     box(dc,0,0,250,h,P.sidebar);
     box(dc,250,0,1,h,P.line);
-    text(dc,heading,P.text,22,18,200,36,L"Tritium");
-    text(dc,small,P.muted,22,54,200,20,L"UCI engine settings");
-    int y=96;
+    text(dc,heading,P.text,22,18+TOP,200,36,L"Tritium");
+    text(dc,small,P.muted,22,54+TOP,200,20,L"UCI engine settings");
+    int y=96+TOP;
     for (int i=0;i<PAGE_COUNT;i++) {
       bool sel=(i==page);
       if (sel) box(dc,10,y-4,230,36,P.sel,10);
@@ -191,6 +192,20 @@ struct Desktop {
       y+=42;
     }
     text(dc,small,P.muted,22,h-34,210,20,L"v0.1.6  \u00b7  UCI engine");
+  }
+
+  void topBar(HDC dc,int w) {
+    box(dc,0,0,w,TOP,P.window);
+    box(dc,0,TOP-1,w,1,P.line);
+    int bw=46, x0=w-bw*3, cy=TOP/2;
+    box(dc,x0+17,cy-1,12,2,P.muted); hot(x0,0,bw,TOP,A_MIN);
+    frame(dc,x0+bw+17,cy-6,12,12,P.muted); hot(x0+bw,0,bw,TOP,A_MAX);
+    { HPEN pen=CreatePen(PS_SOLID,2,P.muted); auto op=SelectObject(dc,pen);
+      int cx=x0+2*bw+23, c=5;
+      MoveToEx(dc,(int)((cx-c)*Ui),(int)((cy-c)*Ui),nullptr); LineTo(dc,(int)((cx+c+1)*Ui),(int)((cy+c+1)*Ui));
+      MoveToEx(dc,(int)((cx+c)*Ui),(int)((cy-c)*Ui),nullptr); LineTo(dc,(int)((cx-c-1)*Ui),(int)((cy+c+1)*Ui));
+      SelectObject(dc,op); DeleteObject(pen); }
+    hot(x0+2*bw,0,bw,TOP,A_CLOSE);
   }
 
   void paintGeneral(HDC dc,int x,int y,int w) {
@@ -276,7 +291,8 @@ struct Desktop {
     clientW=w; clientH=h; hots.clear(); feedbackEdit=false;
     box(dc,0,0,w,h,P.window);
     paintSidebar(dc,h);
-    int x=286, y=26, cw=w-x-30;
+    topBar(dc,w);
+    int x=286, y=26+TOP, cw=w-x-30;
     switch (page) {
       case 0: paintGeneral(dc,x,y,cw); break;
       case 1: paintEngine(dc,x,y,cw); break;
@@ -325,6 +341,9 @@ struct Desktop {
       case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
         UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
       case A_SEND: sendFeedback(); break;
+      case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
+      case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
+      case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
     }
   }
 
@@ -385,6 +404,20 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_CTLCOLOREDIT:
       SetTextColor((HDC)w,P.text); SetBkColor((HDC)w,P.panel); SetDCBrushColor((HDC)w,P.panel);
       return (LRESULT)GetStockObject(DC_BRUSH);
+    case WM_NCCALCSIZE: if (w) return 0; break;
+    case WM_NCHITTEST: {
+      POINT pt{(short)LOWORD(l),(short)HIWORD(l)};
+      ScreenToClient(hwnd,&pt);
+      RECT rc; GetClientRect(hwnd,&rc);
+      int bw=(int)(46*Ui), top=(int)(TOP*Ui), edge=(int)(5*Ui);
+      if (pt.y<top && pt.x>=rc.right-bw*3) return HTCLIENT;
+      if (pt.y<top) return HTCAPTION;
+      bool L=pt.x<edge, R=pt.x>=rc.right-edge, T=pt.y<edge, B=pt.y>=rc.bottom-edge;
+      if (T&&L) return HTTOPLEFT; if (T&&R) return HTTOPRIGHT;
+      if (B&&L) return HTBOTTOMLEFT; if (B&&R) return HTBOTTOMRIGHT;
+      if (L) return HTLEFT; if (R) return HTRIGHT; if (T) return HTTOP; if (B) return HTBOTTOM;
+      return HTCLIENT;
+    }
     case WM_LBUTTONDOWN: app.click(LOWORD(l),HIWORD(l)); return 0;
     case WM_MOUSEMOVE: if (app.dragging) app.setEloFromX((int)(LOWORD(l)/Ui)); return 0;
     case WM_LBUTTONUP: if (app.dragging) { app.dragging=false; ReleaseCapture(); } return 0;
@@ -415,7 +448,7 @@ int runNativeGui() {
   wc.hCursor=LoadCursorW(nullptr,MAKEINTRESOURCEW(32512));
   wc.lpszClassName=L"TritiumDesktop";
   if (!RegisterClassW(&wc)) return 1;
-  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"",WS_OVERLAPPEDWINDOW|WS_CLIPCHILDREN,
+  auto hwnd=CreateWindowExW(0,wc.lpszClassName,L"",WS_POPUP|WS_THICKFRAME|WS_MINIMIZEBOX|WS_MAXIMIZEBOX|WS_CLIPCHILDREN,
      CW_USEDEFAULT,CW_USEDEFAULT,(int)(1040*Ui),(int)(730*Ui),nullptr,nullptr,wc.hInstance,nullptr);
   if (!hwnd) return 1;
   auto dwm=reinterpret_cast<LONG(WINAPI*)(HWND,DWORD,LPCVOID,DWORD)>(
