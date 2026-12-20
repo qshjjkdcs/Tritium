@@ -1,35 +1,25 @@
 # Tritium
 
-Tritium is an adaptive chess engine (UCI) for Windows, with the optional Deuterium training plugin.
-
 <p align="center"><img src="assets/icons/tritium-dark-card.png" width="120" alt="Tritium icon"></p>
 
-## Download
+## Windows desktop 0.1.31
 
-- **[Tritium.exe](Tritium.exe)** — latest build, v0.1.30
-- **[Deuterium.exe](Deuterium.exe)** — same binary; opens the Deuterium window (Attach / Deattach)
-- All releases: https://github.com/qshjjkdcs/Tritium/releases
+[Download Tritium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Tritium.exe) · [Download Deuterium.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.31/Deuterium.exe) · [Checksums and release notes](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.31)
 
-Windows x86-64. No installer and no admin rights are needed: download the exe and double-click it.
-(First run may show the Windows SmartScreen warning because the exe is unsigned: More info -> Run anyway.)
+Both executables require 64-bit Windows and an AVX2-capable processor. They use the same unsigned build with different entry points selected by filename. Save them together in a writable folder and keep the original names. No installer, browser or Node runtime is required for the desktop apps.
 
-## Using it
+### Tritium
 
-- Double-click Tritium.exe: the home screen opens. **Configure settings** opens the engine settings
-  (Elo 800-2800, Hash, Threads, MultiPV, Human-like play, dark/light theme).
-  **Attach supported platforms** lists compatible chess GUIs.
-- As a UCI engine: point En Croissant, ChessBase/Fritz, Nibbler, CuteChess GUI, Arena or DroidFish
-  at Tritium.exe. Piped stdin still speaks UCI.
-- Deuterium.exe opens the Deuterium window; **Attach to Tritium** / **Deattach**.
-- Settings persist in tritium-settings.txt next to the exe.
+Open **Configure settings** to adjust the Elo target, search resources, human-like play and appearance. Elo values are approximate skill tiers. Engine settings are stored in tritium-settings.txt alongside the program. To use Tritium as a UCI engine, select Tritium.exe in a compatible desktop chess GUI.
 
-## Source and docs
+### Deuterium
 
-The full source, tests and documentation live on the **develop** branch:
-https://github.com/qshjjkdcs/Tritium/tree/develop
+Open **Get Started** and choose **Attach to Tritium**. Select **Start practice** here or in Tritium under **Configure settings → Deuterium**. Choose a piece and a highlighted destination. Use Hint to see a clue. The 30 offline exercises do not save answers or share games. Detach removes the local attachment marker.
 
-(archived state: tag full-source-2026-12-20)
+For game review, personal profiles and scheduled practice, see the [separate coach](https://github.com/qshjjkdcs/Tritium/tree/v0.1.31/plugins/deuterium).
 
-## License
+## Source and license
 
-GPL-3.0 — see LICENSE.
+[Source for this release](https://github.com/qshjjkdcs/Tritium/tree/v0.1.31) · [Development branch](https://github.com/qshjjkdcs/Tritium/tree/develop) · [All releases](https://github.com/qshjjkdcs/Tritium/releases)
+
+GPL-3.0. See [LICENSE](LICENSE).
