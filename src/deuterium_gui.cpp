@@ -22,7 +22,7 @@ LONG (WINAPI* gDwm)(HWND,DWORD,LPCVOID,DWORD) = nullptr;
 
 void applyTheme(bool dark) {
   darkTheme = dark;
-  if (dark) P = { RGB(30,30,32), RGB(24,24,26), RGB(40,41,44), RGB(55,56,60),
+  if (dark) P = { RGB(0,0,0), RGB(0,0,0), RGB(28,28,31), RGB(55,56,60),
                   RGB(242,242,245), RGB(152,153,160), RGB(108,140,255), RGB(255,255,255),
                   RGB(44,48,62), RGB(42,42,46) };
   else      P = { RGB(250,250,252), RGB(240,240,244), RGB(255,255,255), RGB(222,222,230),
