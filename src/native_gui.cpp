@@ -4,6 +4,7 @@
 #include "engine_settings.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <fstream>
@@ -83,7 +84,7 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH };
 struct Hot { RECT r; int action; long param; };
 
 const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About" };
@@ -92,8 +93,9 @@ const int TOP=36;
 
 struct Desktop {
   HWND win{}, edit{};
-  HFONT font{}, bold{}, heading{}, small{};
+  HFONT font{}, bold{}, heading{}, small{}, btn{};
   bool feedbackEdit=false;
+  bool home=true; int mouseX=0, mouseY=0;
   bool dragging=false;
   int eloX=286, eloW=420;
   int page=0;
@@ -192,7 +194,7 @@ struct Desktop {
       hot(10,y-4,230,36,A_PAGE,i);
       y+=42;
     }
-    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.11  \u00b7  UCI engine");
+    text(dc,small,P.muted,22,h-34,210,20,L"v0.1.18  \u00b7  UCI engine");
   }
 
   void topBar(HDC dc,int w) {
@@ -214,7 +216,7 @@ struct Desktop {
     rowText(dc,x,y,w,L"Engine",nullptr);
     text(dc,small,P.muted,x+w-220,y,220,24,L"UCI",DT_RIGHT); y+=46;
     separator(dc,x,y,w); y+=14;
-    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.11",DT_RIGHT); y+=46;
+    rowText(dc,x,y,w,L"Version",nullptr); text(dc,small,P.muted,x+w-220,y,220,24,L"v0.1.18",DT_RIGHT); y+=46;
     separator(dc,x,y,w); y+=14;
     rowText(dc,x,y,w,L"Appearance",nullptr);
     pillButton(dc,x+w-110,y,100,darkTheme?L"Dark":L"Light",false,A_THEME); y+=50;
@@ -288,9 +290,60 @@ struct Desktop {
     rowText(dc,x,y,w,L"Repository",nullptr); text(dc,small,P.muted,x+w-160,y,160,24,L"public",DT_RIGHT); y+=46;
   }
 
+  void paintHome(HDC dc,int w,int h) {
+    double cx=w/2.0, cy=TOP+(h-TOP)*0.42;
+    double R=(h-TOP)*0.255;
+    double band=R*0.070;
+    double eyeDX=R*0.34, eyeW=R*0.135, eyeH=R*0.20, eyeY=cy-R*0.20;
+    double mx=(double)mouseX, my=(double)mouseY;
+    auto eyeAt=[&](int side,double &ex,double &ey) {
+      ex=cx+side*eyeDX; ey=eyeY;
+      if (mouseX==0 && mouseY==0) return;
+      double dx=mx-ex, dy=my-ey; double len=std::sqrt(dx*dx+dy*dy);
+      double s=std::min(1.0,len/(R*0.5))*R*0.12;
+      if (len>1.0) { ex+=dx/len*s; ey+=dy/len*s; }
+    };
+    double ex1,ey1,ex2,ey2; eyeAt(-1,ex1,ey1); eyeAt(1,ex2,ey2);
+    int bw=360, bh=54, bx=(w-bw)/2, b1y=h-196, b2y=h-128;
+
+    auto oldBrush=SelectObject(dc,GetStockObject(DC_BRUSH));
+    auto oldPen=SelectObject(dc,GetStockObject(NULL_PEN));
+    const int G=10;
+    for (int gy=TOP+8; gy<h-8; gy+=G) for (int gx=4; gx<w-4; gx+=G) {
+      if (gx>=bx-4 && gx<bx+bw+4 && ((gy>=b1y-4&&gy<b1y+bh+4)||(gy>=b2y-4&&gy<b2y+bh+4))) continue;
+      double dx=gx-cx, dy=gy-cy, rr=std::sqrt(dx*dx+dy*dy);
+      double d=std::fabs(rr-R);
+      double b=0.0;
+      if (d<band) b=1.0; else { double t=(d-band)/(R*0.15); b=std::exp(-t*t); }
+      for (int k=0;k<2;k++) {
+        double ex=k?ex2:ex1, ey=k?ey2:ey1;
+        double u=(gx-ex)/eyeW, v=(gy-ey)/eyeH, q=std::sqrt(u*u+v*v);
+        double bb = q<=1.0 ? 1.0 : std::exp(-std::pow(((q-1.0)*eyeH)/(R*0.09),2));
+        if (bb>b) b=bb;
+      }
+      if (b<0.035) continue;
+      if (b>1.0) b=1.0;
+      int v;
+      if (darkTheme) v=(int)(30 + (255-30)*b); else v=(int)(250 - (250-24)*b);
+      SetDCBrushColor(dc, RGB(v,v,v));
+      double rad = 2.2 + 1.5*b;
+      Ellipse(dc,(int)((gx-rad)*Ui),(int)((gy-rad)*Ui),(int)((gx+rad+1)*Ui),(int)((gy+rad+1)*Ui));
+    }
+    SelectObject(dc,oldBrush); SelectObject(dc,oldPen);
+
+    COLORREF grey = darkTheme ? RGB(52,54,60) : RGB(226,226,232);
+    box(dc,bx,b1y,bw,bh,grey,16);
+    text(dc,btn,darkTheme?RGB(240,240,244):RGB(24,24,30),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
+    hot(bx,b1y,bw,bh,A_HOME_CONFIGURE);
+    box(dc,bx,b2y,bw,bh,P.accent,16);
+    text(dc,btn,P.accentText,bx,b2y,bw,bh,L"Attach supported platforms",DT_CENTER);
+    hot(bx,b2y,bw,bh,A_HOME_ATTACH);
+  }
+
   void paint(HDC dc,int w,int h) {
     clientW=w; clientH=h; hots.clear(); feedbackEdit=false;
     box(dc,0,0,w,h,P.window);
+    if (home) { topBar(dc,w); paintHome(dc,w,h); if (!feedbackEdit) ShowWindow(edit,SW_HIDE); return; }
     paintSidebar(dc,h);
     topBar(dc,w);
     int x=286, y=26+TOP, cw=w-x-30;
@@ -343,6 +396,8 @@ struct Desktop {
       case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
         UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
       case A_SEND: sendFeedback(); break;
+      case A_HOME_CONFIGURE: home=false; page=0; invalidate(); break;
+      case A_HOME_ATTACH: break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -382,14 +437,14 @@ struct Desktop {
 
   void create() {
     applyTheme(loadDark());
-    font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD);
+    font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD); btn=face(19,FW_SEMIBOLD);
     edit=CreateWindowExW(0,L"EDIT",L"",WS_CHILD|WS_VSCROLL|ES_MULTILINE|ES_AUTOVSCROLL|ES_WANTRETURN,
       0,0,0,0,win,(HMENU)(INT_PTR)901,GetModuleHandleW(nullptr),nullptr);
     SendMessageW(edit,WM_SETFONT,(WPARAM)font,FALSE);
     SendMessageW(edit,EM_SETLIMITTEXT,450,0);
     ShowWindow(edit,SW_HIDE);
   }
-  void close() { for (HFONT f : {font,bold,heading,small}) DeleteObject(f); }
+  void close() { for (HFONT f : {font,bold,heading,small,btn}) DeleteObject(f); }
 };
 
 Desktop app;
@@ -422,7 +477,12 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       return HTCLIENT;
     }
     case WM_LBUTTONDOWN: app.click(LOWORD(l),HIWORD(l)); return 0;
-    case WM_MOUSEMOVE: if (app.dragging) app.setEloFromX((int)(LOWORD(l)/Ui)); return 0;
+    case WM_MOUSEMOVE: {
+      int lx=(int)(LOWORD(l)/Ui), ly=(int)(HIWORD(l)/Ui);
+      app.mouseX=lx; app.mouseY=ly;
+      if (app.dragging) app.setEloFromX(lx);
+      else if (app.home) app.invalidate();
+      return 0; }
     case WM_LBUTTONUP: if (app.dragging) { app.dragging=false; ReleaseCapture(); } return 0;
     case WM_COMMAND: return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;

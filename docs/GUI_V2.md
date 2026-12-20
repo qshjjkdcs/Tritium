@@ -58,3 +58,11 @@ All setting descriptions were removed at the owner's request.
 - `node --test tests/gui_launch.test.mjs tests/gui.test.mjs tests/uci_conformance.test.mjs`
   (native window title check changed: window title is now blank — test matches /Tritium/... may need update).
 - GUI was screenshot-checked with PrintWindow at 2080x1460 (200% DPI).
+
+## Home screen (v0.1.18)
+- Opening Tritium.exe now lands on a Home screen instead of settings: large interactive dot-lattice smiley
+  (circular ring + two ellipse eyes drawn as a 10px dot grid, brightness = distance falloff from the shape),
+  eyes shift towards the cursor (WM_MOUSEMOVE -> repaint).
+- Two stacked rounded buttons (360x54): "Configure settings" (semi-dark grey, theme-aware) opens the settings
+  sidebar; "Attach supported platforms" (blue accent fill) is a no-op for now.
+- Settings view: same pages as before; no way back to Home yet (reopen the app).
