@@ -3,6 +3,7 @@
 #include "nnue.h"
 #include "threads.h"
 #include "tt.h"
+#include "xenon.h"
 
 #include <cassert>
 #include <charconv>
@@ -28,6 +29,10 @@ bool parseInteger(const string& text, int& result) {
 }
 
 int contemptValue = 0;
+
+void xenonModeChanged(const Option& o) {
+  Xenon::setMode(std::string(o));
+}
 
 void clearHashClicked(const Option&)   {
    TT::clear();
@@ -125,6 +130,7 @@ void init() {
 #endif
   Options["MultiPV"]           = Option(1, 1, MAX_MOVES);
   Options["UCI_Opponent"]      = Option("", refreshContempt);
+  Options["Xenon Mode"]         = Option("Normal Boost Maximum", "Normal", xenonModeChanged);
 }
 
 
