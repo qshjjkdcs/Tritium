@@ -44,3 +44,8 @@ its own **measurable playing-strength gains through controlled testing**.
 - Result: +6 -6 =28, score 0.500 (50.0%), Elo diff 0.0; zero ply-limit draws.
 - Interpretation: NO measurable difference at this time control in this sample; this does NOT demonstrate surpassing Obsidian 16.0. A genuine strength improvement is still required before any "surpass" claim.
 - Raw: BENCHMARKS/obsidian160_match_40g_2026-12-21.json
+
+## Network file
+
+- Tritium embedded network: net87perm.bin, SHA-256 26CC34CC2F8DF06D2C0C0CC0C2FADE6CD354326C5C73E363FA6284D3E3362B16 (restored to repo root from an actions-runner copy after a clean; ignored by git; required by tools/nnue_train.py tests).
+- Obsidian160-avx2.exe has its own embedded network; match uses each exe as released.
