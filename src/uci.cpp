@@ -1,4 +1,5 @@
 #include "uci.h"
+#include "xenon.h"
 #include "bench.h"
 #include "evaluate.h"
 #include "evaluator.h"
@@ -69,6 +70,7 @@ namespace {
   }
 
   void newGame() {
+  Xenon::newGame();
 
     TT::clear();
 
