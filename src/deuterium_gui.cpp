@@ -7,11 +7,11 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cerrno>
-#include <cctype>
-#include <iomanip>
-#include <sstream>
 #include <string>
 #include <vector>
+#include <array>
+#include <cwctype>
+#include <charconv>
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
@@ -189,6 +189,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
 
   void navigate(Page to) {
     if (page==Practice && to!=Practice) pauseGame();
+    if (fusDrag) { fusDrag=0;if(win && GetCapture()==win) ReleaseCapture(); }
     previousPage=page;
     page=to;
     focus=-1;
@@ -368,7 +369,17 @@ IMAGE_ICON,256,256,LR_SHARED);
   Deuterium::Game game;
   std::filesystem::path progressFile;
   bool active=false,saveError=false,calibrating=false;
-  int fusCpu=95,fusGpu=95,fusMinutes=30; bool fusRunning=false; ULONGLONG fusStart=0; HANDLE fusProc=nullptr;
+  int fusCpu=95,fusGpu=95,fusMinutes=30;
+  bool fusRunning=false;
+  ULONGLONG fusStart=0;
+  HANDLE fusProc=nullptr,fusJob=nullptr;
+  wstring fusStatus=L"Ready";
+  std::filesystem::path fusStatusPath;
+  FILETIME fusStatusBaseline{};
+  int fusGames=-1;
+  struct BudgetTrack { int action=0,left=0,right=0; };
+  std::array<BudgetTrack,3> fusTracks{};
+  int fusDrag=0;
   int roundNo=0;
   int cursor=56,selected=-1,boardX=0,boardY=0,cell=0;
   HFONT pieces{};
@@ -519,6 +530,15 @@ IMAGE_ICON,256,256,LR_SHARED);
     for (auto hit:hots)
       if (hit.action!=A_MIN && hit.action!=A_MAX && hit.action!=A_CLOSE) actions.push_back(hit.action);
     if (actions.empty()) return;
+    if (isFusion() && page==Setup && isFusionSlider(focus) && !fusRunning) {
+      if(key==VK_LEFT || key==VK_RIGHT || key==VK_HOME || key==VK_END) {
+        int value=fusionValue(focus);
+        if(key==VK_HOME) value=fusionMin(focus);
+        else if(key==VK_END) value=fusionMax(focus);
+        else value+=(key==VK_RIGHT?1:-1)*fusionStep(focus);
+        setFusionValue(focus,value);return;
+      }
+    }
     if (key==VK_TAB || key==VK_LEFT || key==VK_RIGHT) {
       auto current=std::find(actions.begin(),actions.end(),focus);
       focus=current==actions.end() || ++current==actions.end()?actions.front():*current;
@@ -533,6 +553,224 @@ IMAGE_ICON,256,256,LR_SHARED);
         act(hit.action);return;
       }
     }
+  }
+
+  // All controls share the same configuration used to build the worker CLI.
+  int& fusionValue(int action) {
+    if (action==A_FUS_CPU) return fusCpu;
+    if (action==A_FUS_GPU) return fusGpu;
+    return fusMinutes;
+  }
+  static int fusionMin(int action) {
+    return action==A_FUS_GPU?0:action==A_FUS_TIME?5:1;
+  }
+  static int fusionMax(int action) { return action==A_FUS_TIME?120:95; }
+  static int fusionStep(int action) { return action==A_FUS_TIME?5:1; }
+  static bool isFusionSlider(int action) {
+    return action==A_FUS_CPU || action==A_FUS_GPU || action==A_FUS_TIME;
+  }
+  void setFusionValue(int action,int value) {
+    if (fusRunning || !isFusionSlider(action)) return;
+    const int lo=fusionMin(action),hi=fusionMax(action),step=fusionStep(action);
+    fusionValue(action)=std::clamp(lo+int(std::lround(double(value-lo)/step))*step,lo,hi);
+    invalidate();
+  }
+  void setFusionFromX(int action,int x) {
+    if (fusRunning) return;
+    for (const auto& track:fusTracks) if (track.action==action && track.right>track.left) {
+      const double t=std::clamp(double(x-track.left)/(track.right-track.left),0.,1.);
+      setFusionValue(action,int(std::lround(fusionMin(action)+t*(fusionMax(action)-fusionMin(action)))));
+      return;
+    }
+  }
+  wstring fusionBudgetArgs() const {
+    return L" --minutes "+std::to_wstring(fusMinutes)+L" --cpu "+std::to_wstring(fusCpu)
+      +L" --gpu "+std::to_wstring(fusGpu)+L" --gpu-cycle "+(fusGpu?L"1":L"0");
+  }
+  void paintFusionSettings(HDC dc,int w,int h) {
+    const bool compact=h<500;
+    const int content=std::min(w-48,780),x=(w-content)/2;
+    const int y=TOP+std::clamp((h-TOP-440)/2,12,36);
+    const COLORREF accent=darkTheme?RGB(93,242,157):RGB(27,127,80);
+    const COLORREF accentText=darkTheme?RGB(7,27,16):RGB(255,255,255);
+    const COLORREF panel=darkTheme?RGB(15,22,19):RGB(246,250,248);
+    const COLORREF border=darkTheme?RGB(40,58,48):RGB(209,225,216);
+    const COLORREF trackColor=darkTheme?RGB(49,66,56):RGB(213,226,218);
+    const COLORREF subdued=darkTheme?RGB(153,176,163):RGB(86,108,96);
+    auto card=[&](int left,int top,int width,int height) {
+      box(dc,left,top,width,height,panel,18);
+      frame(dc,left,top,width,height,border,18);
+    };
+    auto button=[&](int left,int top,int width,const wchar_t* label,int action,bool primary,bool enabled) {
+      const bool hover=enabled && mouseX>=left && mouseX<left+width && mouseY>=top && mouseY<top+34;
+      const auto fill=primary?(hover?(darkTheme?RGB(132,255,183):RGB(38,145,94)):accent)
+        :(hover?P.hover:panel);
+      box(dc,left,top,width,34,fill,12);
+      if(!primary) frame(dc,left,top,width,34,border,12);
+      text(dc,bold,enabled?(primary?accentText:P.text):P.muted,left,top,width,34,label,DT_CENTER);
+      if(enabled) {
+        if(focus==action) frame(dc,left-3,top-3,width+6,40,accent,14);
+        hot(left,top,width,34,action);
+      }
+    };
+    button(x,y+4,78,L"Back",A_HOME,false,true);
+    text(dc,compact?bold:heading,P.text,x+94,y,content-232,42,L"Training settings");
+    text(dc,bold,fusRunning?accent:subdued,x+content-130,y+3,130,36,
+         fusRunning?L"Running":fusStatus,DT_RIGHT);
+
+    auto slider=[&](size_t slot,int action,int left,int top,int width,int height,
+                    const wchar_t* label,const wchar_t* unit,const wchar_t* hint) {
+      card(left,top,width,height);
+      const int value=fusionValue(action),lo=fusionMin(action),hi=fusionMax(action);
+      const int tx=left+18,tw=width-36,ty=top+height-(compact?30:39);
+      const double fraction=double(value-lo)/(hi-lo);
+      const int thumb=tx+int(std::lround(tw*fraction));
+      text(dc,bold,P.text,left+16,top+10,width-110,25,label);
+      const wstring valueText=action==A_FUS_GPU && !value?L"Off":std::to_wstring(value)+unit;
+      text(dc,bold,accent,left+width-100,top+8,84,28,valueText,DT_RIGHT);
+      if(!compact && height>=110) text(dc,small,subdued,left+16,top+39,width-32,22,hint);
+      box(dc,tx,ty-3,tw,6,trackColor,6);
+      if(thumb>tx) box(dc,tx,ty-3,thumb-tx,6,fusRunning?subdued:accent,6);
+      box(dc,thumb-7,ty-7,14,14,fusRunning?subdued:accent,14);
+      frame(dc,thumb-7,ty-7,14,14,darkTheme?RGB(218,255,233):RGB(18,86,50),14);
+      text(dc,small,subdued,tx,ty+7,100,compact?16:22,std::to_wstring(lo)+unit);
+      text(dc,small,subdued,left+width-118,ty+7,100,compact?16:22,std::to_wstring(hi)+unit,DT_RIGHT);
+      fusTracks[slot]={action,tx,tx+tw};
+      if(!fusRunning) {
+        if(focus==action) frame(dc,left-3,top-3,width+6,height+6,accent,20);
+        hot(tx-10,ty-17,tw+20,34,action);
+      }
+    };
+    const int rowY=y+50, gap=12, half=(content-gap)/2;
+    const int resourceHeight=compact?90:118;
+    slider(0,A_FUS_CPU,x,rowY,half,resourceHeight,L"CPU",L"%",L"System processor budget");
+    slider(1,A_FUS_GPU,x+half+gap,rowY,content-half-gap,resourceHeight,L"GPU",L"%",L"0% disables GPU training");
+    const int durationY=rowY+resourceHeight+gap;
+    const int durationHeight=compact?72:96;
+    slider(2,A_FUS_TIME,x,durationY,content,durationHeight,L"Session duration",L" min",L"Training time limit");
+
+    const int buttonsY=durationY+durationHeight+gap;
+    button(x+content-218,buttonsY,112,fusRunning?L"Pause":L"Start",A_FUS_START,true,attached);
+    button(x+content-94,buttonsY,94,L"Stop",A_FUS_STOP,false,fusRunning);
+    wstring status=fusStatus==L"Ready"?L"":fusStatus;
+    if(fusRunning) {
+      const auto secs=(GetTickCount64()-fusStart)/1000;
+      status=L"Elapsed "+std::to_wstring(secs/60)+L"m "+std::to_wstring(secs%60)+L"s";
+      if(fusGames>=0) status+=L"  /  "+std::to_wstring(fusGames)+L" games";
+    }
+    text(dc,font,P.text,x,buttonsY,content-230,34,status);
+    text(dc,small,subdued,x,buttonsY+36,content,22,
+         L"CPU cap applies to the worker tree. GPU allocation is a worker request.");
+  }
+
+  void stopFusion(const wchar_t* status) {
+    if(fusJob) { TerminateJobObject(fusJob,0);CloseHandle(fusJob);fusJob=nullptr; }
+    else if(fusProc) TerminateProcess(fusProc,0);
+    if(fusProc) {CloseHandle(fusProc);fusProc=nullptr;}
+    fusRunning=false;fusStatus=status;
+    if(win) KillTimer(win,3);
+    invalidate();
+  }
+  static FILETIME fusionStatusTime(const std::filesystem::path& path) {
+    WIN32_FILE_ATTRIBUTE_DATA data{};
+    if(GetFileAttributesExW(path.c_str(),GetFileExInfoStandard,&data)) return data.ftLastWriteTime;
+    return {};
+  }
+  void refreshFusionProgress() {
+    const auto stamp=fusionStatusTime(fusStatusPath);
+    if(CompareFileTime(&stamp,&fusStatusBaseline)<=0) return;
+    std::ifstream in(fusStatusPath,std::ios::binary);
+    char bytes[4096]{};
+    in.read(bytes,sizeof(bytes));
+    const std::string status(bytes,size_t(in.gcount()));
+    auto start=status.find("\"games\"");
+    if(start==std::string::npos) return;
+    start=status.find(':',start);
+    if(start==std::string::npos) return;
+    start=status.find_first_not_of(" \t\r\n",start+1);
+    if(start==std::string::npos) return;
+    int count=-1;
+    auto result=std::from_chars(status.data()+start,status.data()+status.size(),count);
+    if(result.ec==std::errc{} && count>=0) fusGames=count;
+  }
+  void pollFusion() {
+    if(!fusRunning || !fusProc) return;
+    if(WaitForSingleObject(fusProc,0)==WAIT_OBJECT_0) {
+      DWORD code=1;GetExitCodeProcess(fusProc,&code);
+      stopFusion(code==0?L"Session completed":L"Worker stopped with an error");
+    } else if((GetTickCount64()-fusStart)/60000>=ULONGLONG(fusMinutes)) {
+      stopFusion(L"Time limit reached");
+    } else {refreshFusionProgress();invalidate();}
+  }
+  static std::filesystem::path fusionEngineFor(const std::filesystem::path& exe) {
+    if(exe.empty()) return {};
+    std::wstring name=exe.filename().wstring(),lower=name;
+    for(auto& ch:lower) ch=wchar_t(std::towlower(ch));
+    // Fusion-named executables launch their desktop, including under piped
+    // stdin. The trainer requires the matching Tritium executable for UCI.
+    if(lower.rfind(L"fusion",0)!=0) return exe;
+    auto candidate=exe.parent_path()/(L"Tritium"+name.substr(6));
+    std::error_code ec;
+    if(std::filesystem::is_regular_file(candidate,ec)) return candidate;
+    return {};
+  }
+  void startFusion() {
+    if(!attached || fusRunning) return;
+    if(!Deuterium::attached(module)) {attached=false;navigate(Home);return;}
+    const auto exe=Deuterium::executable();
+    const auto dir=std::filesystem::path(exe).parent_path();
+    const auto script=dir/L"tools"/L"fusion_worker.mjs";
+    std::error_code ec;
+    if(exe.empty() || !std::filesystem::is_regular_file(script,ec)) {
+      fusStatus=L"Training worker missing";invalidate();return;
+    }
+    const auto engine=fusionEngineFor(exe);
+    if(engine.empty()) {fusStatus=L"Matching Tritium engine missing";invalidate();return;}
+    // The worker's command-line contract is shared with the training backend.
+    // A portable release carries node.exe beside Fusion.exe; source checkouts
+    // without the bundled runtime fall back to node on PATH.
+    const auto bundledNode=dir/L"node.exe";
+    const wstring nodeCmd=GetFileAttributesW(bundledNode.c_str())!=INVALID_FILE_ATTRIBUTES
+      ?L"\""+bundledNode.wstring()+L"\"" : L"node";
+    wstring cmd=nodeCmd+L" \""+script.wstring()+L"\""+fusionBudgetArgs()
+      +L" --engine \""+engine.wstring()+L"\" --dir \""+(dir/L"fusion-runs").wstring()
+      +L"\" --status \""+(dir/L"fusion-status.json").wstring()+L"\" --lanes 12";
+    wchar_t pyenv[1024];
+    DWORD len=GetEnvironmentVariableW(L"FUSION_PYTHON",pyenv,1024);
+    if(fusGpu && len>0 && len<1024) cmd+=L" --python \""+wstring(pyenv)+L"\"";
+
+    // A dedicated job makes Pause, Stop, closing the GUI and the session limit
+    // apply to the worker's entire subprocess tree as well as the parent.
+    HANDLE job=CreateJobObjectW(nullptr,nullptr);
+    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
+    limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    if(!job || !SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits))) {
+      if(job) CloseHandle(job);
+      fusStatus=L"Could not prepare worker";invalidate();return;
+    }
+    JOBOBJECT_CPU_RATE_CONTROL_INFORMATION budget{};
+    budget.ControlFlags=JOB_OBJECT_CPU_RATE_CONTROL_ENABLE|JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP;
+    budget.CpuRate=DWORD(fusCpu*100);
+    if(!SetInformationJobObject(job,JobObjectCpuRateControlInformation,&budget,sizeof(budget))) {
+      CloseHandle(job);fusStatus=L"CPU cap unavailable";invalidate();return;
+    }
+    fusStatusPath=dir/L"fusion-status.json";
+    fusStatusBaseline=fusionStatusTime(fusStatusPath);
+    fusGames=-1;
+    STARTUPINFOW si{sizeof(si)};
+    PROCESS_INFORMATION pi{};
+    if(!CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW|CREATE_SUSPENDED,
+                      nullptr,dir.c_str(),&si,&pi)) {
+      CloseHandle(job);fusStatus=L"Could not start worker";invalidate();return;
+    }
+    if(!AssignProcessToJobObject(job,pi.hProcess) || ResumeThread(pi.hThread)==DWORD(-1)) {
+      TerminateProcess(pi.hProcess,1);CloseHandle(pi.hThread);CloseHandle(pi.hProcess);CloseHandle(job);
+      fusStatus=L"Could not supervise worker";invalidate();return;
+    }
+    CloseHandle(pi.hThread);fusProc=pi.hProcess;fusJob=job;
+    fusRunning=true;fusStart=GetTickCount64();fusStatus=L"Running";
+    if(win && !SetTimer(win,3,500,nullptr)) {stopFusion(L"Timer unavailable");return;}
+    invalidate();
   }
 
   void paint(HDC dc,int w,int h) {
@@ -551,95 +789,12 @@ IMAGE_ICON,256,256,LR_SHARED);
       return;
     }
     if (page==Practice) {training(dc,w,h);return;}
+    if (isFusion()) {paintFusionSettings(dc,w,h);return;}
     int x=(w-520)/2,y=(h+TOP-250)/2;
     if (started) y+=int(14*(1-progress));
-    bool fusionDetail=isFusion() && h>=560;
-    int panelH=288;
-    if (fusionDetail) { panelH=432; y=std::min(y,h-420); }
-    box(dc,x-20,y-18,560,panelH,P.window,20);
+    box(dc,x-20,y-18,560,288,P.window,20);
     pillButton(dc,x,y,106,L"Back",false,A_HOME);
     text(dc,heading,P.text,x,y+56,520,46,module?module->name:L"Deuterium");
-    if (isFusion()) {
-      if (fusRunning && fusProc && WaitForSingleObject(fusProc,0)==WAIT_OBJECT_0) { CloseHandle(fusProc); fusProc=nullptr; fusRunning=false; if (win) KillTimer(win,3); }
-      text(dc,bold,P.text,x,y+112,520,25,L"Training budget");
-      text(dc,font,P.text,x,y+142,330,28,L"CPU  "+std::to_wstring(fusCpu)+L"%   (max 95%)");
-      pillButton(dc,x+330,y+142,90,L"change",false,A_FUS_CPU);
-      text(dc,font,P.text,x,y+174,330,28,L"GPU  "+std::to_wstring(fusGpu)+L"%   (max 95%)");
-      pillButton(dc,x+330,y+174,90,L"change",false,A_FUS_GPU);
-      text(dc,font,P.text,x,y+206,330,28,L"Time limit  "+std::to_wstring(fusMinutes)+L" min");
-      pillButton(dc,x+330,y+206,90,L"change",false,A_FUS_TIME);
-      pillButton(dc,x,y+246,150,fusRunning?L"Pause":L"Start",!fusRunning,A_FUS_START);
-      pillButton(dc,x+166,y+246,120,L"Stop",false,A_FUS_STOP);
-      std::string j;
-      { wchar_t ep[MAX_PATH]; GetModuleFileNameW(nullptr,ep,MAX_PATH); std::wstring sd(ep); sd=sd.substr(0,sd.find_last_of(L"\\/")+1)+L"fusion-status.json";
-        if(FILE* fp=_wfopen(sd.c_str(),L"rb")){ std::vector<char> buf(262144); size_t n=fread(buf.data(),1,buf.size()-1,fp); fclose(fp); j.assign(buf.data(),n); }
-      }
-      // fusion-status.json is generated by tools/fusion_worker.mjs. Values are
-      // read verbatim from the worker; an absent file simply shows stopped.
-      auto field=[&](const char* key,bool last=false)->std::string {
-        if(j.empty()) return {};
-        std::string pat="\""+std::string(key)+"\":"; size_t pos=last?j.rfind(pat):j.find(pat);
-        if(pos==std::string::npos) return {}; pos+=pat.size();
-        while(pos<j.size() && std::isspace((unsigned char)j[pos])) ++pos;
-        if(pos>=j.size()) return {};
-        if(j[pos]=='"'){ size_t end=j.find('"',pos+1); if(end==std::string::npos) return {}; return j.substr(pos+1,end-pos-1); }
-        size_t end=pos; while(end<j.size() && j[end]!=',' && j[end]!='}' && !std::isspace((unsigned char)j[end])) ++end;
-        return j.substr(pos,end-pos);
-      };
-      auto fmt=[&](const char* key,int decimals)->std::wstring {
-        std::string v=field(key); if(v.empty() || v=="null") return L"n/a";
-        char* end=nullptr; double n=std::strtod(v.c_str(),&end);
-        if(end==v.c_str() || *end!='\0' || !std::isfinite(n)) return L"n/a";
-        std::wostringstream os; os<<std::fixed<<std::setprecision(decimals)<<n; return os.str();
-      };
-      auto label=[&](const char* key,const wchar_t* fallback)->std::wstring {
-        std::string v=field(key); if(v.empty() || v=="null") return fallback; return std::wstring(v.begin(),v.end());
-      };
-      std::wstring st;
-      if(!j.empty()) {
-        st=label("state",L"unknown"); std::wstring phase=label("phase",L"");
-        if(!phase.empty() && phase!=st) st+=L" · "+phase;
-        st+=L" · "+fmt("elapsedSec",1)+L"s · "+fmt("games",0)+L" games (+"+fmt("gamesThisRun",0)+L")";
-      } else {
-        st=fusRunning? L"Running" : L"Stopped (no worker status file)";
-      }
-      text(dc,small,P.muted,x,y+292,520,22,st,DT_LEFT);
-      if (fusionDetail && !j.empty()) {
-        std::wstring cap=L"Fusion CPU "+fmt("fusionCpuUtilPct",1)+L"% · cap "+fmt("requestedPct",0)+L"% "+(field("enforced")=="true"?L"ON":L"OFF")
-          +L" · GPU "+fmt("gpuUtilPct",0)+L"% · RAM "+fmt("ramUsedPct",0)+L"% · VRAM "+fmt("vramPeakMiB",0)+L" MB";
-        text(dc,small,P.muted,x,y+316,520,22,cap,DT_LEFT);
-        std::wstring trainLine;
-        if(field("trainLoss").empty() || field("trainLoss")=="null") trainLine=L"NNUE "+label("backend",L"starting")+L" · waiting for first training cycle";
-        else trainLine=L"NNUE "+label("backend",L"?")+L" · epoch "+fmt("epoch",0)+L" · loss "+fmt("trainLoss",4)+L" · val "+fmt("valLoss",4)
-          +L" · "+fmt("rowsPerSec",1)+L" rows/s · "+fmt("trainRows",0)+L"/"+fmt("valRows",0)+L" rows";
-        text(dc,small,P.muted,x,y+340,520,22,trainLine,DT_LEFT);
-        std::string ck=field("checkpoint"); if(ck.empty() || ck=="null") ck=field("lastCheckpoint");
-        size_t slash=ck.find_last_of("\\/"); if(slash!=std::string::npos) ck=ck.substr(slash+1);
-        if(ck.empty() || ck=="null") ck="-";
-        std::wstring ds=L"Dataset "+fmt("labelledRows",0)+L" labelled · "+fmt("trainRows",0)+L" train / "+fmt("valRows",0)+L" val · cycles "+fmt("cycles",0)
-          +L" · checkpoint "+std::wstring(ck.begin(),ck.end());
-        text(dc,small,P.muted,x,y+364,520,22,ds,DT_LEFT);
-        std::wstring gate; std::string cid=field("candidateId");
-        if(!cid.empty() && cid!="null") {
-          std::string reason=field("reason"), why;
-          if(reason=="degenerate-bootstrap-sample") why="sample degenerate";
-          else if(reason=="lower-bound-not-above-zero") why="lower bound <= 0";
-          else if(reason=="identical-to-champion") why="same as champion";
-          else if(reason=="validation-error") why="validation error";
-          else why=reason;
-          gate=L"Last gate "+std::wstring(cid.begin(),cid.end())+L" "+label("decision",L"?")+L" ("+std::wstring(why.begin(),why.end())+L")";
-        }
-        else gate=L"No engine gate yet";
-        std::string champion=field("championId",true);
-        if(!champion.empty() && champion!="null") gate+=L" · champ "+std::wstring(champion.begin(),champion.end());
-        text(dc,small,P.muted,x,y+388,520,22,gate,DT_LEFT);
-      } else if (fusionDetail) {
-        text(dc,small,P.muted,x,y+316,520,22,L"No worker status yet. Choose Start to begin Tritium training.",DT_LEFT);
-      } else {
-        text(dc,small,P.muted,x,y+316,520,22,L"Tritium worker: self-play bursts + GPU NNUE training, validation and promotion.",DT_LEFT);
-      }
-      return;
-    }
     if (isXenon()) {
       text(dc,bold,P.text,x,y+112,520,25,L"Performance settings");
       text(dc,font,P.muted,x,y+142,520,25,attached?L"Connected. Normal mode ready.":L"Available. Attach to connect with Tritium.");
@@ -759,27 +914,13 @@ IMAGE_ICON,256,256,LR_SHARED);
           focus=-1; invalidate();
         }
         break;
-      case A_FUS_CPU: fusCpu = fusCpu==95?75:fusCpu==75?50:fusCpu==50?25:95; invalidate(); break;
-      case A_FUS_GPU: fusGpu = fusGpu==95?75:fusGpu==75?50:fusGpu==50?25:95; invalidate(); break;
-      case A_FUS_TIME: fusMinutes = fusMinutes==30?15:fusMinutes==15?5:fusMinutes==5?60:fusMinutes==60?120:30; invalidate(); break;
-      case A_FUS_START: if(fusRunning){ if(fusProc){TerminateProcess(fusProc,0); CloseHandle(fusProc); fusProc=nullptr;} fusRunning=false; if(win)KillTimer(win,3); } else {
-          wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr,exe,MAX_PATH);
-          std::wstring dir(exe); dir=dir.substr(0,dir.find_last_of(L"\\/")+1);
-          // Fusion.exe is the desktop entry point; self-play/validation use the
-          // sibling Tritium.exe UCI entry when present (the same binary).
-          std::wstring engineExe=exe;
-          { std::wstring sibling=dir+L"Tritium.exe"; if(GetFileAttributesW(sibling.c_str())!=INVALID_FILE_ATTRIBUTES) engineExe=sibling; }
-          std::wstring nodeCmd=GetFileAttributesW((dir+L"node.exe").c_str())!=INVALID_FILE_ATTRIBUTES?L"\""+dir+L"node.exe\"":L"node";
-          std::wstring worker=L"\"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --gpu " + std::to_wstring(fusGpu) + L" --engine \"" + engineExe + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\" --lanes 12";
-      { wchar_t pyenv[1024]; DWORD pylen=GetEnvironmentVariableW(L"FUSION_PYTHON",pyenv,1024); if(pylen>0 && pylen<1024) worker += L" --python \"" + std::wstring(pyenv) + L"\""; }
-          std::wstring jobcap=dir+L"tools\\fusion_jobcap.exe", report=dir+L"fusion-jobcap.txt", stats=dir+L"fusion-job-stats.txt", cmd;
-          if(GetFileAttributesW(jobcap.c_str())!=INVALID_FILE_ATTRIBUTES)
-            cmd=L"\""+jobcap+L"\" --percent "+std::to_wstring(fusCpu)+L" --report \""+report+L"\" --stats \""+stats+L"\" -- "+nodeCmd+L" "+worker+L" --cap-enforced --jobcap-report \""+report+L"\" --jobcap-stats \""+stats+L"\"";
-          else cmd=nodeCmd+L" "+worker;
-          STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
-          if(CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,dir.c_str(),&si,&pi)){ CloseHandle(pi.hThread); fusProc=pi.hProcess; fusRunning=true; fusStart=GetTickCount64(); if(win)SetTimer(win,3,500,nullptr); }
-        } invalidate(); break;
-      case A_FUS_STOP: if(fusRunning){ if(fusProc){TerminateProcess(fusProc,0); CloseHandle(fusProc); fusProc=nullptr;} fusRunning=false; if(win)KillTimer(win,3);} invalidate(); break;
+      case A_FUS_CPU: case A_FUS_GPU: case A_FUS_TIME:
+        focus=action;invalidate();break;
+      case A_FUS_START:
+        if(fusRunning) stopFusion(L"Paused");
+        else startFusion();
+        break;
+      case A_FUS_STOP: if(fusRunning) stopFusion(L"Stopped");break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -796,7 +937,14 @@ IMAGE_ICON,256,256,LR_SHARED);
     waveX=x;waveY=y;
     for (size_t i=0;i<hots.size();++i) {
       RECT &r=hots[i].r;
-      if (x>=r.left && x<r.right && y>=r.top && y<r.bottom) { act(hots[i].action); return; }
+      if (x>=r.left && x<r.right && y>=r.top && y<r.bottom) {
+        if(isFusion() && page==Setup && isFusionSlider(hots[i].action) && !fusRunning) {
+          focus=fusDrag=hots[i].action;
+          setFusionFromX(fusDrag,x);
+          if(win) SetCapture(win);
+        } else act(hots[i].action);
+        return;
+      }
     }
   }
   void create() {
@@ -814,7 +962,7 @@ IMAGE_ICON,256,256,LR_SHARED);
     }
     font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD);
   }
-  void close() { pauseGame(); if (pieces) DeleteObject(pieces); if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
+  void close() { if(fusRunning) stopFusion(L"Stopped"); pauseGame(); if (pieces) DeleteObject(pieces); if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
 };
 
 App app;
@@ -835,10 +983,12 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_TIMER:
       if (w==1) app.invalidate();
       if (w==2 && app.game.poll()) { KillTimer(hwnd,2);app.drive(); }
+      if (w==3) app.pollFusion();
       return 0;
     case WM_KEYDOWN: if (!(l & (1L<<30))) app.key(w); return 0;
     case WM_MOUSEMOVE: {
       app.mouseX=int((short)LOWORD(l)/Ui); app.mouseY=int((short)HIWORD(l)/Ui);
+      if(app.fusDrag) {app.setFusionFromX(app.fusDrag,app.mouseX);return 0;}
       TRACKMOUSEEVENT track{sizeof(track),TME_LEAVE,hwnd,0};
       TrackMouseEvent(&track);
       if (!app.motion) app.invalidate();
@@ -872,6 +1022,8 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       return HTCLIENT;
     }
     case WM_LBUTTONDOWN: app.click(LOWORD(l),HIWORD(l)); return 0;
+    case WM_LBUTTONUP: if(app.fusDrag) {app.fusDrag=0;if(GetCapture()==hwnd) ReleaseCapture();} return 0;
+    case WM_CAPTURECHANGED: app.fusDrag=0;break;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
   }
   return DefWindowProcW(hwnd,msg,w,l);

@@ -21,6 +21,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import os from 'node:os';
+import { createHash } from 'node:crypto';
 import { ensureRegistry } from './fusion_registry.mjs';
 
 const scriptPath = fileURLToPath(import.meta.url);
@@ -34,7 +35,7 @@ const num = (n, d) => { const v = Number(arg(n, String(d))); return Number.isFin
 
 const minutes = Math.max(0.02, num('minutes', 30));
 const cpu = clamp(num('cpu', 95), 1, 95);
-const gpuBudget = clamp(num('gpu', 95), 1, 95);
+const gpuBudget = clamp(num('gpu', 95), 0, 95);
 const engine = resolve(arg('engine', join(scriptDir, '..', 'Tritium.exe')));
 const statusPath = resolve(arg('status', 'fusion-status.json'));
 const dir = resolve(arg('dir', 'fusion-runs'));
@@ -240,8 +241,9 @@ async function runParent() {
 
   const statusData = {
     schema: 'fusion-worker-status-v2', state: 'running', job: 'fusion-scheduler', phase: 'starting',
-    startedAt: new Date(start).toISOString(), lanes, jobs: { tritium: { state: 'starting' }, deuterium: { state: 'not-configured' }, xenon: { state: 'not-configured' } },
+    startedAt: new Date(start).toISOString(), lanes,
     cycles, games: initialGames, positions: initialPositions, gamesThisRun: 0,
+    jobs: { tritium: { state: 'starting' }, deuterium: { state: 'not-configured' }, xenon: { state: 'not-configured' } },
     backend: gpuCycleOn ? 'starting' : 'tritium-selfplay-only',
     gpuCycle: gpuCycleOn ? 'idle' : 'disabled', gpuLoss: lastSavedTrain?.trainLoss ?? null,
     python: python || null, engine, dir, stateDir, activeNet,
@@ -452,9 +454,93 @@ async function runParent() {
     return { ok: false, report, error };
   }
 
+  // ----------------------------------------------------- Deuterium / Xenon jobs
+  // Both are lightweight JS pipelines that can run concurrently with a
+  // Tritium self-play burst. The shared jobcap limits the aggregate CPU.
+  const backgroundJobs = new Map();
+  const jobPaths = {
+    deuterium: { script: join(scriptDir, 'deuterium_pipeline.mjs'), model: join(stateDir, 'deuterium-model.json'), report: join(cycleDir, 'deuterium-report.json') },
+    xenon: { script: join(scriptDir, 'xenon_pipeline.mjs'), model: join(stateDir, 'xenon-policy.json'), report: join(cycleDir, 'xenon-report.json') }
+  };
+  const sha256Of = path => { try { return createHash('sha256').update(readFileSync(path)).digest('hex'); } catch { return null; } };
+  function deuteriumSummary(cached = false) {
+    const pkg = readJson(jobPaths.deuterium.model, null), rep = readJson(jobPaths.deuterium.report, null);
+    if (!pkg || !rep) return null;
+    const val = pkg.validation && pkg.validation[pkg.validation.primary] || {};
+    return { state: cached ? 'completed-cached' : 'completed', backend: 'javascript-gbdt', model: jobPaths.deuterium.model,
+      report: jobPaths.deuterium.report, modelVersion: pkg.version, modelSha256: rep.sha256 || sha256Of(jobPaths.deuterium.model),
+      provenance: pkg.provenance?.kind || null, realRows: pkg.provenance?.realRows ?? null, simulatedRows: pkg.provenance?.simulatedRows ?? null,
+      validation: { primary: pkg.validation?.primary || null, rows: val.rows ?? null, accuracy: val.accuracy ?? null,
+        logLoss: val.logLoss ?? null, baseline: val.baseline || null }, elapsedMs: rep.elapsedMs ?? null, cached };
+  }
+  function xenonSummary(cached = false) {
+    const model = readJson(jobPaths.xenon.model, null), rep = readJson(jobPaths.xenon.report, null);
+    if (!model || !rep) return null;
+    const h = rep.heldOut || {};
+    return { state: cached ? 'completed-cached' : 'completed', backend: 'javascript-gbdt-policy', model: jobPaths.xenon.model,
+      report: jobPaths.xenon.report, modelVersion: model.modelVersion || null, modelSha256: sha256Of(jobPaths.xenon.model),
+      dataset: { positions: rep.dataset?.positionCount ?? null, decisions: rep.dataset?.decisionCount ?? null,
+        trainDecisions: rep.dataset?.trainDecisions ?? null, heldOutDecisions: rep.dataset?.heldOutDecisions ?? null,
+        positives: rep.labels?.labelCounts?.all?.shouldBurst ?? null },
+      modelSpec: { trees: rep.model?.treesUsed ?? null, treeNodes: rep.model?.treeNodeCount ?? null },
+      validation: { accuracy: h.accuracy ?? null, alwaysStopAccuracy: h.alwaysStopAccuracy ?? null,
+        benefitAdvantageVsFixedBase: h.benefitAdvantageVsFixedBase ?? null,
+        benefitAdvantageVsFixedDeep: h.benefitAdvantageVsFixedDeep ?? null,
+        costSavedNodesVsFixedDeep: h.costSavedNodesVsFixedDeep ?? null,
+        costSavedFractionVsFixedDeep: h.costSavedFractionVsFixedDeep ?? null,
+        regretVsOracle: h.benefitRegretVsOracle ?? null, eloMeasured: false },
+      cost: { searches: rep.cost?.mainSearchesPerformed ?? null, nodes: rep.cost?.totalNodesSearched ?? null,
+        searchWallMs: rep.cost?.totalSearchWallMs ?? null, totalMs: rep.cost?.timingsMs?.total ?? null },
+      latencyUs: h.latency?.meanDecisionMicros ?? null, eloMeasured: false, cached };
+  }
+  function setJob(name, info) { statusData.jobs = { ...statusData.jobs, [name]: info }; }
+  function finishBackground(name, job, code, error = '') {
+    if (!job || job.finished) return; job.finished = true;
+    let info;
+    if (code === 0) info = name === 'deuterium' ? deuteriumSummary(false) : xenonSummary(false);
+    if (!info) info = { state: 'error', error: error || job.tail.slice(-600) || `exit code ${code}`, exitCode: code };
+    info = { ...info, elapsedMs: Date.now() - job.startedMs, startedAt: new Date(job.startedMs).toISOString() };
+    setJob(name, info);
+    try { appendFileSync(join(cycleDir, 'cycle-worker.log'), `\n=== ${new Date().toISOString()} ${name} background exit=${code} ms=${info.elapsedMs} ===\n${job.tail}\n`); } catch {}
+    publish({});
+  }
+  function startBackground(name) {
+    const p = jobPaths[name];
+    if (arg(name, '1') === '0') { setJob(name, { state: 'disabled' }); return; }
+    if (!existsSync(p.script)) { setJob(name, { state: 'not-configured', reason: basename(p.script) + ' missing' }); return; }
+    const cached = name === 'deuterium' ? deuteriumSummary(true) : xenonSummary(true);
+    if (cached) {
+      try {
+        const fresh = statSync(p.model).mtimeMs >= statSync(p.script).mtimeMs && statSync(p.report).mtimeMs >= statSync(p.script).mtimeMs;
+        if (fresh) { setJob(name, cached); return; }
+      } catch {}
+    }
+    const args = name === 'deuterium'
+      ? [p.script, '--out', p.model, '--report', p.report, '--quiet']
+      : [p.script, '--out', p.model, '--report', p.report, '--engine', engine, '--quiet'];
+    const c = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
+    const job = { name, child: c, startedMs: Date.now(), tail: '', finished: false };
+    c.stdout.on('data', d => { job.tail = (job.tail + d.toString()).slice(-24000); });
+    c.stderr.on('data', d => { job.tail = (job.tail + d.toString()).slice(-24000); });
+    c.on('error', err => finishBackground(name, job, -1, String(err.message || err)));
+    c.on('close', code => finishBackground(name, job, code));
+    backgroundJobs.set(name, job);
+    setJob(name, { state: 'running', startedAt: new Date(job.startedMs).toISOString() });
+  }
+  function stopBackgroundJobs() {
+    for (const [name, job] of backgroundJobs) if (!job.finished) {
+      job.finished = true;
+      try { job.child.kill(); } catch {}
+      setJob(name, { state: 'cancelled-time-limit' });
+    }
+  }
+
   // ---------------------------------------------------------------------- main
   const initialStatusPatch = { jobs: { ...statusData.jobs, tritium: { state: 'starting', lanes } }, model: { championId: registry.championId, activeNet } };
   publish(initialStatusPatch, true);
+  startBackground('deuterium');
+  startBackground('xenon');
+  publish({});
   persistProgress();
 
   try {
@@ -462,6 +548,7 @@ async function runParent() {
       // Data-generation-only mode: one long self-play burst; no Python needed.
       const remaining = Math.max(0.05, (end - Date.now()) / 1000);
       await runLaneBatch(remaining);
+      stopBackgroundJobs();
       persistProgress();
       publish({ state: 'completed', phase: 'completed', reason: gpuCycleOn ? 'time limit reached' : 'self-play data generation only (no python / GPU cycle disabled)',
         gpuCycle: gpuCycleOn ? 'idle' : 'disabled', lanesActive: 0,
@@ -496,12 +583,14 @@ async function runParent() {
     }
     refreshLaneTelemetry();
     const pendingAtEnd = pendingRuns().length;
+    stopBackgroundJobs();
     persistProgress();
     publish({ state: 'completed', phase: 'completed', reason: 'time limit reached', lanesActive: 0, pendingRuns: pendingAtEnd,
       jobs: { ...statusData.jobs, tritium: { state: 'completed', lanes, championId: registry?.championId || null } } }, true);
     process.exit(0);
   } catch (e) {
     for (const c of liveChildren) { try { c.kill(); } catch {} }
+    stopBackgroundJobs();
     persistProgress();
     publish({ state: 'error', phase: 'error', message: String(e && e.stack || e), lastError: String(e && e.message || e) }, true);
     process.exit(1);

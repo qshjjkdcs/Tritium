@@ -1,0 +1,668 @@
+{
+  "format": "xenon-policy",
+  "schemaVersion": 1,
+  "modelVersion": "xenon-policy-v1",
+  "compatibility": {
+    "predictor": "xenon-policy-js-v1",
+    "featureSchema": "xenon-features-v1",
+    "budgetModes": [
+      "depth"
+    ],
+    "engineInfoFields": [
+      "depth",
+      "multipv 1",
+      "score cp|mate",
+      "nodes",
+      "pv",
+      "bestmove"
+    ],
+    "runtimeInputs": [
+      "phase",
+      "budgetBase",
+      "budgetExtra",
+      "currentDepth",
+      "baseNodes",
+      "evalDeltaAbs",
+      "meanEvalDeltaCp",
+      "pvInstability",
+      "lastMoveChanged",
+      "baseScoreAbs"
+    ],
+    "notes": "Pure-JS GBDT predictor over features derived from the current base search only. Trained and validated for the listed budget mode(s); do not apply outside them without re-validation."
+  },
+  "labels": {
+    "target": "benefit",
+    "unit": "utility units (search-level counterfactual proxy; not Elo)",
+    "moveWeight": 1,
+    "stabilityWeight": 0.25,
+    "stabilityThresholdCp": 10,
+    "shouldBurstRule": "benefit > 0",
+    "decisionThresholdNote": "model.model.decisionThreshold applies to predicted benefit; 0 by default",
+    "definitions": {
+      "phase": "Static material phase = non-pawn material / 24, clipped to [0,1] (N/B=1, R=2, Q=4). Buckets: opening >= 0.75, middlegame >= 0.25, else endgame.",
+      "moveSelectionImproved": "baseMove !== referenceMove && burstMove === referenceMove",
+      "moveSelectionWorsened": "baseMove === referenceMove && burstMove !== referenceMove",
+      "evalStabilityImproved": "base last iteration unstable and burst last iteration stable",
+      "evalStabilityWorsened": "base last iteration stable and burst last iteration unstable",
+      "stable": "last iteration has |score(last) - score(previous)| <= stabilityCp AND the best move is unchanged (needs >= 2 iterations)",
+      "benefit": "moveWeight * (moveImproved - moveWorsened) + stabilityWeight * (stabilityImproved - stabilityWorsened)",
+      "shouldBurst": "benefit > 0 (strict)",
+      "recommendedAction": "burst when benefit > 0, otherwise stop at base; a burst never exceeds the permitted burst budget",
+      "extraNodes": "burst.nodes - base.nodes (actual node count difference under the same engine state)"
+    }
+  },
+  "features": [
+    "phase",
+    "budgetBase",
+    "budgetExtra",
+    "currentDepth",
+    "baseNodesLog1p",
+    "evalDeltaAbs",
+    "meanEvalDeltaCp",
+    "pvInstability",
+    "lastMoveChanged",
+    "baseScoreAbs"
+  ],
+  "preprocessing": {
+    "baseNodesLog1p": {
+      "op": "log1p",
+      "input": "baseNodes"
+    }
+  },
+  "model": {
+    "type": "gbdt",
+    "target": "benefit",
+    "loss": "squared_error",
+    "baseScore": 0.13888889,
+    "learningRate": 0.1,
+    "trees": [
+      {
+        "feature": 5,
+        "threshold": 53.5,
+        "left": {
+          "feature": 0,
+          "threshold": 0.020833333333333332,
+          "left": {
+            "value": 0.48611111
+          },
+          "right": {
+            "value": -0.15674603
+          }
+        },
+        "right": {
+          "feature": 0,
+          "threshold": 0.9375,
+          "left": {
+            "value": 0.86111111
+          },
+          "right": {
+            "value": 0.27777778
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 53.5,
+        "left": {
+          "feature": 4,
+          "threshold": 6.353423966721332,
+          "left": {
+            "value": -0.31087662
+          },
+          "right": {
+            "value": 0.0181391
+          }
+        },
+        "right": {
+          "feature": 4,
+          "threshold": 8.028323376009409,
+          "left": {
+            "value": 0.23055555
+          },
+          "right": {
+            "value": 0.79444444
+          }
+        }
+      },
+      {
+        "feature": 4,
+        "threshold": 6.765594084392141,
+        "left": {
+          "feature": 9,
+          "threshold": 6,
+          "left": {
+            "value": -0.50879329
+          },
+          "right": {
+            "value": -0.1723949
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 25.5,
+          "left": {
+            "value": 0.55339199
+          },
+          "right": {
+            "value": 0.03194012
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 53.5,
+        "left": {
+          "feature": 0,
+          "threshold": 0.020833333333333332,
+          "left": {
+            "value": 0.43308702
+          },
+          "right": {
+            "value": -0.12423243
+          }
+        },
+        "right": {
+          "feature": 0,
+          "threshold": 0.9375,
+          "left": {
+            "value": 0.69377611
+          },
+          "right": {
+            "value": 0.17700184
+          }
+        }
+      },
+      {
+        "feature": 4,
+        "threshold": 6.765594084392141,
+        "left": {
+          "feature": 9,
+          "threshold": 6,
+          "left": {
+            "value": -0.44549072
+          },
+          "right": {
+            "value": -0.14933643
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 25.5,
+          "left": {
+            "value": 0.47751275
+          },
+          "right": {
+            "value": 0.02948351
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 53.5,
+        "left": {
+          "feature": 0,
+          "threshold": 0.020833333333333332,
+          "left": {
+            "value": 0.3733695
+          },
+          "right": {
+            "value": -0.10584367
+          }
+        },
+        "right": {
+          "feature": 0,
+          "threshold": 0.9375,
+          "left": {
+            "value": 0.60651584
+          },
+          "right": {
+            "value": 0.13244536
+          }
+        }
+      },
+      {
+        "feature": 4,
+        "threshold": 6.765594084392141,
+        "left": {
+          "feature": 6,
+          "threshold": 4.666666666666667,
+          "left": {
+            "value": -0.01164377
+          },
+          "right": {
+            "value": -0.25402206
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 25.5,
+          "left": {
+            "value": 0.41254333
+          },
+          "right": {
+            "value": 0.02694296
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 11,
+        "left": {
+          "feature": 6,
+          "threshold": 5.7,
+          "left": {
+            "value": 0.08434005
+          },
+          "right": {
+            "value": -0.36554331
+          }
+        },
+        "right": {
+          "feature": 4,
+          "threshold": 6.690404602793574,
+          "left": {
+            "value": -0.08860169
+          },
+          "right": {
+            "value": 0.20950119
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 11,
+        "left": {
+          "feature": 6,
+          "threshold": 5.7,
+          "left": {
+            "value": 0.07590605
+          },
+          "right": {
+            "value": -0.32898898
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 99,
+          "left": {
+            "value": 0.2177957
+          },
+          "right": {
+            "value": -0.02299874
+          }
+        }
+      },
+      {
+        "feature": 4,
+        "threshold": 6.353423966721332,
+        "left": {
+          "feature": 4,
+          "threshold": 6.226097084773944,
+          "left": {
+            "value": -0.1053125
+          },
+          "right": {
+            "value": -0.56460941
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 25.5,
+          "left": {
+            "value": 0.35170731
+          },
+          "right": {
+            "value": 0.00400555
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 53.5,
+        "left": {
+          "feature": 4,
+          "threshold": 8.22724394218968,
+          "left": {
+            "value": -0.0179059
+          },
+          "right": {
+            "value": -0.37793184
+          }
+        },
+        "right": {
+          "feature": 0,
+          "threshold": 0.9375,
+          "left": {
+            "value": 0.48362279
+          },
+          "right": {
+            "value": 0.05546215
+          }
+        }
+      },
+      {
+        "feature": 4,
+        "threshold": 6.353423966721332,
+        "left": {
+          "feature": 4,
+          "threshold": 6.226097084773944,
+          "left": {
+            "value": -0.09372434
+          },
+          "right": {
+            "value": -0.50635787
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 25.5,
+          "left": {
+            "value": 0.31352319
+          },
+          "right": {
+            "value": 0.00382333
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 11,
+        "left": {
+          "feature": 6,
+          "threshold": 5.7,
+          "left": {
+            "value": 0.07470782
+          },
+          "right": {
+            "value": -0.27550412
+          }
+        },
+        "right": {
+          "feature": 8,
+          "threshold": 0.5,
+          "left": {
+            "value": 0.01699533
+          },
+          "right": {
+            "value": 0.2190798
+          }
+        }
+      },
+      {
+        "feature": 4,
+        "threshold": 6.353423966721332,
+        "left": {
+          "feature": 4,
+          "threshold": 6.226097084773944,
+          "left": {
+            "value": -0.08016208
+          },
+          "right": {
+            "value": -0.44279665
+          }
+        },
+        "right": {
+          "feature": 6,
+          "threshold": 88,
+          "left": {
+            "value": 0.0329917
+          },
+          "right": {
+            "value": 0.48069831
+          }
+        }
+      },
+      {
+        "feature": 5,
+        "threshold": 11,
+        "left": {
+          "feature": 6,
+          "threshold": 5.7,
+          "left": {
+            "value": 0.07202028
+          },
+          "right": {
+            "value": -0.24219455
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 198.5,
+          "left": {
+            "value": 0.1491594
+          },
+          "right": {
+            "value": -0.0376376
+          }
+        }
+      },
+      {
+        "feature": 8,
+        "threshold": 0.5,
+        "left": {
+          "feature": 9,
+          "threshold": 27.5,
+          "left": {
+            "value": -0.24285473
+          },
+          "right": {
+            "value": -0.00569048
+          }
+        },
+        "right": {
+          "feature": 9,
+          "threshold": 25.5,
+          "left": {
+            "value": 0.48634151
+          },
+          "right": {
+            "value": -0.04822612
+          }
+        }
+      }
+    ],
+    "decisionThreshold": 0,
+    "decisionRule": "burst_if_predicted_benefit_gt_threshold",
+    "predictionClip": {
+      "min": -1.25,
+      "max": 1.25
+    },
+    "fallback": {
+      "action": "stop",
+      "predictedBenefit": 0
+    },
+    "hyperparameters": {
+      "treesRequested": 16,
+      "treesUsed": 16,
+      "maxDepth": 2,
+      "minSamplesLeaf": 2,
+      "l2": 0,
+      "minGain": 1e-9
+    }
+  },
+  "training": {
+    "seed": 1,
+    "splitUnit": "position",
+    "heldOutUsedForTraining": false,
+    "heldOutUsedForThresholdTuning": false,
+    "positions": {
+      "total": 26,
+      "train": 18,
+      "heldout": 8,
+      "trainIds": [
+        "pos-02",
+        "pos-03",
+        "pos-04",
+        "pos-05",
+        "pos-07",
+        "pos-08",
+        "pos-09",
+        "pos-10",
+        "pos-11",
+        "pos-12",
+        "pos-15",
+        "pos-16",
+        "pos-18",
+        "pos-19",
+        "pos-20",
+        "pos-21",
+        "pos-25",
+        "pos-26"
+      ],
+      "heldoutIds": [
+        "pos-01",
+        "pos-06",
+        "pos-13",
+        "pos-14",
+        "pos-17",
+        "pos-22",
+        "pos-23",
+        "pos-24"
+      ]
+    },
+    "rows": {
+      "total": 52,
+      "train": 36,
+      "heldout": 16
+    },
+    "labelCounts": {
+      "train": {
+        "decisions": 36,
+        "moveImproved": 6,
+        "moveWorsened": 2,
+        "stabilityImproved": 8,
+        "stabilityWorsened": 4,
+        "shouldBurst": 12,
+        "shouldStop": 24,
+        "negativeBenefit": 5,
+        "zeroBenefit": 19,
+        "benefitSum": 5,
+        "meanBenefit": 0.1388888888888889
+      },
+      "heldout": {
+        "decisions": 16,
+        "moveImproved": 4,
+        "moveWorsened": 1,
+        "stabilityImproved": 5,
+        "stabilityWorsened": 0,
+        "shouldBurst": 7,
+        "shouldStop": 9,
+        "negativeBenefit": 1,
+        "zeroBenefit": 8,
+        "benefitSum": 4.25,
+        "meanBenefit": 0.265625
+      }
+    },
+    "budget": {
+      "mode": "depth",
+      "levels": 2,
+      "tiers": [
+        4,
+        6,
+        8,
+        10
+      ],
+      "windows": [
+        {
+          "window": 0,
+          "base": 4,
+          "burst": 6,
+          "reference": 8,
+          "extra": 2,
+          "permittedMax": 6
+        },
+        {
+          "window": 1,
+          "base": 6,
+          "burst": 8,
+          "reference": 10,
+          "extra": 2,
+          "permittedMax": 8
+        }
+      ]
+    },
+    "engine": {
+      "sha256": "a9b2b0c295df6033fa3161d084486cdd089a5a41a78e9c1cdf8eeadb2e7d41b5",
+      "idName": "Tritium 0.1.58",
+      "idAuthor": "Tritium project (based on Obsidian by Gabriele Lombardo)"
+    },
+    "searchOptions": {
+      "Threads": 1,
+      "Hash": 16,
+      "MultiPV": 1
+    },
+    "phaseDefinition": "Static material phase = non-pawn material / 24, clipped to [0,1] (N/B=1, R=2, Q=4). Buckets: opening >= 0.75, middlegame >= 0.25, else endgame.",
+    "featureSchema": "xenon-features-v1",
+    "features": [
+      "phase",
+      "budgetBase",
+      "budgetExtra",
+      "currentDepth",
+      "baseNodesLog1p",
+      "evalDeltaAbs",
+      "meanEvalDeltaCp",
+      "pvInstability",
+      "lastMoveChanged",
+      "baseScoreAbs"
+    ],
+    "preprocessing": {
+      "baseNodesLog1p": {
+        "op": "log1p",
+        "input": "baseNodes"
+      }
+    }
+  },
+  "heldOut": {
+    "n": 16,
+    "nPositions": 8,
+    "positives": 7,
+    "predictedBursts": 12,
+    "burstRate": 0.75,
+    "positiveRate": 0.4375,
+    "accuracy": 0.5625,
+    "alwaysStopAccuracy": 0.5625,
+    "alwaysBurstAccuracy": 0.4375,
+    "confusion": {
+      "tp": 6,
+      "fp": 6,
+      "tn": 3,
+      "fn": 1
+    },
+    "mae": 0.38080200443749995,
+    "rmse": 0.5455314821115422,
+    "policy": {
+      "benefitCaptured": 4,
+      "totalNodes": 54909,
+      "extraNodes": 33490,
+      "bursts": 12
+    },
+    "fixedBase": {
+      "benefit": 0,
+      "totalNodes": 21419,
+      "extraNodes": 0
+    },
+    "fixedDeep": {
+      "benefit": 4.25,
+      "totalNodes": 85907,
+      "extraNodes": 64488
+    },
+    "oracle": {
+      "benefit": 5.25,
+      "totalNodes": 30211,
+      "extraNodes": 8792
+    },
+    "benefitCaptureFractionOfFixedDeep": 0.9411764705882353,
+    "benefitRegretVsOracle": 1.25,
+    "costSavedNodesVsFixedDeep": 30998,
+    "costSavedFractionVsFixedDeep": 0.3608320625793009,
+    "extraNodesVsFixedBase": 33490,
+    "extraNodeFractionVsFixedBase": 1.5635650590597134,
+    "benefitAdvantageVsFixedBase": 4,
+    "benefitAdvantageVsFixedDeep": -0.25,
+    "wastedBursts": 6,
+    "wastedBurstNodes": 27198,
+    "missedBursts": 1,
+    "missedBenefit": 1.25,
+    "basis": "Position-disjoint held-out rows; model trained only on train positions; no threshold tuning on held-out. Elo is NOT measured."
+  }
+}

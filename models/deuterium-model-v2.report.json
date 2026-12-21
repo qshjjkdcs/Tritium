@@ -1,0 +1,210 @@
+{
+  "ok": true,
+  "kind": "deuterium-training-report",
+  "reportSchemaVersion": 1,
+  "pipelineVersion": "deuterium-pipeline-2.0.0",
+  "modelVersion": "deuterium-model-2.0.0",
+  "rows": {
+    "total": 3119,
+    "real": 1319,
+    "simulated": 1800,
+    "train": 2510,
+    "validation": 609,
+    "trainReal": 1070,
+    "trainSimulated": 1440,
+    "valReal": 249,
+    "valSimulated": 360
+  },
+  "provenance": {
+    "kind": "mixed-real-human-and-simulated",
+    "realDataIncluded": true,
+    "realFiles": [
+      {
+        "file": "deuterium_sample_lichess.pgn",
+        "sha256": "333ee16f6592501d56388ad692e4e42af7863e0f3ae7aec705b88d98a7635880",
+        "gamesInFile": 24,
+        "usableGames": 24,
+        "rows": 1319
+      }
+    ],
+    "siteHosts": {
+      "lichess.org": 24
+    },
+    "simulatedPolicy": "sim-policy-v1",
+    "simulatedSeed": 20261221,
+    "mix": {
+      "realRows": 1319,
+      "simulatedRows": 1800,
+      "trainRowsReal": 1070,
+      "trainRowsSimulated": 1440,
+      "validationRowsReal": 249,
+      "validationRowsSimulated": 360,
+      "realTrainingWeight": 1,
+      "simulatedTrainingWeight": 0.5,
+      "weightingNote": "Per-row loss weights: real-game rows 1, simulated rows simulatedTrainingWeight. Validation metrics are unweighted and reported separately per provenance.",
+      "headline": "Headline validation metrics are the held-out REAL human-game rows (split by whole game). Simulated metrics are reported separately and are not evidence of human-game accuracy."
+    }
+  },
+  "primary": "real",
+  "validation": {
+    "real": {
+      "rows": 249,
+      "accuracy": 0.694779,
+      "logLoss": 0.709599,
+      "brier": 0.413399,
+      "macroF1": 0.340445,
+      "ece": 0.022131,
+      "baseline": {
+        "majorityClass": "none",
+        "majorityAccuracy": 0.594378,
+        "uniformLogLoss": 1.386294
+      },
+      "perClass": {
+        "none": {
+          "precision": 0.701657,
+          "recall": 0.858108,
+          "f1": 0.772036,
+          "support": 148,
+          "predicted": 181
+        },
+        "tactical": {
+          "precision": 0.676471,
+          "recall": 0.522727,
+          "f1": 0.589744,
+          "support": 88,
+          "predicted": 68
+        },
+        "positional": {
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "support": 9,
+          "predicted": 0
+        },
+        "opening": {
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "support": 4,
+          "predicted": 0
+        }
+      },
+      "confusionMatrix": [
+        [
+          127,
+          21,
+          0,
+          0
+        ],
+        [
+          42,
+          46,
+          0,
+          0
+        ],
+        [
+          9,
+          0,
+          0,
+          0
+        ],
+        [
+          3,
+          1,
+          0,
+          0
+        ]
+      ]
+    },
+    "simulated": {
+      "rows": 360,
+      "accuracy": 0.541667,
+      "logLoss": 1.11223,
+      "brier": 0.600622,
+      "macroF1": 0.326145,
+      "ece": 0.050155,
+      "baseline": {
+        "majorityClass": "none",
+        "majorityAccuracy": 0.513889,
+        "uniformLogLoss": 1.386294
+      },
+      "perClass": {
+        "none": {
+          "precision": 0.572954,
+          "recall": 0.87027,
+          "f1": 0.690987,
+          "support": 185,
+          "predicted": 281
+        },
+        "tactical": {
+          "precision": 0.323529,
+          "recall": 0.15942,
+          "f1": 0.213592,
+          "support": 69,
+          "predicted": 34
+        },
+        "positional": {
+          "precision": null,
+          "recall": 0,
+          "f1": 0,
+          "support": 36,
+          "predicted": 0
+        },
+        "opening": {
+          "precision": 0.511111,
+          "recall": 0.328571,
+          "f1": 0.4,
+          "support": 70,
+          "predicted": 45
+        }
+      },
+      "confusionMatrix": [
+        [
+          161,
+          14,
+          0,
+          10
+        ],
+        [
+          47,
+          11,
+          0,
+          11
+        ],
+        [
+          28,
+          7,
+          0,
+          1
+        ],
+        [
+          45,
+          2,
+          0,
+          23
+        ]
+      ]
+    }
+  },
+  "boosting": {
+    "rounds": 24,
+    "maxDepth": 2,
+    "learningRate": 0.15,
+    "minSamplesLeaf": 15,
+    "l2": 1,
+    "trees": 96
+  },
+  "trainLabelCounts": {
+    "none": 1538,
+    "tactical": 556,
+    "positional": 184,
+    "opening": 232
+  },
+  "warnings": [],
+  "elapsedMs": 1088,
+  "out": "models/deuterium-model-v2.json",
+  "report": "models/deuterium-model-v2.report.json",
+  "bytes": 88519,
+  "sha256": "719963e7ccb64ef39d7ceaca443311dcb1ceae984151c23f91dba15077193a63",
+  "generatedAt": "2026-12-21T04:08:45.170Z"
+}
