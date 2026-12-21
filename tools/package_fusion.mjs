@@ -1,7 +1,7 @@
 // Build the portable Fusion folder: Fusion.exe + UCI Tritium.exe + bundled
 // node.exe + only the worker modules they import + fusion_jobcap.exe + the
 // base NNUE + GPU trainer scripts. No system Node install or tools copy needed.
-// Usage: node tools/package_fusion.mjs [--out dist/fusion-windows-x64] [--node path/to/node.exe] [--version 0.1.61]
+// Usage: node tools/package_fusion.mjs [--out dist/fusion-windows-x64] [--node path/to/node.exe] [--version 0.1.62]
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -11,7 +11,7 @@ const argv = process.argv.slice(2);
 const arg = (n, d) => { const i = argv.indexOf('--' + n); return i >= 0 && argv[i + 1] !== undefined ? argv[i + 1] : d; };
 const out = resolve(arg('out', join(root, 'dist', 'fusion-windows-x64')));
 const nodeExe = resolve(arg('node', process.execPath));
-const version = arg('version', '0.1.61');
+const version = arg('version', '0.1.62');
 if (out === root || !out.startsWith(root + sep)) throw new Error('--out must be a subdirectory of the repository');
 if (existsSync(out)) rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });

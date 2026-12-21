@@ -14,6 +14,8 @@ En Croissant lists **one engine: Tritium**. Deuterium, Xenon, Fusion and the oth
   Existing engine entries are preserved; `attached()` checks the Tritium entry only.
 - `src/native_gui.cpp` Attach supported platforms: En Croissant tile is clickable
   ("Click to attach" / "Attached - click to update"); clicking calls the helper.
+  If the Tritium entry already exists, `attach()` refreshes its displayed version
+  field to the running build's version (e.g. 0.1.60 → 0.1.62).
   This is the "attach from Tritium itself" path (Configure settings → Attach supported platforms).
 - Deuterium.exe UCI mode was tried and then **reverted** (main.cpp back to pre-change):
   Deuterium is not an engine; double-click opens the Deuterium practice app.

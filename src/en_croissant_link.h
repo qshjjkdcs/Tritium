@@ -3,7 +3,7 @@
 // En Croissant (https://github.com/franciscoBSalgueiro/en-croissant) stores its local
 // engines as a JSON array in %APPDATA%\org.encroissant.app\engines\engines.json.
 // The Attach tile in Tritium's "Attach supported platforms" view uses this helper to
-// register Tritium.exe and Deuterium.exe there (merging with any existing engines).
+// register Tritium.exe only (merging with any existing engines); plugins are internal.
 #include <windows.h>
 #include <filesystem>
 #include <fstream>
@@ -102,7 +102,7 @@ inline bool attached() {
   return s.find(jsonEsc(toUtf8(dir + L"\\Tritium.exe"))) != std::string::npos;
 }
 
-// Returns true and leaves existing engines untouched if both entries were added/present.
+// Returns true and refreshes the displayed Tritium version if already present.
 // error receives an ASCII message on failure, and errorDetail can be shown in a UI.
 inline bool attach(const std::string& version, std::string& error) {
   auto f = enginesFile();
@@ -125,8 +125,25 @@ inline bool attach(const std::string& version, std::string& error) {
   trimmed.erase(std::remove_if(trimmed.begin(), trimmed.end(), [](unsigned char c) { return c == ' ' || c == '\t' || c == '\r' || c == '\n'; }), trimmed.end());
   if (trimmed.empty()) { s = "[]"; }
 
-  bool hasT = s.find(jsonEsc(toUtf8(tritium))) != std::string::npos;
-  if (hasT) return true;
+  const std::string pathEsc=jsonEsc(toUtf8(tritium));
+  bool hasT = s.find(pathEsc) != std::string::npos;
+  if (hasT) {
+    // En Croissant may keep showing the old version after an upgrade. Update
+    // only the version field of the existing object containing Tritium's path.
+    const size_t p=s.find(pathEsc), begin=s.rfind('{',p);
+    if (begin!=std::string::npos) {
+      const size_t v=s.find("\"version\"",begin);
+      if (v<p) {
+        const size_t colon=s.find(':',v), q1=colon==std::string::npos?std::string::npos:s.find('"',colon);
+        const size_t q2=q1==std::string::npos?std::string::npos:s.find('"',q1+1);
+        if (q2!=std::string::npos && s.substr(q1+1,q2-q1-1)!=jsonEsc(version)) {
+          s.replace(q1+1,q2-q1-1,jsonEsc(version));
+          if (!writeAll(f,s)) { error="Could not update En Croissant's Tritium version."; return false; }
+        }
+      }
+    }
+    return true;
+  }
 
   auto close = s.rfind(']');
   if (close == std::string::npos) { error = "En Croissant engines.json is not a JSON array."; return false; }

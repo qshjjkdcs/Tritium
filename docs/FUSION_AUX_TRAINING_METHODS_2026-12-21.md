@@ -1,4 +1,4 @@
-# Fusion — Deuterium and Xenon training methods + acceleration (v0.1.61)
+# Fusion — Deuterium and Xenon training methods + acceleration (v0.1.62)
 
 This extends the Tritium integration in `FUSION_TRAINING_METHODS_2026-12-21.md`
 to the two structured GBDT students. The same evidence rule applies: helpers
@@ -144,7 +144,7 @@ and records the active options in `jobs.deuterium.trainingMethods` /
 worker run: D with label smoothing .05 reported .710843 accuracy / .348209
 macro-F1 (and the worse log loss .724118/ECE .085072); X with gamma1 reported
 .75 accuracy / 5.25 captured benefit / 44.8% saved. Default artifacts in
-`models/` and `tools/` were regenerated with v0.1.61 and methods disabled.
+`models/` and `tools/` were regenerated with v0.1.62 and methods disabled.
 
 ## Tests / honest limitations
 
