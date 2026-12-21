@@ -60,7 +60,7 @@ test('all seven offline homes use the shared navigation and work without a netwo
       await p.locator('#download:visible').waitFor();
       assert.match(await p.locator('#download').innerText(),/Plugins/);
       const download=await p.locator('#download a[download]').getAttribute('href');
-      assert.match(download,/releases\/download\/v0\.1\.57\//);
+      assert.match(download,/releases\/download\/v0\.1\.58\//);
       await p.getByText('All subsystems').click();
     }
     await p.close();

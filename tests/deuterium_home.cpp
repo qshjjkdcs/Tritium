@@ -4,6 +4,7 @@
 #include <cassert>
 #include <sstream>
 #include <set>
+#include <iostream>
 #include "../src/cuckoo.h"
 #include "../src/threads.h"
 #include "../src/tt.h"
@@ -142,7 +143,7 @@ int main(int argc,char** argv) {
       GdiFlush();
       size_t expected=a.page==App::Home?(a.attached?5:4):
         a.page==App::Setup && (a.attached || a.module)?6:5;
-      if (a.page==App::Setup && a.isFusion()) expected=9;
+      if (a.page==App::Setup && a.isFusion()) expected=a.fusRunning?6:8;
       if (a.page==App::Home && a.isXenon()) expected=5;
       assert(a.hots.size()==expected);
       for (auto hit:a.hots) {
@@ -265,6 +266,77 @@ int main(int argc,char** argv) {
       assert(a.page==App::Home && a.attached && Deuterium::attached(&m));
       assert(a.hots.back().action==(a.isXenon()?A_DETACH:A_SETUP));
       hit(A_SETUP);render();assert(a.page==App::Setup);
+      if (a.isFusion()) {
+        // Test all three sliders through the same hit-testing and keyboard
+        // routes as the desktop. No actual training is started.
+        auto slide=[&](int action,bool high) {
+          for(const auto& track:a.fusTracks) if(track.action==action)
+            for(const auto& target:a.hots) if(target.action==action) {
+              a.click(int((high?track.right:track.left)*Ui),int((target.r.top+target.r.bottom)*Ui/2));
+              a.fusDrag=0;
+              return;
+            }
+          assert(false);
+        };
+        slide(A_FUS_CPU,false);assert(a.fusCpu==1);
+        a.key(VK_RIGHT);assert(a.fusCpu==2);
+        a.key(VK_END);assert(a.fusCpu==95);
+        slide(A_FUS_GPU,false);assert(a.fusGpu==0);
+        assert(a.fusionBudgetArgs().find(L"--gpu 0 --gpu-cycle 0")!=wstring::npos);
+        slide(A_FUS_GPU,true);assert(a.fusGpu==95);
+        slide(A_FUS_TIME,true);assert(a.fusMinutes==120);
+        a.key(VK_HOME);assert(a.fusMinutes==5);
+        a.setFusionValue(A_FUS_CPU,65);a.setFusionValue(A_FUS_GPU,80);a.setFusionValue(A_FUS_TIME,30);
+        assert(a.fusionBudgetArgs()==L" --minutes 30 --cpu 65 --gpu 80 --gpu-cycle 1");
+        render();capture("fusion-settings");
+        a.fusRunning=true;
+        a.setFusionValue(A_FUS_CPU,20);assert(a.fusCpu==65);
+        render();
+        for(auto hit:a.hots) assert(!a.isFusionSlider(hit.action));
+        a.fusRunning=false;
+        render();
+
+        if (w==960) {
+          // A tiny synthetic worker verifies the real Windows launch path,
+          // resource arguments, process-tree CPU cap and Stop behaviour.
+          auto dir=Deuterium::stateFile().parent_path();
+          auto tools=dir/L"tools";
+          assert(!std::filesystem::exists(tools));
+          std::filesystem::create_directory(tools);
+          std::ofstream(tools/L"fusion_worker.mjs")<<R"JS(
+import {writeFileSync} from 'node:fs';
+import {spawn} from 'node:child_process';
+const args=process.argv.slice(2);
+const get=n=>args[args.indexOf('--'+n)+1];
+const child=spawn(process.execPath,['-e','setInterval(()=>{},1000)'],{stdio:'ignore'});
+writeFileSync('child.pid',String(child.pid));
+writeFileSync('worker-args.txt',args.join(' '));
+writeFileSync(get('status'),JSON.stringify({state:'running',games:3}));
+setInterval(()=>{},1000);
+)JS";
+          a.startFusion();
+          if(!a.fusRunning) std::wcerr<<a.fusStatus<<L"\n";
+          assert(a.fusRunning && a.fusProc && a.fusJob);
+          JOBOBJECT_CPU_RATE_CONTROL_INFORMATION cap{};
+          assert(QueryInformationJobObject(a.fusJob,JobObjectCpuRateControlInformation,&cap,sizeof(cap),nullptr));
+          assert(cap.CpuRate==6500 && (cap.ControlFlags&JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP));
+          for(int i=0;i<500 && a.fusGames!=3;++i) {Sleep(10);a.refreshFusionProgress();}
+          assert(a.fusGames==3);
+          int pid=0;std::ifstream(dir/L"child.pid")>>pid;
+          HANDLE child=OpenProcess(SYNCHRONIZE,FALSE,DWORD(pid));
+          assert(child && WaitForSingleObject(child,0)==WAIT_TIMEOUT);
+          HANDLE worker=nullptr;
+          assert(DuplicateHandle(GetCurrentProcess(),a.fusProc,GetCurrentProcess(),&worker,0,FALSE,DUPLICATE_SAME_ACCESS));
+          std::ifstream args(dir/L"worker-args.txt");
+          std::string cli;std::getline(args,cli);
+          assert(cli.find("--minutes 30 --cpu 65 --gpu 80 --gpu-cycle 1")!=std::string::npos);
+          a.stopFusion(L"Stopped");
+          assert(!a.fusRunning && !a.fusProc && !a.fusJob);
+          assert(WaitForSingleObject(worker,5000)==WAIT_OBJECT_0);
+          assert(WaitForSingleObject(child,5000)==WAIT_OBJECT_0);
+          CloseHandle(child);CloseHandle(worker);
+        }
+      }
       if (!a.isFusion() && !a.isXenon()) {
         assert(a.result==m.name);
         hit(A_CHECK);render();assert(a.result==m.name);

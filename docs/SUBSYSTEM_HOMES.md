@@ -22,6 +22,12 @@ For isolated tests and benchmark runs, set `TRITIUM_PLUGIN_STATE_DIR` to an abso
 
 The homes reuse the existing launcher and icon assets. See [the Phase 1 inventory](CONSOLIDATED_ECOSYSTEM_PLAN.md) for work beyond this preview.
 
+## Fusion training settings
+
+Fusion uses one settings page for CPU (1–95%), GPU (0–95%) and session duration (5–120 minutes). Drag the sliders or focus one with Tab and adjust it with the arrow keys, Home or End. Start, Pause and Stop are available on the same screen. Limits cannot be changed during an active session.
+
+The local Windows launcher sends the selected values to the worker, enforces the CPU ceiling using a job object and supervises the whole subprocess tree. Setting GPU to zero disables the GPU cycle. Nonzero GPU targets are passed to the worker; percentage enforcement remains in development. Pausing, stopping, closing Fusion or reaching the time limit stops the worker tree. The existing worker is required beside the executable, and Fusion's dedicated executable needs its matching Tritium executable in the same folder. A missing worker or unavailable CPU cap produces a visible status.
+
 ## Reproduce
 
 Use the IDs protium, helium, beryllium, boron, argon, fusion or xenon. On Windows, run the following from the repository with the preview binary. The browser tests need Playwright and Edge. Use a new directory for generated web files.
