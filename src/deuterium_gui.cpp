@@ -355,8 +355,8 @@ IMAGE_ICON,256,256,LR_SHARED);
       splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
       if (!isXenon()) {
         int linkY=std::min(h-36,by+bh+10);
-        const int secondary=module?A_SETUP:A_TRAIN;
-        text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,module?L"Settings":L"Play games",DT_CENTER);
+        const int secondary=A_SETUP;
+        text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,L"Settings",DT_CENTER);
         if (focus==secondary) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
         hot(cx-bw/2,linkY,bw,30,secondary);
       }
@@ -820,11 +820,10 @@ IMAGE_ICON,256,256,LR_SHARED);
       return;
     }
     wstring intro=level.ready()?L"Provisional training Elo: "+std::to_wstring(level.target()):
-      level.results.empty()?L"Play two calibration games":L"One more calibration game";
+      level.results.empty()?L"No calibration games yet":L"Calibration in progress";
     text(dc,bold,P.text,x,y+112,520,25,attached?intro:L"Not attached");
-    text(dc,font,P.muted,x,y+148,520,25,attached?L"Play full games against Tritium. Results stay on this device.":L"Keep Deuterium and Tritium in the same folder.");
+    text(dc,font,P.muted,x,y+148,520,25,attached?L"Play games on an attached platform. Deuterium adjusts from your results.":L"Keep Deuterium and Tritium in the same folder.");
     if (failed) text(dc,small,P.text,x,y+176,520,22,L"Could not save the setting. Check folder or state file.");
-    if (attached) pillButton(dc,x+232,y+216,220,active?L"Resume game":level.ready()?L"Play training game":level.results.empty()?L"Play game 1":L"Play game 2",true,A_TRAIN);
     if (attached) splashButton(dc,x,y+216,220,34,L"Unattach",false,A_DETACH,true);
     else pillButton(dc,x,y+216,220,L"Attach to Tritium",true,A_ATTACH);
   }
