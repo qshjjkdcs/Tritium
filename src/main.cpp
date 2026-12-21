@@ -155,7 +155,24 @@ int main(int argc, char** argv)
   Threads::setThreadCount(UCI::Options["Threads"]);
   TT::resize(UCI::Options["Hash"]);
 
+#if defined(_WIN32)
+  // Fusion training counts only when its promoted champion is the net the engine
+  // actually uses. Prefer fusion-runs/nnue/active.bin beside the exe when present
+  // (falling back to the embedded/default net if it is absent or invalid).
+  {
+    wchar_t exePath[32768];
+    DWORD exeLen=GetModuleFileNameW(nullptr,exePath,32768);
+    bool championLoaded=false;
+    if(exeLen>0 && exeLen<32768) {
+      std::error_code ec;
+      auto champion=std::filesystem::path(exePath).parent_path()/L"fusion-runs"/L"nnue"/L"active.bin";
+      if(std::filesystem::is_regular_file(champion,ec)) championLoaded=NNUE::loadWeights(champion.string());
+    }
+    if(!championLoaded) NNUE::loadWeights();
+  }
+#else
   NNUE::loadWeights();
+#endif
 
   int result = 0;
 #ifdef _WIN32
