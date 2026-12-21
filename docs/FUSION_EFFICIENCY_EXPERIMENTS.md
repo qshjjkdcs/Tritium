@@ -23,3 +23,8 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 - Result: games=45, lanes=4, elapsedSec=62, budgetCpuPct=95 (parent status written).
 - vs 2 lanes 24 games/63s -> 1.875x; vs single-lane baseline 12/60s -> ~3.75x.
 - Next: adopt lanes=4 in UI if repeatable; check CPU saturation/thermal and whether lanes >4 helps.
+
+## E3b - 4-lane repeat (measured)
+
+- Second identical run: games=45, lanes=4, elapsedSec=65 -> repeatable (E3 was 45/62s).
+- Adopted in Fusion UI (--lanes 4, commit bfdbb63); baseline 12/60s -> ~3.75x.
