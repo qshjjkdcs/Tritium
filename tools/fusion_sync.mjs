@@ -126,7 +126,7 @@ async function pull(p, token) {
   const manifestName = `manifest-${p}.json`;
   const asset = (rel.assets || []).find(x => x.name === manifestName);
   if (!asset) { console.log(`pull ${p}: no remote manifest`); return null; }
-  const man = JSON.parse(Buffer.from(await fetch(asset.browser_download_url, { headers: UA }).then(r => r.arrayBuffer())).toString('utf8'));
+  const man = JSON.parse(Buffer.from(await fetch(asset.browser_download_url + '?ts=' + Date.now(), { headers: UA }).then(r => r.arrayBuffer())).toString('utf8'));
   const local = localArtifact(p);
   const localSha = local ? sha256(readFileSync(local.file)) : null;
   if (localSha === man.sha256) { console.log(`pull ${p}: up to date (${man.sha256.slice(0, 12)})`); return { ...man, changed: false }; }
@@ -148,7 +148,7 @@ async function status() {
   for (const p of ['tritium', 'deuterium', 'xenon']) {
     const a = localArtifact(p); const lsha = a ? sha256(readFileSync(a.file)) : null;
     let rsha = null;
-    if (rel) { try { const m = (rel.assets || []).find(x => x.name === `manifest-${p}.json`); if (m) rsha = JSON.parse(Buffer.from(await fetch(m.browser_download_url, { headers: UA }).then(r => r.arrayBuffer())).toString('utf8')).sha256; } catch {} }
+    if (rel) { try { const m = (rel.assets || []).find(x => x.name === `manifest-${p}.json`); if (m) rsha = JSON.parse(Buffer.from(await fetch(m.browser_download_url + '?ts=' + Date.now(), { headers: UA }).then(r => r.arrayBuffer())).toString('utf8')).sha256; } catch {} }
     console.log(`${p}: local ${lsha ? lsha.slice(0, 12) : 'none'} remote ${rsha ? rsha.slice(0, 12) : 'none'} ${lsha && rsha && lsha === rsha ? 'in-sync' : 'differs/missing'}`);
   }
 }
