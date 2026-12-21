@@ -68,7 +68,10 @@ export function hpChoose(cycleDir, defaults) {
 
 export function hpRecord(cycleDir, result) {
   const st = loadHpState(cycleDir, { epochs: 12, lr: 0.001 });
-  const t = st.current || st.trials[st.trials.length - 1];
+  // After JSON load st.current and its copy in st.trials are different objects;
+  // update the trial record in the array (the one that gets persisted).
+  const ct = st.current;
+  const t = (ct && st.trials.find(x => x.id === ct.id)) || st.trials[st.trials.length - 1];
   if (!t) return null;
   const accepted = !!(result.accepted || result.decision === 'promoted');
   let reward = 0;
