@@ -227,7 +227,7 @@ async function runParent() {
     lastCpu = now;
   }
   function probeGpu() {
-    if (gpuUnavailable || Date.now() - lastGpuAt < 900) return;
+    if (gpuUnavailable || Date.now() - lastGpuAt < 200) return;
     lastGpuAt = Date.now();
     try {
       const r = spawnSync('nvidia-smi', ['--query-gpu=name,utilization.gpu,memory.used,memory.total', '--format=csv,noheader,nounits'], { encoding: 'utf8', timeout: 1500, windowsHide: true });
