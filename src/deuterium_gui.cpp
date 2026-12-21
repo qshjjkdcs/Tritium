@@ -750,8 +750,22 @@ IMAGE_ICON,256,256,LR_SHARED);
     const auto core=dir/L"Tritium.exe";
     if(!std::filesystem::is_regular_file(core,ec)) CopyFileW(exe.c_str(),core.c_str(),TRUE);
   }
+  // Ask Windows Graphics settings for the high-performance GPU for this exe
+  // (HKCU ...\DirectX\UserGpuPreferences "GpuPreference=2;"). Needed on
+  // Optimus/Standard GPU mode laptops so the dGPU is used, not the iGPU.
+  static void preferHighPerformanceGpu() {
+    wchar_t exe[32768];
+    DWORD n=GetModuleFileNameW(nullptr,exe,32768);
+    if(!n || n>=32768) return;
+    HKEY key=nullptr;
+    if(RegCreateKeyExW(HKEY_CURRENT_USER,L"Software\\Microsoft\\DirectX\\UserGpuPreferences",0,nullptr,0,KEY_SET_VALUE,nullptr,&key,nullptr)!=ERROR_SUCCESS) return;
+    const wchar_t value[]=L"GpuPreference=2;";
+    RegSetValueExW(key,exe,0,REG_SZ,reinterpret_cast<const BYTE*>(value),sizeof(value));
+    RegCloseKey(key);
+  }
   void startFusion() {
     if(!attached || fusRunning) return;
+    preferHighPerformanceGpu();
     if(!Deuterium::attached(module)) {attached=false;navigate(Home);return;}
     const auto exe=Deuterium::executable();
     const auto dir=std::filesystem::path(exe).parent_path();
@@ -773,7 +787,7 @@ IMAGE_ICON,256,256,LR_SHARED);
       ?L"\""+bundledNode.wstring()+L"\"" : L"node";
     wstring cmd=nodeCmd+L" \""+script.wstring()+L"\""+fusionBudgetArgs()
       +L" --engine \""+engine.wstring()+L"\" --dir \""+(dir/L"fusion-runs").wstring()
-      +L"\" --status \""+(dir/L"fusion-status.json").wstring()+L"\" --lanes 12";
+      +L"\" --status \""+(dir/L"fusion-status.json").wstring()+L"\" --lanes 24";
     {
       wstring exeName=std::filesystem::path(exe).filename().wstring();
       for(auto& ch:exeName) ch=wchar_t(std::towlower(ch));

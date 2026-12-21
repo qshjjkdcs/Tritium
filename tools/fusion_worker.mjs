@@ -39,7 +39,7 @@ const gpuBudget = clamp(num('gpu', 95), 0, 95);
 const engine = resolve(arg('engine', join(scriptDir, '..', 'Tritium.exe')));
 const statusPath = resolve(arg('status', 'fusion-status.json'));
 const dir = resolve(arg('dir', 'fusion-runs'));
-const lanes = clamp(Math.trunc(num('lanes', 1)), 1, 16);
+const lanes = clamp(Math.trunc(num('lanes', 1)), 1, 32);
 const pythonRaw = arg('python', '');
 const python = pythonRaw && existsSync(pythonRaw) ? pythonRaw : '';
 const gpuCycleOn = arg('gpu-cycle', '1') !== '0' && !!python;

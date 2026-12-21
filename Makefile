@@ -35,7 +35,7 @@ FLAGS = -s -pthread -std=c++17 -DNDEBUG -DEvalFile=\"$(EVALFILE)\" $(OPTIMIZE) $
 
 ifeq ($(OS),Windows_NT)
 	FLAGS += -static
-	DESKTOP_LIBS := -lgdi32 -luser32 -lshell32 -lcomctl32 -lmsimg32
+	DESKTOP_LIBS := -lgdi32 -luser32 -lshell32 -lcomctl32 -lmsimg32 -ladvapi32
 endif
 
 ifeq ($(build),)
