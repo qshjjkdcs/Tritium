@@ -1,45 +1,42 @@
-# En Croissant integration (Tritium + Deuterium)
+# En Croissant integration (Tritium engine only; plugins are sub-engines)
 
-Date: 2026-12-21. En Croissant 0.16.2 (`C:\Users\ihfie\AppData\Local\en-croissant\en-croissant.exe`) is installed.
+Date: 2026-12-21. En Croissant 0.16.2 (`C:\Users\ihfie\AppData\Local\en-croissant\en-croissant.exe`).
 
-## What En Croissant needs
-- It is a UCI GUI. Local engines are stored as a JSON array in
-  `%APPDATA%\org.encroissant.app\engines\engines.json` (schema from
-  en-croissant `src/utils/engines.ts`, localEngineSchema: type local, id, name, version, path,
-  image, elo, enabled, settings[{name,value}]).
-- Tritium.exe already worked as UCI when spawned with piped stdin. **Deuterium.exe did not**:
-  it always opened its GUI, so it could not be added as an engine.
+## Rule (owner, corrected)
+En Croissant lists **one engine: Tritium**. Deuterium, Xenon, Fusion and the other plugins are
+**sub-engines inside Tritium** (the plugin list / Tritium GUI), not separate En Croissant engines.
 
 ## Changes
-- `src/main.cpp`: Deuterium.exe now runs the UCI loop when launched with no arguments and stdin
-  is not a terminal (the way a GUI spawns engines). Double-click (terminal stdin),
-  `--deuterium` and `--deuterium-practice` still open the practice GUI. Engine settings are
-  loaded for Deuterium-UCI as for Tritium-UCI.
-- `src/en_croissant_link.h`: reads/merges/writes En Croissant's `engines.json`; registers
-  `Tritium.exe` and `Deuterium.exe` from the folder containing the running app (ids
-  tritium-local/deuterium-local, settings MultiPV=1, Threads=1, Hash=64, enabled=true).
-  Existing engine entries are preserved; `attached()` checks both paths are present.
-- `src/native_gui.cpp` Attach supported platforms: En Croissant tile is now clickable
-  ("Click to attach" / "Attached - click to update"); clicking calls the helper above.
+- `src/en_croissant_link.h`: reads/merges/writes En Croissant's
+  `%APPDATA%\org.encroissant.app\engines\engines.json` (JSON array from en-croissant
+  `src/utils/engines.ts` localEngineSchema). Registers **only Tritium.exe** from the folder
+  containing the app (`tritium-local`, settings MultiPV=1, Threads=1, Hash=64, enabled=true).
+  Existing engine entries are preserved; `attached()` checks the Tritium entry only.
+- `src/native_gui.cpp` Attach supported platforms: En Croissant tile is clickable
+  ("Click to attach" / "Attached - click to update"); clicking calls the helper.
   This is the "attach from Tritium itself" path (Configure settings → Attach supported platforms).
+- Deuterium.exe UCI mode was tried and then **reverted** (main.cpp back to pre-change):
+  Deuterium is not an engine; double-click opens the Deuterium practice app.
+- At one point Deuterium was also registered in En Croissant as a test; that entry was removed
+  with the En Croissant UI Remove button. The engine list now shows **Tritium only**
+  (verified by screenshot and engines.json).
 
-## Attached state for this machine
-- `%APPDATA%\org.encroissant.app\engines\engines.json` contains Tritium and Deuterium entries
-  pointing at `C:\Users\ihfie\Documents\Tritium\Tritium.exe` and `...\Deuterium.exe`, enabled.
-
-## Verification (2026-12-21)
+## Verified through the En Croissant UI (computer-use access was granted)
+- Engines page: `Tritium — Tritium.exe — 0.1.60` is listed. A second entry (Deuterium) that had
+  been written at first was removed via Remove → confirm; afterwards only Tritium is in the list.
+- Before removal, Tritium and Deuterium appeared and selecting them loaded their full UCI options
+  (Hash, Threads, MultiPV, Elo, HumanLike, Xenon Mode, …). Today only Tritium remains.
+- Game played while Deuterium was temporarily an engine: Player (White) vs Deuterium (Black), 3+2;
+  1.e4 e5 2.Nf3 Nc6 3.Bb5 Nf6 4.O-O Nxe4 5.Qe2 … ended 0–1 after White resigned (test game only;
+  no strength claim). Engine log showed normal UCI: `bestmove e7e5` after depth 27.
 - `node tools/uci_conformance.mjs .\Tritium.exe` → 22/22.
-- `node tools/uci_conformance.mjs .\Deuterium.exe` → 22/22 (new UCI mode).
-- `node tools/uci_match.mjs --engine-a .\Tritium.exe --engine-b .\Deuterium.exe --games 2
-  --movetime 100 --seed 1` → 2 games, both draws (0.5-0.5); descriptive only, no strength claim.
-- En Croissant launched after writing engines.json: no errors in
-  `%LOCALAPPDATA%\org.encroissant.app\logs\en-croissant.log`.
 
-## Not done / limitation
-- Computer-use access to En Croissant timed out (approval not granted), so the En Croissant UI
-  itself was not clicked; the engine registration was written directly in its engines file and
-  the games were played through the UCI match runner, not by clicking the En Croissant board.
-- The in-app Attach click was compiled but could not be UI-tested for the same reason; a
-  standalone C++ harness verified the merge logic path except writing to the En Croissant
-  AppData folder, which was denied to the freshly built harness in this environment (PowerShell
-  could write the same file).
+## State on this machine
+- `%APPDATA%\org.encroissant.app\engines\engines.json` contains only the Tritium entry,
+  enabled, pointing at `C:\Users\ihfie\Documents\Tritium\Tritium.exe`.
+
+## Not done
+- The in-app Attach tile click is compiled but was not clicked in the UI (a standalone harness
+  could not write to En Croissant's AppData folder from this environment; PowerShell/UI removed
+  the duplicate entry directly). En Croissant's own "Add engine" screen was not used because the
+  engine entry was already present.
