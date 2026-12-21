@@ -143,6 +143,7 @@ int main(int argc,char** argv) {
       size_t expected=a.page==App::Home?(a.attached?5:4):
         a.page==App::Setup && (a.attached || a.module)?6:5;
       if (a.page==App::Setup && a.isFusion()) expected=9;
+      if (a.page==App::Home && a.isXenon()) expected=5;
       assert(a.hots.size()==expected);
       for (auto hit:a.hots) {
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
@@ -255,9 +256,14 @@ int main(int argc,char** argv) {
       render();
       assert((a.mark || std::string(m.id)=="xenon" || std::string(m.id)=="fusion") && a.hots.back().action==A_ATTACH);
       capture(m.id);
+      if (a.isXenon()) {
+        hit(A_SETUP);render();
+        assert(a.page==App::Setup && !a.attached && !Deuterium::attached(&m));
+        hit(A_HOME);render();
+      }
       hit(A_ATTACH);render();
       assert(a.page==App::Home && a.attached && Deuterium::attached(&m));
-      assert(a.hots.back().action==A_SETUP);
+      assert(a.hots.back().action==(a.isXenon()?A_DETACH:A_SETUP));
       hit(A_SETUP);render();assert(a.page==App::Setup);
       if (!a.isFusion() && !a.isXenon()) {
         assert(a.result==m.name);
