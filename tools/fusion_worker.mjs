@@ -141,7 +141,13 @@ if (childLane) {
         { stdio: 'inherit', cwd: process.cwd() });
       process.exit(typeof r.status === 'number' ? r.status : 1);
     }
-    console.error('fusion_worker: tools/fusion_jobcap.exe missing; CPU hard cap NOT enforced');
+    console.error('fusion_worker: tools/fusion_jobcap.exe missing; refusing to run without the CPU hard cap (pass --jobcap 0 to override explicitly)');
+    try {
+      mkdirSync(dir, { recursive: true });
+      writeJsonAtomic(statusPath, { schema: 'fusion-worker-status-v2', state: 'error', job: 'fusion-scheduler',
+        message: 'CPU cap helper (fusion_jobcap.exe) missing; refusing to run uncapped', at: new Date().toISOString() });
+    } catch {}
+    process.exit(3);
   }
 
   await runParent();
