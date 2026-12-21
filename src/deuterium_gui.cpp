@@ -191,8 +191,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   void dots(HDC,int w,int h,double progress) {
     GdiFlush();
     const bool xenon=module && std::string(module->id)=="xenon";
+    const bool fusion=module && std::string(module->id)=="fusion";
     HomeWave::draw(pixels,width,height,w,h,TOP,Ui,true,motion?GetTickCount64()*.00058:0,
-                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home,xenon?0xff5a5au:0xffffffu);
+                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home,xenon?0xff5a5au:fusion?0x55ff99u:0xffffffu);
   }
 
   void tracked(HDC dc,HFONT f,int cx,int cy,int gap,COLORREF color,const wstring& s) {
@@ -300,8 +301,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     int space=int(title*.29*Ui);
     int ty=y+size+title/2;
     const bool xenonTheme=module && std::string(module->id)=="xenon";
-    tracked(dc,nameFont,cx,ty+title/2+4,space,xenonTheme?RGB(255,90,90):RGB(255,255,255),module?module->wordmark:L"DEUTERIUM");
-    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),xenonTheme?RGB(255,160,160):RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
+    const bool fusionTheme=module && std::string(module->id)=="fusion";
+    tracked(dc,nameFont,cx,ty+title/2+4,space,fusionTheme?RGB(90,255,160):xenonTheme?RGB(255,90,90):RGB(255,255,255),module?module->wordmark:L"DEUTERIUM");
+    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),fusionTheme?RGB(150,230,180):xenonTheme?RGB(255,160,160):RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
     if (failed) text(dc,small,RGB(255,150,150),0,TOP+4,w,23,L"Could not update attachment. Check the folder permissions.",DT_CENTER);

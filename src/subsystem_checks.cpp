@@ -47,6 +47,7 @@ std::wstring Subsystems::runCheck(const Subsystems::Module& module) {
     return L"Score standard deviation: "+to_wstring(std::lround(std::sqrt(squares/4-sum*sum/16)))+L" engine units";
   }
   if (id=="xenon") return L"Normal mode ready; Boost and Maximum are experimental";
+  if (id=="fusion") return L"Tritium Fusion trainer shell";
   return L"Unavailable";
 }
 #endif
