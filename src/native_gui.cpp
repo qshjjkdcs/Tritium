@@ -22,7 +22,6 @@
 #include "subsystems.h"
 #include <array>
 #include "home_wave.h"
-#include "home_scene.h"
 
 #ifndef TRITIUM_ELO_LOCK
 #define TRITIUM_ELO_LOCK 0
@@ -435,41 +434,52 @@ struct Desktop {
   bool motion=true;
   uint32_t* pixels=nullptr;
   int pixelWidth=0,pixelHeight=0;
-  HomeScene::State homeScene;
 
   void paintHome(HDC dc,int w,int h) {
     if (!pixels || w<400 || h<320) return;
-    refreshPlugins();
     const double clock=nowS();
     const double progress=trans==1?std::clamp((clock-transT)/.72,0.,1.):-1.;
-    const auto L=HomeScene::layout(w,h,TOP);
     GdiFlush();
-    // A deeper aurora backdrop and a cool-tinted lattice replace the plain
-    // monochrome field. The lattice still reacts to the pointer and pulses
-    // during page transitions, as before.
-    HomeScene::backdrop(pixels,pixelWidth,pixelHeight,w,h,TOP,Ui,darkTheme);
     HomeWave::draw(pixels,pixelWidth,pixelHeight,w,h,TOP,Ui,darkTheme,motion?clock*.58:0,
-                   motion?mouseX:-1,mouseY,progress,transX,transY,false,darkTheme?0xBDF4EAu:0xffffffu);
-    GdiFlush();
-    // The animated Tritium icon is now a living glass orb. Attached plugins
-    // become small faces that bounce inside it and look towards the cursor.
-    HomeScene::draw(homeScene,pixels,pixelWidth,pixelHeight,w,h,TOP,Ui,darkTheme,motion,
-                    motion?clock:0.0,mouseX,mouseY,linkedPlugins);
-    GdiFlush();
-    const int bw=L.buttonW,bh=L.buttonH,bx=(w-bw)/2,b1y=L.button1Y,b2y=L.button2Y;
-    spacedText(dc,word,darkTheme?RGB(243,255,251):RGB(14,29,35),w/2,L.titleY,L"TRITIUM",16);
-    spacedText(dc,small,darkTheme?RGB(159,205,196):RGB(86,112,115),w/2,L.subtitleY,L"ADAPTIVE CHESS INTELLIGENCE",4);
+                   motion?mouseX:-1,mouseY,progress,transX,transY,false);
+    // Match the ring and eyes from the application icon. The ring stays
+    // stationary while the gaze follows the cursor within its inner bounds.
+    const int block=std::clamp(h-TOP,500,880);
+    const double cx=w*.5,cy=TOP+(h-TOP)*.5-block*.205;
+    const double rx=block*.122,ry=rx*.92;
+    const double dx=mouseX-cx,dy=mouseY-cy;
+    const double gaze=(mouseX<0 || !motion)?0:rx*.095/std::max(rx,std::hypot(dx,dy));
+    int margin=int((rx*1.10)*Ui)+2;
+    for (int y=std::max(0,int(cy*Ui)-margin);y<std::min(pixelHeight,int(cy*Ui)+margin);++y) {
+      for (int x=std::max(0,int(cx*Ui)-margin);x<std::min(pixelWidth,int(cx*Ui)+margin);++x) {
+        const double ax=x/Ui-cx,ay=y/Ui-cy;
+        double wob=1.;
+        if (motion) { const double ang=std::atan2(ay,ax); wob=1.+.032*std::sin(5*ang+clock*1.9)+.02*std::sin(3*ang-clock*1.3)+.01*std::sin(9*ang+clock*2.6); }
+        double ring=(std::abs(std::sqrt(ax*ax/(rx*rx)+ay*ay/(ry*ry))/wob-1.)-.044)*ry;
+        double ex=(std::abs(ax-dx*gaze)-rx*.33)/.13,ey=(ay-dy*gaze+ry*.12)/.21;
+        double eye=(std::sqrt(ex*ex+ey*ey)-rx)*.13;
+        double alpha=std::clamp(.5-std::min(ring,eye)*Ui,0.,1.);
+        if (alpha>0) {
+          auto& px=pixels[y*pixelWidth+x];
+          px=uint32_t((px&255)*(1-alpha)+(darkTheme?255:20)*alpha)*0x010101u;
+        }
+      }
+    }
+    int title=int(cy+ry+block*.042);
+    int bw=340,bh=50,bx=(w-bw)/2,b1y=title+100+block/30,b2y=b1y+bh+14;
+    spacedText(dc,word,darkTheme?RGB(244,244,248):RGB(20,20,24),w/2,title,L"TRITIUM",16);
+    spacedText(dc,small,darkTheme?RGB(186,186,194):RGB(100,101,110),w/2,title+64,L"ADAPTIVE CHESS INTELLIGENCE",4);
 
     bool hov1 = mouseX>=bx && mouseX<bx+bw && mouseY>=b1y && mouseY<b1y+bh;
     bool hov2 = mouseX>=bx && mouseX<bx+bw && mouseY>=b2y && mouseY<b2y+bh;
-    COLORREF pbg = darkTheme ? (hov1?RGB(214,255,240):RGB(174,243,219)) : (hov1?RGB(22,136,116):RGB(16,108,94));
-    box(dc,bx,b1y,bw,bh,pbg,16);
-    text(dc,btn,darkTheme?RGB(7,31,27):RGB(255,255,255),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
+    COLORREF pbg = darkTheme ? (hov1?RGB(255,255,255):RGB(240,240,243)) : (hov1?RGB(88,117,236):RGB(72,102,224));
+    box(dc,bx,b1y,bw,bh,pbg,14);
+    text(dc,btn,darkTheme?RGB(12,12,14):RGB(255,255,255),bx,b1y,bw,bh,L"Configure settings",DT_CENTER);
     hot(bx,b1y,bw,bh,A_HOME_CONFIGURE);
-    COLORREF sbg = darkTheme ? (hov2?RGB(16,35,37):RGB(8,20,24)) : (hov2?RGB(236,249,244):RGB(252,255,254));
-    box(dc,bx,b2y,bw,bh,sbg,16);
-    frame(dc,bx,b2y,bw,bh,darkTheme?(hov2?RGB(103,190,173):RGB(48,94,92)):RGB(171,207,201),16);
-    text(dc,btn,darkTheme?RGB(220,247,240):RGB(20,51,51),bx,b2y,bw,bh,L"Attach supported platforms",DT_CENTER);
+    COLORREF sbg = darkTheme ? (hov2?RGB(30,30,34):RGB(16,16,18)) : (hov2?RGB(222,223,230):RGB(236,237,241));
+    box(dc,bx,b2y,bw,bh,sbg,14);
+    frame(dc,bx,b2y,bw,bh,darkTheme?(hov2?RGB(76,76,86):RGB(46,46,52)):RGB(200,202,212),14);
+    text(dc,btn,darkTheme?RGB(225,225,232):RGB(30,30,36),bx,b2y,bw,bh,L"Attach supported platforms",DT_CENTER);
     hot(bx,b2y,bw,bh,A_HOME_ATTACH);
   }
 
