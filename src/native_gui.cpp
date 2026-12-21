@@ -453,12 +453,10 @@ struct Desktop {
     const std::string_view name=module?module->id:"deuterium";
     const auto look=PluginFaces::gaze(pose,mouseX,mouseY,motion);
     const double cx=pose.x,cy=pose.y,r=pose.size*.46;
-    const auto rgb=HomeWave::pluginStyle(name).tint;
-    // Maintain contrast in the light theme.
-    const double dim=darkTheme?1.:.57;
-    COLORREF ink=RGB(int(((rgb>>16)&255)*dim),int(((rgb>>8)&255)*dim),int((rgb&255)*dim));
+    // Match Tritium's monochrome mark. Xenon and Fusion retain their own colours.
+    COLORREF ink=darkTheme?RGB(248,248,248):RGB(25,25,25);
     if (name=="xenon") ink=darkTheme?RGB(255,64,92):RGB(192,26,52);
-    if (name=="deuterium") ink=darkTheme?RGB(248,248,250):RGB(25,25,29);
+    else if (name=="fusion") ink=darkTheme?RGB(85,255,153):RGB(38,132,80);
     auto point=[&](double x,double y) {return POINT{LONG(std::lround(x*Ui)),LONG(std::lround(y*Ui))};};
     auto line=[&](const std::vector<POINT>& points,COLORREF color,int width) {
       HPEN pen=CreatePen(PS_SOLID,width,color);
