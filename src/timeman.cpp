@@ -30,6 +30,9 @@ namespace TimeMan {
     }
 
     *optimumTime = optScale * timeLeft;
-    *maximumTime = settings.time[us] * 0.8 - overhead;
+    // Tiny clocks can make (time*0.8 - overhead) negative; never let that
+    // happen (it inverted the time check and could search past the budget).
+    *maximumTime = std::max<int64_t>(1, settings.time[us] * 0.8 - overhead);
+    *optimumTime = std::min(*optimumTime, *maximumTime);
   }
 }
