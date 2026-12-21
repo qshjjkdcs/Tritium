@@ -343,7 +343,7 @@ IMAGE_ICON,256,256,LR_SHARED);
     const bool xenonTheme=module && std::string(module->id)=="xenon";
     const bool fusionTheme=module && std::string(module->id)=="fusion";
     tracked(dc,nameFont,cx,ty+title/2+4,space,fusionTheme?RGB(90,255,160):xenonTheme?RGB(255,90,90):RGB(255,255,255),module?module->wordmark:L"DEUTERIUM");
-    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),fusionTheme?RGB(150,230,180):xenonTheme?RGB(255,160,160):RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE");
+    tracked(dc,tagFont,cx,ty+title+title/4+11,std::max(2,space/4),fusionTheme?RGB(150,230,180):xenonTheme?RGB(255,160,160):RGB(191,191,191),module?module->tagline:L"ADAPTIVE CHESS TRAINING SUB-ENGINE FOR TRITIUM");
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
     if (failed) text(dc,small,RGB(255,150,150),0,TOP+4,w,23,L"Could not update attachment. Check the folder permissions.",DT_CENTER);

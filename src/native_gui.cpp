@@ -422,7 +422,7 @@ struct Desktop {
     text(dc,small,P.muted,x,y+202,w,26,L"Training stays on this device. No game data is sent.");
   }
   void paintFeedback(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Feedback",L"Tell Evan what worked or what needs attention.");
+    y=header(dc,x,y,w,L"Feedback",L"Tell us what worked or what needs attention.");
     feedbackEdit=true;
     card(dc,x,y,w,194);
     if (edit) {

@@ -94,7 +94,7 @@ static const char GUI_F0[] = R"TRITG(<!doctype html>
       <div id="move-list" class="note"></div>
 
       <h2>Feedback</h2>
-      <textarea id="feedback-text" rows="3" placeholder="Send feedback to Evan — built into the exe, no extra files needed"></textarea>
+      <textarea id="feedback-text" rows="3" placeholder="Send feedback — built into the exe, no extra files needed"></textarea>
       <div class="row"><button id="send-feedback">Send feedback</button></div>
       <div id="feedback-status" class="note"></div>
     </aside>
@@ -435,7 +435,7 @@ if (eloRange) {
   showElo();
 }
 
-// Feedback: built into the exe (no extra files). POST /api/feedback -> mailto to Evan (or HTTPS if configured).
+// Feedback: built into the exe (no extra files). POST /api/feedback -> mailto to the owner inbox (or HTTPS if configured).
 const fbBtn = document.getElementById('send-feedback');
 if (fbBtn) fbBtn.addEventListener('click', async () => {
   const box = document.getElementById('feedback-text');
@@ -446,7 +446,7 @@ if (fbBtn) fbBtn.addEventListener('click', async () => {
     const r = await fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }) }).then(x => x.json());
     if (r.error) { st.textContent = 'Feedback: ' + r.error; return; }
     if (r.mode === 'https') { st.textContent = 'Feedback sent.'; box.value = ''; }
-    else if (r.mailto) { window.location.href = r.mailto; st.textContent = 'Opening your email app to send the feedback to Evan…'; }
+    else if (r.mailto) { window.location.href = r.mailto; st.textContent = 'Opening your email app to send the feedback…'; }
   } catch (e) { st.textContent = 'Feedback failed: ' + e.message; }
 });
 
@@ -1213,7 +1213,7 @@ export function sharingPanel(host, Chess, getAccess, currentGame, inbox) {
     '<label>Your side <select><option value="">Choose side</option><option value="w">White</option><option value="b">Black</option></select></label>' +
     '<label>Private recipient <input type="email" autocomplete="off" placeholder="Enter the team inbox"></label>' +
     '<button type="button" class="review">Review cleaned game</button><p role="status"></p>' +
-    '<section hidden><pre></pre><label class="agree"><input type="checkbox"> I have permission to share this completed game. I consent to Evan and the Tritium team using the previewed moves, side, result, analysis and random IDs for private Deuterium testing and training.</label>' +
+    '<section hidden><pre></pre><label class="agree"><input type="checkbox"> I have permission to share this completed game. I consent to the Tritium team using the previewed moves, side, result, analysis and random IDs for private Deuterium testing and training.</label>' +
     '<p>Your email shows your sender address. Names, ratings, dates, comments, clocks and profiles are excluded from the attachment. Moves may still identify a game.</p>' +
     '<button type="button" class="draft">Save email draft with attachment</button>' +
     '<p>Open the .eml in a compatible mail app. Verify the recipient and attachment, then press Send. If the draft opens read-only, use the two steps below.</p>' +
