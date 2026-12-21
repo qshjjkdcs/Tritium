@@ -374,6 +374,7 @@ IMAGE_ICON,256,256,LR_SHARED);
   ULONGLONG fusStart=0;
   HANDLE fusProc=nullptr,fusJob=nullptr;
   wstring fusStatus=L"Ready";
+  wstring fusState;
   std::filesystem::path fusStatusPath;
   FILETIME fusStatusBaseline{};
 int fusGames=-1;
@@ -737,6 +738,30 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     auto end=s.find('"',p+1); if(end==std::string::npos) return {};
     return s.substr(p+1,end-p-1);
   }
+  static wstring fusionJobName(const std::filesystem::path& dir) {
+    unsigned long long h=1469598103934665603ULL;
+    for(wchar_t c : dir.lexically_normal().wstring()) { h^=(unsigned)c; h*=1099511628211ULL; }
+    return L"Local\\TritiumFusion-"+std::to_wstring(h);
+  }
+  void adoptExistingFusion(const std::filesystem::path& dir) {
+    std::ifstream in(fusStatusPath,std::ios::binary);
+    if(!in) return;
+    std::string status(65536,'\0');
+    in.read(status.data(),std::streamsize(status.size()));
+    status.resize(size_t(in.gcount()));
+    if(fusionJsonString(status,"state")!="running") return;
+    // The named job dies with its last handle. Adopt by the worker PID that
+    // fusion-status.json publishes (cpuCap.supervisorChildPid) instead: this
+    // lets the reopened window wait on it and Stop it via TerminateProcess.
+    const int pid=fusionJsonInt(status,"supervisorChildPid",-1);
+    if(pid<=0) return;
+    HANDLE worker=OpenProcess(SYNCHRONIZE|PROCESS_TERMINATE|PROCESS_QUERY_LIMITED_INFORMATION,FALSE,DWORD(pid));
+    if(!worker) return;
+    fusProc=worker; fusRunning=true; fusStatus=L"Running"; fusStart=GetTickCount64();
+    fusStatusBaseline={};
+    refreshFusionProgress();
+    if(win && SetTimer(win,3,500,nullptr)) invalidate();
+  }
   static wstring fusionFixed(double v,int decimals) {
     long long scale=1;
     for(int i=0;i<decimals;i++) scale*=10;
@@ -754,6 +779,7 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     in.read(status.data(),std::streamsize(status.size()));
     status.resize(size_t(in.gcount()));
     if(status.empty()) return;
+    { const std::string st=fusionJsonString(status,"state"); if(!st.empty()) fusState=wstring(st.begin(),st.end()); }
     const int g=fusionJsonInt(status,"games",-1); if(g>=0) fusGames=g;
     const int p=fusionJsonInt(status,"positions",-1); if(p>=0) fusPositions=p;
     const int ln=fusionJsonInt(status,"lanes",-1); if(ln>=0) fusLanes=ln;
@@ -782,7 +808,16 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     }
   }
   void pollFusion() {
-    if(!fusRunning || !fusProc) return;
+    if(!fusRunning) return;
+    if(!fusProc) {
+      // Adopted worker after this window was closed and reopened. The worker
+      // (not this window) owns the run now; detect completion from its status.
+      refreshFusionProgress();
+      if(fusState==L"completed") stopFusion(L"Session completed");
+      else if(fusState==L"error") stopFusion(L"Worker stopped with an error");
+      invalidate();
+      return;
+    }
     if(WaitForSingleObject(fusProc,0)==WAIT_OBJECT_0) {
       DWORD code=1;GetExitCodeProcess(fusProc,&code);
       stopFusion(code==0?L"Session completed":L"Worker stopped with an error");
@@ -909,15 +944,26 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     }
     if(fusGpu && !pyPath.empty()) cmd+=L" --python \""+pyPath+L"\"";
 
+    // Persisted training-target selection from the main Attach table.
+    {
+      std::ifstream tf(dir/L"fusion-train-targets.txt");
+      std::string line, targets;
+      while(std::getline(tf,line)) {
+        while(!line.empty() && (line.back()=='\r'||line.back()==' ')) line.pop_back();
+        if (line.rfind("tritium=",0)==0 && line.size()>=9 && line[8]=='1') targets+="tritium,";
+        else if (line.rfind("deuterium=",0)==0 && line.size()>=11 && line[10]=='1') targets+="deuterium,";
+        else if (line.rfind("xenon=",0)==0 && line.size()>=7 && line[6]=='1') targets+="xenon,";
+      }
+      if(!targets.empty()) { targets.pop_back(); cmd+=L" --targets "+wstring(targets.begin(),targets.end()); }
+    }
+
     // A dedicated job makes Pause, Stop, closing the GUI and the session limit
     // apply to the worker's entire subprocess tree as well as the parent.
-    HANDLE job=CreateJobObjectW(nullptr,nullptr);
-    JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};
-    limits.BasicLimitInformation.LimitFlags=JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-    if(!job || !SetInformationJobObject(job,JobObjectExtendedLimitInformation,&limits,sizeof(limits))) {
-      if(job) CloseHandle(job);
-      fusStatus=L"Could not prepare worker";invalidate();return;
-    }
+    // Named job, without kill-on-close: closing this window/tab must leave
+    // training running. A reopened Fusion window adopts the surviving named
+    // job (adoptExistingFusion) and can still Stop the whole process tree.
+    HANDLE job=CreateJobObjectW(nullptr,fusionJobName(dir).c_str());
+    if(!job) { fusStatus=L"Could not prepare worker";invalidate();return; }
     // CPU rate control lives in the worker's fusion_jobcap wrapper (it writes
     // report/stats for telemetry). Applying a second nested 95% cap here made
     // the effective cap unstable; this job only keeps KILL_ON_JOB_CLOSE.
@@ -1131,8 +1177,16 @@ struct BudgetTrack { int action=0,left=0,right=0; };
       saveError=progressFile.empty() || !level.load(progressFile);
     }
     font=face(16); bold=face(17,FW_SEMIBOLD); small=face(14); heading=face(32,FW_SEMIBOLD);
+    if(isFusion()) {
+      const auto exe=Deuterium::executable();
+      if(!exe.empty()) {
+        const auto dir=std::filesystem::path(exe).parent_path();
+        fusStatusPath=dir/L"fusion-status.json";
+        adoptExistingFusion(dir);
+      }
+    }
   }
-  void close() { if(fusRunning) stopFusion(L"Stopped"); pauseGame(); if (pieces) DeleteObject(pieces); if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
+  void close() { pauseGame(); if (pieces) DeleteObject(pieces); if (win) KillTimer(win,1); releaseBuffer(); for (HFONT f : {font,bold,heading,small,nameFont,tagFont}) DeleteObject(f); }
 };
 
 App app;

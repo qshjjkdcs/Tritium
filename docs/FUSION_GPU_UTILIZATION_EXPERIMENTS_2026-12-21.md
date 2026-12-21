@@ -20,3 +20,10 @@ Outputs were CUDA (`backend: cuda`, deviceName RTX 5060 Laptop GPU), metrics tra
 - Next options if genuinely maximizing GPU use: increase model capacity / number of concurrent GPU jobs (but that must be justified against learning per FLOP; the owner also demands minimum redundant computation); or accept ~41% avg by using much longer GPU cycles and validate whether quality improves (gate may reject overfit).
 
 No default change was made: increasing default epochs 12 -> 1000 needs a validation-quality check first (the gate would reject if worse). Honest conclusion: sustained GPU usage is ~41% avg at 1000 epochs, max kernel utilization ~58%, not 95%.
+
+## Follow-up on 22 December
+
+[Two external Fusion UI measurements](FUSION_UI_UTILIZATION_2026-12-22.md)
+cover startup, labelling, training, reload and 32-game validation. CUDA graph
+replay exceeded the older 58% peak in bursts. Sustained 95% across the full
+cycle remains unverified and far above measured averages.

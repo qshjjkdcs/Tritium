@@ -107,36 +107,39 @@ try {
   // Label new positions, optionally with a per-cycle budget. Sampling is
   // deterministic and spread evenly across all new runs (and therefore their
   // train/val/test splits), so one long game cannot consume the whole budget.
-  const perRun = runs.map((runDir, idx) => ({ runDir, idx, rows: readJsonl(join(runDir, 'dataset.jsonl')).slice(0, limit) }));
-  const totalCandidates = perRun.reduce((s, r) => s + r.rows.length, 0);
-  const chosen = perRun.map(() => new Set());
-  if (labelLimit > 0 && totalCandidates > labelLimit) {
-    let flat = 0;
-    for (const pr of perRun) {
-      for (let j = 0; j < pr.rows.length; ++j, ++flat) {
-        if (Math.floor((flat + 0.5) * labelLimit / totalCandidates) !== Math.floor((flat - 0.5) * labelLimit / totalCandidates)) chosen[pr.idx].add(j);
-      }
-    }
-  }
-  const newLabelled = [];
-  for (const pr of perRun) {
-    if (!pr.rows.length) continue;
-    const sampleAll = labelLimit <= 0 || totalCandidates <= labelLimit;
-    const inputRows = sampleAll ? pr.rows : pr.rows.filter((_, j) => chosen[pr.idx].has(j));
-    if (!inputRows.length) continue;
-    const inputPath = join(outdir, `new-run-input-${pr.idx}.jsonl`);
-    const tmpLabelled = join(outdir, `new-run-labelled-${pr.idx}.jsonl`);
-    writeFileSync(inputPath, inputRows.map(r => JSON.stringify(r)).join('\n') + '\n');
-    const r1 = spawnSync(process.execPath, [join(here, 'fusion_label_search.mjs'), '--dataset', inputPath,
-      '--meta', join(pr.runDir, 'selfplay.meta.json'), '--out', tmpLabelled, '--depth', String(depth), '--limit', String(inputRows.length),
-      '--engine', engine, '--eval-file', net], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
-    if (r1.stdout) process.stdout.write(r1.stdout);
-    if (r1.status !== 0) { console.error(r1.stderr || ''); throw new Error('label search exited ' + r1.status + ' for ' + basename(pr.runDir)); }
-    newLabelled.push(...readJsonl(tmpLabelled));
-  }
-  emit({ stage: 'merging-store', newLabelledRows: newLabelled.length });
+  // Select unseen positions before invoking search. Preserve each source
+  // game's side-relative outcome when combining games in one UCI session.
   const store = readJsonl(labelled);
   const seen = new Set(store.map(r => canonical(r.fen)));
+  const candidates = [];
+  const unique = new Set();
+  for (const runDir of runs) {
+    const meta = JSON.parse(readFileSync(join(runDir, 'selfplay.meta.json'), 'utf8'));
+    const result = Array.isArray(meta) ? meta[0]?.result : meta.result;
+    const score = result === '1-0' ? 1 : result === '0-1' ? 0 : 0.5;
+    for (const row of readJsonl(join(runDir, 'dataset.jsonl')).slice(0, limit)) {
+      const key = canonical(row.fen);
+      if (seen.has(key) || unique.has(key)) continue;
+      unique.add(key);
+      row.target = row.side === 'w' ? score : 1 - score;
+      candidates.push(row);
+    }
+  }
+  const inputRows = labelLimit > 0 && candidates.length > labelLimit
+    ? Array.from({ length: labelLimit }, (_, i) => candidates[Math.floor((i + 0.5) * candidates.length / labelLimit)])
+    : candidates;
+  const newLabelled = [];
+  if (inputRows.length) {
+    const input = join(outdir, 'new-run-input.jsonl');
+    const output = join(outdir, 'new-run-labelled.jsonl');
+    writeFileSync(input, inputRows.map(r => JSON.stringify(r)).join('\n') + '\n');
+    const r = spawnSync(process.execPath, [join(here, 'fusion_label_search.mjs'), '--dataset', input,
+      '--out', output, '--depth', String(depth), '--limit', String(inputRows.length),
+      '--engine', engine, '--eval-file', net], { encoding: 'utf8' });
+    if (r.status !== 0) throw new Error('label search failed: ' + (r.stderr || r.error || r.status));
+    newLabelled.push(...readJsonl(output));
+  }
+  emit({ stage: 'merging-store', newLabelledRows: newLabelled.length });
   let newRows = 0, newTrain = 0, duplicates = 0;
   for (const row of newLabelled) {
     const key = canonical(row.fen);
@@ -199,9 +202,10 @@ try {
          taskLossWeights: taskWeights, hardRows: weightInfo.hardRows });
   const errorsPath = join(outdir, 'last-errors.json');
   const args = [join(here, 'fusion_torch_train.py'), '--data', labelled, '--net', net, '--epochs', String(epochs),
-    '--lr', String(effectiveLr), '--out', candidate, '--save', ckpt, '--seed', String(trainSeed),
+    '--lr', String(effectiveLr), '--out', candidate, '--save', ckpt, '--checkpoint-every', '25', '--seed', String(trainSeed),
     '--device', arg('device', 'auto'), '--eval-weight', String(taskWeights.eval), '--wdl-weight', String(taskWeights.wdl),
     '--amp', ampArg, '--errors-out', errorsPath];
+  if (arg('cuda-graph', '0') === '1') args.push('--cuda-graph');
   if (arg('vram-fraction', '')) args.push('--vram-fraction', arg('vram-fraction', ''));
   if (existsSync(ckpt)) args.push('--resume');
   const r2 = spawnSync(python, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });

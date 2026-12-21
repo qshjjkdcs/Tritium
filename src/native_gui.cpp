@@ -94,7 +94,7 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_ATTACH_CROISSANT, A_DEUTERIUM, A_MODULE };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_ATTACH_CROISSANT, A_DEUTERIUM, A_MODULE, A_TRAIN_TARGET };
 struct Hot { RECT r; int action; long param; };
 
 const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Plugins" };
@@ -249,26 +249,74 @@ struct Desktop {
     SelectObject(md,old); DeleteObject(bm); DeleteDC(md);
   }
 
+  std::array<bool,3> trainTargets{{true,true,true}};
+  std::array<bool,7> subAvailability{};
+  std::array<std::wstring,7> subAvailabilityText{};
+  bool subChecked=false;
+  std::filesystem::path trainTargetsPath() const {
+    return std::filesystem::path(Deuterium::executable()).parent_path()/L"fusion-train-targets.txt";
+  }
+  void loadTrainTargets() {
+    std::ifstream in(trainTargetsPath());
+    std::string line; bool any=false;
+    while (std::getline(in,line)) {
+      while (!line.empty() && (line.back()=='\r' || line.back()==' ')) line.pop_back();
+      const bool on = line.find("=0")==std::string::npos;
+      if (line.rfind("tritium",0)==0) { trainTargets[0]=on; any=true; }
+      else if (line.rfind("deuterium",0)==0) { trainTargets[1]=on; any=true; }
+      else if (line.rfind("xenon",0)==0) { trainTargets[2]=on; any=true; }
+    }
+    if (any && !trainTargets[0] && !trainTargets[1] && !trainTargets[2]) trainTargets[0]=true;
+  }
+  void saveTrainTargets() const {
+    std::ofstream out(trainTargetsPath(), std::ios::trunc);
+    out << "tritium=" << (trainTargets[0]?1:0) << "\n"
+        << "deuterium=" << (trainTargets[1]?1:0) << "\n"
+        << "xenon=" << (trainTargets[2]?1:0) << "\n";
+  }
+  void refreshSubAvailability() {
+    for (size_t i=0;i<std::size(Subsystems::catalog);++i) {
+      subAvailabilityText[i]=Subsystems::runCheck(Subsystems::catalog[i]);
+      subAvailability[i]=!subAvailabilityText[i].empty() && subAvailabilityText[i].find(L"Unavailable")==std::wstring::npos;
+    }
+    subChecked=true;
+  }
   void paintAttachView(HDC dc,int w,int h) {
     int x=60, y=56, cw=w-120;
-    text(dc,heading,P.text,x,y,cw,44,L"Attach supported platforms");
-    text(dc,small,P.muted,x,y+52,cw,20,L"Supported platforms");
-    int gx=x, gy=y+92, gap=18, cols=3;
-    int cwid=(cw-gap*(cols-1))/cols, chh=118;
-    static const wchar_t* notes[7]={L"",L"",L"",L"",L"",L"coming soon",L"web platform - WASM coming soon"};
-    for (int i=0;i<kPlatformLogoCount;i++) {
-      int r=i/cols, c=i%cols;
-      int cx=gx+c*(cwid+gap), cy=gy+r*(chh+gap);
-      box(dc,cx,cy,cwid,chh,P.panel,14);
-      drawLogo(dc,cx+(cwid-44)/2,cy+14,44,kPlatformLogos[i]);
-      text(dc,bold,P.text,cx,cy+62,cwid,24,kPlatformLogos[i].name,DT_CENTER);
-      if (notes[i][0]) text(dc,small,P.muted,cx,cy+88,cwid,18,notes[i],DT_CENTER);
-      if (i==0) {
-        bool ac=EnCroissant::attached();
-        text(dc,small,ac?P.accent:P.muted,cx,cy+90,cwid,18,ac?L"Attached - click to update":L"Click to attach",DT_CENTER);
-        hot(cx,cy,cwid,chh,A_ATTACH_CROISSANT);
+    if (!subChecked) refreshSubAvailability();
+    text(dc,heading,P.text,x,y,cw,44,L"Training model selection");
+    text(dc,small,P.muted,x,y+52,cw,20,L"Choose what Fusion should train. Unavailable models cannot be selected.");
+    const int catCount=int(std::size(Subsystems::catalog));
+    const int rows=2+catCount;
+    int top=y+92, rowH=std::clamp((h-top-110)/rows,34,48);
+    card(dc,x,top,cw,rowH*rows);
+    for (int i=0;i<rows;++i) {
+      int ry=top+i*rowH, cy=ry+rowH/2;
+      if (i) separator(dc,x+20,ry,cw-40);
+      const wchar_t* name=L""; const wchar_t* role=L""; bool avail=true; bool trainable=false; bool on=false;
+      if (i==0) { name=L"Tritium"; role=L"MAIN MODEL - NEURAL EVALUATION"; trainable=true; on=trainTargets[0]; }
+      else if (i==1) { name=L"Deuterium"; role=L"SUB MODEL - ADAPTIVE COACH"; trainable=true; on=trainTargets[1]; }
+      else {
+        auto& m=Subsystems::catalog[i-2]; name=m.name; role=m.tagline; avail=subAvailability[i-2];
+        if (std::string(m.id)=="xenon") { trainable=avail; on=trainTargets[2]; }
+      }
+      box(dc,x+18,cy-17,34,34,0,10);
+      text(dc,bold,P.text,x+64,ry,cw-420,rowH,name);
+      text(dc,small,avail?P.muted:RGB(170,110,110),x+64+150,ry,cw-560,rowH,role);
+      text(dc,small,avail?P.accent:RGB(210,100,100),x+cw-390,ry,150,rowH,avail?L"Available":L"Unavailable",DT_RIGHT);
+      if (trainable) {
+        int bx=x+cw-224, bw=200, bh=30;
+        if (on) box(dc,bx,cy-bh/2,bw,bh,P.accent,15); else frame(dc,bx,cy-bh/2,bw,bh,P.line,15);
+        text(dc,small,on?P.window:P.text,bx,cy-bh/2,bw,bh,on?L"Training ON":L"Train OFF",DT_CENTER);
+        hot(bx,cy-bh/2,bw,bh,A_TRAIN_TARGET,i);
+      } else {
+        text(dc,small,P.muted,x+cw-224,ry,200,rowH,avail?L"No trainer yet":L"Unavailable",DT_RIGHT);
       }
     }
+    // Platform attachment remains available; it is independent of model training.
+    int fy=h-118;
+    bool ac=EnCroissant::attached();
+    pillButton(dc,x,fy,360,ac?L"En Croissant attached - update":L"Attach En Croissant",!ac,A_ATTACH_CROISSANT);
     box(dc,x,h-70,110,36,P.panel,10); frame(dc,x,h-70,110,36,P.line,10);
     text(dc,bold,P.text,x,h-70,110,36,L"Back",DT_CENTER);
     hot(x,h-70,110,36,A_ATTACH_BACK);
@@ -704,6 +752,7 @@ struct Desktop {
       case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
       case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
       case A_ATTACH_BACK: attachView=false; home=true; if (motion) SetTimer(win,1,25,nullptr); invalidate(); break;
+      case A_TRAIN_TARGET: { int i=int(param); if (i>=0 && i<3) { bool anyOther=(i==0?trainTargets[1]:i==1?trainTargets[0]:trainTargets[0]) || (i==2?trainTargets[1]:trainTargets[2]); if (trainTargets[i] && !anyOther) break; trainTargets[i]=!trainTargets[i]; saveTrainTargets(); invalidate(); } break; }
       case A_ATTACH_CROISSANT: {
         std::string err;
         if (!EnCroissant::attach(engineVersion, err)) {

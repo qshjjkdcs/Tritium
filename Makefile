@@ -25,7 +25,7 @@ OBJS := $(OBJS:.c=.o)
 ifeq ($(OS),Windows_NT)
 ICONOBJ := src/app_icon.o
 OBJS += $(ICONOBJ)
-src/app_icon.o: $(wildcard assets/icons/subsystems/*.ico) assets/icons/tritium-dark.ico assets/icons/tritium-light.ico assets/icons/deuterium.ico assets/icons/tritium.rc
+src/app_icon.o: $(wildcard assets/icons/subsystems/*.ico) assets/icons/tritium-dark.ico assets/icons/tritium-light.ico assets/icons/deuterium.ico assets/icons/tritium.rc fusion-bundle.zip
 	windres -I. -i assets/icons/tritium.rc -o $@
 endif
 

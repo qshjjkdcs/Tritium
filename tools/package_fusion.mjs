@@ -2,6 +2,7 @@
 // node.exe + only the worker modules they import + fusion_jobcap.exe + the
 // base NNUE + GPU trainer scripts. No system Node install or tools copy needed.
 // Usage: node tools/package_fusion.mjs [--out dist/fusion-windows-x64] [--node path/to/node.exe] [--version 0.1.62]
+import { execFileSync } from 'node:child_process';
 import { copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve, relative, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -59,11 +60,20 @@ for (const p of ['tools/fusion_torch_train.py', 'tools/fusion_verify_candidate.p
   if (!existsSync(join(root, p))) throw new Error('missing ' + p); copy(p);
 }
 cpSync(join(root, 'tools', 'node_modules', 'chess.js'), join(out, 'tools', 'node_modules', 'chess.js'), { recursive: true });
-for (const name of ['Fusion.exe', 'Tritium.exe', 'net89perm.bin']) copy(name);
+// All four entry points dispatch by filename. Package a single build of the
+// core so a stale sibling cannot silently select a different search version.
+const core = resolve(arg('core', join(root, 'Tritium.exe')));
+for (const name of ['Fusion.exe', 'Fusion-Ada.exe', 'Fusion-Blackwell.exe', 'Tritium.exe'])
+  copyFileSync(core, join(out, name));
+copy('net89perm.bin');
 if (!existsSync(nodeExe)) throw new Error('node.exe not found: ' + nodeExe);
 copyFileSync(nodeExe, join(out, 'node.exe'));
 for (const m of [...modules].sort()) if (m.includes('/fusion_') && m.endsWith('.mjs')) copy(m);
 
+if (argv.includes('--bundle')) {
+  // Only runtime inputs, never local registries, credentials or models.
+  execFileSync('tar', ['-a', '-cf', 'fusion-bundle.zip', 'tools', 'node.exe', 'net89perm.bin'], { cwd: out });
+}
 const readme = [
   `Tritium Fusion ${version} - portable Windows runtime`,
   '',
@@ -72,7 +82,7 @@ const readme = [
   'UCI self-play, labelling and validation games.',
   '',
   'What works immediately:',
-  '  - Tritium self-play data generation (12 lanes) with the Windows Job Object CPU hard cap.',
+  '  - Tritium self-play data generation (adaptive lanes) with the Windows Job Object CPU hard cap.',
   '  - Cumulative run storage under fusion-runs/ (resumable when restarted).',
   '',
   'GPU NNUE training additionally needs a Python 3.12 environment with PyTorch CUDA.',
@@ -83,7 +93,9 @@ const readme = [
   'See FUSION_GPU_SETUP.md for the guided GPU setup.',
   '',
   'Training state, checkpoints, NNUE registry, validation reports and telemetry stay in fusion-runs/',
-  'and fusion-status.json beside Fusion.exe. Nothing is uploaded.',
+  'and fusion-status.json beside Fusion.exe. Public model sync is on by default.',
+  'Set FUSION_SYNC=pull for downloads only or FUSION_SYNC=0 for offline use.',
+  'Use Fusion-Ada.exe for RTX 40 series. Restart the sibling Tritium engine after promotion.',
   ''
 ].join('\r\n');
 writeFileSync(join(out, 'README-FUSION.txt'), readme);
@@ -108,5 +120,5 @@ writeFileSync(join(out, 'FUSION_GPU_SETUP.md'), [
   ''
 ].join('\r\n'));
 const list = [...modules].sort().join('\n');
-writeFileSync(join(out, 'runtime-manifest.txt'), `version=${version}\nnode=${nodeExe}\nmodules:\n${list}\n`);
+writeFileSync(join(out, 'runtime-manifest.txt'), `version=${version}\nnode=node.exe\nmodules:\n${list}\n`);
 console.log(JSON.stringify({ out, version, nodeExe, modules: modules.size, files: [...modules] }));

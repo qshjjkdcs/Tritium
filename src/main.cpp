@@ -148,7 +148,10 @@ int main(int argc, char** argv)
   // Training games run in their own process. Keep the same opponent settings
   // across learners regardless of desktop MultiPV, HumanLike or worker count.
 #ifdef _WIN32
-  if (!deuterium || module)
+  // Fusion child engines must not allocate desktop thread/hash settings
+  // before the UCI handshake or inherit Elo, HumanLike or Xenon overrides.
+  const char* fusionWorker = std::getenv("TRITIUM_FUSION_WORKER");
+  if ((!deuterium || module) && !(fusionWorker && std::strcmp(fusionWorker, "1") == 0))
 #endif
     loadEngineSettings();
 

@@ -18,6 +18,7 @@ Usage:
 """
 import argparse
 import contextlib
+import hashlib
 import json
 import sys
 import time
@@ -112,7 +113,7 @@ def encode_batch(rows, device, weighted=False):
     wdl_targets = torch.tensor([max(0.0, min(1.0, float(r.get('target', 0.0)))) for r in rows],
                                dtype=torch.float32, device=device)
     return {'n': len(rows), 'idx': idx, 'rows': row_idx, 'bucket_rows': bucket_rows, 'targets': targets,
-            'weights': weights, 'wdl_valid': wdl_valid, 'wdl_targets': wdl_targets,
+            'weights': weights, 'wdl_valid': wdl_valid, 'wdl_rows': wdl_valid.nonzero().flatten(), 'wdl_targets': wdl_targets,
             'featureCount': sum(len(f) for f in feats)}
 
 
@@ -154,8 +155,8 @@ def loss_terms(out, B, eval_weight=1.0, wdl_weight=0.0):
     mse = eval_sum / wsum
     wdl = None
     total = eval_weight * eval_sum
-    if wdl_weight > 0 and bool(B['wdl_valid'].any()):
-        valid = B['wdl_valid']
+    if wdl_weight > 0 and B['wdl_rows'].numel():
+        valid = B['wdl_rows']
         bce = F.binary_cross_entropy_with_logits(out[valid], B['wdl_targets'][valid], reduction='none')
         wdl = (w[valid] * bce).sum() / w[valid].sum()
         total = total + wdl_weight * wdl * wsum
@@ -170,6 +171,8 @@ def main():
     ap.add_argument('--lr', type=float, default=0.001)
     ap.add_argument('--limit', type=int, default=0)
     ap.add_argument('--out', default='')
+    ap.add_argument('--cuda-graph', action='store_true')
+    ap.add_argument('--checkpoint-every', type=int, default=1)
     ap.add_argument('--save', default='')
     ap.add_argument('--resume', action='store_true')
     ap.add_argument('--device', default='auto', choices=['auto', 'cuda', 'cpu'])
@@ -200,6 +203,7 @@ def main():
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(a.seed)
 
+    net_sha = hashlib.sha256(Path(a.net).read_bytes()).hexdigest()
     net = nt.read_net(a.net)
     all_rows, tr, val = load_rows(a.data, a.limit)
     if not tr:
@@ -215,35 +219,64 @@ def main():
     startEpoch = 0; history = []
     if a.save and a.resume and Path(a.save).exists():
         ck = torch.load(a.save, map_location=dev, weights_only=False)
-        if isinstance(ck, dict) and ck.get('schema') == 'fusion-torch-checkpoint-v1':
+        if not isinstance(ck, dict) or ck.get('parentSha256') != net_sha:
+            print('checkpoint parent changed or unknown; starting from active net')
+            ck = None
+        if ck is not None and ck.get('schema') == 'fusion-torch-checkpoint-v1':
             weights = ck['weights']; startEpoch = int(ck.get('epoch', 0)); history = list(ck.get('history', []))
-        else:
-            weights = ck
-        for k in P:
-            if k not in weights:
-                raise RuntimeError('checkpoint missing ' + k)
-            P[k].data.copy_(weights[k].to(dev))
-        print('resumed from', a.save, 'after epoch', startEpoch)
+            for k in P:
+                if k not in weights:
+                    raise RuntimeError('checkpoint missing ' + k)
+                P[k].data.copy_(weights[k].to(dev))
+            print('resumed from', a.save, 'after epoch', startEpoch)
 
     amp_on = a.amp == 'bf16' and backend == 'cuda'
     amp_ctx = (lambda: torch.autocast(device_type='cuda', dtype=torch.bfloat16)) if amp_on else contextlib.nullcontext
     tTrain = time.perf_counter()
     epochsRun = 0
-    for ep in range(a.epochs):
-        opt.zero_grad()
+    def step():
+        opt.zero_grad(set_to_none=True)
         with amp_ctx():
             out = forward_prepared(P, Btrain, dev)
-            loss, mseLoss, wdlLoss = loss_terms(out, Btrain, a.eval_weight, a.wdl_weight)
-        loss.backward(); opt.step()
-        epochsRun += 1
-        epochNo = startEpoch + epochsRun
-        valMse = valWdl = valLoss = None
+            train_terms = loss_terms(out, Btrain, a.eval_weight, a.wdl_weight)
+        train_terms[0].backward()
+        opt.step()
+        val_terms = (None, None, None)
         if Bval is not None:
             with torch.no_grad():
                 vout = forward_prepared(P, Bval, dev)
-                vloss, vmse, vwdl = loss_terms(vout, Bval, a.eval_weight, a.wdl_weight)
-                valLoss = float(vloss.item()) / max(1, len(val)); valMse = float(vmse.item()); valWdl = float(vwdl.item()) if vwdl is not None else None
-        trainMean = float(loss.item()) / max(1.0, float(Btrain['weights'].sum().item()))
+                val_terms = loss_terms(vout, Bval, a.eval_weight, a.wdl_weight)
+        return (*train_terms, *val_terms)
+
+    # Shapes, SGD step size and data are fixed for this invocation. The first
+    # three real updates warm up the capture stream. Capture records commands
+    # without executing them, so epoch four needs exactly one replay too.
+    capture = a.cuda_graph and backend == 'cuda' and a.epochs > 3
+    graph = None
+    weight_sum = max(1.0, float(Btrain['weights'].sum().item()))
+    if capture:
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+    for ep in range(a.epochs):
+        if not capture:
+            terms = step()
+        elif ep < 3:
+            with torch.cuda.stream(stream):
+                terms = step()
+            torch.cuda.current_stream().wait_stream(stream)
+        else:
+            if graph is None:
+                graph = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(graph, stream=stream):
+                    terms = step()
+            graph.replay()
+        loss, mseLoss, wdlLoss, vloss, vmse, vwdl = terms
+        epochsRun += 1
+        epochNo = startEpoch + epochsRun
+        valLoss = float(vloss.item()) / len(val) if vloss is not None else None
+        valMse = float(vmse.item()) if vmse is not None else None
+        valWdl = float(vwdl.item()) if vwdl is not None else None
+        trainMean = float(loss.item()) / weight_sum
         entry = {'epoch': epochNo, 'trainLoss': trainMean, 'valLoss': valLoss,
                  'trainMse': float(mseLoss.item()), 'trainWdl': float(wdlLoss.item()) if wdlLoss is not None else None,
                  'valMse': valMse, 'valWdl': valWdl, 'lr': a.lr,
@@ -253,9 +286,9 @@ def main():
               'wdl', 'n/a' if entry['trainWdl'] is None else f'{entry["trainWdl"]:.6f}',
               'val_loss', 'n/a' if valLoss is None else f'{valLoss:.8f}',
               't', round(time.perf_counter() - tTrain, 3), 's')
-        if a.save:
+        if a.save and (epochsRun == a.epochs or epochsRun % max(1, a.checkpoint_every) == 0):
             tmp = str(a.save) + '.tmp'
-            torch.save({'schema': 'fusion-torch-checkpoint-v1', 'weights': {k: P[k].detach().cpu() for k in P},
+            torch.save({'schema': 'fusion-torch-checkpoint-v1', 'parentSha256': net_sha, 'weights': {k: P[k].detach().cpu() for k in P},
                         'epoch': epochNo, 'history': history, 'savedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, tmp)
             Path(tmp).replace(a.save)
 
@@ -280,12 +313,12 @@ def main():
     vram = int(torch.cuda.max_memory_allocated(dev)) if backend == 'cuda' else None
     weights = Btrain['weights'].detach().cpu().numpy()
     metrics = {
-        'schema': 'fusion-train-metrics-v2', 'backend': backend,
+        'schema': 'fusion-train-metrics-v2', 'parentSha256': net_sha, 'backend': backend,
         'deviceName': torch.cuda.get_device_name(0) if backend == 'cuda' else 'cpu',
         'rows': len(all_rows), 'trainRows': len(tr), 'valRows': len(val),
         'epochsRequested': a.epochs, 'epochsRun': epochsRun, 'epoch': startEpoch + epochsRun, 'epochsStart': startEpoch,
         'lr': a.lr, 'evalWeight': a.eval_weight, 'wdlWeight': a.wdl_weight, 'seed': a.seed,
-        'amp': 'bf16' if amp_on else 'off', 'precomputedSparseIndices': True,
+        'amp': 'bf16' if amp_on else 'off', 'precomputedSparseIndices': True, 'cudaGraph': graph is not None,
         'trainLoss': history[-1]['trainLoss'] if history else None, 'valLoss': history[-1]['valLoss'] if history else None,
         'trainMse': history[-1]['trainMse'] if history else None, 'trainWdl': history[-1]['trainWdl'] if history else None,
         'valMse': history[-1].get('valMse') if history else None, 'valWdl': history[-1].get('valWdl') if history else None,

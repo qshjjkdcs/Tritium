@@ -1,9 +1,8 @@
 // Tritium Fusion scheduler/worker v2.
 //
 // Design:
-// - The parent orchestrates. It runs short self-play bursts in parallel lane
-//   processes, then labels/trains/validates the new positions on the GPU while
-//   the lanes are quiescent (so engine matches are not distorted by CPU load).
+// - Persistent self-play lanes finish games before parking. The parent owns
+//   the single label/train/validation pipeline and controls game admission.
 // - A single Windows Job Object (tools/fusion_jobcap.exe) caps the aggregate
 //   CPU of the whole worker subtree at --cpu percent (<=95).
 // - All runs are cumulative on disk: labelled positions, train/val split,
@@ -19,12 +18,16 @@ import {
 } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { spawn, spawnSync } from 'node:child_process';
+import { execFile, spawn, spawnSync } from 'node:child_process';
+import { laneController, canSpawnLane } from './fusion_control.mjs';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { ensureRegistry } from './fusion_registry.mjs';
 import { hpChoose, hpRecord } from './fusion_hparam_search.mjs';
 
+// Inherited by self-play, labelling, validation and auxiliary UCI children.
+// This process-local flag leaves the desktop and its settings file alone.
+process.env.TRITIUM_FUSION_WORKER = '1';
 const scriptPath = fileURLToPath(import.meta.url);
 const scriptDir = dirname(scriptPath);
 const rawArgs = process.argv.slice(2);
@@ -43,14 +46,19 @@ const dir = resolve(arg('dir', 'fusion-runs'));
 const lanes = clamp(Math.trunc(num('lanes', 1)), 1, 32);
 const pythonRaw = arg('python', '');
 const python = pythonRaw && existsSync(pythonRaw) ? pythonRaw : '';
-const gpuCycleOn = arg('gpu-cycle', '1') !== '0' && !!python;
+const targetList = [...new Set(String(arg('targets', 'tritium,deuterium,xenon')).split(',')
+  .map(s => s.trim().toLowerCase()).filter(s => ['tritium', 'deuterium', 'xenon'].includes(s)))];
+if (!targetList.length) targetList.push('tritium');
+const targetSet = new Set(targetList);
+const selectedTargets = targetList.join(',');
+const gpuCycleOn = arg('gpu-cycle', '1') !== '0' && !!python && targetSet.has('tritium');
 const baseNet = resolve(arg('base-net', join(scriptDir, '..', 'net89perm.bin')));
 const stateDir = resolve(arg('state-dir', join(dir, 'nnue')));
 const cycleDir = resolve(arg('cycle-dir', join(dir, 'gpu-cycle')));
 const cycleStatusPath = join(dir, 'cycle-live-status.json');
 const batchSec = clamp(num('batch-sec', 12), 1, 120);
 const cycleReserveSec = clamp(num('cycle-reserve-sec', 8), 1, 120);
-const labelLimit = Math.trunc(num('label-limit', 192));
+const labelLimit = Math.trunc(num('label-limit', gpuBudget >= 90 ? 1024 : 192));
 const cycleDepth = Math.trunc(num('depth', 5));
 const cycleEpochs = Math.trunc(num('epochs', 300));
 const cycleLr = num('lr', 0.001);
@@ -59,31 +67,46 @@ const matchSeed = Math.trunc(num('seed', 1));
 const valGames = Math.trunc(num('val-games', 32));
 const valMovetime = Math.trunc(num('val-movetime', 30));
 const valMaxPlies = Math.trunc(num('val-max-plies', 100));
-const syncOn = arg('sync', '1') !== '0' && existsSync(join(scriptDir, 'fusion_sync.mjs'));
-function runFusionSync(mode) {
-  if (!syncOn) return null;
-  const r = spawnSync(process.execPath, [join(scriptDir, 'fusion_sync.mjs'), mode, '--state-dir', stateDir, '--pipeline', 'all'], { encoding: 'utf8', timeout: 180000 });
+const syncMode = arg('sync', process.env.FUSION_SYNC ?? '1');
+const syncOn = syncMode !== '0' && existsSync(join(scriptDir, 'fusion_sync.mjs'));
+function runTool(args, options) {
+  return new Promise(resolve => execFile(process.execPath, args, { ...options, windowsHide: true },
+    (error, stdout, stderr) => resolve({ status: error ? error.code || -1 : 0, stdout, stderr })));
+}
+async function runFusionSync(mode, pipeline = 'all') {
+  if (!syncOn || (mode === 'push' && syncMode === 'pull')) return null;
+  const r = await runTool([join(scriptDir, 'fusion_sync.mjs'), mode, '--state-dir', stateDir, '--pipeline', pipeline], { encoding: 'utf8', timeout: 180000 });
   return { mode, at: new Date().toISOString(), ok: r.status === 0, code: r.status,
     message: String(r.status === 0 ? (r.stdout || '') : (r.stderr || r.stdout || '')).trim().slice(-1200) };
 }
 // A pulled remote Tritium champion is only a CANDIDATE here: it must pass the
 // same local validation gate before it can become active.bin.
-function consumeIncomingTritium() {
+async function consumeIncomingTritium() {
   if (!syncOn) return null;
-  const incomingDirectory = join(dir, 'sync', 'incoming');
+  const incomingDirectory = join(stateDir, '..', 'sync', 'incoming');
   const inc = join(incomingDirectory, 'incoming-tritium.json');
   if (!existsSync(inc)) return null;
   let rec;
   try { rec = JSON.parse(readFileSync(inc, 'utf8')); } catch { return null; }
-  if (!rec || !rec.file || !rec.sha256 || !existsSync(rec.file)) return null;
+  const digest = file => createHash('sha256').update(readFileSync(file)).digest('hex');
+  const parentSha = digest(join(stateDir, 'active.bin'));
+  const candidate = join(incomingDirectory, 'tritium-' + String(rec?.sha256).slice(0, 16) + '.bin');
+  if (rec?.pipeline !== 'tritium' || rec.localSha !== parentSha || rec.file !== candidate ||
+      !existsSync(candidate) || digest(candidate) !== rec.sha256) {
+    return { code: -1, error: 'stale or invalid Tritium receipt' };
+  }
   const lastPath = join(incomingDirectory, 'last-remote-validation.json');
-  try { const last = JSON.parse(readFileSync(lastPath, 'utf8')); if (last.sha256 === rec.sha256) return last; } catch {}
-  const r = spawnSync(process.execPath, [join(scriptDir, 'fusion_validate.mjs'), '--state-dir', stateDir, '--base-net', baseNet,
+  const protocol = [parentSha, rec.sha256, digest(engine), valGames, valMovetime, valMaxPlies, matchSeed].join(':');
+  try {
+    const last = JSON.parse(readFileSync(lastPath, 'utf8'));
+    if (last.code === 0 && last.protocol === protocol) return last;
+  } catch {}
+  const r = await runTool([join(scriptDir, 'fusion_validate.mjs'), '--state-dir', stateDir, '--base-net', baseNet,
     '--candidate', rec.file, '--engine', engine, '--games', String(valGames), '--movetime', String(valMovetime),
     '--max-plies', String(valMaxPlies), '--seed', String(matchSeed)], { encoding: 'utf8', timeout: 600000 });
-  const result = { at: new Date().toISOString(), sha256: rec.sha256, candidate: rec.file, code: r.status,
+  const result = { protocol, at: new Date().toISOString(), sha256: rec.sha256, candidate: rec.file, code: r.status,
     output: String((r.stdout || '') + '\n' + (r.stderr || '')).trim().slice(-2000) };
-  try { writeFileSync(lastPath, JSON.stringify(result, null, 2) + '\n'); } catch {}
+  if (r.status === 0) writeJsonAtomic(lastPath, result);
   return result;
 }
 // Optional LLM-style training methods for the two structured (GBDT) students.
@@ -117,6 +140,9 @@ const readJson = (path, fallback = null) => { try { return JSON.parse(readFileSy
 // registry; the parent owns all GPU/registry transitions.
 // ---------------------------------------------------------------------------
 async function runLane() {
+  let enabled = true;
+  process.on('message', value => { enabled = value === true; });
+  process.on('disconnect', () => process.exit(0));
   const { runCycle } = await import('./selftrain.mjs');
   mkdirSync(dir, { recursive: true });
   const progressPath = join(dir, 'fusion-progress.json');
@@ -136,6 +162,12 @@ async function runLane() {
   laneStatus('running');
   try {
     while (Date.now() < end) {
+      if (!enabled) {
+        laneStatus('parked');
+        while (!enabled && Date.now() < end) await sleep(100);
+        if (enabled) laneStatus('running');
+        continue;
+      }
       const runDir = join(dir, 'run-' + Date.now());
       if (existsSync(runDir)) { await sleep(2); continue; }
       mkdirSync(runDir, { recursive: true });
@@ -197,6 +229,7 @@ async function runParent() {
   let processed = new Set(Array.isArray(readJson(processedPath, [])) ? readJson(processedPath, []) : []);
 
   // ---- persisted state + resume -------------------------------------------------
+  const laneStates = new Map();
   const initialLaneSnap = laneSnapshots();
   const initialGames = Math.max(0, Number(rootProgress.games) || 0, initialLaneSnap.games);
   const initialPositions = Math.max(0, Number(rootProgress.positions) || 0, initialLaneSnap.positions);
@@ -211,10 +244,10 @@ async function runParent() {
   const cpuSamples = { sum: 0, count: 0, max: 0 };
   const gpuSamples = { sum: 0, count: 0, max: 0, vramMax: 0 };
   let jobCpuPrev = null, jobCpuUtilPct = null;
-  const jobCpuSamples = { sum: 0, count: 0, max: 0 };
+  const jobCpuSamples = { max: 0 };
   let gpuUnavailable = arg('gpu-probe', '1') === '0';
   let gpuSample = { gpuName: null, gpuUtilPct: null, vramUsedMiB: null, vramTotalMiB: null };
-  let lastGpuAt = 0;
+  let gpuProbe;
   function cpuTimes() {
     let idle = 0, total = 0;
     for (const c of os.cpus()) { const t = c.times; const sum = t.user + t.nice + t.sys + t.idle + t.irq; idle += t.idle; total += sum; }
@@ -227,34 +260,42 @@ async function runParent() {
     lastCpu = now;
   }
   function probeGpu() {
-    if (gpuUnavailable || Date.now() - lastGpuAt < 200) return;
-    lastGpuAt = Date.now();
-    try {
-      const r = spawnSync('nvidia-smi', ['--query-gpu=name,utilization.gpu,memory.used,memory.total', '--format=csv,noheader,nounits'], { encoding: 'utf8', timeout: 1500, windowsHide: true });
-      if (r.error || r.status !== 0 || !r.stdout) { gpuUnavailable = true; return; }
-      const line = r.stdout.trim().split(/\r?\n/)[0];
-      const parts = line.split(',').map(s => s.trim());
-      if (parts.length >= 4) {
-        const u = Number(parts[parts.length - 3]), used = Number(parts[parts.length - 2]), total = Number(parts[parts.length - 1]);
-        gpuSample = { gpuName: parts.slice(0, parts.length - 3).join(', '), gpuUtilPct: Number.isFinite(u) ? u : null,
-          vramUsedMiB: Number.isFinite(used) ? used : null, vramTotalMiB: Number.isFinite(total) ? total : null };
+    if (gpuUnavailable || gpuProbe) return;
+    gpuProbe = spawn('nvidia-smi', ['--query-gpu=name,utilization.gpu,memory.used,memory.total',
+      '--format=csv,noheader,nounits', '-i', '0', '-lms', '200'], { windowsHide: true, stdio: ['ignore','pipe','ignore'] });
+    let rest = '';
+    gpuProbe.stdout.setEncoding('utf8').on('data', chunk => {
+      const lines = (rest + chunk).split('\n');
+      rest = lines.pop();
+      for (const line of lines) {
+        const parts = line.trim().split(/,\s*/);
+        if (parts.length < 4) continue;
+        const [u, used, total] = parts.slice(-3).map(Number);
+        if (!Number.isFinite(u)) { gpuSample.gpuUtilPct = null; continue; }
+        gpuSample = { gpuName: parts.slice(0,-3).join(', '), gpuUtilPct: u, vramUsedMiB: used, vramTotalMiB: total };
+        gpuSamples.sum += u; gpuSamples.count++; gpuSamples.max = Math.max(gpuSamples.max, u);
       }
-    } catch { gpuUnavailable = true; }
+    });
+    const unavailable = () => { gpuUnavailable = true; gpuSample.gpuUtilPct = null; };
+    gpuProbe.on('error', unavailable).on('close', unavailable);
+    process.once('exit', () => gpuProbe.kill());
   }
   const jobcapStatsPath = resolve(arg('jobcap-stats', join(dir, 'fusion-job-stats.txt')));
   function sampleJobCpu() {
     if (!jobcap.enforced) return;
-    const txt = existsSync(jobcapStatsPath) ? readFileSync(jobcapStatsPath, 'utf8') : '';
+    let txt;
+    try { txt = readFileSync(jobcapStatsPath, 'utf8'); } catch { return; }
     const kv = {};
     for (const line of txt.split(/\r?\n/)) { const i = line.indexOf('='); if (i > 0) kv[line.slice(0, i)] = line.slice(i + 1); }
     const cpuTicks = Number(kv.cpuTime100ns), wallMs = Number(kv.wallMs);
     if (!Number.isFinite(cpuTicks) || !Number.isFinite(wallMs)) return;
     if (jobCpuPrev && wallMs > jobCpuPrev.wallMs && cpuTicks >= jobCpuPrev.cpuTicks) {
       const pct = clamp(((cpuTicks - jobCpuPrev.cpuTicks) / 10000) / (wallMs - jobCpuPrev.wallMs) / os.cpus().length * 100, 0, 100);
-      jobCpuUtilPct = pct; jobCpuSamples.sum += pct; jobCpuSamples.count++; jobCpuSamples.max = Math.max(jobCpuSamples.max, pct);
+      jobCpuUtilPct = pct; jobCpuSamples.max = Math.max(jobCpuSamples.max, pct);
       jobcap.observedMaxPct = Math.round(jobCpuSamples.max * 10) / 10;
-      jobcap.observedAvgPct = Math.round(jobCpuSamples.sum / jobCpuSamples.count * 10) / 10;
+      jobcap.observedAvgPct = Math.round(cpuTicks / 10000 / wallMs / os.cpus().length * 1000) / 10;
     }
+    Object.assign(jobcap, { cpuTime100ns: cpuTicks, wallMs });
     jobCpuPrev = { cpuTicks, wallMs };
     jobcap.activeProcesses = Number(kv.activeProcesses) || 0;
   }
@@ -277,7 +318,8 @@ async function runParent() {
     precomputedSparseIndices: m.precomputedSparseIndices ?? null, weightedObjective: m.weightedObjective || null,
     epoch: m.epoch, epochsRun: m.epochsRun, trainRows: m.trainRows, valRows: m.valRows, rowsPerSec: m.rowsPerSec,
     samplesPerSec: m.samplesPerSec, trainSec: m.trainSec, prepSec: m.prepSec, vramPeakBytes: m.vramPeakBytes,
-    checkpoint: m.checkpoint, candidate: m.candidate, lr: m.lr, torch: m.torch, history: m.history || []
+    checkpoint: m.checkpoint, candidate: m.candidate, lr: m.lr, torch: m.torch, cudaGraph: m.cudaGraph,
+    history: (m.history || []).slice(-32)
   } : null;
   const selectValidation = v => v ? { candidateId: v.candidateId, championId: v.championId, decision: v.decision,
     accepted: v.gate ? !!v.gate.accepted : false, reason: v.gate?.reason || v.reason || null, score: v.gate?.score ?? null,
@@ -315,10 +357,11 @@ async function runParent() {
     fusionCpuUtilPct: null, fusionCpuAvgPct: null, fusionCpuMaxPct: null,
     sampledAt: null,
   };
-  function publish(patch = {}, forceGpu = false) {
+  let sampled = 0;
+  function publish(patch = {}) {
     Object.assign(statusData, patch);
-    sampleCpu();
-    if (forceGpu) lastGpuAt = 0;
+    const fresh = Date.now() - sampled >= 180;
+    if (fresh) { sampleCpu(); sampled = Date.now(); }
     probeGpu();
     sampleJobCpu();
     const totalMem = os.totalmem(), freeMem = os.freemem();
@@ -329,14 +372,10 @@ async function runParent() {
       gpuName: gpuSample.gpuName, gpuUtilPct: gpuSample.gpuUtilPct, vramUsedMiB: gpuSample.vramUsedMiB,
       vramTotalMiB: gpuSample.vramTotalMiB, cpuCap: jobcap, sampledAt: new Date().toISOString() });
     Object.assign(telemetry, { fusionCpuUtilPct: jobCpuUtilPct == null ? null : Math.round(jobCpuUtilPct * 10) / 10,
-      fusionCpuAvgPct: jobCpuSamples.count ? Math.round(jobCpuSamples.sum / jobCpuSamples.count * 10) / 10 : null,
-      fusionCpuMaxPct: jobCpuSamples.count ? Math.round(jobCpuSamples.max * 10) / 10 : null });
-    if (cpuUtilPct != null) {
+      fusionCpuAvgPct: jobcap.observedAvgPct ?? null,
+      fusionCpuMaxPct: jobcap.observedMaxPct ?? null });
+    if (fresh && cpuUtilPct != null) {
       cpuSamples.sum += cpuUtilPct; cpuSamples.count++; cpuSamples.max = Math.max(cpuSamples.max, cpuUtilPct);
-    }
-    if (gpuSample.gpuUtilPct != null) {
-      gpuSamples.sum += gpuSample.gpuUtilPct; gpuSamples.count++;
-      gpuSamples.max = Math.max(gpuSamples.max, gpuSample.gpuUtilPct);
     }
     if (gpuSample.vramUsedMiB != null) gpuSamples.vramMax = Math.max(gpuSamples.vramMax, gpuSample.vramUsedMiB);
     Object.assign(telemetry, {
@@ -365,14 +404,14 @@ async function runParent() {
 
   // ------------------------------------------------------------- run discovery
   function laneSnapshots() {
-    let games = 0, positions = 0, active = 0;
-    for (let k = 0; k < lanes; ++k) {
+    let games = 0, positions = 0;
+    for (let k = 0; k < 32; ++k) {
       const s = readJson(join(dir, `lane${k}.json`), null);
       if (!s) continue;
       games += Number(s.games) || 0; positions += Number(s.positions) || 0;
-      if (s.state === 'running') active++;
+      laneStates.set(k, s.state);
     }
-    return { games, positions, active };
+    return { games, positions };
   }
   function refreshLaneTelemetry() {
     const s = laneSnapshots();
@@ -381,7 +420,7 @@ async function runParent() {
   }
   function scanRuns() {
     const out = [];
-    for (let k = 0; k < lanes; ++k) {
+    for (let k = 0; k < 32; ++k) {
       const laneDir = join(dir, 'lane' + k);
       if (!existsSync(laneDir)) continue;
       let names = [];
@@ -390,10 +429,11 @@ async function runParent() {
         const full = join(laneDir, name);
         if (!existsSync(join(full, 'dataset.jsonl')) || !existsSync(join(full, 'selfplay.meta.json'))) continue;
         const rel = `lane${k}/${name}`;
+        if (processed.has(rel)) continue;
         try { out.push({ rel, full, lane: k, name, mtime: statSync(full).mtimeMs }); } catch {}
       }
     }
-    // Overlap lanes run during the GPU/label/validate cycle (dir names bg-lane*).
+    // Drain unprocessed overlap games from previous worker versions.
     try {
       for (const dn of readdirSync(dir)) {
         if (!/^bg-lane\d+$/.test(dn)) continue;
@@ -404,6 +444,7 @@ async function runParent() {
           const full = join(laneDir, name);
           if (!existsSync(join(full, 'dataset.jsonl')) || !existsSync(join(full, 'selfplay.meta.json'))) continue;
           const rel = `${dn}/${name}`;
+          if (processed.has(rel)) continue;
           try { out.push({ rel, full, lane: lanes, name, mtime: statSync(full).mtimeMs }); } catch {}
         }
       }
@@ -419,57 +460,41 @@ async function runParent() {
   function pendingRuns() { return scanRuns().filter(r => !processed.has(r.rel)); }
   function markProcessed(runs) { for (const r of runs) processed.add(r.rel || r); persistProcessed(); }
 
-  // ------------------------------------------------------------------ lane burst
   let liveChildren = [];
-  let overlapChildren = [];
-  // Keep self-play lanes busy during the (otherwise CPU-quiet) GPU cycle so total
-  // CPU utilisation stays near the requested target instead of collapsing.
-  function startOverlapLanes() {
-    if (overlapChildren.length) return;
-    const secs = Math.max(5, Math.round((end - Date.now()) / 1000));
-    const bgCount = Math.min(32, lanes * 2);
-    for (let k = 0; k < bgCount; ++k) {
-      try {
-        const c = spawn(process.execPath, [scriptPath, '--child-lane', '--lane-id', String(k), '--minutes', (secs / 60).toFixed(5),
-          '--engine', engine, '--dir', join(dir, 'bg-lane' + k), '--status', join(dir, 'bg-lane' + k + '.json'),
-          '--net', activeNet, '--cpu', String(cpu)], { stdio: 'ignore', windowsHide: true });
-        overlapChildren.push(c);
-      } catch {}
+  const pool = new Map();
+  const control = laneController(os.cpus().length, cpu, Math.min(32, lanes * 2));
+  let laneError;
+  function regulate() {
+    const now = Date.now();
+    const stage = statusData.cycle?.stage || statusData.phase;
+    const demand = control(cpuUtilPct, stage, now);
+    const wanted = (now >= end || !targetSet.has('tritium')) ? 0 : demand.lanes;
+    for (const [k, item] of pool) {
+      if (item.enabled === (k < wanted) || !item.child.connected) continue;
+      item.enabled = k < wanted;
+      item.child.send(item.enabled, () => {});
     }
-  }
-  function stopOverlapLanes() {
-    for (const c of overlapChildren) { try { c.kill(); } catch {} }
-    overlapChildren = [];
-  }
-  async function runLaneBatch(seconds) {
-    publish({ phase: 'selfplay', jobs: { ...statusData.jobs, tritium: { state: 'selfplay', lanes, batchSec: seconds } }, gpuCycle: gpuCycleOn ? 'idle' : 'disabled' });
-    let running = lanes;
-    const errors = [];
-    liveChildren = [];
-    for (let k = 0; k < lanes; ++k) {
-      const c = spawn(process.execPath, [scriptPath, '--child-lane', '--lane-id', String(k), '--minutes', (seconds / 60).toFixed(5),
-        '--engine', engine, '--dir', join(dir, 'lane' + k), '--status', join(dir, 'lane' + k + '.json'), '--net', activeNet,
-        '--cpu', String(cpu)], { stdio: 'ignore', windowsHide: true });
-      liveChildren.push(c);
-      let settled = false;
-      const done = () => { if (settled) return; settled = true; running--; };
-      c.on('close', (code, signal) => { done(); if (code !== 0 && code !== null) errors.push({ lane: k, code, signal }); });
-      c.on('error', err => { done(); errors.push({ lane: k, error: String(err.message || err) }); });
-    }
-    let lastProgressWrite = 0;
-    while (running > 0) {
-      await sleep(250);
-      refreshLaneTelemetry();
-      const snap = laneSnapshots();
-      publish({ phase: 'selfplay', lanesActive: running, jobs: { ...statusData.jobs, tritium: { state: 'selfplay', lanes, activeLanes: running, batchSec: seconds } } });
-      if (Date.now() - lastProgressWrite > 1500) { lastProgressWrite = Date.now(); persistProgress(); }
+    for (let k = 0; k < wanted && canSpawnLane(end - now); ++k) {
+      if (pool.has(k) || laneError) continue;
+      const child = spawn(process.execPath, [scriptPath, '--child-lane', '--lane-id', String(k),
+        '--minutes', String((end - now) / 60000), '--engine', engine, '--dir', join(dir, 'lane' + k),
+        '--status', join(dir, 'lane' + k + '.json'), '--net', activeNet, '--cpu', String(cpu)],
+        { stdio: ['ignore', 'ignore', 'ignore', 'ipc'], windowsHide: true });
+      pool.set(k, { child, enabled: true });
+      child.on('error', e => { laneError = e; });
+      child.on('close', code => {
+        pool.delete(k);
+        if (code !== 0 && Date.now() < end) laneError = new Error('lane ' + k + ' exited ' + code);
+      });
     }
     refreshLaneTelemetry();
-    persistProgress();
-    liveChildren = [];
-    publish({ phase: 'selfplay-burst-complete', lanesActive: 0, lastLaneErrors: errors.length ? errors : null,
-      jobs: { ...statusData.jobs, tritium: { state: errors.length ? 'lane-errors' : 'burst-complete', lanes } } });
-    return errors;
+    let active = 0;
+    for (const k of pool.keys()) if (laneStates.get(k) === 'running') active++;
+    publish({ lanesActive: active, controller: { ...demand, lanes: wanted, stage } });
+  }
+  function stopPool() {
+    clearInterval(ticker);
+    for (const { child } of pool.values()) child.kill();
   }
 
   // ------------------------------------------------------------------- gpu cycle
@@ -484,12 +509,11 @@ async function runParent() {
       '--depth', String(cycleDepth), '--epochs', String(meta.epochs), '--lr', String(meta.lr), '--label-limit', String(labelLimit),
       '--train-seed', String(trainSeed), '--seed', String(matchSeed), '--val-games', String(valGames),
       '--val-movetime', String(valMovetime), '--val-max-plies', String(valMaxPlies), '--status', livePath,
-      '--device', arg('device', 'auto')];
+      '--device', arg('device', 'auto'), '--cuda-graph', arg('cuda-graph', gpuBudget >= 90 ? '1' : '0')];
     if (arg('vram-fraction', '')) args.push('--vram-fraction', arg('vram-fraction', ''));
     publish({ phase: 'gpu-cycle', gpuCycle: 'running', cycle: { stage: 'starting', runs: runs.map(r => r.rel) },
       jobs: { ...statusData.jobs, tritium: { state: 'gpu-cycle', stage: 'starting', pendingRuns: runs.length } } });
     const cycleT0 = Date.now();
-    startOverlapLanes();
     const result = await new Promise(resolve => {
       const c = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
       liveChildren = [c];
@@ -515,7 +539,6 @@ async function runParent() {
       c.on('error', err => { if (!alive) return; alive = false; clearInterval(timer); resolve({ code: -1, tail: String(err.message || err) }); });
       c.on('close', (code, signal) => { if (!alive) return; alive = false; clearInterval(timer); resolve({ code, signal, tail }); });
     });
-    stopOverlapLanes();
     liveChildren = [];
     try { appendFileSync(join(cycleDir, 'cycle-worker.log'), `\n=== ${new Date().toISOString()} runs=${runs.length} code=${result.code} wallMs=${Date.now() - cycleT0} ===\n${result.tail}\n`); } catch {}
     const report = readJson(join(cycleDir, 'cycle-report.json'), null);
@@ -542,10 +565,14 @@ async function runParent() {
         jobs: { ...statusData.jobs, tritium: { state: 'cycle-complete', decision: report.decision, championId: registry?.championId || null } },
         model: { championId: registry?.championId || null, activeNet } });
       persistProgress();
-      try { hpRecord(cycleDir, { accepted: report.validation?.accepted, decision: report.validation?.decision || report.decision,
-        score: report.validation?.score, elo: report.validation?.elo, trainLoss: report.trainer?.trainLoss,
-        valLoss: report.trainer?.valLoss, durationSec: report.durationSec }); } catch {}
-      const sp = runFusionSync('push');
+      // A skipped batch (e.g. only test positions) is not a lost match.
+      const gate = report.validation?.gate;
+      if (gate && Number.isFinite(gate.score)) {
+        hpRecord(cycleDir, { accepted: gate.accepted, decision: report.decision,
+          score: gate.score, elo: gate.elo, trainLoss: report.trainer?.trainLoss,
+          valLoss: report.trainer?.valLoss, durationSec: report.durationSec });
+      }
+      const sp = await runFusionSync('push', selectedTargets);
       if (sp) publish({ sync: { ...(statusData.sync || {}), enabled: true, lastPush: sp } });
       return { ok: true, report };
     }
@@ -646,58 +673,51 @@ async function runParent() {
   // ---------------------------------------------------------------------- main
   const initialStatusPatch = { jobs: { ...statusData.jobs, tritium: { state: 'starting', lanes } }, model: { championId: registry.championId, activeNet } };
   publish(initialStatusPatch, true);
-  startBackground('deuterium');
-  startBackground('xenon');
+  if (targetSet.has('deuterium')) startBackground('deuterium');
+  if (targetSet.has('xenon')) startBackground('xenon');
   publish({});
-  if (syncOn) {
-    const sp = runFusionSync('pull');
-    if (sp) {
-      const rv = consumeIncomingTritium();
-      const regNow = readJson(join(stateDir, 'registry.json'), null);
-      publish({ sync: { ...(statusData.sync || {}), enabled: true, lastPull: sp, ...(rv ? { lastRemoteValidation: rv } : {}) },
-        ...(regNow ? { model: { championId: regNow.championId || null, activeNet } } : {}) });
+  regulate();
+  const ticker = setInterval(regulate, 350);
+  let nextPull = 0;
+  async function refreshRemote(initial) {
+    publish({ phase: 'sync-pull' });
+    const sp = await runFusionSync('pull', selectedTargets);
+    nextPull = Date.now() + 300000;
+    if (!sp) return;
+    let rv = null;
+    if (sp.ok && Date.now() < end && targetSet.has('tritium')) {
+      publish({ phase: 'remote-validation' });
+      rv = await consumeIncomingTritium();
+      registry = readJson(join(stateDir, 'registry.json'), registry);
     }
+    publish({ sync: { ...statusData.sync, enabled: true, lastPull: sp, lastRemoteValidation: rv },
+      model: { championId: registry.championId, activeNet } });
   }
   persistProgress();
 
   try {
-    if (!gpuCycleOn) {
-      // Data-generation-only mode: one long self-play burst; no Python needed.
-      const remaining = Math.max(0.05, (end - Date.now()) / 1000);
-      await runLaneBatch(remaining);
-      stopBackgroundJobs();
-      persistProgress();
-      publish({ state: 'completed', phase: 'completed', reason: gpuCycleOn ? 'time limit reached' : 'self-play data generation only (no python / GPU cycle disabled)',
-        gpuCycle: gpuCycleOn ? 'idle' : 'disabled', lanesActive: 0,
-        jobs: { ...statusData.jobs, tritium: { state: 'completed', lanes } } }, true);
-      process.exit(0);
-    }
-
-    // Resource-aware loop: self-play burst -> GPU label/train/validate -> repeat.
-    for (;;) {
-      const pending = pendingRuns();
-      if (pending.length) {
-        if (end - Date.now() <= 2000) break;
+    if (syncOn) await refreshRemote(true);
+    while (Date.now() < end) {
+      if (syncOn && Date.now() >= nextPull && end - Date.now() > 90000) await refreshRemote(false);
+      if (laneError) throw laneError;
+      // Keep producing resumable games when there is insufficient time for
+      // another measured cycle. Do not truncate a validation to fit the tail.
+      const reserve = Math.max(cycleReserveSec, statusData.lastCycle?.durationSec || 0);
+      const pending = gpuCycleOn && end - Date.now() > reserve * 1000 ? pendingRuns() : [];
+      if (pending.length && end - Date.now() > reserve * 1000) {
         const result = await processCycle(pending);
+        if (!result.ok) throw new Error(result.error);
         markProcessed(pending);
-        persistProgress();
-        if (Date.now() >= end) break;
-        continue;
+      } else {
+        publish({ phase: 'selfplay', gpuCycle: gpuCycleOn ? 'idle' : 'disabled',
+          jobs: { ...statusData.jobs, tritium: { state: 'selfplay', lanes } } });
+        await sleep(Math.min(batchSec * 1000, Math.max(0, end - Date.now())));
       }
-      const rem = end - Date.now();
-      if (rem < 800) break;
-      let burstMs = Math.min(batchSec * 1000, rem);
-      if (rem > 2000) {
-        const reserve = Math.min(cycleReserveSec * 1000, rem - 1000);
-        burstMs = Math.min(burstMs, Math.max(1000, rem - reserve));
-      }
-      await runLaneBatch(burstMs / 1000);
-      const runCount = pendingRuns().length;
-      publish({ phase: 'selfplay-burst-complete', pendingRuns: runCount });
-      // If there is no time for a cycle, loop exits and pending runs remain on
-      // disk for the next resumed session.
-      if (Date.now() >= end - 2000 && pendingRuns().length) break;
+      persistProgress();
     }
+    clearInterval(ticker);
+    while (pool.size) await sleep(100);
+    if (laneError) throw laneError;
     refreshLaneTelemetry();
     const pendingAtEnd = pendingRuns().length;
     stopBackgroundJobs();
@@ -706,8 +726,8 @@ async function runParent() {
       jobs: { ...statusData.jobs, tritium: { state: 'completed', lanes, championId: registry?.championId || null } } }, true);
     process.exit(0);
   } catch (e) {
+    stopPool();
     for (const c of liveChildren) { try { c.kill(); } catch {} }
-    stopOverlapLanes();
     stopBackgroundJobs();
     persistProgress();
     publish({ state: 'error', phase: 'error', message: String(e && e.stack || e), lastError: String(e && e.message || e) }, true);
