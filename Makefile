@@ -114,6 +114,7 @@ ifeq ($(OS),Windows_NT)
 	TESTEXE13 := tritium_draw_policy.exe
 	TESTEXE14 := tritium_move_prior.exe
 	TESTEXE15 := tritium_humanlike.exe
+	TESTEXE16 := tritium_tt_mate_score.exe
 else
 	TESTEXE := tritium_test
 	TESTEXE2 := tritium_invariants
@@ -130,9 +131,10 @@ else
 	TESTEXE13 := tritium_draw_policy
 	TESTEXE14 := tritium_move_prior
 	TESTEXE15 := tritium_humanlike
+	TESTEXE16 := tritium_tt_mate_score
 endif
 
-test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp tests/game_record_selftest.cpp tests/probe_selftest.cpp tests/weakness_analysis_selftest.cpp tests/strategy_selftest.cpp tests/evaluator_heads_selftest.cpp tests/fen_validation_selftest.cpp tests/nnue_incremental_parity_selftest.cpp tests/draw_policy_selftest.cpp tests/move_prior_selftest.cpp tests/humanlike_selftest.cpp
+test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invariants.cpp tests/opponent_store_selftest.cpp tests/weakness_selftest.cpp tests/prediction_selftest.cpp tests/game_record_selftest.cpp tests/probe_selftest.cpp tests/weakness_analysis_selftest.cpp tests/strategy_selftest.cpp tests/evaluator_heads_selftest.cpp tests/fen_validation_selftest.cpp tests/nnue_incremental_parity_selftest.cpp tests/draw_policy_selftest.cpp tests/move_prior_selftest.cpp tests/humanlike_selftest.cpp tests/tt_mate_score_selftest.cpp
 	g++ $(FLAGS) -Isrc tests/evaluator_selftest.cpp $(TESTOBJS) -o $(TESTEXE)
 	./$(TESTEXE)
 	g++ $(FLAGS) -Isrc tests/position_invariants.cpp $(TESTOBJS) -o $(TESTEXE2)
@@ -163,6 +165,8 @@ test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invar
 	./$(TESTEXE14)
 	g++ $(FLAGS) -Isrc tests/humanlike_selftest.cpp $(TESTOBJS) -o $(TESTEXE15)
 	./$(TESTEXE15)
+	g++ $(FLAGS) -Isrc tests/tt_mate_score_selftest.cpp $(TESTOBJS) -o $(TESTEXE16)
+	./$(TESTEXE16)
 
 clean:
 	rm -f $(OBJS) $(OBJS:.o=.d)
