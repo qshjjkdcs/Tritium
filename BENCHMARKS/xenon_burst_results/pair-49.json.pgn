@@ -1,0 +1,44 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "49.1"]
+[White "old"]
+[Black "new"]
+[Result "1-0"]
+[ECO "C45"]
+[TimeControl "10+0.1"]
+[Termination "checkmate"]
+
+1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Qh4 5. Nc3 Bb4 6. Be2 Qxe4 7. Nb5 Bxc3+
+8. bxc3 Kd8 9. O-O Nf6 10. Bg5 d6 11. Qd2 Qe7 12. Rfe1 h6 13. Bh4 Bd7 14. Bf1 Qf8
+15. c4 Kc8 16. a4 a6 17. Bxf6 gxf6 18. Nc3 Be6 19. Nd5 Ne5 20. Qc3 Nd7 21. a5 Rg8
+22. g3 f5 23. Bg2 Nc5 24. Rad1 Qg7 25. Qb4 Qf8 26. Nf4 Rb8 27. Bd5 b5 28. Rxe6 fxe6
+29. Nxe6 Nxe6 30. Bxe6+ Kb7 31. cxb5 axb5 32. Bxg8 Qxg8 33. Qxb5+ Ka7 34. Qxf5 Qc4
+35. Qh7 Rb2 36. Qxh6 Qxc2 37. Qe3+ Ka6 38. Qf3 Kxa5 39. h4 Kb6 40. h5 Rb1 41. Rxb1+ Qxb1+
+42. Kg2 Qh7 43. g4 c5 44. g5 c4 45. g6 Qg8 46. Qf7 Qc8 47. f3 c3 48. g7 c2 49. g8=Q Qxg8+
+50. Qxg8 c1=Q 51. Qb8+ Ka5 52. Qa7+ Kb5 53. Qb7+ Ka4 54. Qa6+ Kb3 55. Qb6+ Ka2
+56. Qxd6 Qg5+ 57. Kh1 Kb3 58. Qg6 Qd2 59. Kg1 Ka3 60. Qf6 Kb3 61. Qf5 Kb4 62. f4 Qe1+
+63. Kg2 Qh4 64. Qg5 Qe1 65. Kh3 Qh1+ 66. Kg4 Kb3 67. Qe5 Qh2 68. Kg5 Qg2+ 69. Kh6 Qc6+
+70. Kg7 Qg2+ 71. Kh7 Qb7+ 72. Kg6 Qg2+ 73. Qg5 Qe4+ 74. Qf5 Qg2+ 75. Kh6 Qc6+ 76. Qg6 Qc1
+77. Qf7+ Kb4 78. Kh7 Qc6 79. f5 Qe4 80. Kg7 Qg2+ 81. Qg6 Qb7+ 82. Kh6 Qc8 83. f6 Qh8+
+84. Kg5 Kc3 85. Qg7 Qd8 86. Kh6 Kb3 87. f7 Qd6+ 88. Kh7 Qh2 89. h6 Qf4 90. Kg8 Kc2
+91. f8=Q Qc4+ 92. Kh8 Kb3 93. Qf3+ Kc2 94. Qf2+ Kd3 95. Qgg3+ Ke4 96. Qff4+ Kd5
+97. Qd6+ Ke4 98. Qgf4# 1-0
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "49.2"]
+[White "new"]
+[Black "old"]
+[Result "1/2-1/2"]
+[ECO "C45"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. e4 e5 2. Nf3 Nc6 3. d4 exd4 4. Nxd4 Qh4 5. Nc3 Bb4 6. Be2 Qxe4 7. Nb5 Bxc3+
+8. bxc3 Kd8 9. O-O Nf6 10. Bg5 d6 11. Bxf6+ gxf6 12. Bf3 Qc4 13. Rb1 Qc5 14. Re1 Ne5
+15. Nd4 Re8 16. Bxb7 Bxb7 17. Rxb7 Kd7 18. Rb1 Qxc3 19. Re3 Qc4 20. c3 Rab8 21. h3 c5
+22. Nf5 Rxb1 23. Qxb1 Kc7 24. Ng7 Rb8 25. Qf5 Qxa2 26. Qxf6 Qc4 27. f4 Nd7 28. Re7 Kc6
+29. Qf5 Rb7 30. Rxf7 Nb6 31. Rxb7 Kxb7 32. Ne6 Kc6 33. Nd8+ Kc7 34. Ne6+ Kc6 35. Nd8+ Kc7
+36. Ne6+ Kc6 1/2-1/2

@@ -1,0 +1,45 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "31.1"]
+[White "new"]
+[Black "old"]
+[Result "1/2-1/2"]
+[ECO "E10"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 Nf6 2. c4 e6 3. Nf3 c5 4. d5 b5 5. Bg5 exd5 6. cxd5 h6 7. Bh4 d6 8. e4 a6
+9. Bd3 Be7 10. a4 O-O 11. Bg3 c4 12. Bc2 Nh5 13. axb5 Bf6 14. Nbd2 Bxb2 15. Ra2 Nxg3
+16. hxg3 Bc3 17. O-O Bd7 18. bxa6 Nxa6 19. Qe2 Bb5 20. Nb1 Ba5 21. Ba4 Bxa4 22. Rxa4 Nc5
+23. Rxc4 Re8 24. Na3 Bb6 25. Nb5 Qd7 26. Nc3 f5 27. Qc2 fxe4 28. Nxe4 Nxe4 29. Rxe4 Rxe4
+30. Qxe4 Bc5 31. Ne1 Qe8 32. Qf3 Qf7 33. Nd3 Qxf3 34. gxf3 Bd4 35. Rd1 g5 36. f4 g4
+37. Ne1 Bc5 38. Kf1 h5 39. Rd2 Ra4 40. Nd3 Bd4 41. Nb2 Bxb2 42. Rxb2 Ra5 43. Rb6 Rxd5
+44. Rb7 Rd4 45. Rd7 Rd2 46. Ra7 Rd5 47. Re7 Rd2 48. Rb7 Rd5 49. Rd7 Rd2 50. Ra7 Rd5
+51. Ke2 h4 52. gxh4 Rh5 53. Ke3 d5 54. f5 Rxf5 55. Ra4 Re5+ 56. Kf4 Re2 57. Kg3 Rd2
+58. Rxg4+ Kh7 59. Rg5 d4 60. Rd5 Kg6 61. f3 d3 62. h5+ Kh6 63. f4 Re2 64. Kg4 Rg2+
+65. Kf5 d2 66. Ke4 Re2+ 67. Kf3 Rh2 68. Ke3 Kg7 69. Rxd2 Rxh5 70. Ra2 Rb5 71. Ke4 Kg6
+72. Ra7 Rb4+ 73. Kf3 Rb1 74. Kg4 Rb6 75. Ra1 Kf6 76. Kf3 Kg6 77. Kg4 Kf6 78. Ra7 Kg6
+79. Ra5 Kf6 80. Ra7 Kg6 1/2-1/2
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "31.2"]
+[White "old"]
+[Black "new"]
+[Result "1/2-1/2"]
+[ECO "E10"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 Nf6 2. c4 e6 3. Nf3 c5 4. d5 b5 5. Bg5 exd5 6. cxd5 h6 7. Bh4 d6 8. e4 a6
+9. Bd3 Be7 10. a4 b4 11. Qe2 O-O 12. Bg3 Re8 13. O-O Bf8 14. Qc2 b3 15. Qc4 Nbd7
+16. Nbd2 Rb8 17. Ra3 Rb4 18. Qc1 Nh5 19. Rxb3 Rxa4 20. Qc2 Nxg3 21. hxg3 g6 22. Nc4 Rb4
+23. Nfd2 Rxb3 24. Qxb3 Ne5 25. Nxe5 Rxe5 26. Ra1 Re7 27. Qc2 Ra7 28. Nc4 a5 29. Qd2 a4
+30. b3 Bd7 31. bxa4 Rxa4 32. Rb1 h5 33. Qc3 Bg4 34. Qd2 Bd7 35. Bf1 h4 36. gxh4 Qxh4
+37. Rb8 Rb4 38. Rxb4 cxb4 39. Nb6 Bh6 40. Qe1 Bg4 41. g3 Qg5 42. Qxb4 Qc1 43. Qc4 Qe1
+44. Qd3 Bh3 45. Qe2 Qb1 46. Qd3 Qxb6 47. Bxh3 Bg7 48. Bf1 Bd4 49. Qc2 Be5 50. Kg2 Qa5
+51. Qd3 Qb4 52. Qc2 Kg7 53. Kh2 Qe1 54. Kg1 Bd4 55. Qe2 Qb4 56. Kg2 Qb1 57. Qf3 Qb2
+58. Qe2 Qb1 59. f4 Qa1 60. Qd3 Bf6 61. Qe2 Qc3 62. Qb5 Qd4 63. Qe2 Qc3 64. Qb5 Qd4
+65. Qd3 Qb2+ 66. Qe2 Qc3 1/2-1/2

@@ -1,0 +1,38 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "27.1"]
+[White "old"]
+[Black "new"]
+[Result "1/2-1/2"]
+[ECO "A00"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. b4 c6 2. Bb2 a5 3. b5 cxb5 4. e4 b4 5. a3 Nf6 6. e5 Nd5 7. axb4 Nxb4 8. Nf3 N8c6
+9. c3 Na6 10. d4 d5 11. exd6 exd6 12. d5 Ne5 13. Bb5+ Bd7 14. Bxd7+ Nxd7 15. Qd4 f6
+16. O-O Be7 17. Qd1 O-O 18. Nd4 Ndc5 19. c4 f5 20. Nc3 Bf6 21. Ne6 Nxe6 22. dxe6 Re8
+23. Qd5 Qe7 24. Rxa5 Qxe6 25. Qxe6+ Rxe6 26. Rxf5 Rc8 27. Nd1 Rxc4 28. Bxf6 Rxf6
+29. Rxf6 gxf6 30. Ne3 Rb4 31. Nf5 d5 32. Ne7+ Kf7 33. Nxd5 Rd4 34. Nb6 Nc5 35. g3 Rb4
+36. Nd5 Rb2 37. Nf4 Ne4 38. Nd3 Rb3 39. Rd1 b5 40. Nf4 Rb2 41. Rd7+ Kg8 42. Nd5 f5
+43. f3 Rb1+ 44. Kg2 Rb2+ 45. Kh1 Rb1+ 46. Kg2 Rb2+ 47. Kh1 Rb1+ 48. Kg2 1/2-1/2
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "27.2"]
+[White "new"]
+[Black "old"]
+[Result "1/2-1/2"]
+[ECO "A00"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. b4 c6 2. Bb2 a5 3. b5 cxb5 4. e4 b4 5. a3 Nf6 6. e5 Nd5 7. axb4 Nxb4 8. Na3 N8c6
+9. Nf3 d5 10. exd6 exd6 11. h4 d5 12. h5 d4 13. Bc4 Bf5 14. O-O Be7 15. c3 dxc3
+16. dxc3 Nd3 17. Qe2 O-O 18. Rfd1 Nf4 19. Bxf7+ Rxf7 20. Rxd8+ Rxd8 21. Qe3 Bg4
+22. Nd4 Rd5 23. Nac2 h6 24. Nxc6 bxc6 25. Nd4 Bd7 26. Ba3 Bxa3 27. Rxa3 Rg5 28. Rb3 Rf8
+29. Rb7 Rxg2+ 30. Kh1 Bh3 31. Ne2 Nxe2 32. Qxe2 Rg5 33. Qc4+ Kh7 34. Qd3+ Bf5 35. Qe2 a4
+36. f4 Rg4 37. Qe7 Rg8 38. Qe5 Bc2 39. Qe2 Rh4+ 40. Kg1 Bf5 41. Qe5 Rxh5 42. Qa5 Bg6
+43. Qxa4 Rf5 44. Kh2 Rf6 45. Qd4 Bf7 46. Rd7 Re8 47. Qd3+ Bg6 48. Qd4 Bf7 49. Qd3+ Bg6
+50. Qd4 Bf7 1/2-1/2

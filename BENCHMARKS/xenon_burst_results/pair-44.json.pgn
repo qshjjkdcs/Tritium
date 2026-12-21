@@ -1,0 +1,47 @@
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "44.1"]
+[White "new"]
+[Black "old"]
+[Result "1/2-1/2"]
+[ECO "A40"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 Nc6 2. c4 e5 3. dxe5 Nxe5 4. Nc3 Nxc4 5. e4 Nb6 6. a4 a5 7. Be3 Bb4 8. Bxb6 cxb6
+9. Qd4 Qf6 10. O-O-O Qxd4 11. Rxd4 d6 12. Bb5+ Kf8 13. f4 g6 14. Nf3 Be6 15. Ng5 Bb3
+16. Bc4 Bxc4 17. Rxc4 Bc5 18. Rd1 Ne7 19. Kc2 Kg7 20. Nf3 Rhe8 21. g4 Nc6 22. h4 Nb4+
+23. Kb3 Rad8 24. Nd5 h6 25. Nxb4 Bxb4 26. Rd5 Rc8 27. e5 Rc6 28. h5 dxe5 29. fxe5 Rxc4
+30. Kxc4 Rc8+ 31. Kd3 Rc1 32. hxg6 Kxg6 33. b3 Rc3+ 34. Ke4 Rxb3 35. Rb5 Rc3
+36. Rxb6+ Rc6 37. Rxb7 Rc4+ 38. Kd3 Rxg4 39. e6 f6 40. Nd4 Rg3+ 41. Ke4 h5 42. e7 Rg4+
+43. Kd3 Rg3+ 44. Ke4 Kf7 45. Nc6 Rg1 46. Kf3 Re1 47. Nxb4 axb4 48. Rxb4 Kxe7 49. a5 Ra1
+50. Rb7+ Ke6 51. Ra7 Ra3+ 52. Kg2 Kf5 53. a6 Kf4 54. Ra8 Ra2+ 55. Kh3 f5 56. Ra7 Ra4
+57. Rb7 Kg5 58. a7 Ra3+ 59. Kg2 h4 60. Rd7 Kg6 61. Rd6+ Kh5 62. Rd7 Kg4 63. Rg7+ Kf4
+64. Rc7 Kg5 65. Kh2 Kf6 66. Rc6+ Kg7 67. Rc7+ Kf6 68. Rc6+ Ke5 69. Rc7 Ke6 70. Rc6+ Kf7
+71. Rc7+ Kg6 72. Rc6+ Kf7 73. Rc5 Rxa7 74. Rxf5+ Kg6 75. Rf3 Kh5 76. Kh3 Ra1 77. Rf5+ Kg6
+78. Rf3 Kh5 79. Rc3 Ra4 80. Rc5+ Kg6 81. Rc3 Kf5 82. Rc5+ Kg6 83. Rc3 Kg5 84. Rf3 Kh5
+85. Rc3 Kg5 86. Rb3 Kh5 87. Rc3 Kh6 88. Rb3 Kh5 89. Rb5+ Kh6 90. Rc5 Kg6 1/2-1/2
+
+[Event "Tritium pilot"]
+[Site "Local"]
+[Date "????.??.??"]
+[Round "44.2"]
+[White "old"]
+[Black "new"]
+[Result "1/2-1/2"]
+[ECO "A40"]
+[TimeControl "10+0.1"]
+[Termination "repetition"]
+
+1. d4 Nc6 2. c4 e5 3. dxe5 Nxe5 4. Nc3 Nxc4 5. e4 Nb6 6. a4 a5 7. Be3 Bb4 8. Bxb6 cxb6
+9. Bb5 Ne7 10. Ne2 O-O 11. O-O d6 12. Nf4 Nc6 13. Nfd5 Bc5 14. Kh1 f5 15. f4 Kh8
+16. Qh5 g6 17. Qe2 Be6 18. exf5 Bxf5 19. Qd2 Qd7 20. h3 Qg7 21. Rae1 Rae8 22. g4 Be6
+23. Kh2 Bf7 24. Rd1 Re6 25. Qg2 Bg8 26. Rd2 Nd4 27. Qg3 Rd8 28. Bd3 Nc6 29. Bb5 Nd4
+30. Qd3 Nc6 31. g5 Ne7 32. Bc4 Nf5 33. Ne4 Ree8 34. Nef6 Bxd5 35. Nxd5 Ne3 36. Rf3 Nxd5
+37. Qxd5 Re3 38. b3 Rf8 39. Rdf2 Ree8 40. Rf1 Rf5 41. Qd2 d5 42. Bxd5 Bb4 43. Qd1 Rd8
+44. Rd3 Bd6 45. Kh1 Rdf8 46. Bg2 Bxf4 47. Rd7 Qc3 48. Rd3 Qc5 49. h4 h6 50. Rd5 Rxd5
+51. Qxd5 hxg5 52. hxg5 Kg7 53. Qxc5 bxc5 54. Bxb7 Rh8+ 55. Kg2 Rh2+ 56. Kf3 Bxg5
+57. Ba6 Bf6 58. Bc4 Rh3+ 59. Ke4 Rh8 60. Kf3 Rd8 61. Re1 g5 62. Re6 Rd4 63. Kg3 g4
+64. Be2 Bg5 65. Rc6 Be7 66. Bxg4 Rd3+ 67. Kf4 Rxb3 68. Rc7 Kf8 69. Kf5 Rb4 70. Rc8+ Kg7
+71. Rc7 Kf8 72. Rc8+ Kg7 73. Rc7 Kf8 1/2-1/2
