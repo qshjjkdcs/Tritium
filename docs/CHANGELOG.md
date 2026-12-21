@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-21 — v0.1.37 to v0.1.46 (Xenon, net89, synthwave homes, plugins page)
+- v0.1.37: Xenon standalone sub-engine home (red theme) + upstream net89perm.bin embedded network.
+- v0.1.38: Xenon synthwave mark (neon glow, cyan/magenta fringe, wobbling circumference).
+- v0.1.39: Xenon Mode UCI option (Normal/Boost/Maximum), attachment gate, compliance clamps.
+- v0.1.40: first bounded Xenon burst (unstable search -> 1.5x/2.0x optimum, maxTime bound).
+- v0.1.41: Xenon Mode persisted in tritium-settings.txt. v0.1.42: Tritium synthwave ring+bright eyes, cyan/purple ribbon wave, Xenon subtitle "FOR TRITIUM".
+- v0.1.43: Xenon live-game burst analyser (eval swing/instability/close game). v0.1.44: Xenon.exe entry point.
+- v0.1.45: Xenon no popup after attach, Settings placeholder (replaces Run check for Xenon), white rounded taskbar icon. v0.1.46: no Setup popup for ALL sub-engines; Settings link everywhere.
+- Repo layout (owner): main = source-only core Tritium; sub-engines on branches (deuterium, xenon, protium, helium, beryllium, boron, argon); builds only on GitHub Releases (Latest v0.1.46) with version-suffixed exe assets; main stripped of sub-engines; docs/REPO_LAYOUT_2026-12-21.md, docs/SUBENGINE_EXTRACTION_PLAN.md.
+- Evidence: Obsidian16 baseline frozen; 40g 100ms tie (50%) then net89 80g 51.25% (ns); Xenon burst pilot NEGATIVE (0W 96D 4L, -13.9 Elo) -> default Normal, do not promote.
+
 ## 2026-12-20 evening - GUI v2, icons, Deuterium attach GUI (v0.1.6 - v0.1.14)
 - Settings-app redesign of the native GUI (sidebar pages, no board, Inter font, DPI, dark/light, Elo slider drag).
 - Smiley app icon (dark/light, rounded tile, padded face, opaque backgrounds) with theme swap.
