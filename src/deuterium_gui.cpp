@@ -794,9 +794,32 @@ IMAGE_ICON,256,256,LR_SHARED);
       if(exeName.find(L"ada")!=wstring::npos) cmd+=L" --edition ada";
       else if(exeName.find(L"blackwell")!=wstring::npos) cmd+=L" --edition blackwell";
     }
+    wstring pyPath;
     wchar_t pyenv[1024];
     DWORD len=GetEnvironmentVariableW(L"FUSION_PYTHON",pyenv,1024);
-    if(fusGpu && len>0 && len<1024) cmd+=L" --python \""+wstring(pyenv)+L"\"";
+    if(len>0 && len<1024) pyPath=pyenv;
+    if(pyPath.empty()) {
+      HKEY envkey=nullptr;
+      if(RegOpenKeyExW(HKEY_CURRENT_USER,L"Environment",0,KEY_QUERY_VALUE,&envkey)==ERROR_SUCCESS) {
+        wchar_t buf[2048]; DWORD cb=sizeof(buf); DWORD type=0;
+        if(RegQueryValueExW(envkey,L"FUSION_PYTHON",nullptr,&type,reinterpret_cast<BYTE*>(buf),&cb)==ERROR_SUCCESS && (type==REG_SZ||type==REG_EXPAND_SZ)) pyPath.assign(buf);
+        RegCloseKey(envkey);
+      }
+    }
+    if(pyPath.empty()) {
+      auto pf=dir/L"fusion-python.txt";
+      HANDLE fh=CreateFileW(pf.c_str(),GENERIC_READ,FILE_SHARE_READ|FILE_SHARE_WRITE,nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+      if(fh!=INVALID_HANDLE_VALUE) {
+        char buf[2048]; DWORD got=0;
+        if(ReadFile(fh,buf,sizeof(buf)-1,&got,nullptr) && got>0) {
+          buf[got]=0; std::string s(buf); while(!s.empty() && (s.back()=='\r'||s.back()=='\n'||s.back()==' ')) s.pop_back();
+          int wn=MultiByteToWideChar(CP_UTF8,0,s.c_str(),int(s.size()),nullptr,0);
+          if(wn>0){ wchar_t wb[2048]; MultiByteToWideChar(CP_UTF8,0,s.c_str(),int(s.size()),wb,wn); pyPath.assign(wb,size_t(wn)); }
+        }
+        CloseHandle(fh);
+      }
+    }
+    if(fusGpu && !pyPath.empty()) cmd+=L" --python \""+pyPath+L"\"";
 
     // A dedicated job makes Pause, Stop, closing the GUI and the session limit
     // apply to the worker's entire subprocess tree as well as the parent.
