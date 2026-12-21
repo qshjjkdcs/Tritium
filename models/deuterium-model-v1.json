@@ -1,0 +1,94 @@
+{
+  "schema": "deuterium-model-package",
+  "version": "deuterium-model-1",
+  "createdAt": "2026-12-21T03:16:10.063Z",
+  "task": "mistake category probability (softmax logistic regression)",
+  "featureDefs": [
+    "rating/2400",
+    "isBlitz",
+    "isRapid",
+    "phaseMiddlegame",
+    "phaseEndgame",
+    "evalBefore/400",
+    "timeLeftFraction"
+  ],
+  "categories": [
+    "none",
+    "tactical",
+    "positional",
+    "opening"
+  ],
+  "weights": [
+    [
+      0.012957140359152549,
+      -0.019981705155750182,
+      0.015305340209710087,
+      0.05463802227133221,
+      -0.00450559455864951,
+      -0.00014287924410071468,
+      0.029937128861953443
+    ],
+    [
+      0.0672986352482262,
+      0.05239816344589663,
+      0.023051854455616663,
+      0.011984533812128237,
+      0.07452229115862016,
+      -0.0038499306406837583,
+      0.03815402121100537
+    ],
+    [
+      -0.002488454569897411,
+      0.008221886262176742,
+      -0.008359556470163874,
+      0.017874947541114756,
+      -0.008664303291403472,
+      -0.0004698971673238985,
+      -0.0001678270559700195
+    ],
+    [
+      -0.07776732103748134,
+      -0.04063834455232319,
+      -0.029997638195162865,
+      -0.08449750362457517,
+      -0.061352393308567225,
+      0.0044627070521083756,
+      -0.06792332301698878
+    ]
+  ],
+  "bias": [
+    0.043068583398877196,
+    0.0925443844409726,
+    -0.003757338876061033,
+    -0.1318556289637887
+  ],
+  "calibration": {
+    "softmax": true,
+    "trainingLoss": 1.3365842354405766
+  },
+  "compatibility": {
+    "engine": "Tritium Fusion",
+    "minVersion": "0.1.53",
+    "featureDefsVersion": "v1"
+  },
+  "validation": {
+    "split": "80/20 holdout",
+    "validation": {
+      "loss": 1.3336937123622727,
+      "accuracy": 0.35625
+    },
+    "training": {
+      "loss": 1.3365842354405766,
+      "accuracy": 0.340625
+    },
+    "rows": 4000,
+    "trainRows": 3200,
+    "valRows": 800
+  },
+  "provenance": {
+    "kind": "simulated",
+    "note": "SIMULATED calibration data only - not genuine human games. For initial testing per owner spec.",
+    "generator": "tools/deuterium_pipeline.mjs",
+    "seed": 20261221
+  }
+}
