@@ -19,7 +19,7 @@ mkdirSync(out, { recursive: true });
 
 const modules = new Set();
 const entries = [
-  'tools/fusion_worker.mjs', 'tools/fusion_cycle.mjs', 'tools/fusion_validate.mjs',
+  'tools/fusion_worker.mjs', 'tools/fusion_control.mjs', 'tools/fusion_cycle.mjs', 'tools/fusion_validate.mjs',
   'tools/fusion_label_search.mjs', 'tools/fusion_registry.mjs', 'tools/selftrain.mjs',
   'tools/fusion_sync.mjs', 'tools/fusion_meta_pipeline.mjs'
 ];
