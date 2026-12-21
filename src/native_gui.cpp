@@ -360,7 +360,7 @@ struct Desktop {
     text(dc,font,P.muted,x,y+48,w,24,count?L"Select a plugin to open it or change its attachment.":
       L"No plugins attached. Select a plugin to get started.");
     y+=90;
-    int row=std::clamp((clientH-y-30)/int(linkedPlugins.size()),64,82);
+    int row=std::clamp((clientH-y-24)/int(linkedPlugins.size()),44,82);
     card(dc,x,y,w,row*int(linkedPlugins.size()));
     int n=0;
     for (bool linked:{true,false}) for (size_t i=0;i<linkedPlugins.size();++i) {

@@ -6,6 +6,7 @@
 
 #include <iostream>
 #include <fstream>
+#include <vector>
 
 INCBIN(EmbeddedNNUE, EvalFile);
 
@@ -159,13 +160,11 @@ namespace NNUE {
     acc.reset(BLACK);
   }
 
-  void loadWeights() {
-    
-    Weights = (Net*) Util::allocAlign(sizeof(Net));
-    
+  static void installWeights(Net* rawContent) {
+    if (!Weights)
+      Weights = (Net*) Util::allocAlign(sizeof(Net));
+
     // dpbusd preprocessing:
-    Net* rawContent = new Net();
-    memcpy(rawContent, gEmbeddedNNUEData, sizeof(Net));
     memcpy(Weights, rawContent, sizeof(Net));
     for (int bucket = 0; bucket < OutputBuckets; bucket++)
       for (int i = 0; i < L1; i += 4)
@@ -174,8 +173,6 @@ namespace NNUE {
             Weights->L1WeightsAlt[bucket][i * L2
             + j * 4
             + k] = rawContent->L1Weights[bucket][i + k][j];
-    delete rawContent;
-
     // Init NNZ table
     memset(nnzTable, 0, sizeof(nnzTable));
     for (int i = 0; i < 256; i++) {
@@ -211,6 +208,40 @@ namespace NNUE {
         for (int j = 0; j < NumRegs; j++)
             ftBiases[i + j] = regs[PackusOrder[j]];
     }
+  }
+
+  bool loadWeights(const std::string& evalFile) {
+    static_assert(sizeof(Net) == 30905920, "unexpected NNUE file layout");
+
+    Net* rawContent = new Net();
+    if (evalFile.empty()) {
+      memcpy(rawContent, gEmbeddedNNUEData, sizeof(Net));
+    } else {
+      std::ifstream file(evalFile, std::ios::binary | std::ios::ate);
+      if (!file) {
+        std::cout << "info string EvalFile failed: cannot open " << evalFile << std::endl;
+        delete rawContent;
+        return false;
+      }
+      const auto size = file.tellg();
+      if (size != static_cast<std::streamoff>(sizeof(Net))) {
+        std::cout << "info string EvalFile failed: expected " << sizeof(Net)
+                  << " bytes, got " << size << " (" << evalFile << ")" << std::endl;
+        delete rawContent;
+        return false;
+      }
+      file.seekg(0, std::ios::beg);
+      if (!file.read(reinterpret_cast<char*>(rawContent), sizeof(Net))) {
+        std::cout << "info string EvalFile failed: could not read " << evalFile << std::endl;
+        delete rawContent;
+        return false;
+      }
+      file.close();
+      std::cout << "info string EvalFile loaded " << evalFile << std::endl;
+    }
+    installWeights(rawContent);
+    delete rawContent;
+    return true;
   }
 
   Score evaluate(Position& pos, Accumulator& accumulator) {
