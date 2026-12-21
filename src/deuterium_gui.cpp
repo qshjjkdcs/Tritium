@@ -262,7 +262,25 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     }
   }
 
-  ULONGLONG lastPose=0;
+  void fusionMark(HDC dc,int x,int y,int size,ULONGLONG now) {
+const double cx=x+size*.5,cy=y+size*.5,R=size*.30;
+const double dx=double(gazeX)*size*.085,dy=double(gazeY)*size*.065;
+const COLORREF green=RGB(90,245,160),light=RGB(205,255,225);
+auto dot=[&](double ptx,double pty,int rr,COLORREF col){ box(dc,int(ptx-rr),int(pty-rr),rr*2,rr*2,col,rr); };
+auto edge=[&](double ax,double ay,double bx,double by,COLORREF col,int thick){
+const int N=std::max(4,int(std::hypot(bx-ax,by-ay)/(thick*.30)));
+for(int i=0;i<=N;++i){ double u=double(i)/N; dot(ax+(bx-ax)*u,ay+(by-ay)*u,std::max(1,thick/2),col); }
+};
+const double px[6]={cx,cx+R*.866,cx+R*.866,cx,cx-R*.866,cx-R*.866};
+const double py[6]={cy-R,cy-R*.5,cy+R*.5,cy+R,cy+R*.5,cy-R*.5};
+const int w=std::max(2,int(size*.045));
+for(int i=0;i<6;++i) edge(px[i],py[i],px[(i+1)%6],py[(i+1)%6],green,w);
+edge(cx,cy,px[0],py[0],green,w); edge(cx,cy,px[2],py[2],green,w); edge(cx,cy,px[4],py[4],green,w);
+const int ew=std::max(3,int(size*.055)),eh=std::max(5,int(size*.115));
+const int ey=int(cy+size*.066+dy);
+for(int s:{-1,1}) box(dc,int(cx+s*size*.060+dx)-ew/2,ey-eh/2,ew,eh,light,ew/2);
+}
+ULONGLONG lastPose=0;
   void splash(HDC dc,int w,int h) {
     int span=std::min({h-TOP,int(w*.69),960});
     int size=int(span*.235),cx=w/2,cy=(h+TOP)/2;
@@ -281,6 +299,8 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     int iconY=y+int(std::round(size*(.07*gazeY+(motion?.04*std::sin(now*.002):0))));
     if (module && std::string(module->id)=="xenon") {
       xenonMark(dc,iconX,iconY,size,now);
+    } else if (module && std::string(module->id)=="fusion") {
+      fusionMark(dc,iconX,iconY,size,now);
     } else if (module) {
       const int side=int(size*Ui);
       if (!mark) mark=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(std::string(module->id)=="fusion" ? 11 : module->icon),

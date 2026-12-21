@@ -3,8 +3,11 @@
 // Usage: node tools/fusion_worker.mjs --minutes 30 --cpu 95 [--engine ./Tritium.exe]
 // Budget: CPU % is recorded (<=95). GPU training is a separate PyTorch path (not yet).
 import { writeFileSync, mkdirSync, readFileSync, existsSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { join, resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { spawnSync } from 'node:child_process';
 import { runCycle } from './selftrain.mjs';
+const scriptDir = dirname(fileURLToPath(import.meta.url));
 
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : d; };
 const minutes = Math.max(1, Number(arg('minutes', 30)));
@@ -14,6 +17,9 @@ const statusPath = resolve(arg('status', 'fusion-status.json'));
 const dir = resolve(arg('dir', 'fusion-runs'));
 const start = Date.now();
 const end = start + minutes * 60000;
+const python = arg('python', '');
+const gpuCycleOn = arg('gpu-cycle', '1') !== '0';
+let gpuCycleState = 'idle', gpuCycleLoss = null;
 
 const lanes = Math.max(1, Math.min(16, Number(arg('lanes', 1))));
 if (lanes > 1 && !process.argv.includes('--child-lane')) {
@@ -46,10 +52,22 @@ while (Date.now() < end) {
     games++;
     try { writeFileSync(progressPath, JSON.stringify({ games, dir })); } catch {}
     status({ state: 'running', job: 'tritium-selfplay', games, lastDir: run });
+    if (python && gpuCycleOn && gpuCycleState !== 'done') {
+      try {
+        const head = readFileSync(join(run, 'dataset.jsonl'), 'utf8').split('\n')[0];
+        if (head.includes('"split":"train"')) {
+          gpuCycleState = 'running';
+          status({ state: 'running', job: 'tritium-selfplay', games, lastDir: run, gpuCycle: gpuCycleState });
+          const c = spawnSync(process.execPath, [join(scriptDir, 'fusion_cycle.mjs'), '--run', run, '--engine', engine, '--python', python, '--outdir', join(dir, 'gpu-cycle')], { encoding: 'utf8' });
+          if (c.status === 0) { gpuCycleState = 'done'; const m = /"losses":\[([^\]]*)\]/.exec(c.stdout || ''); gpuCycleLoss = m ? m[1] : ''; }
+          else { gpuCycleState = 'error'; console.error((c.stderr || '').slice(-300)); }
+        }
+      } catch (e) { gpuCycleState = 'error'; console.error(e); }
+    }
   } catch (e) {
     status({ state: 'error', message: String(e && e.message || e), games });
     process.exitCode = 1;
     break;
   }
 }
-status({ state: 'completed', job: 'tritium-selfplay', games, reason: 'time limit reached' });
+status({ state: 'completed', job: 'tritium-selfplay', games, reason: 'time limit reached', gpuCycle: gpuCycleState, gpuLoss: gpuCycleLoss });
