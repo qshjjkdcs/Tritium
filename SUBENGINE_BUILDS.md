@@ -1,20 +1,20 @@
 ﻿# Sub-engine builds
 
 Every sub-engine is developed on its own branch and has its own home screen and icon.
-The v0.1.63 release is one binary — the filename / argument picks the sub-engine.
+The v0.1.64 release is one binary — the filename / argument picks the sub-engine.
 
-| Sub-engine | Branch | Download (v0.1.63) | Launch |
+| Sub-engine | Branch | Download (v0.1.64) | Launch |
 | --- | --- | --- | --- |
-| Deuterium | [deuterium](https://github.com/qshjjkdcs/Tritium/tree/deuterium) | [Deuterium-0.1.63.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.63/Deuterium-0.1.63.exe) | Deuterium.exe |
-| Xenon | [xenon](https://github.com/qshjjkdcs/Tritium/tree/xenon) | [Xenon-0.1.63.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.63/Xenon-0.1.63.exe) | Xenon.exe |
-| Protium | [protium](https://github.com/qshjjkdcs/Tritium/tree/protium) | [Tritium-0.1.63.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.63/Tritium-0.1.63.exe) | Tritium.exe --subsystem protium |
-| Helium | [helium](https://github.com/qshjjkdcs/Tritium/tree/helium) | [Tritium-0.1.63.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.63/Tritium-0.1.63.exe) | Tritium.exe --subsystem helium |
-| Beryllium | [beryllium](https://github.com/qshjjkdcs/Tritium/tree/beryllium) | [Tritium-0.1.63.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.63/Tritium-0.1.63.exe) | Tritium.exe --subsystem beryllium |
-| Boron | [boron](https://github.com/qshjjkdcs/Tritium/tree/boron) | [Tritium-0.1.63.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.63/Tritium-0.1.63.exe) | Tritium.exe --subsystem boron |
-| Argon | [argon](https://github.com/qshjjkdcs/Tritium/tree/argon) | [Tritium-0.1.63.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.63/Tritium-0.1.63.exe) | Tritium.exe --subsystem argon |
+| Deuterium | [deuterium](https://github.com/qshjjkdcs/Tritium/tree/deuterium) | [Deuterium-0.1.64.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.64/Deuterium-0.1.64.exe) | Deuterium.exe |
+| Xenon | [xenon](https://github.com/qshjjkdcs/Tritium/tree/xenon) | [Xenon-0.1.64.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.64/Xenon-0.1.64.exe) | Xenon.exe |
+| Protium | [protium](https://github.com/qshjjkdcs/Tritium/tree/protium) | [Tritium-0.1.64.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.64/Tritium-0.1.64.exe) | Tritium.exe --subsystem protium |
+| Helium | [helium](https://github.com/qshjjkdcs/Tritium/tree/helium) | [Tritium-0.1.64.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.64/Tritium-0.1.64.exe) | Tritium.exe --subsystem helium |
+| Beryllium | [beryllium](https://github.com/qshjjkdcs/Tritium/tree/beryllium) | [Tritium-0.1.64.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.64/Tritium-0.1.64.exe) | Tritium.exe --subsystem beryllium |
+| Boron | [boron](https://github.com/qshjjkdcs/Tritium/tree/boron) | [Tritium-0.1.64.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.64/Tritium-0.1.64.exe) | Tritium.exe --subsystem boron |
+| Argon | [argon](https://github.com/qshjjkdcs/Tritium/tree/argon) | [Tritium-0.1.64.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.64/Tritium-0.1.64.exe) | Tritium.exe --subsystem argon |
 
 All builds: [Releases](https://github.com/qshjjkdcs/Tritium/releases).
 
-- Every exe is the same v0.1.63 binary (SHA-256 4DF9C20DC36034842E1C1C9C9E328FC0F2004FFB2E9C18FFF176C01C63E0AE1C).
+- Every exe is the same v0.1.64 binary (SHA-256 4DF9C20DC36034842E1C1C9C9E328FC0F2004FFB2E9C18FFF176C01C63E0AE1C).
 - Main is source-only core Tritium; the sub-engine code lives on the branch named above.
 - The GUI lists sub-engines under Configure settings → Plugins (attach → home / Settings).
