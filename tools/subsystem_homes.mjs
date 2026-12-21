@@ -14,19 +14,43 @@ const destination=resolve(output);
 mkdirSync(destination,{recursive:true});
 const save=(file,data)=>writeFileSync(join(destination,file),data);
 const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');
-const cards=[];
+const tritiumDownload=home.match(/href="([^"]+\/Tritium-[^"]+\.exe)"/)?.[1];
+if(!tritiumDownload) throw new Error('Missing canonical Tritium release link');
+save('deuterium.html',home.replace('<a class="back" href="#home">','<small><a href="index.html">All subsystems</a></small><a class="back" href="#home">'));
+save('deuterium.png',read('assets/icons/deuterium.png'));
+const cards=['<a href="deuterium.html"><img src="deuterium.png" alt=""><strong>Deuterium</strong><span>Adaptive chess training sub-engine</span></a>'];
 for(const [,id,name,word,tagline,check] of modules){
   const src=id+'.png';
   save(src,read('assets/icons/subsystems/'+src));
+  const direct=id==='xenon' || id==='fusion';
+  const download=direct?tritiumDownload.replace(/\/Tritium-/, '/'+name+'-'):tritiumDownload;
+  // Keep the native animated ring and cube on their web homes. The PNGs
+  // remain the static gallery thumbnails.
+  const logo=id==='xenon'?
+    '<svg class="logo" viewBox="0 0 200 200" aria-hidden="true"><g fill="none" stroke-linejoin="round" stroke-linecap="round">'+
+    '<path class="xenon-ring" stroke="#370016" stroke-width="22"/>'+
+    '<path class="xenon-ring" stroke="#780828" stroke-width="14"/>'+
+    '<path class="xenon-ring" stroke="#0096be" stroke-width="7" transform="translate(-2.8 0)"/>'+
+    '<path class="xenon-ring" stroke="#c81ea0" stroke-width="7" transform="translate(2.8 0)"/>'+
+    '<path class="xenon-ring" stroke="#ff405c" stroke-width="6"/>'+
+    '<path class="xenon-ring" stroke="#ffbeaa" stroke-width="2"/></g>'+
+    '<g id="eyes" fill="#ff5064"><rect x="73" y="72" width="15" height="32" rx="7.5"/><rect x="112" y="72" width="15" height="32" rx="7.5"/></g></svg>':
+    id==='fusion'?
+    '<svg class="logo" viewBox="0 0 200 200" aria-hidden="true">'+
+    '<path d="M100 27 163 63 163 137 100 173 37 137 37 63 100 27 M100 27 V100 M37 137 100 100 163 137" fill="none" stroke="#55ff99" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>'+
+    '<g id="eyes" fill="#baffd2"><rect x="79" y="109" width="13" height="24" rx="6.5"/><rect x="108" y="109" width="13" height="24" rx="6.5"/></g></svg>':
+    '<img class="logo" alt="" src="'+src+'">';
   let page=home
     .replace(/<title>.*?<\/title>/,'<title>'+name+' | Tritium</title>')
-    .replace(/<svg class="logo"[\s\S]*?<\/svg>/,'<img class="logo" alt="" src="'+src+'">')
+    .replace(/<svg class="logo"[\s\S]*?<\/svg>/,logo)
     .replaceAll('DEUTERIUM',word).replaceAll('Deuterium',name)
     .replace(/<p class="tagline">.*?<\/p>/,'<p class="tagline">'+escape(tagline)+'</p>')
     .replace(/<h2 id="get">[\s\S]*?(?=<a class="back")/,
       '<h2 id="get">Open '+name+'</h2><p>'+escape(check)+'</p>'+
-      '<p>Open Tritium.exe on Windows. In Configure settings, choose Plugins, then '+name+' and Attach.</p>'+
+      '<p>Open '+(direct?name+'.exe, then Attach. You can also open Tritium, choose Plugins and '+name+'.':'Tritium.exe on Windows. In Configure settings, choose Plugins, then '+name+' and Attach.')+'</p>'+
+      '<a class="primary" href="'+download+'" download>Download '+(direct?name:'Tritium')+' for Windows ↓</a>'+
       '<small>This offline check leaves playing settings unchanged.<br><a href="index.html">All subsystems</a></small>')
+    .replace("const wavePattern='deuterium';","const wavePattern='"+id+"';")
     .replaceAll('eyes.', 'eyes?.');
   if (id==='xenon') {
     page=page.replace('</style>', `h1{color:#ff5a5a}
@@ -35,11 +59,14 @@ for(const [,id,name,word,tagline,check] of modules){
 .primary:hover{background:#ff9090}
 .logo{filter:drop-shadow(0 0 28px #ff5a5a55)}
 a:focus-visible{outline-color:#ff5a5a}
-</style>`).replace("ctx.fillStyle='#fff'","ctx.fillStyle='#ff5a5a'")
+</style>`)
       .replace('This offline check leaves playing settings unchanged.',
         'Normal mode is available. Boost and Maximum are experimental.');
   }
-  if(/deuterium|practice\.html/i.test(page) || !page.includes('class="logo" alt=""')) throw new Error('Home template changed');
+  if (id==='fusion') {
+    page=page.replace('</style>', 'h1{color:#55ff99}.tagline{color:#96e6b4}.primary{background:#55ff99;color:#080808;border-color:#55ff99}</style>');
+  }
+  if(/deuterium|practice\.html/i.test(page.split('<script>')[0]) || !page.includes(logo)) throw new Error('Home template changed');
   save(id+'.html',page);
   cards.push('<a href="'+id+'.html"><img src="'+src+'" alt=""><strong>'+name+'</strong><span>'+escape(tagline)+'</span></a>');
 }

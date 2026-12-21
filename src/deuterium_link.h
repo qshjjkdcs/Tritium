@@ -4,6 +4,7 @@
 #include <string>
 #include <fstream>
 #include <filesystem>
+#include <cstdlib>
 #include "subsystems.h"
 
 namespace Deuterium {
@@ -23,29 +24,85 @@ inline std::filesystem::path stateFile(const Subsystems::Module* module=nullptr)
   return path.parent_path()/(std::string("tritium-plugin-")+module->id+".txt");
 }
 
-inline bool attached(const Subsystems::Module* module=nullptr) {
-  std::ifstream file(stateFile(module),std::ios::binary);
-  char bytes[11]{};
-  file.read(bytes,sizeof(bytes));
-  auto marker=std::string(bytes,size_t(file.gcount()));
-  return marker=="attached" || marker=="attached\n" || marker=="attached\r\n";
+// Persist the connection for this Windows account, independently of the
+// directory from which each executable is launched. The override is for
+// isolated tests and reproducible engine experiments.
+inline std::filesystem::path connectionFile(const Subsystems::Module* module=nullptr) {
+  const auto legacy=stateFile(module);
+  if (legacy.empty()) return {};
+  std::filesystem::path root;
+  if (const wchar_t* overridePath=_wgetenv(L"TRITIUM_PLUGIN_STATE_DIR")) {
+    if (*overridePath) root=overridePath;
+  }
+  if (root.empty()) {
+    const wchar_t* local=_wgetenv(L"LOCALAPPDATA");
+    if (!local || !*local) return {};
+    root=std::filesystem::path(local)/L"Tritium"/L"plugin-connections";
+  }
+  if (!root.is_absolute()) return {};
+  return root/legacy.filename();
 }
 
-inline bool save(bool on,const Subsystems::Module* module=nullptr) {
-  auto path=stateFile(module);
+enum class Connection { Missing, Attached, Detached, Invalid };
+inline Connection readConnection(const std::filesystem::path& path) {
+  if (path.empty()) return Connection::Invalid;
+  std::ifstream file(path,std::ios::binary);
+  if (!file) {
+    if (GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES) {
+      const DWORD err=GetLastError();
+      if (err==ERROR_FILE_NOT_FOUND || err==ERROR_PATH_NOT_FOUND) return Connection::Missing;
+    }
+    return Connection::Invalid;
+  }
+  char bytes[11]{};
+  file.read(bytes,sizeof(bytes));
+  const std::string marker(bytes,size_t(file.gcount()));
+  if (file.bad()) return Connection::Invalid;
+  if (marker=="attached" || marker=="attached\n" || marker=="attached\r\n")
+    return Connection::Attached;
+  if (marker=="detached") return Connection::Detached;
+  return Connection::Invalid;
+}
+
+inline bool attached(const Subsystems::Module* module=nullptr) {
+  const auto shared=readConnection(connectionFile(module));
+  if (shared!=Connection::Missing) return shared==Connection::Attached;
+  return readConnection(stateFile(module))==Connection::Attached;
+}
+
+inline bool writeConnection(const std::filesystem::path& path,bool on,bool migrate=false) {
   if (path.empty()) return false;
-  if (attached(module)) return on || DeleteFileW(path.c_str());
-  if (!on) return GetFileAttributesW(path.c_str())==INVALID_FILE_ATTRIBUTES &&
-                  GetLastError()==ERROR_FILE_NOT_FOUND;
+  std::error_code ec;
+  std::filesystem::create_directories(path.parent_path(),ec);
+  if (ec) return false;
+  const auto before=readConnection(path);
+  if (before==Connection::Invalid || (migrate && before!=Connection::Missing)) return false;
+  if (before==(on?Connection::Attached:Connection::Detached)) return true;
   auto tmp=path.wstring()+L"."+std::to_wstring(GetCurrentProcessId())+L".tmp";
   HANDLE f=CreateFileW(tmp.c_str(),GENERIC_WRITE,0,nullptr,CREATE_NEW,FILE_ATTRIBUTE_NORMAL,nullptr);
   if (f==INVALID_HANDLE_VALUE) return false;
   DWORD n=0;
-  bool ok=WriteFile(f,"attached",8,&n,nullptr) && n==8;
+  const char* marker=on?"attached":"detached";
+  bool ok=WriteFile(f,marker,8,&n,nullptr) && n==8 && FlushFileBuffers(f);
   CloseHandle(f);
-  if (ok && MoveFileW(tmp.c_str(),path.c_str())) return true;
+  const DWORD flags=MOVEFILE_WRITE_THROUGH | (migrate?0:MOVEFILE_REPLACE_EXISTING);
+  if (ok && MoveFileExW(tmp.c_str(),path.c_str(),flags)) return true;
   DeleteFileW(tmp.c_str());
   return false;
+}
+
+inline void migrateLegacyConnection(const Subsystems::Module* module=nullptr) {
+  const auto path=connectionFile(module);
+  if (readConnection(stateFile(module))==Connection::Attached &&
+      readConnection(path)==Connection::Missing)
+    writeConnection(path,true,true);
+}
+
+inline bool save(bool on,const Subsystems::Module* module=nullptr) {
+  // Unknown markers are preserved for inspection. An explicit shared detach
+  // is a tombstone, preventing an old marker in another folder from reviving it.
+  if (readConnection(stateFile(module))==Connection::Invalid) return false;
+  return writeConnection(connectionFile(module),on);
 }
 
 // Start our own embedded module. Never execute a sibling program by name.

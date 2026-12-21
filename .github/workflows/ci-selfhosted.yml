@@ -37,6 +37,15 @@ jobs:
         shell: powershell
         run: if (-not (Test-Path .\Tritium.exe)) { throw 'Tritium.exe missing' }
 
+      - name: Cross-folder plugin connection test
+        shell: powershell
+        run: |
+          $dir = New-Item -ItemType Directory -Path (Join-Path $env:RUNNER_TEMP ("plugin-test-" + [Guid]::NewGuid()))
+          g++ -std=c++17 tests/plugin_connections.cpp -o "$dir/connections.exe" -static
+          if ($LASTEXITCODE) { throw 'Plugin connection test compile failed' }
+          & "$dir/connections.exe"
+          if ($LASTEXITCODE) { throw 'Plugin connection test failed' }
+
       - name: Optional Deuterium package and UCI integration
         shell: powershell
         working-directory: plugins/deuterium

@@ -4,6 +4,9 @@
 #include <cassert>
 #include "../src/native_gui.cpp"
 int main(int argc,char** argv) {
+  auto registry=Deuterium::stateFile().parent_path()/L"test-connections";
+  assert(!std::filesystem::exists(registry));
+  assert(_wputenv_s(L"TRITIUM_PLUGIN_STATE_DIR",registry.c_str())==0);
   assert(!std::filesystem::exists(Deuterium::stateFile()));
   auto settings=Deuterium::stateFile().parent_path()/L"tritium-settings.txt";
   assert(!std::filesystem::exists(settings));
