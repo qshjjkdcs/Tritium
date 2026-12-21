@@ -362,3 +362,25 @@ profiles, argv parsing).
   results from Tritium vs players; simulated calibration is only a deterministic test fixture.
 * **Compatibility metadata** claims `minVersion: 0.1.57` for Fusion but integration is pending
   (see `compatibility.integrationStatus`); update it when the worker starts consuming v2.
+
+## Class-weight experiment (optional, added 2026-12-21)
+
+New optional flag `--class-weight none|balanced|sqrt` (default `none`, so the shipped default package
+is unchanged and the command above still reproduces it). `balanced` multiplies each train-split row
+weight by N/(K*classCount) (inverse frequency, after the real=1 / simulated=simWeight row weights);
+`sqrt` uses the square root of those multipliers. Validation metrics stay unweighted and the chosen
+mode/multipliers are recorded in `training.classWeight*` (only when a non-none mode is used).
+
+Same PGN sample, split, seed and parameters as the shipped model; 249 real-holdout rows:
+
+| mode | accuracy | log loss | macro F1 | ECE | positional F1 | opening F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| none (shipped) | 0.694779 | 0.709599 | 0.340445 | 0.022131 | 0 | 0 |
+| sqrt | 0.698795 | 0.772449 | 0.351600 | 0.112152 | 0 | 0 |
+| balanced | 0.614458 | 0.926487 | 0.418536 | 0.085273 | 0.111111 | 0.285714 |
+
+Reproduce: add `--class-weight balanced` (or `sqrt`) and a distinct `--out` path to the shipped
+command. Honest reading: balanced revives the rare classes and lifts macro-F1 (+0.078) but costs
+accuracy (-0.080), log loss and ECE on this tiny 4-game holdout; sqrt is roughly accuracy-neutral
+with a small macro-F1 gain but predicts no rare classes. Neither is a clear overall win, so the
+default stays `none`; more/more-diverse real data is still the main limitation.
