@@ -113,7 +113,7 @@ namespace TT {
     if (_score != SCORE_NONE) {
       if (_score >= SCORE_TB_WIN_IN_MAX_PLY)
         _score += ply;
-      else if (score <= SCORE_TB_LOSS_IN_MAX_PLY)
+      else if (_score <= SCORE_TB_LOSS_IN_MAX_PLY)
         _score -= ply;
     }
 
