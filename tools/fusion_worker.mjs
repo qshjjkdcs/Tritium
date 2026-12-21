@@ -65,6 +65,26 @@ function runFusionSync(mode) {
   return { mode, at: new Date().toISOString(), ok: r.status === 0, code: r.status,
     message: String(r.status === 0 ? (r.stdout || '') : (r.stderr || r.stdout || '')).trim().slice(-1200) };
 }
+// A pulled remote Tritium champion is only a CANDIDATE here: it must pass the
+// same local validation gate before it can become active.bin.
+function consumeIncomingTritium() {
+  if (!syncOn) return null;
+  const incomingDirectory = join(dir, 'sync', 'incoming');
+  const inc = join(incomingDirectory, 'incoming-tritium.json');
+  if (!existsSync(inc)) return null;
+  let rec;
+  try { rec = JSON.parse(readFileSync(inc, 'utf8')); } catch { return null; }
+  if (!rec || !rec.file || !rec.sha256 || !existsSync(rec.file)) return null;
+  const lastPath = join(incomingDirectory, 'last-remote-validation.json');
+  try { const last = JSON.parse(readFileSync(lastPath, 'utf8')); if (last.sha256 === rec.sha256) return last; } catch {}
+  const r = spawnSync(process.execPath, [join(scriptDir, 'fusion_validate.mjs'), '--state-dir', stateDir, '--base-net', baseNet,
+    '--candidate', rec.file, '--engine', engine, '--games', String(valGames), '--movetime', String(valMovetime),
+    '--max-plies', String(valMaxPlies), '--seed', String(matchSeed)], { encoding: 'utf8', timeout: 600000 });
+  const result = { at: new Date().toISOString(), sha256: rec.sha256, candidate: rec.file, code: r.status,
+    output: String((r.stdout || '') + '\n' + (r.stderr || '')).trim().slice(-2000) };
+  try { writeFileSync(lastPath, JSON.stringify(result, null, 2) + '\n'); } catch {}
+  return result;
+}
 // Optional LLM-style training methods for the two structured (GBDT) students.
 // Defaults preserve the measured v0.1.60 models; opt in from the CLI.
 const deuteriumClassWeight = arg('deuterium-class-weight', 'none');
@@ -589,7 +609,12 @@ async function runParent() {
   publish({});
   if (syncOn) {
     const sp = runFusionSync('pull');
-    if (sp) publish({ sync: { ...(statusData.sync || {}), enabled: true, lastPull: sp } });
+    if (sp) {
+      const rv = consumeIncomingTritium();
+      const regNow = readJson(join(stateDir, 'registry.json'), null);
+      publish({ sync: { ...(statusData.sync || {}), enabled: true, lastPull: sp, ...(rv ? { lastRemoteValidation: rv } : {}) },
+        ...(regNow ? { model: { championId: regNow.championId || null, activeNet } } : {}) });
+    }
   }
   persistProgress();
 
