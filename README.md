@@ -2,21 +2,6 @@
 
 <p align="center"><img src="assets/icons/tritium-dark-card.png" width="120" alt="Tritium icon"></p>
 
-## Builds
-
-Windows desktop builds (Tritium.exe, Deuterium.exe, sizes, SHA-256 checksums, all versions): see [BUILDS.md](BUILDS.md). The current release is [v0.1.35](https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.35).
-
-Tritium is an advanced, adaptive, continuously improving chess engine and
-research ecosystem. It is being built on top of the
-[Obsidian](https://github.com/gab8192/Obsidian) chess engine (a strong C++17
-UCI engine with NNUE evaluation), which is inherited as the conventional
-playing baseline.
-
-The defining objective is **adaptive opponent intelligence** — understanding
-human and engine opponents, discovering weaknesses, predicting decisions and
-adapting play — while preserving a strong, tactically safe conventional engine.
-The long-term ambition (not a guaranteed outcome) is to challenge Stockfish.
-
 ## Status
 
 - Milestones M0-M23 each have a foundation: M0-M1 complete, most others in development or functional prototype. See docs/IMPLEMENTATION_ROADMAP.md and docs/MILESTONE_FOUNDATION.md.
