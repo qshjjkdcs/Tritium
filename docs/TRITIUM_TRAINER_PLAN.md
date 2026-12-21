@@ -34,3 +34,12 @@ training system" panel is the visual target:
 
 Design only; not built yet. First milestone: Trainer shell (GUI + sliders +
 worker launch/status + CPU data worker), then GPU trainer.
+
+## Owner specification (2026-12-21 ~14:00 NZDT)
+
+- Trains Tritium, Deuterium and Xenon at once.
+- Lets the owner use up to 95% of BOTH CPU and GPU.
+- Owner can control training time; must have a fail-safe.
+- Separate app from the distributed-testing worker.
+- Same interface/home-screen language as all the other exes.
+- Xenon's synthwave design but GREEN colour theme; icon is a cube.
