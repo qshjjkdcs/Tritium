@@ -52,3 +52,6 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 
 ## E8 - CPU with 12 lanes: within cap
 - 12-lane run: games=130/69s; CPU avg 48.6%, max 75.4% (45 samples) -> within 95% budget. Default = 12 lanes.
+
+## E8 final metric (measured)
+- 12-lane compliant run datasets: 17,733 positions in 69 s -> **257 positions/s** vs 23.6/s baseline = **10.9x**. CPU avg 48.6%%, max 75.4%%. 130 games. Adopted (UI lanes 12, v0.1.51).
