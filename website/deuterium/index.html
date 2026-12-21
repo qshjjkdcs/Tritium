@@ -55,8 +55,8 @@ small a{text-decoration:underline;text-underline-offset:.2em}
     <div class="kicker">DEUTERIUM</div>
     <h2 id="get">Get Deuterium</h2>
     <p>Save both apps together. Open Deuterium, choose <strong>Attach</strong>, then <strong>Play game 1</strong>. Play White and then Black to set a provisional training level. Already attached? Choose <strong>Play games</strong>.</p>
-    <a class="primary" href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.35/Deuterium.exe" download>Download for Windows ↓</a>
-    <small>Windows x64 AVX2 · <a href="https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.35">v0.1.35</a> · <a href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.35/Tritium.exe">Download Tritium</a></small>
+    <a class="primary" href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.57/Deuterium-0.1.57.exe" download>Download for Windows ↓</a>
+    <small>Windows x64 AVX2 · <a href="https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.57">v0.1.57</a> · <a href="https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.57/Tritium-0.1.57.exe">Download Tritium</a></small>
     <small>Play offline against Tritium. Calibration results stay on your device.</small>
     <a class="back" href="#home">← Back to home</a>
   </section>
@@ -69,6 +69,63 @@ const eyes=document.querySelector('#eyes'), reduced=matchMedia('(prefers-reduced
 const views=[...document.querySelectorAll('section')];
 let width,height,gap,frame,last=-Infinity,pointer=null,wave=null,origin=null;
 const bell=x=>Math.exp(-x*x);
+const wavePattern='deuterium';
+const waveTints={
+  deuterium:'#ffffff',protium:'#ffc57a',helium:'#9ad8ff',beryllium:'#c3b7ff',
+  boron:'#78eddb',argon:'#e0a4ff',fusion:'#55ff99',xenon:'#ff5a5a'
+};
+// The same normalized density fields as HomeWave::pluginBand in the desktop.
+function pluginBand(u,v,t){
+  const band=(center,width)=>bell((v-center)/width);
+  switch(wavePattern){
+    case 'deuterium': {
+      const swell=.115*Math.sin(6.1*u+t*.47);
+      return .90*band(.24+swell,.083)+.9*band(.76-swell,.083);
+    }
+    case 'protium': {
+      const edge=.11+.66*Math.abs(u-.5);
+      const drift=.025*Math.sin(t*.86+12*u);
+      return 1.24*band(edge+drift,.033)+1.05*band(1-edge+drift,.033)
+        +.56*band(edge+.115+drift,.035)+.56*band(1-edge-.115+drift,.035);
+    }
+    case 'helium': {
+      const a=Math.hypot((u-.10)*1.27,v-.50),b=Math.hypot((u-.90)*1.27,v-.50);
+      const drift=.036*Math.sin(t*.55);
+      return .98*bell((a-.29-drift)/.042)+.75*bell((a-.47-drift)/.034)
+        +.98*bell((b-.29+drift)/.042)+.75*bell((b-.47+drift)/.034);
+    }
+    case 'beryllium': {
+      const rise=.085*Math.cos(7.5*u+t*.38),furl=.055*Math.sin(13*u-t*.34);
+      return .88*band(.17+rise,.045)+.72*band(.30+rise+furl,.040)
+        +1.05*band(.72-rise,.047)+.72*band(.85-rise-furl,.040);
+    }
+    case 'boron': {
+      const current=.24+.48*u+.04*Math.sin(u*9-t*.75);
+      const pulse=.72+.24*Math.sin(u*15-t*1.1);
+      return pulse*(band(current-.24,.034)+1.15*band(current,.040)+band(current+.24,.034));
+    }
+    case 'argon': {
+      const x=(u-.5)*1.30,y=v-.50;
+      const rad=Math.hypot(x,y),angle=Math.atan2(y,x);
+      const arm=.5+.5*Math.cos(2*angle-rad*23+t*.75);
+      return 1.30*arm*arm*arm*bell((rad-.48)/.19);
+    }
+    case 'fusion': {
+      const stream=.13+.68*u+.065*Math.sin(8*u+t*.72);
+      const other=.87-.68*u+.065*Math.sin(8*u-t*.72);
+      return 1.03*band(stream,.055)+.48*band(stream+.105,.035)
+        +1.03*band(other,.055)+.48*band(other-.105,.035);
+    }
+    case 'xenon': {
+      const rad=Math.hypot((u-1.04)*1.25,v-.10);
+      const front=.59+.07*Math.sin(t*1.08);
+      const pulse=.88+.26*Math.sin(8*v-t*1.4);
+      return pulse*(1.55*bell((rad-front)/.037)+.80*bell((rad-front-.145)/.044)
+        +.45*bell((rad-front-.29)/.044))+.36*band(.86-.10*u,.050);
+    }
+    default:return 0;
+  }
+}
 
 function draw(now){
   const t=reduced.matches?0:now*.00058;
@@ -76,26 +133,24 @@ function draw(now){
   if(wave && progress>=1) wave=null;
   const radius=progress*Math.hypot(width,height);
   ctx.clearRect(0,0,width,height);
-  ctx.fillStyle='#fff';
+  ctx.fillStyle=waveTints[wavePattern];
   for(let col=-1;col<=width/gap+1;col++){
     const x=col*gap, u=x/width;
-    const crest=.55-.105*Math.sin(11*u+t*.55)-.49*bell((u-.935)/.202);
-    const under=.75+.112*Math.cos(8*u+1.5+t*.46);
-    const left=bell((u-.155)/.167),right=bell((u-.812)/.183);
-    const bottom=bell((u-.70)/.159);
     for(let row=-3;row<=height/gap+3;row++){
       const y=row*gap, v=y/height;
-      const a=(left+right)*bell((v-crest)/.095), b=bottom*bell((v-under)/.084);
+      const density=pluginBand(u,v,t);
       const phase=col*.53+row*.92+t;
-      let px=x+gap*(.16*Math.sin(phase)+.44*Math.cos(phase*.58))*(a+b);
-      let py=y+gap*(.38*Math.sin(phase*1.3)+1.6*Math.sin(12*u+t))*(a+b);
+      let px=x+gap*(.16*Math.sin(phase)+.44*Math.cos(phase*.58))*density;
+      let py=y+gap*(.38*Math.sin(phase*1.3)+1.6*Math.sin(12*u+t))*density;
       const seed=.5+.5*Math.sin(col*73.3+row*21.89+Math.sin(row*col));
-      let light=.025+.085*seed+(a+b)*(.76+.75*seed);
-      if(width<640)light*=1-.82*bell((v-.54)/.17);
+      let light=.025+.085*seed+density*(.76+.75*seed);
+      const mask=1-.94*bell((u-.5)/.175)*bell((v-.50)/.39);
+      light*=mask;
+      if(width<640)light*=1-.65*bell((v-.54)/.17);
       if(pointer){
         const dx=px-pointer.x,dy=py-pointer.y,d=Math.sqrt(dx*dx+dy*dy);
         const halo=bell(d/115);
-        px+=dx*.33*halo;py+=dy*.33*halo;light+=.54*halo;
+        px+=dx*.33*halo;py+=dy*.33*halo;light+=.54*halo*mask;
       }
       if(wave){
         const dx=px-wave.x,dy=py-wave.y,d=Math.sqrt(dx*dx+dy*dy);
@@ -109,6 +164,18 @@ function draw(now){
   ctx.globalAlpha=1;
 }
 const logo=document.querySelector('.logo');
+const xenonRings=[...document.querySelectorAll('.xenon-ring')];
+function ringPose(t){
+  if(!xenonRings.length)return;
+  const points=[];
+  for(let i=0;i<96;i++){
+    const a=2*Math.PI*i/96;
+    const radius=80*(1+.035*Math.sin(5*a+t*1.9)+.022*Math.sin(3*a-t*1.3)+.012*Math.sin(9*a+t*2.6));
+    points.push((100+radius*Math.cos(a)).toFixed(2)+','+(100+radius*Math.sin(a)).toFixed(2));
+  }
+  const path='M'+points.join('L')+'Z';
+  for(const ring of xenonRings)ring.setAttribute('d',path);
+}
 let gazeX=0,gazeY=0,lastPose=0;
 function animate(now){
   if(!views[0].hidden){
@@ -118,6 +185,7 @@ function animate(now){
     gazeX+=(x-gazeX)*ease;
     gazeY+=(y-gazeY)*ease;
     const bob=Math.sin(now*.002)*4;
+    ringPose(now*.001);
     logo.style.transform='translate('+gazeX*17+'%,'+(gazeY*7+bob)+'%)';
     eyes.setAttribute('transform','translate('+gazeX*21+' '+gazeY*17+')');
   }
@@ -136,6 +204,7 @@ function update(){
     pointer=wave=null;gazeX=gazeY=0;
     logo.style.transform='';eyes.removeAttribute('transform');
   }
+  ringPose(reduced.matches?0:performance.now()*.001);
   draw(performance.now());
   if(!reduced.matches&&!document.hidden) frame=requestAnimationFrame(animate);
 }

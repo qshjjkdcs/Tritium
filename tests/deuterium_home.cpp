@@ -3,6 +3,7 @@
 #ifdef _WIN32
 #include <cassert>
 #include <sstream>
+#include <set>
 #include "../src/cuckoo.h"
 #include "../src/threads.h"
 #include "../src/tt.h"
@@ -77,6 +78,9 @@ static void calibrationTests() {
 
 
 int main(int argc,char** argv) {
+  auto registry=Deuterium::stateFile().parent_path()/L"test-connections";
+  assert(!std::filesystem::exists(registry));
+  assert(_wputenv_s(L"TRITIUM_PLUGIN_STATE_DIR",registry.c_str())==0);
   if (std::filesystem::exists(Deuterium::stateFile())) return 2;
   {
     auto path=Deuterium::stateFile();
@@ -90,6 +94,17 @@ int main(int argc,char** argv) {
   Zobrist::init();Bitboards::init();positionInit();Cuckoo::init();
   Search::init();UCI::init();Threads::setThreadCount(1);TT::resize(16);NNUE::loadWeights();
   calibrationTests();
+  // Each density field has a distinct stationary composition and evolves over time.
+  std::set<std::vector<int>> patterns;
+  for (const auto id:{"deuterium","protium","helium","beryllium","boron","argon","fusion","xenon"}) {
+    auto style=HomeWave::pluginStyle(id);
+    std::vector<int> first,second;
+    for (int y=0;y<6;++y) for (int x=0;x<6;++x) {
+      first.push_back(int(HomeWave::pluginBand(style.pattern,(x+.5)/6,(y+.5)/6,0)*100000));
+      second.push_back(int(HomeWave::pluginBand(style.pattern,(x+.5)/6,(y+.5)/6,1.2)*100000));
+    }
+    assert(first!=second && patterns.insert(first).second);
+  }
   applyTheme(true);
   installInterFonts();
   auto dc=CreateCompatibleDC(nullptr);
@@ -127,6 +142,8 @@ int main(int argc,char** argv) {
       GdiFlush();
       size_t expected=a.page==App::Home?(a.attached?5:4):
         a.page==App::Setup && (a.attached || a.module)?6:5;
+      if (a.page==App::Setup && a.isFusion()) expected=9;
+      if (a.page==App::Home && a.isXenon()) expected=5;
       assert(a.hots.size()==expected);
       for (auto hit:a.hots) {
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
@@ -237,12 +254,21 @@ int main(int argc,char** argv) {
       a.module=&m;
       a.mark=nullptr;
       render();
-      assert((a.mark || std::string(m.id)=="xenon") && a.hots.back().action==A_ATTACH);
+      assert((a.mark || std::string(m.id)=="xenon" || std::string(m.id)=="fusion") && a.hots.back().action==A_ATTACH);
       capture(m.id);
+      if (a.isXenon()) {
+        hit(A_SETUP);render();
+        assert(a.page==App::Setup && !a.attached && !Deuterium::attached(&m));
+        hit(A_HOME);render();
+      }
       hit(A_ATTACH);render();
       assert(a.page==App::Home && a.attached && Deuterium::attached(&m));
-      assert(a.hots.back().action==A_SETUP);
+      assert(a.hots.back().action==(a.isXenon()?A_DETACH:A_SETUP));
       hit(A_SETUP);render();assert(a.page==App::Setup);
+      if (!a.isFusion() && !a.isXenon()) {
+        assert(a.result==m.name);
+        hit(A_CHECK);render();assert(a.result==m.name);
+      }
       hit(A_HOME);render();
       hit(A_DETACH);render();
       assert(a.page==App::Home && !a.attached && !std::filesystem::exists(Deuterium::stateFile(&m)));

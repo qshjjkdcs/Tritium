@@ -117,6 +117,14 @@ int main(int argc, char** argv)
   }
   if (!module && self.find("xenon") != std::string::npos) module = Subsystems::find("xenon");
   if (!module && self.find("fusion") != std::string::npos) module = Subsystems::find("fusion");
+  if (!module && !deuterium) {
+    for (const auto& candidate:Subsystems::catalog) {
+      if (self.rfind(candidate.id,0)==0) {
+        module=&candidate;
+        break;
+      }
+    }
+  }
   const bool desktop = wantsGui(argc, argv);
   if (!diagnostic && (desktop || deuterium || module)) FreeConsole();
 #else

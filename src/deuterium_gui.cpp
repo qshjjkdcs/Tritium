@@ -20,6 +20,7 @@
 #include "deuterium_link.h"
 #include "subsystems.h"
 #include "home_wave.h"
+#include "plugin_faces.h"
 #include "calibration.h"
 
 namespace {
@@ -147,6 +148,14 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
       MoveToEx(dc,(int)((cx+c)*Ui),(int)((cy-c)*Ui),nullptr); LineTo(dc,(int)((cx-c)*Ui),(int)((cy+c)*Ui));
       SelectObject(dc,op); DeleteObject(pen); }
     hot(x0+2*bw,0,bw,TOP,A_CLOSE);
+    if (isXenon() && page==Home) {
+      const bool hover=mouseX>=10 && mouseX<112 && mouseY>=5 && mouseY<31;
+      box(dc,10,5,102,26,hover?RGB(55,15,22):RGB(21,8,12),12);
+      frame(dc,10,5,102,26,RGB(255,90,90),12);
+      text(dc,small,RGB(255,188,188),10,5,102,26,L"Settings",DT_CENTER);
+      if (focus==A_SETUP) frame(dc,7,2,108,32,RGB(255,200,200),14);
+      hot(10,5,102,26,A_SETUP);
+    }
   }
 
   enum Page { Home, Setup, Practice };
@@ -194,10 +203,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
 
   void dots(HDC,int w,int h,double progress) {
     GdiFlush();
-    const bool xenon=module && std::string(module->id)=="xenon";
-    const bool fusion=module && std::string(module->id)=="fusion";
+    const auto style=HomeWave::pluginStyle(module?module->id:"deuterium");
     HomeWave::draw(pixels,width,height,w,h,TOP,Ui,true,motion?GetTickCount64()*.00058:0,
-                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home,xenon?0xff5a5au:fusion?0x55ff99u:0xffffffu);
+                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home,style.tint,style.pattern);
   }
 
   void tracked(HDC dc,HFONT f,int cx,int cy,int gap,COLORREF color,const wstring& s) {
@@ -217,11 +225,18 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   void splashButton(HDC dc,int x,int y,int w,int h,const wchar_t* label,bool primary,int action,bool red=false,int percent=-1) {
     const bool hover=mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+h;
     const COLORREF white=RGB(255,255,255);
+    auto tint=HomeWave::pluginStyle(module?module->id:"deuterium");
+    COLORREF primaryFill=white,primaryHover=RGB(220,220,220);
+    if (tint.pattern==HomeWave::Pattern::Xenon) {
+      primaryFill=RGB(255,90,90);primaryHover=RGB(255,140,140);
+    } else if (tint.pattern==HomeWave::Pattern::Fusion) {
+      primaryFill=RGB(85,255,153);primaryHover=RGB(134,255,185);
+    }
     if (red) {
       box(dc,x,y,w,h,hover?RGB(24,0,0):RGB(0,0,0),h);
       frame(dc,x,y,w,h,RGB(235,60,60),h);
     } else {
-      box(dc,x,y,w,h,primary?(hover?RGB(220,220,220):white):(hover?RGB(38,38,38):0),h);
+      box(dc,x,y,w,h,primary?(hover?primaryHover:primaryFill):(hover?RGB(38,38,38):0),h);
       if (!primary) frame(dc,x,y,w,h,white,h);
     }
     if (focus==action) frame(dc,x-4,y-4,w+8,h+8,white,h+8);
@@ -243,7 +258,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     auto ring=[&](double thickness,COLORREF col,double ox,double oy,double amp){
       for (int i=0;i<N;++i) {
         const double a=2.*3.14159265358979*i/N;
-        const double wob=1.+amp*(.035*std::sin(5*a+t*1.9)+.022*std::sin(3*a-t*1.3)+.012*std::sin(9*a+t*2.6));
+        const double wob=PluginFaces::xenonRadius(a,t,amp);
         const double px=cx+dx+ox+std::cos(a)*R*wob,py=cy+dy+oy+std::sin(a)*R*wob;
         const int rr=std::max(1,int(thickness/2));
         box(dc,int(px-rr),int(py-rr),rr*2,rr*2,col,rr);
@@ -337,11 +352,13 @@ IMAGE_ICON,256,256,LR_SHARED);
     }
     if (attached) {
       splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
-      int linkY=std::min(h-36,by+bh+10);
-      const int secondary=module?A_SETUP:A_TRAIN;
-      text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,module?L"Settings":L"Play games",DT_CENTER);
-      if (focus==secondary) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
-      hot(cx-bw/2,linkY,bw,30,secondary);
+      if (!isXenon()) {
+        int linkY=std::min(h-36,by+bh+10);
+        const int secondary=module?A_SETUP:A_TRAIN;
+        text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,module?L"Settings":L"Play games",DT_CENTER);
+        if (focus==secondary) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
+        hot(cx-bw/2,linkY,bw,30,secondary);
+      }
     }
     else if (attaching) splashButton(dc,cx-bw/2,by,bw,bh,L"Attaching",true,A_ATTACH,false,attachPercent);
     else splashButton(dc,cx-bw/2,by,bw,bh,L"Attach",true,A_ATTACH);
@@ -510,6 +527,7 @@ IMAGE_ICON,256,256,LR_SHARED);
       if (focus<0 && page==Practice && !game.outcome) {focus=A_BOARD;invalidate();return;}
       if (focus<0 && page==Practice && game.outcome) focus=A_NEXT;
       if (focus<0 && page!=Practice && attached) focus=module?A_SETUP:A_TRAIN;
+      if (focus<0 && page==Home && isXenon()) focus=A_ATTACH;
       for (const auto& hit:hots) if (hit.action==(focus<0?actions.front():focus)) {
         waveX=(hit.r.left+hit.r.right)/2;waveY=(hit.r.top+hit.r.bottom)/2;
         act(hit.action);return;
@@ -622,18 +640,26 @@ IMAGE_ICON,256,256,LR_SHARED);
       }
       return;
     }
-    if (module) {
-      text(dc,bold,P.text,x,y+112,520,25,L"Settings");
-      text(dc,font,P.muted,x,y+142,520,25,L"Xenon settings are coming soon.");
+    if (isXenon()) {
+      text(dc,bold,P.text,x,y+112,520,25,L"Performance settings");
+      text(dc,font,P.muted,x,y+142,520,25,attached?L"Connected. Normal mode ready.":L"Available. Attach to connect with Tritium.");
       text(dc,small,P.muted,x,y+172,520,23,L"Boost and Maximum are experimental and off by default.");
       pillButton(dc,x,y+216,150,L"Back",false,A_HOME);
-      pillButton(dc,x+166,y+216,168,L"Unattach",false,A_DETACH);
+      pillButton(dc,x+166,y+216,168,attached?L"Unattach":L"Attach",!attached,attached?A_DETACH:A_ATTACH);
       return;
     }
     if (module) {
       text(dc,bold,P.text,x,y+112,520,25,module->check);
       text(dc,font,P.muted,x,y+142,520,25,result);
       text(dc,small,P.muted,x,y+172,520,23,L"Offline check only. No changes to play or training.");
+      pillButton(dc,x,y+216,150,L"Unattach",false,A_DETACH);
+      pillButton(dc,x+166,y+216,168,L"Run again",true,A_CHECK);
+      return;
+    }
+    if (module) {
+      text(dc,bold,P.text,x,y+112,520,25,module->check);
+      text(dc,font,P.muted,x,y+142,520,25,result);
+      text(dc,small,P.muted,x,y+172,520,23,L"Local diagnostic");
       pillButton(dc,x,y+216,150,L"Unattach",false,A_DETACH);
       pillButton(dc,x+166,y+216,168,L"Run again",true,A_CHECK);
       return;
@@ -688,7 +714,10 @@ IMAGE_ICON,256,256,LR_SHARED);
   }
   void act(int action) {
     switch (action) {
-      case A_SETUP: navigate(Setup); break;
+      case A_SETUP:
+        if (module && attached && !isXenon() && !isFusion())
+          result=check?check(*module):L"Check unavailable";
+        navigate(Setup);break;
       case A_HOME: result.clear(); navigate(Home); break;
       case A_TRAIN: playGame();break;
       case A_RESIGN:
@@ -776,6 +805,7 @@ IMAGE_ICON,256,256,LR_SHARED);
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);
     motion=enabled!=FALSE;
     schedule();
+    Deuterium::migrateLegacyConnection(module);
     attached=Deuterium::attached(module);
     if (!module) {
       if (auto root=_wgetenv(L"LOCALAPPDATA"))
@@ -833,7 +863,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       ScreenToClient(hwnd,&pt);
       RECT rc; GetClientRect(hwnd,&rc);
       int bw=(int)(46*Ui), top=(int)(TOP*Ui), edge=(int)(5*Ui);
-      if (pt.y<top && (pt.x>=rc.right-bw*3 || (!app.module && pt.x>=10*Ui && pt.x<102*Ui))) return HTCLIENT;
+      if (pt.y<top && (pt.x>=rc.right-bw*3 || ((!app.module || app.isXenon()) && pt.x>=10*Ui && pt.x<(app.isXenon()?112:102)*Ui))) return HTCLIENT;
       if (pt.y<top) return HTCAPTION;
       bool L=pt.x<edge, R=pt.x>=rc.right-edge, T=pt.y<edge, B=pt.y>=rc.bottom-edge;
       if (T&&L) return HTTOPLEFT; if (T&&R) return HTTOPRIGHT;
