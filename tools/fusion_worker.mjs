@@ -56,7 +56,7 @@ const cycleEpochs = Math.trunc(num('epochs', 12));
 const cycleLr = num('lr', 0.001);
 const trainSeed = Math.trunc(num('train-seed', 20261221));
 const matchSeed = Math.trunc(num('seed', 1));
-const valGames = Math.trunc(num('val-games', 8));
+const valGames = Math.trunc(num('val-games', 32));
 const valMovetime = Math.trunc(num('val-movetime', 30));
 const valMaxPlies = Math.trunc(num('val-max-plies', 100));
 const syncOn = arg('sync', '1') !== '0' && existsSync(join(scriptDir, 'fusion_sync.mjs'));
