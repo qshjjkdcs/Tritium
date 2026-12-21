@@ -22,8 +22,6 @@
 #if defined(_WIN32)
 #include <io.h>
 int runNativeGui();
-#include "subsystems.h"
-int runDeuteriumGui(bool practice, const Subsystems::Module*, Subsystems::Check);
 
 #include <windows.h>
 #else
@@ -103,20 +101,8 @@ bool wantsGui(int argc, char** argv) {
 int main(int argc, char** argv)
 {
 #ifdef _WIN32
-  std::string self = argv[0] ? argv[0] : "";
-  self.erase(0,self.find_last_of("\\/")+1);
-  const bool practice=argc==2 && std::string(argv[1])=="--deuterium-practice";
-  for (auto& ch : self) ch = (char)std::tolower((unsigned char)ch);
-  const bool deuterium = practice || (argc == 2 && std::string(argv[1]) == "--deuterium") ||
-                         self.find("deuterium") != std::string::npos;
-  const Subsystems::Module* module=nullptr;
-  bool diagnostic=false;
-  if (argc>=2 && (std::string(argv[1])=="--subsystem" || std::string(argv[1])=="--subsystem-check")) {
-    if (argc!=3 || !(module=Subsystems::find(argv[2]))) return 2;
-    diagnostic=std::string(argv[1])=="--subsystem-check";
-  }
   const bool desktop = wantsGui(argc, argv);
-  if (!diagnostic && (desktop || deuterium || module)) FreeConsole();
+  if (desktop) FreeConsole();
 #else
   if (wantsGui(argc, argv)) return launchGui(argv[0]);
 #endif
@@ -135,12 +121,7 @@ int main(int argc, char** argv)
 
   UCI::init();
 
-  // Training games run in their own process. Keep the same opponent settings
-  // across learners regardless of desktop MultiPV, HumanLike or worker count.
-#ifdef _WIN32
-  if (!deuterium || module)
-#endif
-    loadEngineSettings();
+  loadEngineSettings();
 
   Threads::setThreadCount(UCI::Options["Threads"]);
   TT::resize(UCI::Options["Hash"]);
@@ -149,9 +130,7 @@ int main(int argc, char** argv)
 
   int result = 0;
 #ifdef _WIN32
-  if (diagnostic) std::wcout << Subsystems::runCheck(*module) << std::endl;
-  else if (deuterium || module) result = runDeuteriumGui(practice,module,Subsystems::runCheck);
-  else if (desktop) result = runNativeGui();
+  if (desktop) result = runNativeGui();
   else
 #endif
     UCI::loop(argc, argv);

@@ -18,7 +18,6 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
-#include "deuterium_link.h"
 #include "subsystems.h"
 #include <array>
 #include "home_wave.h"
@@ -92,11 +91,10 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_DEUTERIUM, A_PRACTICE, A_MODULE };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK };
 struct Hot { RECT r; int action; long param; };
 
-const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Plugins" };
-constexpr int PLUGINS_PAGE=6;
+const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Feedback", L"About" };
 const int PAGE_COUNT = int(std::size(pages));
 const int TOP=36;
 
@@ -325,7 +323,7 @@ struct Desktop {
     }
   }
   void paintAppearance(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Appearance",L"Choose a theme for Tritium and Deuterium.");
+    y=header(dc,x,y,w,L"Appearance",L"Choose a theme for Tritium.");
     int half=(w-20)/2;
     for(int i=0;i<2;i++) {
       int xx=x+i*(half+20);
@@ -342,56 +340,6 @@ struct Desktop {
       frame(dc,xx,y,half,202,active?P.accent:over(xx,y,half,202)?P.muted:P.line,21);
       if (!active) hot(xx,y,half,202,A_THEME);
     }
-  }
-  // Slot zero is the independent coach. The rest use stable catalog indexes.
-  std::array<bool,1+Subsystems::count> linkedPlugins{};
-  void refreshPlugins() {
-    auto next=linkedPlugins;
-    next[0]=Deuterium::attached();
-    for (size_t i=1;i<next.size();++i)
-      next[i]=Deuterium::attached(&Subsystems::catalog[i-1]);
-    if (next!=linkedPlugins) { linkedPlugins=next;invalidate(); }
-  }
-  void paintPlugins(HDC dc,int x,int y,int w) {
-    int count=int(std::count(linkedPlugins.begin(),linkedPlugins.end(),true));
-    auto summary=std::to_wstring(count)+L" of "+std::to_wstring(linkedPlugins.size())+L" attached";
-    text(dc,heading,P.text,x,y,w,42,L"Plugins");
-    text(dc,bold,count?P.accent:P.muted,x+w-180,y,180,42,summary,DT_RIGHT);
-    text(dc,font,P.muted,x,y+48,w,24,count?L"Select a plugin to open it or change its attachment.":
-      L"No plugins attached. Select a plugin to get started.");
-    y+=90;
-    int row=std::clamp((clientH-y-30)/int(linkedPlugins.size()),64,82);
-    card(dc,x,y,w,row*int(linkedPlugins.size()));
-    int n=0;
-    for (bool linked:{true,false}) for (size_t i=0;i<linkedPlugins.size();++i) {
-      if (linkedPlugins[i]!=linked) continue;
-      const auto* m=i?&Subsystems::catalog[i-1]:nullptr;
-      int top=y+row*n++,cy=top+row/2;
-      if (top!=y) separator(dc,x+20,top,w-40);
-      if (over(x+4,top+3,w-8,row-6)) box(dc,x+4,top+3,w-8,row-6,P.hover,15);
-      box(dc,x+18,cy-21,42,42,0,14);
-      auto icon=LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(m?m->icon:3));
-      if (icon) DrawIconEx(dc,int((x+23)*Ui),int((cy-16)*Ui),icon,int(32*Ui),int(32*Ui),0,nullptr,DI_NORMAL);
-      text(dc,bold,P.text,x+76,cy-22,w-252,23,m?m->name:L"Deuterium");
-      text(dc,small,P.muted,x+76,cy+2,w-252,20,m?m->check:L"Calibration and training games");
-      int sx=x+w-166;
-      if (linked) box(dc,sx,cy-14,114,28,P.sel,28);
-      box(dc,sx+11,cy-3,7,7,linked?P.accent:P.muted,7);
-      text(dc,small,linked?P.accent:P.muted,sx+24,cy-14,90,28,linked?L"Attached":L"Available");
-      text(dc,icons,P.muted,x+w-48,top,30,row,L"\ue76c",DT_CENTER);
-      hot(x+4,top+3,w-8,row-6,m?A_MODULE:A_DEUTERIUM,m?long(i-1):0);
-    }
-  }
-  void paintDeuterium(HDC dc,int x,int y,int w) {
-    y=header(dc,x,y,w,L"Deuterium",L"Play full training games against Tritium.");
-    bool linked=Deuterium::attached();
-    card(dc,x,y,w,184);
-    rowText(dc,x+22,y+20,w-44,L"Training plugin",L"Two games to set your starting level");
-    text(dc,font,linked?P.accent:P.muted,x+w-176,y+22,154,25,linked?L"Attached":L"Not attached",DT_RIGHT);
-    separator(dc,x+22,y+84,w-44);
-    if (linked) pillButton(dc,x+22,y+114,172,L"Play games",true,A_PRACTICE);
-    pillButton(dc,x+(linked?206:22),y+114,200,linked?L"Manage Deuterium":L"Open Deuterium",!linked,A_DEUTERIUM);
-    text(dc,small,P.muted,x,y+202,w,26,L"Training stays on this device. No game data is sent.");
   }
   void paintFeedback(HDC dc,int x,int y,int w) {
     y=header(dc,x,y,w,L"Feedback",L"Tell Evan what worked or what needs attention.");
@@ -513,10 +461,8 @@ struct Desktop {
       case 0: paintGeneral(dc,x,y,cw); break;
       case 1: paintEngine(dc,x,y,cw); break;
       case 2: paintAppearance(dc,x,y,cw); break;
-      case 3: paintDeuterium(dc,x,y,cw); break;
-      case 4: paintFeedback(dc,x,y,cw); break;
-      case PLUGINS_PAGE: paintPlugins(dc,x,y,cw); break;
-      case 5: paintAbout(dc,x,y,cw); break;
+      case 3: paintFeedback(dc,x,y,cw); break;
+      case 4: paintAbout(dc,x,y,cw); break;
     }
     if (!feedbackEdit && edit) ShowWindow(edit,SW_HIDE);
   }
@@ -587,13 +533,7 @@ struct Desktop {
 
   void act(int action,long param) {
     switch (action) {
-      case A_PAGE:
-        page=int(param);
-        if (page==PLUGINS_PAGE) {
-          refreshPlugins();
-          if (win) SetTimer(win,2,1000,nullptr);
-        } else if (win) KillTimer(win,2);
-        invalidate();break;
+      case A_PAGE: page=int(param); if (win) KillTimer(win,2); invalidate(); break;
       case A_THEME: applyTheme(!darkTheme); saveTheme(darkTheme);
         if (gDwm) { BOOL d=darkTheme?TRUE:FALSE; gDwm(win,20,&d,sizeof(d)); }
         setWindowIcons(win);
@@ -607,17 +547,6 @@ struct Desktop {
       case A_MPV_UP: UCI::Options["MultiPV"].set(std::to_string(std::min(224,opt("MultiPV")+1))); invalidate(); break;
       case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
         UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
-      case A_MODULE: {
-        if (param<0 || size_t(param)>=Subsystems::count) break;
-        std::string id=Subsystems::catalog[param].id;
-        if (!Deuterium::launch(false,std::wstring(id.begin(),id.end())))
-          MessageBoxW(win,L"Could not open subsystem.",L"Tritium",MB_OK|MB_ICONERROR);
-        break;
-      }
-      case A_DEUTERIUM: case A_PRACTICE:
-        if (!Deuterium::launch(action==A_PRACTICE && Deuterium::attached()))
-          MessageBoxW(win,L"Could not open Deuterium.",L"Tritium",MB_OK|MB_ICONERROR);
-        break;
       case A_SEND: sendFeedback(); break;
       case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
       case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
@@ -682,7 +611,6 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
     case WM_ACTIVATE:
       if (LOWORD(w)!=WA_INACTIVE) {
-        if (!app.home && app.page==PLUGINS_PAGE) app.refreshPlugins();
         InvalidateRect(hwnd,nullptr,FALSE);
       }
       break;
@@ -736,7 +664,6 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_COMMAND: return 0;
     case WM_TIMER:
       if (w==1) app.tick();
-      if (w==2 && !app.home && app.page==PLUGINS_PAGE && !IsIconic(hwnd)) app.refreshPlugins();
       return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
   }
