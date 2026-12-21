@@ -55,3 +55,8 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 
 ## E8 final metric (measured)
 - 12-lane compliant run datasets: 17,733 positions in 69 s -> **257 positions/s** vs 23.6/s baseline = **10.9x**. CPU avg 48.6%%, max 75.4%%. 130 games. Adopted (UI lanes 12, v0.1.51).
+
+## E9 - batched CUDA NNUE forward (measured)
+- 2000 real self-play positions (25 dataset files), torch 2.11.0+cu128 on RTX 5060.
+- max abs diff vs numpy 1.19e-7; CUDA batch 21.1 ms vs numpy 126.0 ms -> ~6x forward-only. (124 positions: 4.8 vs 7.5 ms, ~1.56x.)
+- Forward only - no backward/training yet; promising baseline for the GPU trainer port.
