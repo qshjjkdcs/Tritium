@@ -260,7 +260,8 @@ async function runParent() {
   if (!cycles) cycles = countHistory(cycleDir);
   function countHistory(cdir) { try { return readFileSync(join(cdir, 'cycle-history.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).length; } catch { return 0; } }
 
-  const edition = /ada/i.test(engine) ? 'ada' : /blackwell/i.test(engine) ? 'blackwell' : 'generic';
+  const editionArg = arg('edition', '').toLowerCase();
+  const edition = (editionArg === 'ada' || editionArg === 'blackwell') ? editionArg : (/ada/i.test(engine) ? 'ada' : /blackwell/i.test(engine) ? 'blackwell' : 'generic');
   const statusData = {
     schema: 'fusion-worker-status-v2', edition, state: 'running', job: 'fusion-scheduler', phase: 'starting',
     startedAt: new Date(start).toISOString(), lanes,
