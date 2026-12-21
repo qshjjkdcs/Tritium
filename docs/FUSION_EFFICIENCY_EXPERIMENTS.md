@@ -60,3 +60,8 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 - 2000 real self-play positions (25 dataset files), torch 2.11.0+cu128 on RTX 5060.
 - max abs diff vs numpy 1.19e-7; CUDA batch 21.1 ms vs numpy 126.0 ms -> ~6x forward-only. (124 positions: 4.8 vs 7.5 ms, ~1.56x.)
 - Forward only - no backward/training yet; promising baseline for the GPU trainer port.
+
+## E10 - first CUDA Torch trainer (measured)
+- tools/fusion_torch_train.py: torch Parameters from net89perm.bin, batched sparse forward + autograd searchCp MSE, full-batch SGD lr 0.001.
+- 88 labelled rows (searchCp depth 5 + target): 1 epoch 0.237 s; pre-update sum loss 16.620016 vs numpy 16.620015 (diff ~6e-7) -> forward/loss matches numpy.
+- Gradient equivalence / optimizer parity still to validate; loss reduction scaling differs from nnue_train's printed epoch loss (not directly comparable yet).
