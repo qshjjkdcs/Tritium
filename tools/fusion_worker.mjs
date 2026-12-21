@@ -23,6 +23,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { ensureRegistry } from './fusion_registry.mjs';
+import { hpChoose, hpRecord } from './fusion_hparam_search.mjs';
 
 const scriptPath = fileURLToPath(import.meta.url);
 const scriptDir = dirname(scriptPath);
@@ -477,9 +478,10 @@ async function runParent() {
     writeJsonAtomic(runsFile, runs.map(r => r.full));
     const livePath = cycleStatusPath; rmSync(livePath, { force: true });
     rmSync(join(cycleDir, 'cycle-report.json'), { force: true });
+    const meta = hpChoose(cycleDir, { epochs: cycleEpochs, lr: cycleLr });
     const args = [join(scriptDir, 'fusion_cycle.mjs'), '--runs-file', runsFile, '--engine', engine, '--python', python,
       '--net', activeNet, '--outdir', cycleDir, '--state-dir', stateDir, '--base-net', baseNet,
-      '--depth', String(cycleDepth), '--epochs', String(cycleEpochs), '--lr', String(cycleLr), '--label-limit', String(labelLimit),
+      '--depth', String(cycleDepth), '--epochs', String(meta.epochs), '--lr', String(meta.lr), '--label-limit', String(labelLimit),
       '--train-seed', String(trainSeed), '--seed', String(matchSeed), '--val-games', String(valGames),
       '--val-movetime', String(valMovetime), '--val-max-plies', String(valMaxPlies), '--status', livePath,
       '--device', arg('device', 'auto')];
@@ -540,6 +542,9 @@ async function runParent() {
         jobs: { ...statusData.jobs, tritium: { state: 'cycle-complete', decision: report.decision, championId: registry?.championId || null } },
         model: { championId: registry?.championId || null, activeNet } });
       persistProgress();
+      try { hpRecord(cycleDir, { accepted: report.validation?.accepted, decision: report.validation?.decision || report.decision,
+        score: report.validation?.score, elo: report.validation?.elo, trainLoss: report.trainer?.trainLoss,
+        valLoss: report.trainer?.valLoss, durationSec: report.durationSec }); } catch {}
       const sp = runFusionSync('push');
       if (sp) publish({ sync: { ...(statusData.sync || {}), enabled: true, lastPush: sp } });
       return { ok: true, report };
