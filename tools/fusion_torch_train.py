@@ -45,7 +45,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--data', required=True); ap.add_argument('--net', default='net89perm.bin')
     ap.add_argument('--epochs', type=int, default=1); ap.add_argument('--lr', type=float, default=0.001)
-    ap.add_argument('--limit', type=int, default=0)
+    ap.add_argument('--limit', type=int, default=0); ap.add_argument('--out', default='')
     a = ap.parse_args()
     net = nt.read_net(a.net)
     rows = [__import__('json').loads(l) for l in open(a.data, encoding='utf-8') if l.strip()]
@@ -63,6 +63,10 @@ def main():
         loss = forward_batch(P, feats, bkts)
         loss.backward(); opt.step()
         print('epoch', ep + 1, 'loss', float(loss.item()), 't', round(time.perf_counter() - t0, 3), 's')
+    if a.out:
+        out = {k: P[k].detach().cpu().numpy() for k in P}
+        nt.write_net(out, a.out)
+        print('wrote', a.out)
     print('rows', len(rows), 'total', round(time.perf_counter() - t0, 3), 's')
 
 
