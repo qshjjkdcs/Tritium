@@ -177,6 +177,8 @@ def main():
     ap.add_argument('--eval-weight', type=float, default=1.0)
     ap.add_argument('--wdl-weight', type=float, default=0.1)
     ap.add_argument('--amp', default='off', choices=['off', 'bf16'])
+    ap.add_argument('--vram-fraction', type=float, default=0.0,
+                    help='If >0 (CUDA only): torch.cuda.set_per_process_memory_fraction(frac); hard VRAM allocator cap for this process.')
     ap.add_argument('--errors-out', default='')
     a = ap.parse_args()
 
@@ -187,6 +189,13 @@ def main():
         dev = torch.device('cuda'); backend = 'cuda'
     else:
         dev = torch.device('cpu'); backend = 'cpu'
+    vramLimitEnforced = False
+    if backend == 'cuda' and a.vram_fraction != 0.0:
+        if not (0.0 < a.vram_fraction <= 1.0):
+            print('FUSION_ERROR --vram-fraction must be in (0,1]', file=sys.stderr)
+            return 2
+        torch.cuda.set_per_process_memory_fraction(a.vram_fraction)
+        vramLimitEnforced = True
     torch.manual_seed(a.seed)
     if torch.cuda.is_available():
         torch.cuda.manual_seed_all(a.seed)
@@ -284,7 +293,8 @@ def main():
         'history': history, 'prepSec': round(prepSec, 4), 'trainSec': round(trainSec, 4),
         'rowsPerSec': round(len(tr) * epochsRun / trainSec, 2), 'samplesPerSec': round(len(tr) * epochsRun / trainSec, 2),
         'checkpoint': a.save or None, 'candidate': a.out or None, 'errorsOut': errorsPath or None,
-        'vramPeakBytes': vram, 'torch': torch.__version__,
+        'vramPeakBytes': vram, 'vramFraction': a.vram_fraction if vramLimitEnforced else None,
+        'vramLimitEnforced': vramLimitEnforced, 'torch': torch.__version__,
         'weightedObjective': {'rows': int(len(weights)), 'weightSum': float(weights.sum()),
                               'weightMin': float(weights.min()) if len(weights) else None,
                               'weightMax': float(weights.max()) if len(weights) else None,

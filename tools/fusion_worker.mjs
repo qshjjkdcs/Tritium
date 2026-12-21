@@ -413,6 +413,7 @@ async function runParent() {
       '--train-seed', String(trainSeed), '--seed', String(matchSeed), '--val-games', String(valGames),
       '--val-movetime', String(valMovetime), '--val-max-plies', String(valMaxPlies), '--status', livePath,
       '--device', arg('device', 'auto')];
+    if (arg('vram-fraction', '')) args.push('--vram-fraction', arg('vram-fraction', ''));
     publish({ phase: 'gpu-cycle', gpuCycle: 'running', cycle: { stage: 'starting', runs: runs.map(r => r.rel) },
       jobs: { ...statusData.jobs, tritium: { state: 'gpu-cycle', stage: 'starting', pendingRuns: runs.length } } });
     const cycleT0 = Date.now();

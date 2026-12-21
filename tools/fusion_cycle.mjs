@@ -202,6 +202,7 @@ try {
     '--lr', String(effectiveLr), '--out', candidate, '--save', ckpt, '--seed', String(trainSeed),
     '--device', arg('device', 'auto'), '--eval-weight', String(taskWeights.eval), '--wdl-weight', String(taskWeights.wdl),
     '--amp', ampArg, '--errors-out', errorsPath];
+  if (arg('vram-fraction', '')) args.push('--vram-fraction', arg('vram-fraction', ''));
   if (existsSync(ckpt)) args.push('--resume');
   const r2 = spawnSync(python, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   process.stdout.write(r2.stdout || ''); if (r2.stderr) process.stderr.write(r2.stderr);
