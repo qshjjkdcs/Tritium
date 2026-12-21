@@ -22,6 +22,7 @@
 #include "subsystems.h"
 #include <array>
 #include "home_wave.h"
+#include "plugin_faces.h"
 
 #ifndef TRITIUM_ELO_LOCK
 #define TRITIUM_ELO_LOCK 0
@@ -439,6 +440,71 @@ struct Desktop {
   uint32_t* pixels=nullptr;
   int pixelWidth=0,pixelHeight=0;
 
+  // The IDs used here are the same slots as the verified Plugins page.
+  std::vector<size_t> attachedFaceIds() const {
+    std::vector<size_t> ids;
+    for(size_t i=0;i<linkedPlugins.size();++i)
+      if(linkedPlugins[i]) ids.push_back(i);
+    return ids;
+  }
+
+  void paintPluginFace(HDC dc,size_t id,const PluginFaces::Pose& pose,double time) {
+    const auto* module=id?&Subsystems::catalog[id-1]:nullptr;
+    const std::string_view name=module?module->id:"deuterium";
+    const auto look=PluginFaces::gaze(pose,mouseX,mouseY,motion);
+    const double cx=pose.x,cy=pose.y,r=pose.size*.46;
+    const auto rgb=HomeWave::pluginStyle(name).tint;
+    // Maintain contrast in the light theme.
+    const double dim=darkTheme?1.:.57;
+    COLORREF ink=RGB(int(((rgb>>16)&255)*dim),int(((rgb>>8)&255)*dim),int((rgb&255)*dim));
+    if (name=="xenon") ink=darkTheme?RGB(255,64,92):RGB(192,26,52);
+    if (name=="deuterium") ink=darkTheme?RGB(248,248,250):RGB(25,25,29);
+    auto point=[&](double x,double y) {return POINT{LONG(std::lround(x*Ui)),LONG(std::lround(y*Ui))};};
+    auto line=[&](const std::vector<POINT>& points,COLORREF color,int width) {
+      HPEN pen=CreatePen(PS_SOLID,width,color);
+      auto old=SelectObject(dc,pen);
+      Polyline(dc,points.data(),int(points.size()));
+      SelectObject(dc,old);DeleteObject(pen);
+    };
+    const int width=std::max(1,int(std::lround(pose.size*.075*Ui)));
+    const COLORREF eye=name=="deuterium"?(darkTheme?RGB(0,0,0):RGB(255,255,255)):ink;
+    double eyeY=cy-pose.size*.06;
+    if (name=="deuterium") {
+      box(dc,int(cx-r),int(cy-r),int(2*r),int(2*r),ink,int(r*.42));
+    } else if (name=="xenon") {
+      std::vector<POINT> outline;outline.reserve(61);
+      for(int i=0;i<=60;++i) {
+        const double a=2*PluginFaces::pi*i/60;
+        const double wob=PluginFaces::xenonRadius(a,motion?time:0.);
+        outline.push_back(point(cx+r*wob*std::cos(a),cy+r*wob*std::sin(a)));
+      }
+      if(darkTheme) line(outline,RGB(100,12,40),width+2);
+      line(outline,ink,width);
+    } else {
+      const int sides=name=="protium"?3:name=="helium"?5:
+        name=="beryllium"?6:name=="boron"?7:name=="argon"?8:6;
+      std::vector<POINT> outline;outline.reserve(sides+1);
+      for(int i=0;i<=sides;++i) {
+        const double offset=name=="beryllium" || name=="argon"?PluginFaces::pi/sides:0.;
+        const double a=-PluginFaces::pi*.5+offset+2*PluginFaces::pi*i/sides;
+        outline.push_back(point(cx+r*std::cos(a),cy+r*std::sin(a)));
+      }
+      line(outline,ink,width);
+      if(name=="fusion") {
+        const auto center=point(cx,cy);
+        for(int i:{0,2,4}) line({center,outline[i]},ink,width);
+        eyeY=cy+pose.size*.17;
+      } else if(name=="protium") eyeY=cy+pose.size*.15;
+    }
+    // Two eyes translate together toward the cursor and stay inside the mark.
+    int ew=std::max(2,int(pose.size*.12)),eh=std::max(3,int(pose.size*.19));
+    for(double offset:{-.15,.15}) {
+      const double dx=look.x*.65,dy=look.y*.65;
+      box(dc,int(cx+offset*pose.size+dx-ew*.5),
+          int(eyeY+dy-eh*.5),ew,eh,eye,ew);
+    }
+  }
+
   void paintHome(HDC dc,int w,int h) {
     if (!pixels || w<400 || h<320) return;
     const double clock=nowS();
@@ -450,7 +516,8 @@ struct Desktop {
     // stationary while the gaze follows the cursor within its inner bounds.
     const int block=std::clamp(h-TOP,500,880);
     const double cx=w*.5,cy=TOP+(h-TOP)*.5-block*.205;
-    const double rx=block*.122,ry=rx*.92;
+    const auto faces=attachedFaceIds();
+    const double rx=block*(faces.empty()?.122:.153),ry=rx*.92;
     const double dx=mouseX-cx,dy=mouseY-cy;
     const double gaze=(mouseX<0 || !motion)?0:rx*.095/std::max(rx,std::hypot(dx,dy));
     int margin=int((rx*1.10)*Ui)+2;
@@ -459,15 +526,25 @@ struct Desktop {
         const double ax=x/Ui-cx,ay=y/Ui-cy;
         double wob=1.;
         if (motion) { const double ang=std::atan2(ay,ax); wob=1.+.032*std::sin(5*ang+clock*1.9)+.02*std::sin(3*ang-clock*1.3)+.01*std::sin(9*ang+clock*2.6); }
-        double ring=(std::abs(std::sqrt(ax*ax/(rx*rx)+ay*ay/(ry*ry))/wob-1.)-.044)*ry;
-        double ex=(std::abs(ax-dx*gaze)-rx*.33)/.13,ey=(ay-dy*gaze+ry*.12)/.21;
+        const double normalized=std::sqrt(ax*ax/(rx*rx)+ay*ay/(ry*ry));
+        double ring=(std::abs(normalized/wob-1.)-.044)*ry;
+        const double eyeWidth=faces.empty()?.13:.115, eyeHeight=faces.empty()?.21:.185;
+        double ex=(std::abs(ax-dx*gaze)-rx*.33)/eyeWidth,ey=(ay-dy*gaze+ry*.12)/eyeHeight;
         double eye=(std::sqrt(ex*ex+ey*ey)-rx)*.13;
         double alpha=std::clamp(.5-std::min(ring,eye)*Ui,0.,1.);
-        if (alpha>0) {
-          auto& px=pixels[y*pixelWidth+x];
-          px=uint32_t((px&255)*(1-alpha)+(darkTheme?255:20)*alpha)*0x010101u;
+        auto& px=pixels[y*pixelWidth+x];
+        if (!faces.empty() && normalized<.94) {
+          const double blend=.85*std::clamp((.94-normalized)/.11,0.,1.);
+          const int bg=darkTheme?0:250;
+          px=uint32_t((px&255)*(1-blend)+bg*blend)*0x010101u;
         }
+        if (alpha>0)
+          px=uint32_t((px&255)*(1-alpha)+(darkTheme?255:20)*alpha)*0x010101u;
       }
+    }
+    for(size_t slot=0;slot<faces.size();++slot) {
+      const auto pose=PluginFaces::position(slot,faces.size(),faces[slot],cx,cy,rx,ry,clock,motion);
+      paintPluginFace(dc,faces[slot],pose,clock);
     }
     int title=int(cy+ry+block*.042);
     int bw=340,bh=50,bx=(w-bw)/2,b1y=title+100+block/30,b2y=b1y+bh+14;
