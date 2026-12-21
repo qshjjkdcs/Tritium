@@ -9,3 +9,8 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 
 ## Baseline reference
 - v0.1.48: 12 cycles/60s; 1,414 positions; 23.6 pos/s (docs/FUSION_EFFICIENCY_BASELINE_2026-12-21.md).
+## E2 - worker --lanes 2 (implemented, measured smoke)
+
+- fusion_worker.mjs now accepts --lanes N: spawns N child workers, each with cpu/N budget, lane dirs/status separate.
+- Smoke test 60 s: lane0 12 games, lane1 11 games = 23 cycles (~61-65 s wall) vs 12 baseline = ~1.9x.
+- BUG: parent aggregate status file was not written in this run (child statuses exist). Need to fix before adopting by default.
