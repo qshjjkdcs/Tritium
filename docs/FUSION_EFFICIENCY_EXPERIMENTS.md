@@ -14,3 +14,5 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 - fusion_worker.mjs now accepts --lanes N: spawns N child workers, each with cpu/N budget, lane dirs/status separate.
 - Smoke test 60 s: lane0 12 games, lane1 11 games = 23 cycles (~61-65 s wall) vs 12 baseline = ~1.9x.
 - BUG: parent aggregate status file was not written in this run (child statuses exist). Need to fix before adopting by default.
+
+- FIXED: parent status was missing because status() read start before its const init (TDZ). Moved start/end above the lanes block. Re-test: 2 lanes, 60 s -> games=24, lanes=2, elapsedSec=63, budgetCpuPct=95, parent status written. E2 measured: 24 cycles/63 s = 2.0x baseline (12/60 s).
