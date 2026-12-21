@@ -9,6 +9,13 @@ const input = arg('dataset'), out = arg('out'), limit = Number(arg('limit', 50))
 const enginePath = resolve(arg('engine', './Tritium.exe'));
 if (!input || !out) throw new Error('need --dataset and --out');
 const rows = readFileSync(input, 'utf8').split(/\r?\n/).filter(Boolean).slice(0, limit).map(l => JSON.parse(l));
+const metaPath = arg('meta', '');
+let whiteScore = null;
+if (metaPath) {
+  const meta = JSON.parse(readFileSync(metaPath, 'utf8'));
+  const res = Array.isArray(meta) ? meta[0]?.result : meta.result;
+  whiteScore = res === '1-0' ? 1 : res === '0-1' ? 0 : 0.5;
+}
 const engine = new UciEngine(enginePath);
 await engine.init();
 let labeled = 0;
@@ -23,7 +30,11 @@ for (const r of rows) {
     if (m) cp = Number(m[1]);
     return line.startsWith('bestmove');
   }, 60);
-  if (cp !== null) { r.searchCp = cp; lines.push(JSON.stringify(r)); labeled++; }
+  if (cp !== null) {
+    r.searchCp = cp;
+    if (whiteScore !== null) r.target = r.side === 'w' ? whiteScore : 1 - whiteScore;
+    lines.push(JSON.stringify(r)); labeled++;
+  }
 }
 writeFileSync(out, lines.join('\n') + '\n');
 console.log('labeled', labeled, 'of', rows.length);
