@@ -347,9 +347,13 @@ struct Desktop {
   std::array<bool,1+std::size(Subsystems::catalog)> linkedPlugins{};
   void refreshPlugins() {
     auto next=linkedPlugins;
+    Deuterium::migrateLegacyConnection();
     next[0]=Deuterium::attached();
-    for (size_t i=1;i<next.size();++i)
-      next[i]=Deuterium::attached(&Subsystems::catalog[i-1]);
+    for (size_t i=1;i<next.size();++i) {
+      auto module=&Subsystems::catalog[i-1];
+      Deuterium::migrateLegacyConnection(module);
+      next[i]=Deuterium::attached(module);
+    }
     if (next!=linkedPlugins) { linkedPlugins=next;invalidate(); }
   }
   void paintPlugins(HDC dc,int x,int y,int w) {
@@ -572,10 +576,7 @@ struct Desktop {
     switch (action) {
       case A_PAGE:
         page=int(param);
-        if (page==PLUGINS_PAGE) {
-          refreshPlugins();
-          if (win) SetTimer(win,2,1000,nullptr);
-        } else if (win) KillTimer(win,2);
+        if (page==PLUGINS_PAGE) refreshPlugins();
         invalidate();break;
       case A_THEME: applyTheme(!darkTheme); saveTheme(darkTheme);
         if (gDwm) { BOOL d=darkTheme?TRUE:FALSE; gDwm(win,20,&d,sizeof(d)); }
@@ -604,7 +605,7 @@ struct Desktop {
       case A_SEND: sendFeedback(); break;
       case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
       case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
-      case A_ATTACH_BACK: if (win) KillTimer(win,2); attachView=false; home=true; if (motion) SetTimer(win,1,25,nullptr); invalidate(); break;
+      case A_ATTACH_BACK: attachView=false; home=true; if (motion) SetTimer(win,1,25,nullptr); invalidate(); break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -655,8 +656,10 @@ struct Desktop {
     SendMessageW(edit,WM_SETFONT,(WPARAM)font,FALSE);
     SendMessageW(edit,EM_SETLIMITTEXT,450,0);
     ShowWindow(edit,SW_HIDE);
+    refreshPlugins();
+    if (win) SetTimer(win,2,1000,nullptr);
   }
-  void close() { if (dragging && win) saveEngineSettings(); for (HFONT f : {font,bold,heading,small,btn,word,icons}) DeleteObject(f); }
+  void close() { if (win) KillTimer(win,2); if (dragging && win) saveEngineSettings(); for (HFONT f : {font,bold,heading,small,btn,word,icons}) DeleteObject(f); }
 };
 
 Desktop app;
@@ -665,7 +668,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
   switch (msg) {
     case WM_ACTIVATE:
       if (LOWORD(w)!=WA_INACTIVE) {
-        if (!app.home && app.page==PLUGINS_PAGE) app.refreshPlugins();
+        app.refreshPlugins();
         InvalidateRect(hwnd,nullptr,FALSE);
       }
       break;
@@ -719,7 +722,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_COMMAND: return 0;
     case WM_TIMER:
       if (w==1) app.tick();
-      if (w==2 && !app.home && app.page==PLUGINS_PAGE && !IsIconic(hwnd)) app.refreshPlugins();
+      if (w==2 && !IsIconic(hwnd)) app.refreshPlugins();
       return 0;
     case WM_DESTROY: app.close(); PostQuitMessage(0); return 0;
   }

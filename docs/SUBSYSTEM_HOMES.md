@@ -1,8 +1,12 @@
-# Six subsystem homes · Windows preview
+# Plugin homes and connections
 
-In the updated Windows source, **Configure settings → Plugins** lists Deuterium, Protium, Helium, Beryllium, Boron, Argon and Xenon. Attached plugins appear first with a green badge. The page refreshes on entry, on focus and every second while visible. Select any row to open its home.
+**Configure settings → Plugins** lists Deuterium, Protium, Helium, Beryllium, Boron, Argon, Fusion and Xenon. Attached plugins appear first with a green badge and the count refreshes on entry, on focus and every second while the main window is visible. Select any row to open its home.
 
-**Attach** connects a subsystem and runs its offline check. **Run check** repeats it on future visits. Back and Escape clear the result while preserving attachment. **Unattach** removes the connection. Each subsystem stores a marker named `tritium-plugin-<id>.txt` beside the executable. Deuterium keeps its existing `deuterium-state.txt` marker and dedicated training tab. The folder must be writable. An attachment never enables competitive search changes, training jobs or data sharing.
+Each home has its own reactive dotted wave. Deuterium has a soft white swell. Protium uses amber branching chevrons. Helium uses blue orbital waves. Beryllium uses lavender contours. Boron has turquoise parallel currents. Argon has a violet two-armed spiral. Fusion has green interwoven streams. Xenon has red shock fronts with trailing waves. The same density equations run in the desktop and the offline HTML homes. Pointer response, click waves and reduced-motion support are shared.
+
+**Attach** creates a local connection, and **Unattach** removes it. Connected plugins offer Settings or Play games. The connection registry is stored in `%LOCALAPPDATA%\Tritium\plugin-connections` using a separate marker for each plugin. A shared detached marker overrides an older local attachment. An existing valid marker beside the executable is migrated when the app opens or its Plugins page refreshes. Unknown marker contents are preserved. Attachments are shared by programs running under the same Windows account, even in different folders.
+
+For isolated tests and benchmark runs, set `TRITIUM_PLUGIN_STATE_DIR` to an absolute, dedicated directory. This avoids sharing attachment state with the user's desktop applications. Explicit competitive mode selection and validation remain separate from attachment.
 
 | Home | Reference icon | Existing code exercised | Limit |
 | --- | --- | --- | --- |
@@ -11,12 +15,14 @@ In the updated Windows source, **Configure settings → Plugins** lists Deuteriu
 | Beryllium | Hexagon | NnueEvaluator on KQ vs K | White should be ahead. Engine units are not centipawns. |
 | Boron | Heptagon | UCI Threads and Hash after loading settings | Configured values, not measured usage. |
 | Argon | Octagon | Population standard deviation of four phase-scaled White NNUE scores | Sanity check only. No training, model selection or promotion. |
+| Fusion | Green cube | Training settings | Existing local trainer controls. |
+| Xenon | Red ring | Performance settings | Normal mode available; experimental modes require validation. |
 
-This preview reuses the icon assets, Deuterium layout and wave renderer. No competitive command enables a subsystem. The markers only track the local connection. See [the Phase 1 inventory](CONSOLIDATED_ECOSYSTEM_PLAN.md) for work beyond this preview.
+The homes reuse the existing launcher and icon assets. See [the Phase 1 inventory](CONSOLIDATED_ECOSYSTEM_PLAN.md) for work beyond this preview.
 
 ## Reproduce
 
-Use the IDs protium, helium, beryllium, boron, argon or xenon. On Windows, run the following from the repository with the preview binary. The browser tests need Playwright and Edge. Use a new directory for generated web files.
+Use the IDs protium, helium, beryllium, boron, argon, fusion or xenon. On Windows, run the following from the repository with the preview binary. The browser tests need Playwright and Edge. Use a new directory for generated web files.
 
 ~~~powershell
 ./Tritium.exe --subsystem helium
@@ -26,4 +32,4 @@ $env:TRITIUM=(Resolve-Path ./Tritium.exe).Path
 node --test tests/subsystem_homes.browser.cjs tests/deuterium_home.browser.cjs
 ~~~
 
-Open preview/index.html for the offline gallery. See [native test instructions](DEUTERIUM_HOME.md) to exercise keyboard and mouse navigation at three window sizes. Both test executables require the icon resource object.
+Open preview/index.html for the offline gallery. See [native test instructions](DEUTERIUM_HOME.md) to exercise keyboard and mouse navigation at three window sizes. Both GUI test executables require the icon resource object. The standalone cross-folder connection regression test can be compiled with `g++ -std=c++17 tests/plugin_connections.cpp -o connections.exe -static`. Run the resulting executable from a fresh temporary directory. It creates two fixture copies in different folders and checks shared attach, detach, migration and invalid-marker preservation.

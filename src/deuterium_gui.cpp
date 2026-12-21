@@ -191,10 +191,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
 
   void dots(HDC,int w,int h,double progress) {
     GdiFlush();
-    const bool xenon=module && std::string(module->id)=="xenon";
-    const bool fusion=module && std::string(module->id)=="fusion";
+    const auto style=HomeWave::pluginStyle(module?module->id:"deuterium");
     HomeWave::draw(pixels,width,height,w,h,TOP,Ui,true,motion?GetTickCount64()*.00058:0,
-                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home,xenon?0xff5a5au:fusion?0x55ff99u:0xffffffu);
+                   motion && page==Home?mouseX:-1,mouseY,started?progress:-1,waveX,waveY,page!=Home,style.tint,style.pattern);
   }
 
   void tracked(HDC dc,HFONT f,int cx,int cy,int gap,COLORREF color,const wstring& s) {
@@ -214,11 +213,18 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   void splashButton(HDC dc,int x,int y,int w,int h,const wchar_t* label,bool primary,int action,bool red=false,int percent=-1) {
     const bool hover=mouseX>=x && mouseX<x+w && mouseY>=y && mouseY<y+h;
     const COLORREF white=RGB(255,255,255);
+    auto tint=HomeWave::pluginStyle(module?module->id:"deuterium");
+    COLORREF primaryFill=white,primaryHover=RGB(220,220,220);
+    if (tint.pattern==HomeWave::Pattern::Xenon) {
+      primaryFill=RGB(255,90,90);primaryHover=RGB(255,140,140);
+    } else if (tint.pattern==HomeWave::Pattern::Fusion) {
+      primaryFill=RGB(85,255,153);primaryHover=RGB(134,255,185);
+    }
     if (red) {
       box(dc,x,y,w,h,hover?RGB(24,0,0):RGB(0,0,0),h);
       frame(dc,x,y,w,h,RGB(235,60,60),h);
     } else {
-      box(dc,x,y,w,h,primary?(hover?RGB(220,220,220):white):(hover?RGB(38,38,38):0),h);
+      box(dc,x,y,w,h,primary?(hover?primaryHover:primaryFill):(hover?RGB(38,38,38):0),h);
       if (!primary) frame(dc,x,y,w,h,white,h);
     }
     if (focus==action) frame(dc,x-4,y-4,w+8,h+8,white,h+8);
@@ -559,9 +565,9 @@ IMAGE_ICON,256,256,LR_SHARED);
       text(dc,small,P.muted,x,y+316,520,22,L"Tritium worker (self-play cycles). Deuterium / Xenon / GPU jobs pending.",DT_LEFT);
       return;
     }
-    if (module) {
-      text(dc,bold,P.text,x,y+112,520,25,L"Settings");
-      text(dc,font,P.muted,x,y+142,520,25,L"Xenon settings are coming soon.");
+    if (isXenon()) {
+      text(dc,bold,P.text,x,y+112,520,25,L"Performance settings");
+      text(dc,font,P.muted,x,y+142,520,25,L"Normal mode ready. Higher modes require validation.");
       text(dc,small,P.muted,x,y+172,520,23,L"Boost and Maximum are experimental and off by default.");
       pillButton(dc,x,y+216,150,L"Back",false,A_HOME);
       pillButton(dc,x+166,y+216,168,L"Unattach",false,A_DETACH);
@@ -571,6 +577,14 @@ IMAGE_ICON,256,256,LR_SHARED);
       text(dc,bold,P.text,x,y+112,520,25,module->check);
       text(dc,font,P.muted,x,y+142,520,25,result);
       text(dc,small,P.muted,x,y+172,520,23,L"Offline check only. No changes to play or training.");
+      pillButton(dc,x,y+216,150,L"Unattach",false,A_DETACH);
+      pillButton(dc,x+166,y+216,168,L"Run again",true,A_CHECK);
+      return;
+    }
+    if (module) {
+      text(dc,bold,P.text,x,y+112,520,25,module->check);
+      text(dc,font,P.muted,x,y+142,520,25,result);
+      text(dc,small,P.muted,x,y+172,520,23,L"Local diagnostic");
       pillButton(dc,x,y+216,150,L"Unattach",false,A_DETACH);
       pillButton(dc,x+166,y+216,168,L"Run again",true,A_CHECK);
       return;
@@ -625,7 +639,10 @@ IMAGE_ICON,256,256,LR_SHARED);
   }
   void act(int action) {
     switch (action) {
-      case A_SETUP: navigate(Setup); break;
+      case A_SETUP:
+        if (module && attached && !isXenon() && !isFusion())
+          result=check?check(*module):L"Check unavailable";
+        navigate(Setup);break;
       case A_HOME: result.clear(); navigate(Home); break;
       case A_TRAIN: playGame();break;
       case A_RESIGN:
@@ -704,6 +721,7 @@ IMAGE_ICON,256,256,LR_SHARED);
     SystemParametersInfoW(SPI_GETCLIENTAREAANIMATION,0,&enabled,0);
     motion=enabled!=FALSE;
     schedule();
+    Deuterium::migrateLegacyConnection(module);
     attached=Deuterium::attached(module);
     if (!module) {
       if (auto root=_wgetenv(L"LOCALAPPDATA"))
