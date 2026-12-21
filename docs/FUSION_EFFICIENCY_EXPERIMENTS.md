@@ -28,3 +28,9 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 
 - Second identical run: games=45, lanes=4, elapsedSec=65 -> repeatable (E3 was 45/62s).
 - Adopted in Fusion UI (--lanes 4, commit bfdbb63); baseline 12/60s -> ~3.75x.
+
+## E4 - worker --lanes 8 (measured)
+
+- Command: --minutes 1 --cpu 95 --lanes 8. Result: games=88, lanes=8, elapsedSec=65, budgetCpuPct=95.
+- vs 4 lanes 45/62-65s -> ~1.96x; vs single-lane baseline 12/60s -> ~7.3x.
+- Worker caps lanes at 8 in code (Math.min(8,...)). Scaling has not saturated at 8; next: adopt lanes=8 in UI (pending CPU saturation/thermal check) or raise cap.
