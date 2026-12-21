@@ -15,6 +15,6 @@ The v0.1.53 release is one binary — the filename / argument picks the sub-engi
 
 All builds: [Releases](https://github.com/qshjjkdcs/Tritium/releases).
 
-- Every exe is the same v0.1.53 binary (SHA-256 1987B86DC67F421344BCB136DE97660841996D91ACD2C509C54462953DD5ADEE).
+- Every exe is the same v0.1.53 binary (SHA-256 553C5C2AFDF746900A8B82E9324E90BAA97C8145DE7B46089D56E3B550B2B0B9).
 - Main is source-only core Tritium; the sub-engine code lives on the branch named above.
 - The GUI lists sub-engines under Configure settings → Plugins (attach → home / Settings).
