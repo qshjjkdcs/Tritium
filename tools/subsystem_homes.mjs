@@ -7,8 +7,8 @@ const output=process.argv[2];
 if (!output) throw new Error('Usage: node tools/subsystem_homes.mjs OUTPUT_DIRECTORY');
 const read=path=>readFileSync(new URL('../'+path,import.meta.url));
 const catalog=read('src/subsystems.h').toString();
-const modules=[...catalog.matchAll(/\{"([a-z]+)", L"([^"]+)", L"([A-Z]+)", L"([^"]+)", L"([^"]+)", (\d+)\}/g)];
-if(modules.length!==6 || new Set(modules.map(m=>m[1])).size!==6) throw new Error('Check desktop catalog');
+const modules=[...catalog.matchAll(/\{"([a-z]+)", L"([^"]+)", L"([A-Z ]+)", L"([^"]+)", L"([^"]+)", (\d+)\}/g)];
+if(!modules.length || new Set(modules.map(m=>m[1])).size!==modules.length) throw new Error('Check desktop catalog');
 const home=read('website/deuterium/index.html').toString();
 const destination=resolve(output);
 mkdirSync(destination,{recursive:true});
@@ -18,7 +18,7 @@ const cards=[];
 for(const [,id,name,word,tagline,check] of modules){
   const src=id+'.png';
   save(src,read('assets/icons/subsystems/'+src));
-  const page=home
+  let page=home
     .replace(/<title>.*?<\/title>/,'<title>'+name+' | Tritium</title>')
     .replace(/<svg class="logo"[\s\S]*?<\/svg>/,'<img class="logo" alt="" src="'+src+'">')
     .replaceAll('DEUTERIUM',word).replaceAll('Deuterium',name)
@@ -28,6 +28,17 @@ for(const [,id,name,word,tagline,check] of modules){
       '<p>Open Tritium.exe on Windows. In Configure settings, choose Plugins, then '+name+' and Attach.</p>'+
       '<small>This offline check leaves playing settings unchanged.<br><a href="index.html">All subsystems</a></small>')
     .replaceAll('eyes.', 'eyes?.');
+  if (id==='xenon') {
+    page=page.replace('</style>', `h1{color:#ff5a5a}
+.tagline{color:#ffa0a0}
+.primary{background:#ff5a5a;border-color:#ff5a5a;color:#080808}
+.primary:hover{background:#ff9090}
+.logo{filter:drop-shadow(0 0 28px #ff5a5a55)}
+a:focus-visible{outline-color:#ff5a5a}
+</style>`).replace("ctx.fillStyle='#fff'","ctx.fillStyle='#ff5a5a'")
+      .replace('This offline check leaves playing settings unchanged.',
+        'Normal mode is available. Boost and Maximum are experimental.');
+  }
   if(/deuterium|practice\.html/i.test(page) || !page.includes('class="logo" alt=""')) throw new Error('Home template changed');
   save(id+'.html',page);
   cards.push('<a href="'+id+'.html"><img src="'+src+'" alt=""><strong>'+name+'</strong><span>'+escape(tagline)+'</span></a>');

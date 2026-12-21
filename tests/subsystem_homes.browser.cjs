@@ -10,10 +10,10 @@ const {pathToFileURL}=require('node:url');
 const expected={
   protium:/8902 nodes/, helium:/e7e5 leads among 20 replies/,
   beryllium:/White score: [1-9]\d+/, boron:/\d+ threads?.*\d+ MB hash/,
-  argon:/deviation: [1-9]\d+/, xenon:/Normal mode ready/
+  argon:/deviation: [1-9]\d+/, fusion:/Tritium Fusion trainer shell/, xenon:/Normal mode ready/
 };
 
-test('all six offline homes use the shared navigation and work without a network',async t=>{
+test('all seven offline homes use the shared navigation and work without a network',async t=>{
   const dir=mkdtempSync(join(tmpdir(),'tritium-homes-'));
   t.after(()=>rmSync(dir,{recursive:true,force:true}));
   execFileSync(process.execPath,[join(__dirname,'../tools/subsystem_homes.mjs'),dir]);
@@ -26,10 +26,14 @@ test('all six offline homes use the shared navigation and work without a network
     p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
     p.setDefaultTimeout(4000);
     await p.goto(pathToFileURL(join(dir,'index.html')).href);
-    assert.equal(await p.locator('nav a').count(),6);
+    assert.equal(await p.locator('nav a').count(),7);
     for(const id of Object.keys(expected)){
       await p.locator('a[href="'+id+'.html"]').click();
-      assert.equal(await p.locator('h1').innerText(),id.toUpperCase());
+      assert.equal(await p.locator('h1').innerText(),id==="fusion"?"TRITIUM FUSION":id.toUpperCase());
+      if(id==='xenon'){
+        assert.equal(await p.locator('h1').evaluate(el=>getComputedStyle(el).color),'rgb(255, 90, 90)');
+        assert.equal(await p.locator('canvas').evaluate(el=>el.getContext('2d').fillStyle),'#ff5a5a');
+      }
       assert.ok(await p.locator('.logo').evaluate(img=>img.naturalWidth>0));
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
       assert.equal(await p.locator('nav a').count(),1);
