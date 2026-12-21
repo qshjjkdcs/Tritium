@@ -840,7 +840,7 @@ struct BudgetTrack { int action=0,left=0,right=0; };
       ?L"\""+bundledNode.wstring()+L"\"" : L"node";
     wstring cmd=nodeCmd+L" \""+script.wstring()+L"\""+fusionBudgetArgs()
       +L" --engine \""+engine.wstring()+L"\" --dir \""+(dir/L"fusion-runs").wstring()
-      +L"\" --status \""+(dir/L"fusion-status.json").wstring()+L"\" --lanes 24";
+      +L"\" --status \""+(dir/L"fusion-status.json").wstring()+L"\" --lanes 12";
     {
       wstring exeName=std::filesystem::path(exe).filename().wstring();
       for(auto& ch:exeName) ch=wchar_t(std::towlower(ch));
