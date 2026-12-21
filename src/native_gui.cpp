@@ -440,8 +440,7 @@ struct Desktop {
     const double clock=nowS();
     const double progress=trans==1?std::clamp((clock-transT)/.72,0.,1.):-1.;
     GdiFlush();
-    if (darkTheme) HomeWave::drawRibbons(pixels,pixelWidth,pixelHeight,w,h,TOP,Ui,motion?clock:0);
-    else HomeWave::draw(pixels,pixelWidth,pixelHeight,w,h,TOP,Ui,darkTheme,motion?clock*.58:0,
+    HomeWave::draw(pixels,pixelWidth,pixelHeight,w,h,TOP,Ui,darkTheme,motion?clock*.58:0,
                    motion?mouseX:-1,mouseY,progress,transX,transY,false);
     // Match the ring and eyes from the application icon. The ring stays
     // stationary while the gaze follows the cursor within its inner bounds.
@@ -454,31 +453,13 @@ struct Desktop {
     for (int y=std::max(0,int(cy*Ui)-margin);y<std::min(pixelHeight,int(cy*Ui)+margin);++y) {
       for (int x=std::max(0,int(cx*Ui)-margin);x<std::min(pixelWidth,int(cx*Ui)+margin);++x) {
         const double ax=x/Ui-cx,ay=y/Ui-cy;
-        double wob=1.;
-        if (motion) {
-          const double ang=std::atan2(ay,ax);
-          wob=1.+.032*std::sin(5*ang+clock*1.9)+.02*std::sin(3*ang-clock*1.3)+.01*std::sin(9*ang+clock*2.6);
-        }
-        const double rn=std::sqrt(ax*ax/(rx*rx)+ay*ay/(ry*ry))/wob;
-        double ring=(std::abs(rn-1.)-.044)*ry;
-        double cyan=(std::abs(rn*1.016-1.)-.044)*ry;
-        double magenta=(std::abs(rn*.984-1.)-.044)*ry;
-        double ex=(std::abs(ax-dx*gaze)-rx*.33)/.16,ey=(ay-dy*gaze+ry*.12)/.26;
+        double ring=(std::abs(std::sqrt(ax*ax/(rx*rx)+ay*ay/(ry*ry))-1.)-.044)*ry;
+        double ex=(std::abs(ax-dx*gaze)-rx*.33)/.13,ey=(ay-dy*gaze+ry*.12)/.21;
         double eye=(std::sqrt(ex*ex+ey*ey)-rx)*.13;
         double alpha=std::clamp(.5-std::min(ring,eye)*Ui,0.,1.);
-        const double halo=darkTheme?std::clamp(.5-(std::abs(rn-1.)-.044)*ry*Ui*.35,0.,1.)*.28:0.;
-        if (alpha>0||halo>0) {
+        if (alpha>0) {
           auto& px=pixels[y*pixelWidth+x];
-          const double a=std::max(alpha,halo);
-          if (darkTheme) {
-            const double ac=std::clamp(.5-cyan*Ui,0.,1.)*.55;
-            const double am=std::clamp(.5-magenta*Ui,0.,1.)*.55;
-            double pb=px&255,pg=(px>>8)&255,pr=(px>>16)&255;
-            pr=pr*(1-a)+255*a; pg=pg*(1-a)+95*a; pb=pb*(1-a)+120*a;
-            pr=std::min(255.,pr+am*170); pg=std::min(255.,pg+ac*70); pb=std::min(255.,pb+ac*170+am*70);
-            px=(px&0xff000000u)|(uint32_t(pr)<<16)|(uint32_t(pg)<<8)|uint32_t(pb);
-          } else
-            px=uint32_t((px&255)*(1-a)+20*a)*0x010101u;
+          px=uint32_t((px&255)*(1-alpha)+(darkTheme?255:20)*alpha)*0x010101u;
         }
       }
     }
