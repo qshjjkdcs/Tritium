@@ -8,6 +8,42 @@ int main(int argc,char** argv) {
   auto settings=Deuterium::stateFile().parent_path()/L"tritium-settings.txt";
   assert(!std::filesystem::exists(settings));
   for (auto& m:Subsystems::catalog) assert(!std::filesystem::exists(Deuterium::stateFile(&m)));
+  // The living home orb: attached plugin faces stay inside the interior,
+  // never overlap, keep moving, and change their gaze with the pointer.
+  {
+    HomeScene::Layout L=HomeScene::layout(1200,675,36);
+    HomeScene::State s;
+    for (int count=1;count<=HomeScene::PetCount;++count) {
+      HomeScene::Mask mask{}; for(int i=0;i<count;++i) mask[i]=true;
+      const uint32_t bits=HomeScene::maskOf(mask);
+      HomeScene::initPositions(s,L,bits,10.0);
+      for(int step=1;step<=1200;++step) {
+        HomeScene::update(s,L,bits,true,10.0+step/60.0);
+        for(int i=0;i<count;++i) {
+          const double r=std::hypot(s.x[i]-L.cx,s.y[i]-L.cy);
+          assert(std::isfinite(r) && r<=L.limit+1e-3);
+          for(int j=i+1;j<count;++j)
+            assert(std::hypot(s.x[i]-s.x[j],s.y[i]-s.y[j])>=2*L.tokenR-0.02);
+        }
+      }
+    }
+    HomeScene::Mask all{}; all.fill(true);
+    auto render=[&](double mx,double my,double t) {
+      HomeScene::State copy=s;
+      std::vector<uint32_t> pixels(1200*675,0xff000000u);
+      HomeScene::draw(copy,pixels.data(),1200,675,1200,675,36,1.0,true,true,t,mx,my,all);
+      return pixels;
+    };
+    const double t=10.0+1200/60.0;
+    s.lastT=t;
+    auto none=render(-1,-1,t), left=render(10,190,t), right=render(1190,190,t);
+    assert(none!=left && none!=right && left!=right);
+    assert(std::equal(none.begin(),none.begin()+36*1200,left.begin()));
+    assert(std::equal(none.begin(),none.begin()+36*1200,right.begin()));
+    size_t changed=0;
+    for(size_t i=36*1200;i<none.size();++i) if(none[i]!=left[i]) ++changed;
+    assert(changed>1000);
+  }
   installInterFonts(); UCI::init();
   HDC dc=CreateCompatibleDC(nullptr);
   Desktop ui;
@@ -94,7 +130,7 @@ int main(int argc,char** argv) {
         if (hit.action==A_DEUTERIUM) order.push_back(-1);
         if (hit.action==A_MODULE) order.push_back(hit.param);
       }
-      assert((order==std::vector<long>{-1,3,4,0,1,2,5}));
+      assert((order==std::vector<long>{-1,3,4,0,1,2,5,6}));
       if (argc>2 && w==1200) {
         auto name=std::string(argv[2])+(dark?"-plugins-dark.bmp":"-plugins-light.bmp");
         int n=ui.pixelWidth*ui.pixelHeight*4;
