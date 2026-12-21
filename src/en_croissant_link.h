@@ -90,8 +90,8 @@ inline std::string entry(const std::string& id, const std::string& name, const s
          "{\"name\":\"Threads\",\"value\":\"1\"},{\"name\":\"Hash\",\"value\":\"64\"}]}";
 }
 
-// Both the main Tritium engine and the Deuterium-named executable (UCI mode when
-// launched with piped stdin by a GUI) are considered attached.
+// Only the main Tritium engine is registered in En Croissant. Deuterium and
+// the other plugins are sub-engines inside Tritium, not separate engines.
 inline bool attached() {
   auto f = enginesFile();
   if (f.empty()) return false;
@@ -99,8 +99,7 @@ inline bool attached() {
   if (!readAll(f, s)) return false;
   auto dir = exeDir();
   if (dir.empty()) return false;
-  return s.find(jsonEsc(toUtf8(dir + L"\\Tritium.exe"))) != std::string::npos &&
-         s.find(jsonEsc(toUtf8(dir + L"\\Deuterium.exe"))) != std::string::npos;
+  return s.find(jsonEsc(toUtf8(dir + L"\\Tritium.exe"))) != std::string::npos;
 }
 
 // Returns true and leaves existing engines untouched if both entries were added/present.
@@ -111,11 +110,9 @@ inline bool attach(const std::string& version, std::string& error) {
   auto dir = exeDir();
   if (dir.empty()) { error = "Could not locate this executable."; return false; }
   std::wstring tritium = dir + L"\\Tritium.exe";
-  std::wstring deuterium = dir + L"\\Deuterium.exe";
   std::error_code ec;
-  if (!std::filesystem::exists(std::filesystem::path(tritium), ec) ||
-      !std::filesystem::exists(std::filesystem::path(deuterium), ec)) {
-    error = "Tritium.exe and Deuterium.exe must sit beside this app.";
+  if (!std::filesystem::exists(std::filesystem::path(tritium), ec)) {
+    error = "Tritium.exe must sit beside this app.";
     return false;
   }
   std::filesystem::create_directories(std::filesystem::path(f).parent_path(), ec);
@@ -129,8 +126,7 @@ inline bool attach(const std::string& version, std::string& error) {
   if (trimmed.empty()) { s = "[]"; }
 
   bool hasT = s.find(jsonEsc(toUtf8(tritium))) != std::string::npos;
-  bool hasD = s.find(jsonEsc(toUtf8(deuterium))) != std::string::npos;
-  if (hasT && hasD) return true;
+  if (hasT) return true;
 
   auto close = s.rfind(']');
   if (close == std::string::npos) { error = "En Croissant engines.json is not a JSON array."; return false; }
@@ -144,7 +140,7 @@ inline bool attach(const std::string& version, std::string& error) {
   while (!body.empty() && (body.back() == ' ' || body.back() == '\t' || body.back() == '\r' || body.back() == '\n')) body.pop_back();
   std::string add;
   if (!hasT) add += entry("tritium-local", "Tritium", tritium, version);
-  if (!hasD) { if (!add.empty()) add += ","; add += entry("deuterium-local", "Deuterium", deuterium, version); }
+  if (add.empty()) return true;
   body += empty ? "" : ",";
   body += add;
   std::string out = body + "\n]" + tail;
