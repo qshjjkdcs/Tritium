@@ -23,6 +23,7 @@
 #include <array>
 #include "home_wave.h"
 #include "plugin_faces.h"
+#include "en_croissant_link.h"
 
 #ifndef TRITIUM_ELO_LOCK
 #define TRITIUM_ELO_LOCK 0
@@ -93,7 +94,7 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_DEUTERIUM, A_PRACTICE, A_MODULE };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_ATTACH_CROISSANT, A_DEUTERIUM, A_PRACTICE, A_MODULE };
 struct Hot { RECT r; int action; long param; };
 
 const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Plugins" };
@@ -262,6 +263,11 @@ struct Desktop {
       drawLogo(dc,cx+(cwid-44)/2,cy+14,44,kPlatformLogos[i]);
       text(dc,bold,P.text,cx,cy+62,cwid,24,kPlatformLogos[i].name,DT_CENTER);
       if (notes[i][0]) text(dc,small,P.muted,cx,cy+88,cwid,18,notes[i],DT_CENTER);
+      if (i==0) {
+        bool ac=EnCroissant::attached();
+        text(dc,small,ac?P.accent:P.muted,cx,cy+90,cwid,18,ac?L"Attached - click to update":L"Click to attach",DT_CENTER);
+        hot(cx,cy,cwid,chh,A_ATTACH_CROISSANT);
+      }
     }
     box(dc,x,h-70,110,36,P.panel,10); frame(dc,x,h-70,110,36,P.line,10);
     text(dc,bold,P.text,x,h-70,110,36,L"Back",DT_CENTER);
@@ -358,18 +364,28 @@ struct Desktop {
     if (next!=linkedPlugins) { linkedPlugins=next;invalidate(); }
   }
   void paintPlugins(HDC dc,int x,int y,int w) {
-    int count=int(std::count(linkedPlugins.begin(),linkedPlugins.end(),true));
-    auto summary=std::to_wstring(count)+L" of "+std::to_wstring(linkedPlugins.size())+L" attached";
+    // Fusion is a subsystem companion, not a plugin; keep its attachment
+    // state for the desktop face but omit it from this settings list.
+    auto isPlugin=[&](size_t i) {
+      return i==0 || std::string(Subsystems::catalog[i-1].id)!="fusion";
+    };
+    size_t pluginCount=0;
+    int count=0;
+    for (size_t i=0;i<linkedPlugins.size();++i) if (isPlugin(i)) {
+      pluginCount++;
+      if (linkedPlugins[i]) count++;
+    }
+    auto summary=std::to_wstring(count)+L" of "+std::to_wstring(pluginCount)+L" attached";
     text(dc,heading,P.text,x,y,w,42,L"Plugins");
     text(dc,bold,count?P.accent:P.muted,x+w-180,y,180,42,summary,DT_RIGHT);
     text(dc,font,P.muted,x,y+48,w,24,count?L"Select a plugin to open it or change its attachment.":
       L"No plugins attached. Select a plugin to get started.");
     y+=90;
-    int row=std::clamp((clientH-y-24)/int(linkedPlugins.size()),44,82);
-    card(dc,x,y,w,row*int(linkedPlugins.size()));
+    int row=std::clamp((clientH-y-24)/int(pluginCount),44,82);
+    card(dc,x,y,w,row*int(pluginCount));
     int n=0;
     for (bool linked:{true,false}) for (size_t i=0;i<linkedPlugins.size();++i) {
-      if (linkedPlugins[i]!=linked) continue;
+      if (!isPlugin(i) || linkedPlugins[i]!=linked) continue;
       const auto* m=i?&Subsystems::catalog[i-1]:nullptr;
       int top=y+row*n++,cy=top+row/2;
       if (top!=y) separator(dc,x+20,top,w-40);
@@ -380,8 +396,8 @@ struct Desktop {
       // Plugin descriptions are intentionally omitted here; the row stays
       // focused on the plugin name, attachment state and icon.
       text(dc,bold,P.text,x+76,top,w-252,row,m?m->name:L"Deuterium");
-      if (m) {
-        // Only Deuterium is fully available in this build; the other plugins
+      if (m && std::string(m->id)!="xenon") {
+        // Deuterium and Xenon are available; the other prototype plugins
         // stay openable for their previews but are labelled as upcoming.
         int sx=x+w-174;
         box(dc,sx,cy-14,122,28,P.panel,28);
@@ -691,6 +707,14 @@ struct Desktop {
       case A_HOME_CONFIGURE: if (home && !trans) startTransition(1); break;
       case A_HOME_ATTACH: if (home && !trans) startTransition(2); break;
       case A_ATTACH_BACK: attachView=false; home=true; if (motion) SetTimer(win,1,25,nullptr); invalidate(); break;
+      case A_ATTACH_CROISSANT: {
+        std::string err;
+        if (!EnCroissant::attach(engineVersion, err)) {
+          std::wstring msg(err.begin(),err.end());
+          MessageBoxW(win,msg.c_str(),L"En Croissant",MB_OK|MB_ICONERROR);
+        }
+        invalidate(); break;
+      }
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;

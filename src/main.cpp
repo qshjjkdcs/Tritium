@@ -109,6 +109,12 @@ int main(int argc, char** argv)
   for (auto& ch : self) ch = (char)std::tolower((unsigned char)ch);
   const bool deuterium = practice || (argc == 2 && std::string(argv[1]) == "--deuterium") ||
                          self.find("deuterium") != std::string::npos;
+  // En Croissant (and other UCI GUIs) spawn the engine with piped stdin and no
+  // arguments. Deuterium.exe used to always open its desktop app, so it could
+  // not be added as an engine. With stdin on a pipe it now runs the UCI loop
+  // instead. A terminal (double-click) and --deuterium/--deuterium-practice
+  // still open the practice GUI.
+  const bool deuteriumUci = deuterium && !practice && argc == 1 && !stdinIsTerminal();
   const Subsystems::Module* module=nullptr;
   bool diagnostic=false;
   if (argc>=2 && (std::string(argv[1])=="--subsystem" || std::string(argv[1])=="--subsystem-check")) {
@@ -126,7 +132,7 @@ int main(int argc, char** argv)
     }
   }
   const bool desktop = wantsGui(argc, argv);
-  if (!diagnostic && (desktop || deuterium || module)) FreeConsole();
+  if (!diagnostic && !deuteriumUci && (desktop || deuterium || module)) FreeConsole();
 #else
   if (wantsGui(argc, argv)) return launchGui(argv[0]);
 #endif
@@ -148,7 +154,7 @@ int main(int argc, char** argv)
   // Training games run in their own process. Keep the same opponent settings
   // across learners regardless of desktop MultiPV, HumanLike or worker count.
 #ifdef _WIN32
-  if (!deuterium || module)
+  if (!deuterium || deuteriumUci || module)
 #endif
     loadEngineSettings();
 
@@ -160,7 +166,7 @@ int main(int argc, char** argv)
   int result = 0;
 #ifdef _WIN32
   if (diagnostic) std::wcout << Subsystems::runCheck(*module) << std::endl;
-  else if (deuterium || module) result = runDeuteriumGui(practice,module,Subsystems::runCheck);
+  else if ((deuterium && !deuteriumUci) || module) result = runDeuteriumGui(practice,module,Subsystems::runCheck);
   else if (desktop) result = runNativeGui();
   else
 #endif
