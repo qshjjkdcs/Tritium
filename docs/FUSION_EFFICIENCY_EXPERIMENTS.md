@@ -34,3 +34,9 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 - Command: --minutes 1 --cpu 95 --lanes 8. Result: games=88, lanes=8, elapsedSec=65, budgetCpuPct=95.
 - vs 4 lanes 45/62-65s -> ~1.96x; vs single-lane baseline 12/60s -> ~7.3x.
 - Worker caps lanes at 8 in code (Math.min(8,...)). Scaling has not saturated at 8; next: adopt lanes=8 in UI (pending CPU saturation/thermal check) or raise cap.
+
+## E5 - CPU utilisation during 8-lane run (measured)
+
+- Sampled Windows '\\Processor(_Total)\\% Processor Time' every ~0.9 s during a 60 s 8-lane worker run: 45 samples, avg 35.5%, max 60%.
+- Result that run: games=98, lanes=8, elapsedSec=69, budgetCpuPct=95.
+- Reading: 8 lanes are far below the 95% CPU budget. Cap is not being approached; further scaling/lane count is worth testing before cap enforcement.
