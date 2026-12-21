@@ -154,7 +154,7 @@ int main(int argc,char** argv) {
     assert(ui.hots.size()==1 && ui.hots.front().action==A_DEUTERIUM);
     assert(Deuterium::save(true) && Deuterium::attached());
     ui.hots.clear();ui.paintDeuterium(dc,270,60,w-300);
-    assert(ui.hots.size()==2 && ui.hots.front().action==A_PRACTICE);
+    assert(ui.hots.size()==1 && ui.hots.front().action==A_DEUTERIUM);
     assert(Deuterium::save(false) && !Deuterium::attached());
     ui.home=false;
     for (bool dark:{true,false}) for (int page=0;page<PAGE_COUNT;++page) {

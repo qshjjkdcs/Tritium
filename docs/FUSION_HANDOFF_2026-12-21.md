@@ -101,9 +101,9 @@ GBDT 16 depth-2 trees /112 nodes, schema `xenon-policy` v1, compact fallback
 stop. Position-disjoint heldout 8 pos/16 rows: accuracy 0.5625 (=always-stop),
 benefit 4.0 vs fixed-deep 4.25 / oracle 5.25, captured 94.1%, nodes 54,909 vs
 85,907 (−36.1%), benefit advantage vs base +4.0, vs fixed-deep −0.25; decision
-  latency mean 0.2249 µs. **Elo not measured**; policy not wired into engine;
+  latency mean 0.2267 µs. **Elo not measured**; policy not wired into engine;
 depth mode only for checked-in model. 19/19 tests pass. Model regenerated with
-  v0.1.62 engine, sha256 `1162B48C…421D7A5`.
+  v0.1.62 engine, sha256 `F05C0CDD…35E927A`.
 
 ### Shared scheduler
 Worker starts Deuterium and Xenon concurrently with the first Tritium burst
@@ -153,3 +153,6 @@ optional Python/PyTorch CUDA setup.
    installed Python was not re-exercised by the package. Bundled zip ~?MB.
 7. `BENCHMARKS/uci_conformance.json` in working tree was already dirty before
    this session; do not include it accidentally. Use temp cwd for conformance.
+
+### Play games shortcut removal (v0.1.62, latest build)
+- Tritium **Configure settings → Deuterium** no longer offers the `Play games` shortcut (and its `A_PRACTICE` action was removed). The single `Open Deuterium` / `Manage Deuterium` button remains; opening it never injects a practice/calibration game session. Deuterium's own practice app UI is unchanged.

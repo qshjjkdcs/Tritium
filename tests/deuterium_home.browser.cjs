@@ -52,7 +52,7 @@ test('Deuterium landing, navigation, pointer response and reduced motion',async 
         assert.equal(download.suggestedFilename(),'Deuterium-0.1.62.exe');
         const bytes=require('node:fs').readFileSync(await download.path());
         assert.equal(require('node:crypto').createHash('sha256').update(bytes).digest('hex'),
-          'aa4a408247a00f71e1d169b84a682f38104f2ef4e8204f8a31cfcfabf5bee809');
+          '4df9c20dc36034842e1c1c9c9e328fc0f2004ffb2e9c18fff176c01c63e0ae1c');
         requests.length=0;
       }
       await p.goBack();await view('home').waitFor();

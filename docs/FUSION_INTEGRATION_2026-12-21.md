@@ -61,7 +61,7 @@ Owner spec: §2. CLI:
   JSON loader/validator and deterministic predictor. Runtime features come
   only from the base trace. The checked-in model/report were regenerated with
   the final v0.1.62 engine; model sha256
-  `1162B48CE980238953FAD3C597E4B912597CF13A7F4E93F94F9165EED421D7A5`.
+  `F05C0CDD04D1729CEA85D37BE09D9669451E979BCCD37A5ABDEEFF7A935E927A`.
 - **Position-disjoint held-out result (8 positions / 16 decision rows):**
   accuracy 0.5625 (same as always-stop; always-burst 0.4375), MAE 0.3808;
   predicted benefit 4.000 vs fixed-deep 4.250 vs oracle 5.250; captured 94.1%
@@ -69,7 +69,7 @@ Owner spec: §2. CLI:
   (−36.1%) and fixed-base 21,419 (+156.4% extra), net benefit advantage +4.0
   vs fixed-base and −0.25 vs fixed-deep. Six wasted bursts and one missed
   burst are reported; small sample, depth mode only for the default artifact.
-- In-process decision latency mean 0.2249 µs; feature extraction 0.2978 µs
+- In-process decision latency mean 0.2267 µs; feature extraction 0.3649 µs
   (precomputed vectors, excludes JSON load/UCI search/I/O).
 - **No Elo is claimed.** No policy-enabled vs baseline match was run; labels
   use a deeper reference move as a proxy, not ground truth. Policy is a
@@ -218,7 +218,7 @@ the combined release is v0.1.62. Preview:
   passed against the merged sources and final binary (sliders, keyboard,
   fake-worker launch, Job Object query, Stop tree kill); the browser download
   test hash was updated to the final v0.1.62 binary
-  `AA4A408247A00F71E1D169B84A682F38104F2EF4E8204F8A31CFCFABF5BEE809`.
+  `4DF9C20DC36034842E1C1C9C9E328FC0F2004FFB2E9C18FFF176C01C63E0AE1C`.
   `docs/SUBSYSTEM_HOMES.md`'s statement that GPU percentage enforcement
   remains in development matches `gpuBudgetEnforced:false`.
 

@@ -94,7 +94,7 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_ATTACH_CROISSANT, A_DEUTERIUM, A_PRACTICE, A_MODULE };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_ATTACH_CROISSANT, A_DEUTERIUM, A_MODULE };
 struct Hot { RECT r; int action; long param; };
 
 const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Plugins" };
@@ -420,8 +420,7 @@ struct Desktop {
     rowText(dc,x+22,y+20,w-44,L"Training plugin",L"Two games to set your starting level");
     text(dc,font,linked?P.accent:P.muted,x+w-176,y+22,154,25,linked?L"Attached":L"Not attached",DT_RIGHT);
     separator(dc,x+22,y+84,w-44);
-    if (linked) pillButton(dc,x+22,y+114,172,L"Play games",true,A_PRACTICE);
-    pillButton(dc,x+(linked?206:22),y+114,200,linked?L"Manage Deuterium":L"Open Deuterium",!linked,A_DEUTERIUM);
+    pillButton(dc,x+22,y+114,200,linked?L"Manage Deuterium":L"Open Deuterium",!linked,A_DEUTERIUM);
     text(dc,small,P.muted,x,y+202,w,26,L"Training stays on this device. No game data is sent.");
   }
   void paintFeedback(HDC dc,int x,int y,int w) {
@@ -699,8 +698,8 @@ struct Desktop {
           MessageBoxW(win,L"Could not open subsystem.",L"Tritium",MB_OK|MB_ICONERROR);
         break;
       }
-      case A_DEUTERIUM: case A_PRACTICE:
-        if (!Deuterium::launch(action==A_PRACTICE && Deuterium::attached()))
+      case A_DEUTERIUM:
+        if (!Deuterium::launch(false))
           MessageBoxW(win,L"Could not open Deuterium.",L"Tritium",MB_OK|MB_ICONERROR);
         break;
       case A_SEND: sendFeedback(); break;
