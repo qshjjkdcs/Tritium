@@ -653,7 +653,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
       case A_FUS_START: if(fusRunning){ if(fusProc){TerminateProcess(fusProc,0); CloseHandle(fusProc); fusProc=nullptr;} fusRunning=false; if(win)KillTimer(win,3); } else {
           wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr,exe,MAX_PATH);
           std::wstring dir(exe); dir=dir.substr(0,dir.find_last_of(L"\\/")+1);
-          std::wstring cmd=L"node \"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --engine \"" + std::wstring(exe) + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\" --lanes 16";
+          std::wstring cmd=L"node \"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --engine \"" + std::wstring(exe) + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\" --lanes 12";
           STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
           if(CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,dir.c_str(),&si,&pi)){ CloseHandle(pi.hThread); fusProc=pi.hProcess; fusRunning=true; fusStart=GetTickCount64(); if(win)SetTimer(win,3,500,nullptr); }
         } invalidate(); break;
