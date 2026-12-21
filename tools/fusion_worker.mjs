@@ -15,7 +15,7 @@ const dir = resolve(arg('dir', 'fusion-runs'));
 const start = Date.now();
 const end = start + minutes * 60000;
 
-const lanes = Math.max(1, Math.min(8, Number(arg('lanes', 1))));
+const lanes = Math.max(1, Math.min(16, Number(arg('lanes', 1))));
 if (lanes > 1 && !process.argv.includes('--child-lane')) {
   const { spawn } = await import('node:child_process');
   mkdirSync(dir, { recursive: true });
