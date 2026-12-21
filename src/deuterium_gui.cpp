@@ -602,10 +602,18 @@ IMAGE_ICON,256,256,LR_SHARED);
           +L" · checkpoint "+std::wstring(ck.begin(),ck.end());
         text(dc,small,P.muted,x,y+364,520,22,ds,DT_LEFT);
         std::wstring gate; std::string cid=field("candidateId");
-        if(!cid.empty() && cid!="null") gate=L"Last gate "+std::wstring(cid.begin(),cid.end())+L" "+label("decision",L"?")+L" ("+label("reason",L"-")+L")";
+        if(!cid.empty() && cid!="null") {
+          std::string reason=field("reason"), why;
+          if(reason=="degenerate-bootstrap-sample") why="sample degenerate";
+          else if(reason=="lower-bound-not-above-zero") why="lower bound <= 0";
+          else if(reason=="identical-to-champion") why="same as champion";
+          else if(reason=="validation-error") why="validation error";
+          else why=reason;
+          gate=L"Last gate "+std::wstring(cid.begin(),cid.end())+L" "+label("decision",L"?")+L" ("+std::wstring(why.begin(),why.end())+L")";
+        }
         else gate=L"No engine gate yet";
         std::string champion=field("championId",true);
-        if(!champion.empty() && champion!="null") gate+=L" · champion "+std::wstring(champion.begin(),champion.end());
+        if(!champion.empty() && champion!="null") gate+=L" · champ "+std::wstring(champion.begin(),champion.end());
         text(dc,small,P.muted,x,y+388,520,22,gate,DT_LEFT);
       } else if (fusionDetail) {
         text(dc,small,P.muted,x,y+316,520,22,L"No worker status yet. Choose Start to begin Tritium training.",DT_LEFT);
@@ -728,12 +736,17 @@ IMAGE_ICON,256,256,LR_SHARED);
       case A_FUS_START: if(fusRunning){ if(fusProc){TerminateProcess(fusProc,0); CloseHandle(fusProc); fusProc=nullptr;} fusRunning=false; if(win)KillTimer(win,3); } else {
           wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr,exe,MAX_PATH);
           std::wstring dir(exe); dir=dir.substr(0,dir.find_last_of(L"\\/")+1);
-          std::wstring worker=L"\"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --gpu " + std::to_wstring(fusGpu) + L" --engine \"" + std::wstring(exe) + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\" --lanes 12";
+          // Fusion.exe is the desktop entry point; self-play/validation use the
+          // sibling Tritium.exe UCI entry when present (the same binary).
+          std::wstring engineExe=exe;
+          { std::wstring sibling=dir+L"Tritium.exe"; if(GetFileAttributesW(sibling.c_str())!=INVALID_FILE_ATTRIBUTES) engineExe=sibling; }
+          std::wstring nodeCmd=GetFileAttributesW((dir+L"node.exe").c_str())!=INVALID_FILE_ATTRIBUTES?L"\""+dir+L"node.exe\"":L"node";
+          std::wstring worker=L"\"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --gpu " + std::to_wstring(fusGpu) + L" --engine \"" + engineExe + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\" --lanes 12";
       { wchar_t pyenv[1024]; DWORD pylen=GetEnvironmentVariableW(L"FUSION_PYTHON",pyenv,1024); if(pylen>0 && pylen<1024) worker += L" --python \"" + std::wstring(pyenv) + L"\""; }
           std::wstring jobcap=dir+L"tools\\fusion_jobcap.exe", report=dir+L"fusion-jobcap.txt", stats=dir+L"fusion-job-stats.txt", cmd;
           if(GetFileAttributesW(jobcap.c_str())!=INVALID_FILE_ATTRIBUTES)
-            cmd=L"\""+jobcap+L"\" --percent "+std::to_wstring(fusCpu)+L" --report \""+report+L"\" --stats \""+stats+L"\" -- node "+worker+L" --cap-enforced --jobcap-report \""+report+L"\" --jobcap-stats \""+stats+L"\"";
-          else cmd=L"node "+worker;
+            cmd=L"\""+jobcap+L"\" --percent "+std::to_wstring(fusCpu)+L" --report \""+report+L"\" --stats \""+stats+L"\" -- "+nodeCmd+L" "+worker+L" --cap-enforced --jobcap-report \""+report+L"\" --jobcap-stats \""+stats+L"\"";
+          else cmd=nodeCmd+L" "+worker;
           STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
           if(CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,dir.c_str(),&si,&pi)){ CloseHandle(pi.hThread); fusProc=pi.hProcess; fusRunning=true; fusStart=GetTickCount64(); if(win)SetTimer(win,3,500,nullptr); }
         } invalidate(); break;
