@@ -712,7 +712,43 @@ IMAGE_ICON,256,256,LR_SHARED);
     auto candidate=exe.parent_path()/(L"Tritium"+name.substr(6));
     std::error_code ec;
     if(std::filesystem::is_regular_file(candidate,ec)) return candidate;
+    auto plain=exe.parent_path()/L"Tritium.exe";
+    if(std::filesystem::is_regular_file(plain,ec)) return plain;
     return {};
+  }
+  // Standalone Fusion exes carry the worker tools + NNUE in an RCDATA bundle
+  // (fusion-bundle.zip). On first Start, extract beside the exe and self-copy
+  // the shared core as Tritium.exe if needed, so a single exe sets itself up.
+  static bool extractFusionWorkerBundle(const std::filesystem::path& dir) {
+    HMODULE module=GetModuleHandleW(nullptr);
+    HRSRC resource=FindResourceW(module,MAKEINTRESOURCEW(200),MAKEINTRESOURCEW(10));
+    if(!resource) return false;
+    DWORD size=SizeofResource(module,resource);
+    HGLOBAL loaded=LoadResource(module,resource);
+    if(!loaded || !size) return false;
+    const void* data=LockResource(loaded);
+    if(!data) return false;
+    const auto zip=dir/L"fusion-bundle.tmp.zip";
+    HANDLE file=CreateFileW(zip.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+    if(file==INVALID_HANDLE_VALUE) return false;
+    DWORD written=0; bool ok=WriteFile(file,data,size,&written,nullptr)&&written==size;
+    CloseHandle(file);
+    if(!ok){DeleteFileW(zip.c_str());return false;}
+    wchar_t sys[MAX_PATH]; UINT n=GetSystemDirectoryW(sys,MAX_PATH);
+    std::wstring tarExe=(n?std::wstring(sys,n):std::wstring(L"C:\\Windows\\System32"))+L"\\tar.exe";
+    std::wstring cmd=L"\""+tarExe+L"\" -xf \""+zip.wstring()+L"\" -C \""+dir.wstring()+L"\"";
+    STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
+    ok=CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)!=0;
+    if(ok){WaitForSingleObject(pi.hProcess,60000); DWORD code=1; GetExitCodeProcess(pi.hProcess,&code); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); ok=(code==0);}
+    DeleteFileW(zip.c_str());
+    return ok;
+  }
+  static void provisionFusionWorker(const std::filesystem::path& exe, const std::filesystem::path& dir) {
+    std::error_code ec;
+    const auto script=dir/L"tools"/L"fusion_worker.mjs";
+    if(!std::filesystem::is_regular_file(script,ec)) extractFusionWorkerBundle(dir);
+    const auto core=dir/L"Tritium.exe";
+    if(!std::filesystem::is_regular_file(core,ec)) CopyFileW(exe.c_str(),core.c_str(),TRUE);
   }
   void startFusion() {
     if(!attached || fusRunning) return;
@@ -721,10 +757,13 @@ IMAGE_ICON,256,256,LR_SHARED);
     const auto dir=std::filesystem::path(exe).parent_path();
     const auto script=dir/L"tools"/L"fusion_worker.mjs";
     std::error_code ec;
-    if(exe.empty() || !std::filesystem::is_regular_file(script,ec)) {
+    if(exe.empty()) {fusStatus=L"Training worker missing";invalidate();return;}
+    if(!std::filesystem::is_regular_file(script,ec)) provisionFusionWorker(exe,dir);
+    if(!std::filesystem::is_regular_file(script,ec)) {
       fusStatus=L"Training worker missing";invalidate();return;
     }
-    const auto engine=fusionEngineFor(exe);
+    auto engine=fusionEngineFor(exe);
+    if(engine.empty()) { provisionFusionWorker(exe,dir); engine=fusionEngineFor(exe); }
     if(engine.empty()) {fusStatus=L"Matching Tritium engine missing";invalidate();return;}
     // The worker's command-line contract is shared with the training backend.
     // A portable release carries node.exe beside Fusion.exe; source checkouts
