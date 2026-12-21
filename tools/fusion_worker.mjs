@@ -12,6 +12,21 @@ const cpu = Math.min(95, Math.max(1, Number(arg('cpu', 95))));
 const engine = resolve(arg('engine', './Tritium.exe'));
 const statusPath = resolve(arg('status', 'fusion-status.json'));
 const dir = resolve(arg('dir', 'fusion-runs'));
+const lanes = Math.max(1, Math.min(8, Number(arg('lanes', 1))));
+if (lanes > 1 && !process.argv.includes('--child-lane')) {
+  const { spawn } = await import('node:child_process');
+  mkdirSync(dir, { recursive: true });
+  const jobs = [];
+  for (let k = 0; k < lanes; k++) jobs.push(new Promise(res => {
+    const c = spawn(process.execPath, [process.argv[1], '--minutes', String(minutes), '--cpu', String(Math.max(1, Math.floor(cpu / lanes))), '--engine', engine, '--dir', join(dir, 'lane' + k), '--status', join(dir, 'lane' + k + '.json'), '--child-lane'], { stdio: 'ignore' });
+    c.on('exit', res);
+  }));
+  await Promise.all(jobs);
+  let games = 0;
+  for (let k = 0; k < lanes; k++) { try { games += Number(JSON.parse(readFileSync(join(dir, 'lane' + k + '.json'), 'utf8')).games) || 0; } catch {} }
+  status({ state: 'completed', job: 'tritium-selfplay', games, lanes, reason: 'time limit reached' });
+  process.exit(0);
+}
 const start = Date.now();
 const end = start + minutes * 60000;
 
