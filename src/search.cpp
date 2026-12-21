@@ -10,7 +10,6 @@
 #include "tt.h"
 #include "tuning.h"
 #include "uci.h"
-#include "xenon.h"
 
 #include <climits>
 #ifdef _WIN32
@@ -1482,14 +1481,7 @@ namespace Search {
 
         double scoreFactor = std::clamp(scoreLoss, lol0 / 100.0, lol1 / 100.0);
 
-        double xenonBurst = 1.0;
-        if (Xenon::boostAuthorized() && Xenon::burstDecision(score, searchStability)) {
-          // Live-game analysis says this is a critical moment (unstable best move,
-          // sharp evaluation swing, or a close unstable game): allow a bounded
-          // extra slice of the optimum budget. maxTime still cuts the search above.
-          xenonBurst = Xenon::mode() == Xenon::Mode::Boost ? 1.5 : 2.0;
-        }
-        if (elapsed > stabilityFactor * nodesFactor * scoreFactor * optimumTime * xenonBurst)
+        if (elapsed > stabilityFactor * nodesFactor * scoreFactor * optimumTime)
           goto bestMoveDecided;
       }
 

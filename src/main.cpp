@@ -115,7 +115,6 @@ int main(int argc, char** argv)
     if (argc!=3 || !(module=Subsystems::find(argv[2]))) return 2;
     diagnostic=std::string(argv[1])=="--subsystem-check";
   }
-  if (!module && self.find("xenon") != std::string::npos) module = Subsystems::find("xenon");
   const bool desktop = wantsGui(argc, argv);
   if (!diagnostic && (desktop || deuterium || module)) FreeConsole();
 #else

@@ -1,6 +1,5 @@
 #include "engine_settings.h"
 #include "uci.h"
-#include "xenon.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -27,7 +26,6 @@ void saveEngineSettings() {
   std::fprintf(f, "multipv=%d\n", static_cast<int>(UCI::Options["MultiPV"]));
   std::fprintf(f, "humanlike=%s\n",
                std::string(UCI::Options["HumanLike"]) == "true" ? "true" : "false");
-  std::fprintf(f, "xenonmode=%s\n", Xenon::modeName(Xenon::mode()));
   std::fclose(f);
 }
 
@@ -49,8 +47,6 @@ void loadEngineSettings() {
       }
     } else if (k == "humanlike" && (v == "true" || v == "false")) {
       UCI::Options["HumanLike"].setDefaultValue(v);
-    } else if (k == "xenonmode") {
-      Xenon::setMode(v);
     }
   }
   std::fclose(f);

@@ -94,7 +94,7 @@ int main(int argc,char** argv) {
         if (hit.action==A_DEUTERIUM) order.push_back(-1);
         if (hit.action==A_MODULE) order.push_back(hit.param);
       }
-      assert((order==std::vector<long>{-1,3,4,0,1,2,5}));
+      assert((order==std::vector<long>{-1,3,4,0,1,2}));
       if (argc>2 && w==1200) {
         auto name=std::string(argv[2])+(dark?"-plugins-dark.bmp":"-plugins-light.bmp");
         int n=ui.pixelWidth*ui.pixelHeight*4;
