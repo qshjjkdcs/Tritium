@@ -283,8 +283,8 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
       xenonMark(dc,iconX,iconY,size,now);
     } else if (module) {
       const int side=int(size*Ui);
-      if (!mark) mark=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(module->icon),
-                                        IMAGE_ICON,256,256,LR_SHARED);
+      if (!mark) mark=(HICON)LoadImageW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(std::string(module->id)=="fusion" ? 11 : module->icon),
+IMAGE_ICON,256,256,LR_SHARED);
       if (mark) DrawIconEx(dc,int(iconX*Ui),int(iconY*Ui),mark,side,side,0,nullptr,DI_NORMAL);
     } else {
       box(dc,iconX,iconY,size,size,RGB(255,255,255),size/3);
