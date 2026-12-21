@@ -47,3 +47,8 @@ Not done yet. This is the remaining part of the layout restructure.
 
 - DONE on main: Xenon extracted (163f871); Protium, Helium, Beryllium, Boron, Argon extracted (faa2b37, with Subsystems::count=0 fix). main builds without them.
 - REMAINING: Deuterium still in main (src/deuterium_gui.cpp, deuterium_link.h, deuterium_lessons.h, calibration.*, gui_bundle/native_gui/main.cpp references, tests/tools). Open question: whether Deuterium stays in main as the flagship sub-engine or moves to the deuterium branch too.
+
+## Completed 2026-12-21
+
+- Xenon extracted: 163f871. Five subsystem modules extracted: faa2b37. Deuterium extracted: 3cc34a2 (plus 2bea24e tests/tools cleanup, 8bec3ee README/CI/plugins cleanup).
+- main is now source-only core Tritium (no exes/BUILDS; only Tritium UI + UCI engine). All sub-engines live in their own branches.
