@@ -29,6 +29,32 @@ int main(int argc,char** argv) {
     auto old=SelectObject(dc,image);
     ui.pixelWidth=bi.biWidth;ui.pixelHeight=-bi.biHeight;
     ui.pixels=static_cast<uint32_t*>(pixels);
+    // Check the actual rendered plugin glyphs in both display themes.
+    for (bool dark:{true,false}) {
+      applyTheme(dark);
+      for(size_t id=0;id<ui.linkedPlugins.size();++id) {
+        ui.box(dc,0,0,w,h,dark?RGB(0,0,0):RGB(255,255,255));
+        ui.paintPluginFace(dc,id,{60,60,42},0);
+        GdiFlush();
+        bool drawn=false,colored=false,red=false,green=false;
+        const uint32_t bg=dark?0:0xffffff;
+        for (int y=int(32*Ui);y<int(88*Ui);++y) {
+          for (int x=int(32*Ui);x<int(88*Ui);++x) {
+            uint32_t px=ui.pixels[y*ui.pixelWidth+x]&0xffffff;
+            int r=(px>>16)&255,g=(px>>8)&255,b=px&255;
+            drawn|=px!=bg;
+            colored|=r!=g || g!=b;
+            red|=r>g+35 && r>b+20;
+            green|=g>r+35 && g>b+20;
+          }
+        }
+        assert(drawn);
+        const auto module=id?&Subsystems::catalog[id-1]:nullptr;
+        if (module && std::string_view(module->id)=="xenon") assert(colored && red);
+        else if (module && std::string_view(module->id)=="fusion") assert(colored && green);
+        else assert(!colored);
+      }
+    }
     auto render=[&] {
       ui.hots.clear();
       ui.box(dc,0,0,w,h,P.window);
