@@ -528,7 +528,15 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
       pillButton(dc,x+166,y+246,120,L"Stop",false,A_FUS_STOP);
       std::wstring st=fusRunning? L"Running: " : L"Stopped. ";
       if (fusRunning) st+=std::to_wstring((GetTickCount64()-fusStart)/1000)+L" s elapsed";
-      text(dc,small,P.muted,x,y+292,520,22,st+L"  (worker jobs not connected yet - UI shell only)",DT_LEFT);
+      std::wstring extra;
+      { wchar_t ep[MAX_PATH]; GetModuleFileNameW(nullptr,ep,MAX_PATH); std::wstring sd(ep); sd=sd.substr(0,sd.find_last_of(L"\\/")+1)+L"fusion-status.json";
+        if(FILE* fp=_wfopen(sd.c_str(),L"rb")){ char b[4096]{}; size_t n=fread(b,1,sizeof(b)-1,fp); fclose(fp); std::string j(b,n);
+          auto g=j.find("\"games\""); if(g!=std::string::npos){ auto c=j.find(':',g); if(c!=std::string::npos) extra+=L" games="+std::to_wstring(atoi(j.c_str()+c+1)); }
+          auto s2=j.find("\"state\""); if(s2!=std::string::npos){ auto q=j.find('"',j.find(':',s2)); if(q!=std::string::npos){ auto e=j.find('"',q+1); if(e!=std::string::npos) extra+=L" state="+std::wstring(j.begin()+q+1,j.begin()+e); } }
+        }
+      }
+      text(dc,small,P.muted,x,y+292,520,22,st+extra,DT_LEFT);
+      text(dc,small,P.muted,x,y+316,520,22,L"Tritium worker (self-play cycles). Deuterium / Xenon / GPU jobs pending.",DT_LEFT);
       return;
     }
     if (module) {
