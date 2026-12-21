@@ -60,8 +60,8 @@ Owner spec: §2. CLI:
   `xenon-policy` v1, modelVersion `xenon-policy-v1`, fallback stop, compact
   JSON loader/validator and deterministic predictor. Runtime features come
   only from the base trace. The checked-in model/report were regenerated with
-  the final v0.1.58 engine; model sha256
-  `B2C4D517D98E15A1764843872E20EF08508E5ACC9D5A5EC23179BE296C2E6F14`.
+  the final v0.1.59 engine; model sha256
+  `18278F968B66CAAEA06DA2A73A26FB2280755D0C15EE21D38D58E7461A3F6736`.
 - **Position-disjoint held-out result (8 positions / 16 decision rows):**
   accuracy 0.5625 (same as always-stop; always-burst 0.4375), MAE 0.3808;
   predicted benefit 4.000 vs fixed-deep 4.250 vs oracle 5.250; captured 94.1%
@@ -69,7 +69,7 @@ Owner spec: §2. CLI:
   (−36.1%) and fixed-base 21,419 (+156.4% extra), net benefit advantage +4.0
   vs fixed-base and −0.25 vs fixed-deep. Six wasted bursts and one missed
   burst are reported; small sample, depth mode only for the default artifact.
-- In-process decision latency mean 0.2118 µs; feature extraction 0.2649 µs
+- In-process decision latency mean 0.235 µs; feature extraction 0.2942 µs
   (precomputed vectors, excludes JSON load/UCI search/I/O).
 - **No Elo is claimed.** No policy-enabled vs baseline match was run; labels
   use a deeper reference move as a proxy, not ground truth. Policy is a
@@ -124,25 +124,28 @@ worker Python trainer scripts (not PyTorch), base `net89perm.bin`, bundled
 Lichess sample PGN, Deuterium/Xenon pipelines, README and GPU setup guide.
 `Compress-Archive` turns the folder into the release ZIP.
 
-Clean-environment test performed with PATH stripped to `C:\Windows\System32;C:\Windows`
-and no FUSION_PYTHON, cwd at the extracted portable folder, invoking only its
-bundled `node.exe` and `Tritium.exe` with `--cpu 65 --gpu 0 --gpu-cycle 0 --lanes 2`
-(0.15 min): **5 games, 589 positions, completed**; jobcap `enforced:true`,
-observed CPU avg 8.9% / max 18.6% against the 65% cap; status honestly says
-`tritium-selfplay-only` / `gpuCycle:disabled`; **Deuterium completed in 1.617 s**
-(0.694779 real-holdout accuracy) and **Xenon in 1.540 s** (0.5625 held-out
-accuracy, 26 positions) using only the bundled runtime; Xenon's report names
-`Tritium 0.1.58`. This proves no system Node or tools copy is needed for
+Clean-environment tests performed with PATH stripped to `C:\Windows\System32;C:\Windows`
+and no FUSION_PYTHON, cwd at the extracted portable folder, invoking only the
+bundled `node.exe` and `Tritium.exe`. An integrated folder check with
+`--cpu 65 --gpu 0 --gpu-cycle 0 --lanes 2` (0.15 min): **5 games, 589 positions,
+completed**; jobcap `enforced:true`, observed CPU avg 8.9% / max 18.6% against
+the 65% cap; status honestly says `tritium-selfplay-only` / `gpuCycle:disabled`;
+**Deuterium completed in 1.617 s** (0.694779 real-holdout accuracy) and
+**Xenon in 1.540 s** (0.5625 held-out accuracy, 26 positions) using only the
+bundled runtime. The final extracted `Fusion-runtime-0.1.59.zip` was then
+rechecked in the same stripped environment (`--cpu 70 --gpu 0 --gpu-cycle 0
+--lanes 1`): state completed, 1 game, cap enforced, Deuterium and Xenon both
+completed, Xenon report engine `Tritium 0.1.59`. This proves no system Node or tools copy is needed for
 self-play data generation and the two lightweight trainers. GPU NNUE training still
 requires the user's Python+PyTorch (guided in `FUSION_GPU_SETUP.md`, pointed
 to by `FUSION_PYTHON`); without it the worker does not fake GPU work.
 
 ## Compatibility with ChatGPT's Fusion settings graphics
 
-ChatGPT's redesigned Fusion settings page (the uncommitted `feature/fusion-single-settings`
-work, applied on top of the merged graphics commits) was integrated and
-verified against the Fusion worker in this tree. Preview:
-`docs/screenshots/fusion-settings-v0.1.58.png`.
+ChatGPT's redesigned Fusion settings page (pushed in PR #99 / v0.1.58) was
+merged into this branch and verified against the Fusion worker in this tree;
+the combined release is v0.1.59. Preview:
+`docs/screenshots/fusion-settings-v0.1.59.png`.
 
 - New UI: one page with CPU 1-95%, GPU 0-95%, session 5-120 minutes;
   mouse drag, Tab/arrow/Home/End; Start/Pause/Stop; values locked while
@@ -177,8 +180,8 @@ verified against the Fusion worker in this tree. Preview:
 - **Tests after integration:** ChatGPT's updated `tests/deuterium_home.cpp`
   passed against the merged sources and final binary (sliders, keyboard,
   fake-worker launch, Job Object query, Stop tree kill); the browser download
-  test hash was updated to the final v0.1.58 binary
-  `48CD3DE458E2FD87AB2667A35B0C1500573233DBE955E5C4AB0696574D6BB5CA`.
+  test hash was updated to the final v0.1.59 binary
+  `3C90CEC8E4703002EE7133AD2E3C972677FCF5D6DAC8767D6E8C32B64A518F74`.
   `docs/SUBSYSTEM_HOMES.md`'s statement that GPU percentage enforcement
   remains in development matches `gpuBudgetEnforced:false`.
 
