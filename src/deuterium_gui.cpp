@@ -376,8 +376,11 @@ IMAGE_ICON,256,256,LR_SHARED);
   wstring fusStatus=L"Ready";
   std::filesystem::path fusStatusPath;
   FILETIME fusStatusBaseline{};
-  int fusGames=-1;
-  struct BudgetTrack { int action=0,left=0,right=0; };
+int fusGames=-1;
+int fusPositions=-1,fusLanes=-1,fusTrainRows=-1,fusEpochs=-1,fusValGames=-1;
+double fusPosPerSec=-1,fusTrainLoss=-1,fusValScore=-1;
+wstring fusBackend,fusDevice,fusDecision,fusCandidate;
+struct BudgetTrack { int action=0,left=0,right=0; };
   std::array<BudgetTrack,3> fusTracks{};
   int fusDrag=0;
   int roundNo=0;
@@ -661,6 +664,27 @@ IMAGE_ICON,256,256,LR_SHARED);
     text(dc,font,P.text,x,buttonsY,content-230,34,status);
     text(dc,small,subdued,x,buttonsY+36,content,22,
          L"CPU cap applies to the worker tree. GPU allocation is a worker request.");
+    if(fusGames>=0 || fusPositions>=0) {
+      const int iy=buttonsY+66;
+      wstring l1=L"Self-play: ";
+      if(fusPositions>=0) l1+=std::to_wstring(fusPositions)+L" positions";
+      if(fusPosPerSec>=0) l1+=L" | "+std::to_wstring(std::lround(fusPosPerSec*10)/10.0)+L" pos/s";
+      if(fusLanes>=0) l1+=L" | "+std::to_wstring(fusLanes)+L" lanes";
+      if(!fusBackend.empty()) l1+=L" | backend "+fusBackend;
+      text(dc,small,P.text,x,iy,content,22,l1);
+      wstring l2=L"Training: ";
+      if(fusTrainRows>=0) l2+=std::to_wstring(fusTrainRows)+L" rows";
+      if(fusEpochs>=0) l2+=L" | "+std::to_wstring(fusEpochs)+L" epochs";
+      if(fusTrainLoss>=0) l2+=L" | loss "+std::to_wstring(std::lround(fusTrainLoss*10000)/10000.0);
+      if(!fusDevice.empty()) l2+=L" | "+fusDevice;
+      text(dc,small,P.text,x,iy+24,content,22,l2);
+      wstring l3=L"Validation: ";
+      if(!fusDecision.empty()) l3+=fusDecision;
+      if(!fusCandidate.empty()) l3+=L" | candidate "+fusCandidate;
+      if(fusValGames>=0) l3+=L" | "+std::to_wstring(fusValGames)+L" games";
+      if(fusValScore>=0) l3+=L" | score "+std::to_wstring(std::lround(fusValScore*1000)/1000.0);
+      text(dc,small,subdued,x,iy+48,content,22,l3);
+    }
   }
 
   void stopFusion(const wchar_t* status) {
@@ -676,22 +700,51 @@ IMAGE_ICON,256,256,LR_SHARED);
     if(GetFileAttributesExW(path.c_str(),GetFileExInfoStandard,&data)) return data.ftLastWriteTime;
     return {};
   }
+  static int fusionJsonInt(const std::string& s,const char* key,int fallback) {
+    std::string pat=std::string("\"")+key+"\"";
+    auto p=s.find(pat); if(p==std::string::npos) return fallback;
+    p=s.find(':',p+pat.size()); if(p==std::string::npos) return fallback;
+    p=s.find_first_not_of(" \t\r\n",p+1); if(p==std::string::npos) return fallback;
+    char* end=nullptr; long v=std::strtol(s.c_str()+p,&end,10);
+    return end==s.c_str()+p?fallback:int(v);
+  }
+  static double fusionJsonDouble(const std::string& s,const char* key,double fallback) {
+    std::string pat=std::string("\"")+key+"\"";
+    auto p=s.find(pat); if(p==std::string::npos) return fallback;
+    p=s.find(':',p+pat.size()); if(p==std::string::npos) return fallback;
+    p=s.find_first_not_of(" \t\r\n",p+1); if(p==std::string::npos) return fallback;
+    char* end=nullptr; double v=std::strtod(s.c_str()+p,&end);
+    return end==s.c_str()+p?fallback:v;
+  }
+  static std::string fusionJsonString(const std::string& s,const char* key) {
+    std::string pat=std::string("\"")+key+"\"";
+    auto p=s.find(pat); if(p==std::string::npos) return {};
+    p=s.find(':',p+pat.size()); if(p==std::string::npos) return {};
+    p=s.find_first_not_of(" \t\r\n",p+1); if(p==std::string::npos || s[p]!='"') return {};
+    auto end=s.find('"',p+1); if(end==std::string::npos) return {};
+    return s.substr(p+1,end-p-1);
+  }
   void refreshFusionProgress() {
     const auto stamp=fusionStatusTime(fusStatusPath);
     if(CompareFileTime(&stamp,&fusStatusBaseline)<=0) return;
     std::ifstream in(fusStatusPath,std::ios::binary);
-    char bytes[4096]{};
-    in.read(bytes,sizeof(bytes));
-    const std::string status(bytes,size_t(in.gcount()));
-    auto start=status.find("\"games\"");
-    if(start==std::string::npos) return;
-    start=status.find(':',start);
-    if(start==std::string::npos) return;
-    start=status.find_first_not_of(" \t\r\n",start+1);
-    if(start==std::string::npos) return;
-    int count=-1;
-    auto result=std::from_chars(status.data()+start,status.data()+status.size(),count);
-    if(result.ec==std::errc{} && count>=0) fusGames=count;
+    std::string status(65536,'\0');
+    in.read(status.data(),std::streamsize(status.size()));
+    status.resize(size_t(in.gcount()));
+    if(status.empty()) return;
+    const int g=fusionJsonInt(status,"games",-1); if(g>=0) fusGames=g;
+    const int p=fusionJsonInt(status,"positions",-1); if(p>=0) fusPositions=p;
+    const int ln=fusionJsonInt(status,"lanes",-1); if(ln>=0) fusLanes=ln;
+    const double pps=fusionJsonDouble(status,"positionsPerSec",-1); if(pps>=0) fusPosPerSec=pps;
+    const int tr=fusionJsonInt(status,"trainRows",-1); if(tr>=0) fusTrainRows=tr;
+    const int ep=fusionJsonInt(status,"epochsRun",-1); if(ep>=0) fusEpochs=ep;
+    const double l=fusionJsonDouble(status,"gpuLoss",-1); if(l>=0) fusTrainLoss=l;
+    const std::string b=fusionJsonString(status,"backend"); if(!b.empty()) fusBackend=wstring(b.begin(),b.end());
+    const std::string d=fusionJsonString(status,"deviceName"); if(!d.empty()) fusDevice=wstring(d.begin(),d.end());
+    const std::string dec=fusionJsonString(status,"decision"); if(!dec.empty()) fusDecision=wstring(dec.begin(),dec.end());
+    const std::string cand=fusionJsonString(status,"candidateId"); if(!cand.empty()) fusCandidate=wstring(cand.begin(),cand.end());
+    const int vg=fusionJsonInt(status,"gamesPlayed",-1); if(vg>=0) fusValGames=vg;
+    const double vs=fusionJsonDouble(status,"score",-1); if(vs>=0) fusValScore=vs;
   }
   void pollFusion() {
     if(!fusRunning || !fusProc) return;
@@ -839,6 +892,9 @@ IMAGE_ICON,256,256,LR_SHARED);
     fusStatusPath=dir/L"fusion-status.json";
     fusStatusBaseline=fusionStatusTime(fusStatusPath);
     fusGames=-1;
+    fusPositions=-1;fusLanes=-1;fusTrainRows=-1;fusEpochs=-1;fusValGames=-1;
+    fusPosPerSec=-1;fusTrainLoss=-1;fusValScore=-1;
+    fusBackend.clear();fusDevice.clear();fusDecision.clear();fusCandidate.clear();
     STARTUPINFOW si{sizeof(si)};
     PROCESS_INFORMATION pi{};
     if(!CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW|CREATE_SUSPENDED,
