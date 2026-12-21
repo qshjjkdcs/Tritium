@@ -240,18 +240,10 @@ int main(int argc,char** argv) {
       assert((a.mark || std::string(m.id)=="xenon") && a.hots.back().action==A_ATTACH);
       capture(m.id);
       hit(A_ATTACH);render();
-      if (std::string(m.id)=="xenon") {
-        assert(a.page==App::Home && a.attached && Deuterium::attached(&m));
-        assert(a.hots.back().action==A_SETUP);
-        hit(A_SETUP);render();assert(a.page==App::Setup);
-        hit(A_HOME);render();
-      } else {
-        assert(a.page==App::Setup && a.result==m.name && a.attached && Deuterium::attached(&m));
-        hit(A_HOME);render();
-        assert(a.hots.back().action==A_CHECK && a.attached && !Deuterium::attached());
-        hit(A_CHECK);render();assert(a.result==m.name);
-        hit(A_CHECK);render();
-      }
+      assert(a.page==App::Home && a.attached && Deuterium::attached(&m));
+      assert(a.hots.back().action==A_SETUP);
+      hit(A_SETUP);render();assert(a.page==App::Setup);
+      hit(A_HOME);render();
       hit(A_DETACH);render();
       assert(a.page==App::Home && !a.attached && !std::filesystem::exists(Deuterium::stateFile(&m)));
     }

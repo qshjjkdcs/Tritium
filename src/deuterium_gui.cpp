@@ -312,8 +312,8 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     if (attached) {
       splashButton(dc,cx-bw/2,by,bw,bh,L"Unattach",false,A_DETACH,true);
       int linkY=std::min(h-36,by+bh+10);
-      const int secondary=module?(isXenon()?A_SETUP:A_CHECK):A_TRAIN;
-      text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,module?(isXenon()?L"Settings":L"Run check"):L"Play games",DT_CENTER);
+      const int secondary=module?A_SETUP:A_TRAIN;
+      text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,module?L"Settings":L"Play games",DT_CENTER);
       if (focus==secondary) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
       hot(cx-bw/2,linkY,bw,30,secondary);
     }
@@ -482,7 +482,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     } else if (key==VK_RETURN || key==VK_SPACE) {
       if (focus<0 && page==Practice && !game.outcome) {focus=A_BOARD;invalidate();return;}
       if (focus<0 && page==Practice && game.outcome) focus=A_NEXT;
-      if (focus<0 && page!=Practice && attached) focus=module?(isXenon()?A_SETUP:A_CHECK):A_TRAIN;
+      if (focus<0 && page!=Practice && attached) focus=module?A_SETUP:A_TRAIN;
       for (const auto& hit:hots) if (hit.action==(focus<0?actions.front():focus)) {
         waveX=(hit.r.left+hit.r.right)/2;waveY=(hit.r.top+hit.r.bottom)/2;
         act(hit.action);return;
@@ -511,7 +511,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     box(dc,x-20,y-18,560,288,P.window,20);
     pillButton(dc,x,y,106,L"Back",false,A_HOME);
     text(dc,heading,P.text,x,y+56,520,46,module?module->name:L"Deuterium");
-    if (module && isXenon()) {
+    if (module) {
       text(dc,bold,P.text,x,y+112,520,25,L"Settings");
       text(dc,font,P.muted,x,y+142,520,25,L"Xenon settings are coming soon.");
       text(dc,small,P.muted,x,y+172,520,23,L"Boost and Maximum are experimental and off by default.");
@@ -603,7 +603,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
           failed=!Deuterium::save(on,module);
           attached=Deuterium::attached(module);
           if (failed || attached!=on) {failed=true;navigate(Home);break;}
-          if (on) { if (isXenon()) { result.clear(); invalidate(); } else act(A_CHECK); }
+          if (on) { result.clear(); invalidate(); }
           else { result.clear();navigate(Home); }
           break;
         }
