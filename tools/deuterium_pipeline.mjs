@@ -53,6 +53,7 @@ export const TRAIN_DEFAULTS = Object.freeze({
   featureSubsample: 1.0,
   simulatedRows: 1800,
   simWeight: 0.5,
+  classWeight: 'none',
   valFraction: 0.2,
   version: MODEL_VERSION,
   createdAt: null,
@@ -155,6 +156,17 @@ export function runTrainingPipeline(options = {}) {
   const trainSimRows = (simSplit?.rows || []).filter((r) => r.split === 'train');
   if (trainRows.length === 0) throw new Error('no training rows in the train split');
 
+  const classWeightMode = String(opts.classWeight || 'none');
+  if (!['none', 'balanced', 'sqrt'].includes(classWeightMode)) throw new Error("classWeight must be 'none', 'balanced' or 'sqrt'");
+  let classWeightMultipliers = null;
+  if (classWeightMode !== 'none') {
+    const classCounts = new Array(CATEGORIES.length).fill(0);
+    for (const row of trainRows) classCounts[row.label]++;
+    classWeightMultipliers = classCounts.map((count) => count > 0 ? trainRows.length / (CATEGORIES.length * count) : 0);
+    if (classWeightMode === 'sqrt') classWeightMultipliers = classWeightMultipliers.map((v) => Math.sqrt(v));
+    for (const row of trainRows) row.weight *= classWeightMultipliers[row.label];
+  }
+
   const trained = trainGbdt({
     rows: trainRows.map((r) => ({ features: r.features, label: r.label, weight: r.weight })),
     numClasses: CATEGORIES.length,
@@ -232,6 +244,11 @@ export function runTrainingPipeline(options = {}) {
     simulatedRowWeight: simPresent ? Number(opts.simWeight) : 0,
     note: 'GBDT trained on the train split only. Seed is used for the grouped split, simulated generator and (only if subsample/featureSubsample < 1) tree sampling.',
   };
+  if (classWeightMode !== 'none') {
+    training.classWeightMode = classWeightMode;
+    training.classWeightMultipliers = classWeightMultipliers;
+    training.classWeightNote = `Class weights (${classWeightMode}) were applied to train-split rows (after row weights: real 1, simulated simWeight); validation metrics are unweighted.`;
+  }
 
   const realSplitSummary = realSplit ? { ...realSplit.summary, seed } : null;
   const simulatedSplitSummary = simSplit ? { ...simSplit.summary, seed: simSeed } : null;
@@ -315,6 +332,7 @@ export function runTrainingPipeline(options = {}) {
     warnings,
     elapsedMs,
   };
+  if (classWeightMode !== 'none') report.classWeighting = { mode: classWeightMode, multipliers: classWeightMultipliers };
   return { package: pkg, report, rows: allRows, warnings, elapsedMs };
 }
 
@@ -368,7 +386,7 @@ export function printUsage() {
     '',
     'TRAIN (default mode):',
     '  node tools/deuterium_pipeline.mjs [--out models/deuterium-model-v2.json] [--data-dir <dir>]',
-    '       [--pgn <file>] [--simulated-rows 1800 | --no-simulated] [--sim-weight 0.5]',
+    '       [--pgn <file>] [--simulated-rows 1800 | --no-simulated] [--sim-weight 0.5] [--class-weight none|balanced|sqrt]',
     '       [--rounds 24] [--depth 2] [--lr 0.15] [--min-leaf 15] [--l2 1.0] [--seed 20261221]',
     '       [--val-fraction 0.2] [--report <path>] [--no-report] [--dataset-out <path>]',
     '       [--version <str>] [--created-at <iso|null>] [--source-description <text>] [--quiet]',
@@ -494,6 +512,7 @@ async function runTrainCli(args) {
     minGain: numeric(args, 'min-gain', TRAIN_DEFAULTS.minGain, { min: 0 }),
     simulatedRows: negativeSim ? 0 : numeric(args, 'simulated-rows', TRAIN_DEFAULTS.simulatedRows, { integer: true, min: 0 }),
     simWeight: numeric(args, 'sim-weight', TRAIN_DEFAULTS.simWeight, { min: 1e-9 }),
+    classWeight: args['class-weight'] || TRAIN_DEFAULTS.classWeight,
     valFraction: numeric(args, 'val-fraction', TRAIN_DEFAULTS.valFraction, { min: 0.05, max: 0.5 }),
     version: args.version || TRAIN_DEFAULTS.version,
     createdAt: args['created-at'] === undefined ? null : (args['created-at'] === 'null' ? null : args['created-at']),
