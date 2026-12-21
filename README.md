@@ -2,6 +2,14 @@
 
 <p align="center"><img src="assets/icons/tritium-dark-card.png" width="120" alt="Tritium icon"></p>
 
+## Download
+
+**[Latest release →](https://github.com/qshjjkdcs/Tritium/releases/latest)**
+
+[Tritium-0.1.46.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.46/Tritium-0.1.46.exe) · [Deuterium-0.1.46.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.46/Deuterium-0.1.46.exe) · [Xenon-0.1.46.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.46/Xenon-0.1.46.exe)
+
+All builds and version history: [github.com/qshjjkdcs/Tritium/releases](https://github.com/qshjjkdcs/Tritium/releases)
+
 ## Status
 
 - Milestones M0-M23 each have a foundation: M0-M1 complete, most others in development or functional prototype. See docs/IMPLEMENTATION_ROADMAP.md and docs/MILESTONE_FOUNDATION.md.
