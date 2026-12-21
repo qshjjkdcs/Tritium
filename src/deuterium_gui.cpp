@@ -72,7 +72,7 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD, A_CHECK };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD, A_CHECK, A_FUS_CPU, A_FUS_GPU, A_FUS_TIME, A_FUS_START, A_FUS_STOP };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
@@ -186,6 +186,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     invalidate();
   }
 
+  bool isFusion() const { return module && std::string(module->id)=="fusion"; }
   bool isXenon() const { return module && std::string(module->id)=="xenon"; }
 
   void dots(HDC,int w,int h,double progress) {
@@ -327,6 +328,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   Deuterium::Game game;
   std::filesystem::path progressFile;
   bool active=false,saveError=false,calibrating=false;
+  int fusCpu=95,fusGpu=95,fusMinutes=30; bool fusRunning=false; ULONGLONG fusStart=0;
   int roundNo=0;
   int cursor=56,selected=-1,boardX=0,boardY=0,cell=0;
   HFONT pieces{};
@@ -513,6 +515,22 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     box(dc,x-20,y-18,560,288,P.window,20);
     pillButton(dc,x,y,106,L"Back",false,A_HOME);
     text(dc,heading,P.text,x,y+56,520,46,module?module->name:L"Deuterium");
+    if (isFusion()) {
+      if (fusRunning && (GetTickCount64()-fusStart)/60000 >= ULONGLONG(fusMinutes)) { fusRunning=false; if (win) KillTimer(win,3); }
+      text(dc,bold,P.text,x,y+112,520,25,L"Training budget");
+      text(dc,font,P.text,x,y+142,330,28,L"CPU  "+std::to_wstring(fusCpu)+L"%   (max 95%)");
+      pillButton(dc,x+330,y+142,90,L"change",false,A_FUS_CPU);
+      text(dc,font,P.text,x,y+174,330,28,L"GPU  "+std::to_wstring(fusGpu)+L"%   (max 95%)");
+      pillButton(dc,x+330,y+174,90,L"change",false,A_FUS_GPU);
+      text(dc,font,P.text,x,y+206,330,28,L"Time limit  "+std::to_wstring(fusMinutes)+L" min");
+      pillButton(dc,x+330,y+206,90,L"change",false,A_FUS_TIME);
+      pillButton(dc,x,y+246,150,fusRunning?L"Pause":L"Start",!fusRunning,A_FUS_START);
+      pillButton(dc,x+166,y+246,120,L"Stop",false,A_FUS_STOP);
+      std::wstring st=fusRunning? L"Running: " : L"Stopped. ";
+      if (fusRunning) st+=std::to_wstring((GetTickCount64()-fusStart)/1000)+L" s elapsed";
+      text(dc,small,P.muted,x,y+292,520,22,st+L"  (worker jobs not connected yet - UI shell only)",DT_LEFT);
+      return;
+    }
     if (module) {
       text(dc,bold,P.text,x,y+112,520,25,L"Settings");
       text(dc,font,P.muted,x,y+142,520,25,L"Xenon settings are coming soon.");
@@ -621,6 +639,11 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
           focus=-1; invalidate();
         }
         break;
+      case A_FUS_CPU: fusCpu = fusCpu==95?75:fusCpu==75?50:fusCpu==50?25:95; invalidate(); break;
+      case A_FUS_GPU: fusGpu = fusGpu==95?75:fusGpu==75?50:fusGpu==50?25:95; invalidate(); break;
+      case A_FUS_TIME: fusMinutes = fusMinutes==30?15:fusMinutes==15?5:fusMinutes==5?60:fusMinutes==60?120:30; invalidate(); break;
+      case A_FUS_START: if(!fusRunning){fusRunning=true;fusStart=GetTickCount64(); if(win)SetTimer(win,3,500,nullptr);} invalidate(); break;
+      case A_FUS_STOP: if(fusRunning){fusRunning=false; if(win)KillTimer(win,3);} invalidate(); break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
