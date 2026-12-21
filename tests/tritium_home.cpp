@@ -69,7 +69,7 @@ int main(int argc,char** argv) {
           assert((hit.r.left>w/2)==dark);
         }
       }
-      assert(modules==(page==6?std::size(Subsystems::catalog):0));
+      assert(modules==(page==6?Subsystems::count:0));
       if (w==1200 && argc>2 && ((dark && page==1)||(!dark && page==0))) {
         auto name=std::string(argv[2])+(dark?"-engine.bmp":"-general.bmp");
         int n=ui.pixelWidth*ui.pixelHeight*4;

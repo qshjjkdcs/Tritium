@@ -344,7 +344,7 @@ struct Desktop {
     }
   }
   // Slot zero is the independent coach. The rest use stable catalog indexes.
-  std::array<bool,1+std::size(Subsystems::catalog)> linkedPlugins{};
+  std::array<bool,1+Subsystems::count> linkedPlugins{};
   void refreshPlugins() {
     auto next=linkedPlugins;
     next[0]=Deuterium::attached();
@@ -608,7 +608,7 @@ struct Desktop {
       case A_HUMAN: { bool h=std::string(UCI::Options["HumanLike"])==std::string("true");
         UCI::Options["HumanLike"].set(h?"false":"true"); invalidate(); break; }
       case A_MODULE: {
-        if (param<0 || size_t(param)>=std::size(Subsystems::catalog)) break;
+        if (param<0 || size_t(param)>=Subsystems::count) break;
         std::string id=Subsystems::catalog[param].id;
         if (!Deuterium::launch(false,std::wstring(id.begin(),id.end())))
           MessageBoxW(win,L"Could not open subsystem.",L"Tritium",MB_OK|MB_ICONERROR);
