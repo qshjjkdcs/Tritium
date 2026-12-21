@@ -60,8 +60,8 @@ Owner spec: §2. CLI:
   `xenon-policy` v1, modelVersion `xenon-policy-v1`, fallback stop, compact
   JSON loader/validator and deterministic predictor. Runtime features come
   only from the base trace. The checked-in model/report were regenerated with
-  the final v0.1.59 engine; model sha256
-  `18278F968B66CAAEA06DA2A73A26FB2280755D0C15EE21D38D58E7461A3F6736`.
+  the final v0.1.60 engine; model sha256
+  `2A2423B15B0895F852B653F759CA1C4C71206D2500CB618D5E1D5FAE7DAB8CBE`.
 - **Position-disjoint held-out result (8 positions / 16 decision rows):**
   accuracy 0.5625 (same as always-stop; always-burst 0.4375), MAE 0.3808;
   predicted benefit 4.000 vs fixed-deep 4.250 vs oracle 5.250; captured 94.1%
@@ -69,7 +69,7 @@ Owner spec: §2. CLI:
   (−36.1%) and fixed-base 21,419 (+156.4% extra), net benefit advantage +4.0
   vs fixed-base and −0.25 vs fixed-deep. Six wasted bursts and one missed
   burst are reported; small sample, depth mode only for the default artifact.
-- In-process decision latency mean 0.235 µs; feature extraction 0.2942 µs
+- In-process decision latency mean 0.209 µs; feature extraction 0.2635 µs
   (precomputed vectors, excludes JSON load/UCI search/I/O).
 - **No Elo is claimed.** No policy-enabled vs baseline match was run; labels
   use a deeper reference move as a proxy, not ground truth. Policy is a
@@ -78,6 +78,26 @@ Owner spec: §2. CLI:
   network, external engines, books, tablebases or competition-time telemetry.
 - Tests: `node --test tests/xenon_pipeline.test.mjs` → 19/19 pass (labels,
   features, split, GBDT, validation/loader, CLI reproducibility, real engine).
+
+## LLM-style methods and acceleration (v0.1.60)
+
+`tools/fusion_training_methods.mjs` composes the existing helper modules into
+the live Torch cycle: curriculum weights (endgame focus 1.5 with uniform
+floor 0.2), prioritized replay importance weights from previous-cycle absolute
+errors, auxiliary WDL BCE alongside searchCp MSE, adaptive task-loss weights
+persisted across cycles, and warmup+cosine LR. `fusion_cycle.mjs` writes
+sample weights and feedback; `fusion_torch_train.py` (metrics schema v2) uses
+a precomputed sparse-index forward, weighted SUM objective with unchanged
+gradient scale, separate raw MSE/WDL telemetry, per-row error export and
+optional bf16 autocast. Measured: hard-example weight range 0.511–1.826 with
+31/154 rows above median error; endgame mean weight 1.325 vs opening 1.005;
+task weights evolved {1,0.1}→{0.98585,0.11415}→{0.96996,0.13004}; LR at
+epoch 2 = 0.0009997986. On a 1,056-row timing batch precomputed indices cut
+the train step 0.8831 s→0.4693 s (1.88x) at matching MSE (diff ~1e-8); bf16
+was mildly faster there but slower on the real 88-row batch and slightly
+changed loss, so default stays fp32. No strength/Elo claim; all candidates in
+these method runs were rejected by the engine gate. Full details and controls:
+`docs/FUSION_TRAINING_METHODS_2026-12-21.md`.
 
 ## Shared scheduler integration
 
@@ -132,10 +152,10 @@ completed**; jobcap `enforced:true`, observed CPU avg 8.9% / max 18.6% against
 the 65% cap; status honestly says `tritium-selfplay-only` / `gpuCycle:disabled`;
 **Deuterium completed in 1.617 s** (0.694779 real-holdout accuracy) and
 **Xenon in 1.540 s** (0.5625 held-out accuracy, 26 positions) using only the
-bundled runtime. The final extracted `Fusion-runtime-0.1.59.zip` was then
+bundled runtime. The final extracted `Fusion-runtime-0.1.60.zip` was then
 rechecked in the same stripped environment (`--cpu 70 --gpu 0 --gpu-cycle 0
 --lanes 1`): state completed, 1 game, cap enforced, Deuterium and Xenon both
-completed, Xenon report engine `Tritium 0.1.59`. This proves no system Node or tools copy is needed for
+completed, Xenon report engine `Tritium 0.1.60`. This proves no system Node or tools copy is needed for
 self-play data generation and the two lightweight trainers. GPU NNUE training still
 requires the user's Python+PyTorch (guided in `FUSION_GPU_SETUP.md`, pointed
 to by `FUSION_PYTHON`); without it the worker does not fake GPU work.
@@ -144,8 +164,8 @@ to by `FUSION_PYTHON`); without it the worker does not fake GPU work.
 
 ChatGPT's redesigned Fusion settings page (pushed in PR #99 / v0.1.58) was
 merged into this branch and verified against the Fusion worker in this tree;
-the combined release is v0.1.59. Preview:
-`docs/screenshots/fusion-settings-v0.1.59.png`.
+the combined release is v0.1.60. Preview:
+`docs/screenshots/fusion-settings-v0.1.60.png`.
 
 - New UI: one page with CPU 1-95%, GPU 0-95%, session 5-120 minutes;
   mouse drag, Tab/arrow/Home/End; Start/Pause/Stop; values locked while
@@ -180,8 +200,8 @@ the combined release is v0.1.59. Preview:
 - **Tests after integration:** ChatGPT's updated `tests/deuterium_home.cpp`
   passed against the merged sources and final binary (sliders, keyboard,
   fake-worker launch, Job Object query, Stop tree kill); the browser download
-  test hash was updated to the final v0.1.59 binary
-  `3C90CEC8E4703002EE7133AD2E3C972677FCF5D6DAC8767D6E8C32B64A518F74`.
+  test hash was updated to the final v0.1.60 binary
+  `9F0D6EF096386ECD65273971757685720599ECE34FFBFA81BB10024A17B1A863`.
   `docs/SUBSYSTEM_HOMES.md`'s statement that GPU percentage enforcement
   remains in development matches `gpuBudgetEnforced:false`.
 

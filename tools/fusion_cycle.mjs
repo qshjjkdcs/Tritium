@@ -14,6 +14,10 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import {
+  computeSampleWeights, nextLearningRate, nextTaskLossWeights, trainingMethodSummary,
+  TRAINING_METHOD_DEFAULTS,
+} from './fusion_training_methods.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const arg = (n, d) => { const i = process.argv.indexOf('--' + n); return i >= 0 ? process.argv[i + 1] : d; };
@@ -33,6 +37,16 @@ const stateDir = arg('state-dir', '') ? resolve(arg('state-dir', '')) : '';
 const depth = Number(arg('depth', '5'));
 const epochs = arg('epochs', '1');
 const lr = arg('lr', '0.001');
+const lrSchedule = arg('lr-schedule', 'warmup-cosine');
+const lrWarmupSteps = Number(arg('lr-warmup-steps', String(TRAINING_METHOD_DEFAULTS.lrWarmupSteps)));
+const lrTotalSteps = Number(arg('lr-total-steps', String(TRAINING_METHOD_DEFAULTS.lrTotalSteps)));
+const lrMinFraction = Number(arg('lr-min-fraction', String(TRAINING_METHOD_DEFAULTS.lrMinFraction)));
+const curriculumFocus = JSON.parse(arg('curriculum-focus', JSON.stringify(TRAINING_METHOD_DEFAULTS.curriculumFocus)));
+const curriculumFloor = Number(arg('curriculum-floor', String(TRAINING_METHOD_DEFAULTS.curriculumFloor)));
+const priorityAlpha = Number(arg('priority-alpha', String(TRAINING_METHOD_DEFAULTS.priorityAlpha)));
+const priorityBeta = Number(arg('priority-beta', String(TRAINING_METHOD_DEFAULTS.priorityBeta)));
+const priorityUniformFraction = Number(arg('priority-uniform-fraction', String(TRAINING_METHOD_DEFAULTS.priorityUniformFraction)));
+const ampArg = arg('amp', TRAINING_METHOD_DEFAULTS.amp);
 const limit = Number(arg('limit', '100000'));
 const labelLimit = Number(arg('label-limit', '0'));
 const trainSeed = Number(arg('train-seed', arg('seed', '20261221')));
@@ -60,6 +74,7 @@ const emit = patch => {
 const sha256 = path => createHash('sha256').update(readFileSync(path)).digest('hex');
 const canonical = fen => fen.trim().split(/\s+/).slice(0, 4).join(' ');
 const readJsonl = path => existsSync(path) ? readFileSync(path, 'utf8').split(/\r?\n/).filter(Boolean).map(JSON.parse) : [];
+const readJsonFile = (path, fallback) => { try { return JSON.parse(readFileSync(path, 'utf8')); } catch { return fallback; } };
 const lastJsonPrefixed = (text, prefix) => {
   let out = null;
   for (const line of (text || '').split(/\r?\n/)) if (line.startsWith(prefix)) {
@@ -146,9 +161,47 @@ try {
   if (!newRows) { report.reason = 'no new labelled rows'; emit({ stage: 'skipped', ...counts }); finish(report, 0); }
   if (!newTrain) { report.reason = 'no new train-split rows'; emit({ stage: 'skipped', ...counts }); finish(report, 0); }
 
-  emit({ stage: 'training', ...counts, epochs: Number(epochs), lr: Number(lr) });
+  // LLM-inspired training methods are composed from the existing helpers:
+  // curriculum weights + prioritized replay from previous-cycle errors,
+  // auxiliary WDL target, adaptive task-loss weights and warmup+cosine LR.
+  const previousTrain = readJsonFile(join(outdir, 'last-train.json'), null);
+  const nextStep = Number(previousTrain?.epoch) || 0;
+  const baseLr = Number(lr);
+  const effectiveLr = lrSchedule === 'fixed' ? baseLr : nextLearningRate(nextStep, {
+    baseLr, warmupSteps: lrWarmupSteps, totalSteps: lrTotalSteps, minLrFraction: lrMinFraction,
+  });
+  const lossWeightsPath = join(outdir, 'loss-weights.json');
+  const weightsFromArgs = process.argv.includes('--wdl-weight') || process.argv.includes('--eval-weight');
+  const fallbackTaskWeights = { eval: Number(arg('eval-weight', String(TRAINING_METHOD_DEFAULTS.evalWeight))), wdl: Number(arg('wdl-weight', String(TRAINING_METHOD_DEFAULTS.wdlWeight))) };
+  const savedLossFile = weightsFromArgs ? null : readJsonFile(lossWeightsPath, null);
+  const savedTaskWeights = savedLossFile && savedLossFile.next && typeof savedLossFile.next === 'object' ? savedLossFile.next
+    : savedLossFile && savedLossFile.used && typeof savedLossFile.used === 'object' ? savedLossFile.used : savedLossFile;
+  let taskWeights = savedTaskWeights && savedTaskWeights.eval !== undefined && savedTaskWeights.wdl !== undefined
+    ? savedTaskWeights : fallbackTaskWeights;
+  taskWeights = { eval: Math.max(0, Number(taskWeights.eval) || 0), wdl: Math.max(0, Number(taskWeights.wdl) || 0) };
+  const weightInfo = computeSampleWeights(tr, { focus: curriculumFocus, floor: curriculumFloor,
+    alpha: priorityAlpha, beta: priorityBeta, uniformFraction: priorityUniformFraction });
+  tr.forEach((r, i) => { r.sampleWeight = weightInfo.weights[i]; });
+  writeJsonl(labelled, store); writeJsonl(train, tr); writeJsonl(val, va);
+  const weightValues = weightInfo.weights;
+  const weightSummary = {
+    meanWeight: weightValues.reduce((a, b) => a + b, 0) / weightValues.length,
+    minWeight: Math.min(...weightValues), maxWeight: Math.max(...weightValues),
+    phaseCounts: weightInfo.phaseCounts, phaseWeights: weightInfo.phaseWeights,
+    hardRows: weightInfo.hardRows, rowsWithStoredError: weightInfo.rowsWithStoredError,
+    defaultPriority: weightInfo.defaultPriority,
+  };
+  report.lrBase = baseLr; report.lr = effectiveLr; report.lrSchedule = lrSchedule;
+  report.lrStep = nextStep; report.taskLossWeights = taskWeights;
+  report.methods = trainingMethodSummary({ amp: ampArg, focus: curriculumFocus });
+  report.methods.weightedObjective = weightSummary;
+  emit({ stage: 'training', ...counts, epochs: Number(epochs), lr: effectiveLr, lrBase: baseLr,
+         taskLossWeights: taskWeights, hardRows: weightInfo.hardRows });
+  const errorsPath = join(outdir, 'last-errors.json');
   const args = [join(here, 'fusion_torch_train.py'), '--data', labelled, '--net', net, '--epochs', String(epochs),
-    '--lr', String(lr), '--out', candidate, '--save', ckpt, '--seed', String(trainSeed), '--device', arg('device', 'auto')];
+    '--lr', String(effectiveLr), '--out', candidate, '--save', ckpt, '--seed', String(trainSeed),
+    '--device', arg('device', 'auto'), '--eval-weight', String(taskWeights.eval), '--wdl-weight', String(taskWeights.wdl),
+    '--amp', ampArg, '--errors-out', errorsPath];
   if (existsSync(ckpt)) args.push('--resume');
   const r2 = spawnSync(python, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   process.stdout.write(r2.stdout || ''); if (r2.stderr) process.stderr.write(r2.stderr);
@@ -156,6 +209,38 @@ try {
   const metrics = lastJsonPrefixed(r2.stdout, 'FUSION_METRICS ');
   if (!metrics) throw new Error('trainer did not emit FUSION_METRICS');
   report.trainer = metrics;
+  report.methods.mixedPrecision = metrics.amp;
+  report.methods.trainerObjective = {
+    evalWeight: metrics.evalWeight, wdlWeight: metrics.wdlWeight,
+    trainMse: metrics.trainMse, trainWdl: metrics.trainWdl, valMse: metrics.valMse, valWdl: metrics.valWdl,
+    effectiveLr: metrics.lr, amp: metrics.amp, precomputedSparseIndices: metrics.precomputedSparseIndices,
+    wdlRows: metrics.weightedObjective?.wdlRows ?? null,
+  };
+  // Per-row errors from this cycle become next cycle's hard-example priorities.
+  const errorDoc = readJsonFile(errorsPath, null);
+  let feedbackRows = 0;
+  if (errorDoc && errorDoc.errors) {
+    for (const row of tr) {
+      const e = errorDoc.errors[canonical(row.fen)];
+      if (Number.isFinite(e)) { row.lastAbsError = e; feedbackRows++; }
+    }
+    report.hardExampleFeedbackRows = feedbackRows;
+    writeJsonl(labelled, store); writeJsonl(train, tr);
+  }
+  // Adaptive task loss weights take effect on the next cycle; val metrics
+  // are raw unweighted MSE/BCE so they remain comparable across schedules.
+  let nextTaskWeights = taskWeights;
+  if (taskWeights.wdl > 0 && Number.isFinite(metrics.valMse) && Number.isFinite(metrics.valWdl)) {
+    nextTaskWeights = nextTaskLossWeights(taskWeights, { mse: metrics.valMse, wdl: metrics.valWdl }, {
+      min: Number(arg('wdl-weight-min', '0.025')), max: Number(arg('wdl-weight-max', '2')),
+      rate: Number(arg('adaptive-weight-rate', '0.1')), margin: Number(arg('adaptive-weight-margin', '0.05')),
+    });
+  }
+  report.nextTaskLossWeights = nextTaskWeights;
+  writeJsonAtomic(lossWeightsPath, { schema: 'fusion-loss-weights-v1', at: new Date().toISOString(),
+    used: taskWeights, next: nextTaskWeights,
+    validation: Number.isFinite(metrics.valMse) && Number.isFinite(metrics.valWdl) ? { valMse: metrics.valMse, valWdl: metrics.valWdl } : null,
+    method: 'adaptive_loss_weights.mjs' });
   writeJsonAtomic(join(outdir, 'last-train.json'), metrics);
   report.candidate = candidate;
   emit({ stage: 'reload-check', ...counts, backend: metrics.backend, trainLoss: metrics.trainLoss, valLoss: metrics.valLoss,

@@ -377,12 +377,22 @@ struct Desktop {
       box(dc,x+18,cy-21,42,42,0,14);
       auto icon=LoadIconW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(m?m->icon:3));
       if (icon) DrawIconEx(dc,int((x+23)*Ui),int((cy-16)*Ui),icon,int(32*Ui),int(32*Ui),0,nullptr,DI_NORMAL);
-      text(dc,bold,P.text,x+76,cy-22,w-252,23,m?m->name:L"Deuterium");
-      text(dc,small,P.muted,x+76,cy+2,w-252,20,m?m->check:L"Calibration and training games");
-      int sx=x+w-166;
-      if (linked) box(dc,sx,cy-14,114,28,P.sel,28);
-      box(dc,sx+11,cy-3,7,7,linked?P.accent:P.muted,7);
-      text(dc,small,linked?P.accent:P.muted,sx+24,cy-14,90,28,linked?L"Attached":L"Available");
+      // Plugin descriptions are intentionally omitted here; the row stays
+      // focused on the plugin name, attachment state and icon.
+      text(dc,bold,P.text,x+76,top,w-252,row,m?m->name:L"Deuterium");
+      if (m) {
+        // Only Deuterium is fully available in this build; the other plugins
+        // stay openable for their previews but are labelled as upcoming.
+        int sx=x+w-174;
+        box(dc,sx,cy-14,122,28,P.panel,28);
+        frame(dc,sx,cy-14,122,28,P.line,28);
+        text(dc,small,P.muted,sx,cy-14,122,28,L"Coming soon",DT_CENTER);
+      } else {
+        int sx=x+w-166;
+        if (linked) box(dc,sx,cy-14,114,28,P.sel,28);
+        box(dc,sx+11,cy-3,7,7,linked?P.accent:P.muted,7);
+        text(dc,small,linked?P.accent:P.muted,sx+24,cy-14,90,28,linked?L"Attached":L"Available");
+      }
       text(dc,icons,P.muted,x+w-48,top,30,row,L"\ue76c",DT_CENTER);
       hot(x+4,top+3,w-8,row-6,m?A_MODULE:A_DEUTERIUM,m?long(i-1):0);
     }

@@ -226,6 +226,9 @@ async function runParent() {
 
   const selectTrainer = m => m ? {
     schema: m.schema, backend: m.backend, deviceName: m.deviceName, trainLoss: m.trainLoss, valLoss: m.valLoss,
+    trainMse: m.trainMse ?? null, valMse: m.valMse ?? null, trainWdl: m.trainWdl ?? null, valWdl: m.valWdl ?? null,
+    evalWeight: m.evalWeight ?? null, wdlWeight: m.wdlWeight ?? null, amp: m.amp ?? null,
+    precomputedSparseIndices: m.precomputedSparseIndices ?? null, weightedObjective: m.weightedObjective || null,
     epoch: m.epoch, epochsRun: m.epochsRun, trainRows: m.trainRows, valRows: m.valRows, rowsPerSec: m.rowsPerSec,
     samplesPerSec: m.samplesPerSec, trainSec: m.trainSec, prepSec: m.prepSec, vramPeakBytes: m.vramPeakBytes,
     checkpoint: m.checkpoint, candidate: m.candidate, lr: m.lr, torch: m.torch, history: m.history || []
@@ -255,6 +258,7 @@ async function runParent() {
     lastValidation: lastSavedCycle ? selectValidation(lastSavedCycle.validation) : null,
     dataset: lastSavedCycle?.counts || { labelledRows: 0, trainRows: 0, valRows: 0, testRows: 0 },
     lastCheckpoint: lastSavedTrain?.checkpoint || null,
+    trainingMethods: lastSavedCycle?.methods || null,
     note: gpuCycleOn ? null : (python ? 'GPU cycle disabled' : 'python not configured; self-play data generation only'),
   };
   const telemetry = {
@@ -432,7 +436,12 @@ async function runParent() {
       cycles++;
       const summary = { at: report.at, decision: report.decision, counts: report.counts || null,
         validation: selectValidation(report.validation), durationSec: report.durationSec, wallMs: Date.now() - cycleT0,
-        runs: runs.map(r => r.rel), skippedReason: report.reason || null };
+        runs: runs.map(r => r.rel), skippedReason: report.reason || null,
+        methods: report.methods ? { curriculumLearning: report.methods.curriculumLearning?.enabled ?? false,
+          auxiliaryWdlObjective: report.methods.auxiliaryWdlObjective?.enabled ?? false,
+          adaptiveLossWeighting: report.methods.adaptiveLossWeighting?.enabled ?? false,
+          adaptiveLearningRate: report.methods.adaptiveLearningRate?.enabled ?? false,
+          amp: report.methods.mixedPrecision || 'off' } : null };
       const reg = readJson(join(stateDir, 'registry.json'), registry);
       registry = reg || registry;
       publish({ phase: report.decision === 'promoted' ? 'promoted' : report.decision === 'rejected' ? 'candidate-rejected' : 'cycle-complete',
@@ -441,6 +450,7 @@ async function runParent() {
         trainer: report.trainer ? selectTrainer(report.trainer) : statusData.trainer,
         backend: report.trainer?.backend || statusData.backend,
         dataset: report.counts || statusData.dataset,
+        trainingMethods: report.methods || statusData.trainingMethods,
         lastCheckpoint: report.checkpoint || statusData.lastCheckpoint,
         jobs: { ...statusData.jobs, tritium: { state: 'cycle-complete', decision: report.decision, championId: registry?.championId || null } },
         model: { championId: registry?.championId || null, activeNet } });

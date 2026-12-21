@@ -582,8 +582,8 @@
       ]
     },
     "engine": {
-      "sha256": "3c90cec8e4703002ee7133ad2e3c972677fcf5d6dac8767d6e8c32b64a518f74",
-      "idName": "Tritium 0.1.59",
+      "sha256": "9f0d6ef096386ecd65273971757685720599ece34ffbfa81bb10024a17b1a863",
+      "idName": "Tritium 0.1.60",
       "idAuthor": "Tritium project (based on Obsidian by Gabriele Lombardo)"
     },
     "searchOptions": {
