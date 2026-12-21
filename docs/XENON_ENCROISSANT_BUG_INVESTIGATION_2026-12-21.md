@@ -47,3 +47,14 @@ engine actually ran Boost/Maximum (when attached). Fixed by adding Option::setCo
 syncing the combo default/current value from the persisted mode. Verified with xenonmode=Boost:
 `option name Xenon Mode type combo default Boost var Normal var Boost var Maximum`. UCI conformance
 22/22 and sync regression PASS after the change. En Croissant repro still not confirmed.
+
+## 2026-12-22 live En Croissant test (current develop build)
+
+Launched En Croissant with the saved Tritium engine (registry version 0.1.60):
+- saved `"Xenon Mode": null` ? engine log showed `setoption name Xenon Mode value` (empty value); Tritium safely ignored it and the game started.
+- selected Boost in the Engines page ? registry saved `"value": "Boost"`; new game log showed `setoption name Xenon Mode value Boost`.
+- played 1.e4, Tritium replied 1...e5 (~20 s at En Croissant's default Depth 24); then temporarily attached Xenon (state file "attached") and played 2.Nf3, Tritium replied 2...Nc6 ? Boost active, legal reply, no crash.
+- restored Xenon state file to "detached" and closed En Croissant afterwards.
+
+Result: non-Normal Xenon play was NOT reproduced in real En Croissant with this build, detached or attached.
+The null setting only produced an empty setoption that the engine ignored.
