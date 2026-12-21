@@ -328,7 +328,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
   Deuterium::Game game;
   std::filesystem::path progressFile;
   bool active=false,saveError=false,calibrating=false;
-  int fusCpu=95,fusGpu=95,fusMinutes=30; bool fusRunning=false; ULONGLONG fusStart=0;
+  int fusCpu=95,fusGpu=95,fusMinutes=30; bool fusRunning=false; ULONGLONG fusStart=0; HANDLE fusProc=nullptr;
   int roundNo=0;
   int cursor=56,selected=-1,boardX=0,boardY=0,cell=0;
   HFONT pieces{};
@@ -647,9 +647,9 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
           std::wstring dir(exe); dir=dir.substr(0,dir.find_last_of(L"\\/")+1);
           std::wstring cmd=L"node \"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --engine \"" + std::wstring(exe) + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\"";
           STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
-          if(CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,dir.c_str(),&si,&pi)){ CloseHandle(pi.hThread); CloseHandle(pi.hProcess); fusRunning=true; fusStart=GetTickCount64(); if(win)SetTimer(win,3,500,nullptr); }
+          if(CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,dir.c_str(),&si,&pi)){ CloseHandle(pi.hThread); fusProc=pi.hProcess; fusRunning=true; fusStart=GetTickCount64(); if(win)SetTimer(win,3,500,nullptr); }
         } invalidate(); break;
-      case A_FUS_STOP: if(fusRunning){fusRunning=false; if(win)KillTimer(win,3);} invalidate(); break;
+      case A_FUS_STOP: if(fusRunning){ if(fusProc){TerminateProcess(fusProc,0); CloseHandle(fusProc); fusProc=nullptr;} fusRunning=false; if(win)KillTimer(win,3);} invalidate(); break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
