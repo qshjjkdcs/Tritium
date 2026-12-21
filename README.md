@@ -6,9 +6,9 @@
 
 **[Latest release →](https://github.com/qshjjkdcs/Tritium/releases/latest)**
 
-[Tritium-0.1.59.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.59/Tritium-0.1.59.exe) · [Deuterium-0.1.59.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.59/Deuterium-0.1.59.exe) · [Xenon-0.1.59.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.59/Xenon-0.1.59.exe) · [Fusion-0.1.59.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.59/Fusion-0.1.59.exe)
+[Tritium-0.1.60.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.60/Tritium-0.1.60.exe) · [Deuterium-0.1.60.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.60/Deuterium-0.1.60.exe) · [Xenon-0.1.60.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.60/Xenon-0.1.60.exe) · [Fusion-0.1.60.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.60/Fusion-0.1.60.exe)
 
-Fusion portable runtime (bundled Node.js; optional Python GPU training): [Download portable runtime ZIP](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.59/Fusion-runtime-0.1.59.zip).
+Fusion portable runtime (bundled Node.js; optional Python GPU training): [Download portable runtime ZIP](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.60/Fusion-runtime-0.1.60.zip).
 
 All builds and version history: [github.com/qshjjkdcs/Tritium/releases](https://github.com/qshjjkdcs/Tritium/releases) · [Sub-engine builds](SUBENGINE_BUILDS.md)
 
