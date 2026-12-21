@@ -19,6 +19,8 @@ function status(o) { try { writeFileSync(statusPath, JSON.stringify({ ...o, at: 
 
 mkdirSync(dir, { recursive: true });
 let games = 0;
+const progressPath = join(dir, 'fusion-progress.json');
+try { if (existsSync(progressPath)) games = Number(JSON.parse(readFileSync(progressPath,'utf8')).games) || 0; } catch {}
 status({ state: 'running', job: 'tritium-selfplay', games });
 while (Date.now() < end) {
   const run = join(dir, 'run-' + Date.now());
@@ -26,6 +28,7 @@ while (Date.now() < end) {
   try {
     await runCycle({ engine, version: 'fusion' + games, dir: run, games: 1, movetime: 50, maxPlies: 200, seed: 1 + games });
     games++;
+    try { writeFileSync(progressPath, JSON.stringify({ games, dir })); } catch {}
     status({ state: 'running', job: 'tritium-selfplay', games, lastDir: run });
   } catch (e) {
     status({ state: 'error', message: String(e && e.message || e), games });
