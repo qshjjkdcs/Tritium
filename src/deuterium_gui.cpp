@@ -716,37 +716,22 @@ IMAGE_ICON,256,256,LR_SHARED);
     if(std::filesystem::is_regular_file(plain,ec)) return plain;
     return {};
   }
-  // Standalone Fusion exes carry the worker tools + NNUE in an RCDATA bundle
-  // (fusion-bundle.zip). On first Start, extract beside the exe and self-copy
-  // the shared core as Tritium.exe if needed, so a single exe sets itself up.
-  static bool extractFusionWorkerBundle(const std::filesystem::path& dir) {
-    HMODULE module=GetModuleHandleW(nullptr);
-    HRSRC resource=FindResourceW(module,MAKEINTRESOURCEW(200),MAKEINTRESOURCEW(10));
-    if(!resource) return false;
-    DWORD size=SizeofResource(module,resource);
-    HGLOBAL loaded=LoadResource(module,resource);
-    if(!loaded || !size) return false;
-    const void* data=LockResource(loaded);
-    if(!data) return false;
-    const auto zip=dir/L"fusion-bundle.tmp.zip";
-    HANDLE file=CreateFileW(zip.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
-    if(file==INVALID_HANDLE_VALUE) return false;
-    DWORD written=0; bool ok=WriteFile(file,data,size,&written,nullptr)&&written==size;
-    CloseHandle(file);
-    if(!ok){DeleteFileW(zip.c_str());return false;}
-    wchar_t sys[MAX_PATH]; UINT n=GetSystemDirectoryW(sys,MAX_PATH);
-    std::wstring tarExe=(n?std::wstring(sys,n):std::wstring(L"C:\\Windows\\System32"))+L"\\tar.exe";
-    std::wstring cmd=L"\""+tarExe+L"\" -xf \""+zip.wstring()+L"\" -C \""+dir.wstring()+L"\"";
+  // Standalone Fusion exes download the worker runtime on first Start:
+  // GitHub latest release Fusion-runtime.zip -> temp -> Expand-Archive ->
+  // copy only the missing pieces (tools, net89perm, Tritium.exe, node.exe).
+  static bool downloadFusionWorker(const std::filesystem::path& dir) {
+    wstring target=dir.wstring();
+    wstring ps=L"$ErrorActionPreference='Stop'; try { $z=Join-Path $env:TEMP 'fusion-runtime-setup.zip'; Invoke-WebRequest -UseBasicParsing -Uri 'https://github.com/qshjjkdcs/Tritium/releases/latest/download/Fusion-runtime.zip' -OutFile $z; $d=Join-Path $env:TEMP 'fusion-runtime-setup-extract'; if(Test-Path $d){Remove-Item $d -Recurse -Force}; Expand-Archive -Path $z -DestinationPath $d -Force; $s=Join-Path $d 'fusion-windows-x64'; if(!(Test-Path $s)){ $s=(Get-ChildItem $d -Directory | Select-Object -First 1).FullName }; $t='"+target+L"'; foreach($item in 'tools','net89perm.bin','Tritium.exe','node.exe'){ $p=Join-Path $t $item; if(!(Test-Path $p)){ Copy-Item (Join-Path $s $item) $p -Recurse -Force } }; } catch { exit 1 }";
+    wstring cmd=L"powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -WindowStyle Hidden -Command \""+ps+L"\"";
     STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
-    ok=CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)!=0;
-    if(ok){WaitForSingleObject(pi.hProcess,60000); DWORD code=1; GetExitCodeProcess(pi.hProcess,&code); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); ok=(code==0);}
-    DeleteFileW(zip.c_str());
+    bool ok=CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)!=0;
+    if(ok){ WaitForSingleObject(pi.hProcess,300000); DWORD code=1; GetExitCodeProcess(pi.hProcess,&code); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); ok=(code==0); }
     return ok;
   }
   static void provisionFusionWorker(const std::filesystem::path& exe, const std::filesystem::path& dir) {
     std::error_code ec;
     const auto script=dir/L"tools"/L"fusion_worker.mjs";
-    if(!std::filesystem::is_regular_file(script,ec)) extractFusionWorkerBundle(dir);
+    if(!std::filesystem::is_regular_file(script,ec)) downloadFusionWorker(dir);
     const auto core=dir/L"Tritium.exe";
     if(!std::filesystem::is_regular_file(core,ec)) CopyFileW(exe.c_str(),core.c_str(),TRUE);
   }
