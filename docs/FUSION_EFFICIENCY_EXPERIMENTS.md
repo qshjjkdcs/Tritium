@@ -46,3 +46,9 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 - Lane cap raised 8 -> 16 in fusion_worker.mjs. Run: --minutes 1 --cpu 95 --lanes 16 -> games=171, lanes=16, elapsedSec=69, budgetCpuPct=95.
 - vs 8 lanes 98/69s -> 1.74x; vs single-lane baseline 12/60s -> ~14x.
 - CPU utilisation during this 16-lane run was not sampled (E5 8-lane was avg 35.5%). Adopted lanes 16 in UI (subject to later CPU-cap check).
+
+## E7 - CPU with 16 lanes: EXCEEDS CAP
+- 16-lane run: games=166/69s; CPU avg 67.2%, MAX 100% -> breaches 95% cap transiently. Do not default 16 lanes without OS-level cap.
+
+## E8 - CPU with 12 lanes: within cap
+- 12-lane run: games=130/69s; CPU avg 48.6%, max 75.4% (45 samples) -> within 95% budget. Default = 12 lanes.
