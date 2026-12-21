@@ -19,7 +19,8 @@ mkdirSync(out, { recursive: true });
 const modules = new Set();
 const entries = [
   'tools/fusion_worker.mjs', 'tools/fusion_cycle.mjs', 'tools/fusion_validate.mjs',
-  'tools/fusion_label_search.mjs', 'tools/fusion_registry.mjs', 'tools/selftrain.mjs'
+  'tools/fusion_label_search.mjs', 'tools/fusion_registry.mjs', 'tools/selftrain.mjs',
+  'tools/fusion_sync.mjs'
 ];
 for (const optional of ['tools/deuterium_pipeline.mjs', 'tools/xenon_pipeline.mjs']) if (existsSync(join(root, optional))) entries.push(optional);
 function addModule(rel) {

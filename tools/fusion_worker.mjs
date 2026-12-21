@@ -58,6 +58,13 @@ const matchSeed = Math.trunc(num('seed', 1));
 const valGames = Math.trunc(num('val-games', 8));
 const valMovetime = Math.trunc(num('val-movetime', 30));
 const valMaxPlies = Math.trunc(num('val-max-plies', 100));
+const syncOn = arg('sync', '1') !== '0' && existsSync(join(scriptDir, 'fusion_sync.mjs'));
+function runFusionSync(mode) {
+  if (!syncOn) return null;
+  const r = spawnSync(process.execPath, [join(scriptDir, 'fusion_sync.mjs'), mode, '--state-dir', stateDir, '--pipeline', 'all'], { encoding: 'utf8', timeout: 180000 });
+  return { mode, at: new Date().toISOString(), ok: r.status === 0, code: r.status,
+    message: String(r.status === 0 ? (r.stdout || '') : (r.stderr || r.stdout || '')).trim().slice(-1200) };
+}
 // Optional LLM-style training methods for the two structured (GBDT) students.
 // Defaults preserve the measured v0.1.60 models; opt in from the CLI.
 const deuteriumClassWeight = arg('deuterium-class-weight', 'none');
@@ -476,6 +483,8 @@ async function runParent() {
         jobs: { ...statusData.jobs, tritium: { state: 'cycle-complete', decision: report.decision, championId: registry?.championId || null } },
         model: { championId: registry?.championId || null, activeNet } });
       persistProgress();
+      const sp = runFusionSync('push');
+      if (sp) publish({ sync: { ...(statusData.sync || {}), enabled: true, lastPush: sp } });
       return { ok: true, report };
     }
     const error = report?.error || result.tail.slice(-800) || `cycle exited ${result.code}`;
@@ -578,6 +587,10 @@ async function runParent() {
   startBackground('deuterium');
   startBackground('xenon');
   publish({});
+  if (syncOn) {
+    const sp = runFusionSync('pull');
+    if (sp) publish({ sync: { ...(statusData.sync || {}), enabled: true, lastPull: sp } });
+  }
   persistProgress();
 
   try {
