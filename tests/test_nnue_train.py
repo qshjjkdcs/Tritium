@@ -75,7 +75,7 @@ class Trainer(unittest.TestCase):
                              run(2, '--max-val-drift', '0'))
 
     def test_engine(self):
-        net = t.read_net(os.getenv('NET', 'net87perm.bin'))
+        net = t.read_net(os.getenv('NET', 'net89perm.bin'))
         engine = os.getenv('ENGINE', './Tritium.exe' if os.name == 'nt' else './Tritium')
         commands = ''.join(f'position fen {f}\neval\n' for f in FENS)
         output = subprocess.check_output([engine], input=commands + 'quit\n', text=True, timeout=30)
