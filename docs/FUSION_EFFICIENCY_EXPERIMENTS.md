@@ -16,3 +16,10 @@ ode tools/fusion_worker.mjs --minutes 1 --cpu 95 --engine .\Tritium.exe processe
 - BUG: parent aggregate status file was not written in this run (child statuses exist). Need to fix before adopting by default.
 
 - FIXED: parent status was missing because status() read start before its const init (TDZ). Moved start/end above the lanes block. Re-test: 2 lanes, 60 s -> games=24, lanes=2, elapsedSec=63, budgetCpuPct=95, parent status written. E2 measured: 24 cycles/63 s = 2.0x baseline (12/60 s).
+
+## E3 - worker --lanes 4 (measured)
+
+- Command: node tools/fusion_worker.mjs --minutes 1 --cpu 95 --lanes 4 --engine .\Tritium.exe
+- Result: games=45, lanes=4, elapsedSec=62, budgetCpuPct=95 (parent status written).
+- vs 2 lanes 24 games/63s -> 1.875x; vs single-lane baseline 12/60s -> ~3.75x.
+- Next: adopt lanes=4 in UI if repeatable; check CPU saturation/thermal and whether lanes >4 helps.
