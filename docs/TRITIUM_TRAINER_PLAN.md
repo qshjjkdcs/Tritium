@@ -43,3 +43,6 @@ worker launch/status + CPU data worker), then GPU trainer.
 - Separate app from the distributed-testing worker.
 - Same interface/home-screen language as all the other exes.
 - Xenon's synthwave design but GREEN colour theme; icon is a cube.
+## Name (owner, 2026-12-21 ~14:05 NZDT)
+
+The trainer app is **Tritium Fusion** (product name) — executable **Fusion.exe** (TritiumFusion.exe optional). Green synthwave theme, cube icon, trains Tritium + Deuterium + Xenon at once.
