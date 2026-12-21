@@ -69,3 +69,11 @@ Fusion entry points:
 3. Optional C++ tweak: show edition in the Fusion window title / About (filename is enough for now).
 4. Owner test on an RTX 40 machine: install torch cu126, set FUSION_PYTHON, run Fusion-Ada.exe,
    Start; confirm `backend: cuda` and a GPU cycle completes. Report results honestly.
+
+## Delivery status (v0.1.65 / v0.1.66)
+
+- v0.1.65: `Fusion-Blackwell-0.1.65.exe`, `Fusion-Ada-0.1.65.exe` (same SHA as shared core),
+  branch `fusion-ada`, main links bumped.
+- v0.1.66: worker status `edition` field (ada/blackwell/generic from exe name), tested with
+  Fusion-Ada.exe -> `edition: ada`. Per-architecture setup: docs/FUSION_GPU_SETUP_EDITIONS.md.
+- Still required: a real RTX 40 test (install torch cu126 per the guide, run Fusion-Ada.exe).
