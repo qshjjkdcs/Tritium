@@ -378,9 +378,7 @@ struct Desktop {
     auto summary=std::to_wstring(count)+L" of "+std::to_wstring(pluginCount)+L" attached";
     text(dc,heading,P.text,x,y,w,42,L"Plugins");
     text(dc,bold,count?P.accent:P.muted,x+w-180,y,180,42,summary,DT_RIGHT);
-    text(dc,font,P.muted,x,y+48,w,24,count?L"Select a plugin to open it or change its attachment.":
-      L"No plugins attached. Select a plugin to get started.");
-    y+=90;
+    y+=58;
     int row=std::clamp((clientH-y-24)/int(pluginCount),44,82);
     card(dc,x,y,w,row*int(pluginCount));
     int n=0;
