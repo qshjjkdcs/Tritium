@@ -392,6 +392,21 @@ async function runParent() {
         try { out.push({ rel, full, lane: k, name, mtime: statSync(full).mtimeMs }); } catch {}
       }
     }
+    // Overlap lanes run during the GPU/label/validate cycle (dir names bg-lane*).
+    try {
+      for (const dn of readdirSync(dir)) {
+        if (!/^bg-lane\d+$/.test(dn)) continue;
+        const laneDir = join(dir, dn);
+        let names = [];
+        try { names = readdirSync(laneDir).filter(n => /^run-/.test(n)).sort(); } catch { continue; }
+        for (const name of names) {
+          const full = join(laneDir, name);
+          if (!existsSync(join(full, 'dataset.jsonl')) || !existsSync(join(full, 'selfplay.meta.json'))) continue;
+          const rel = `${dn}/${name}`;
+          try { out.push({ rel, full, lane: lanes, name, mtime: statSync(full).mtimeMs }); } catch {}
+        }
+      }
+    } catch {}
     return out.sort((a, b) => a.mtime - b.mtime || a.rel.localeCompare(b.rel));
   }
   // Old worker directories have fusion-progress.json but no processed-runs.json.
@@ -405,6 +420,26 @@ async function runParent() {
 
   // ------------------------------------------------------------------ lane burst
   let liveChildren = [];
+  let overlapChildren = [];
+  // Keep self-play lanes busy during the (otherwise CPU-quiet) GPU cycle so total
+  // CPU utilisation stays near the requested target instead of collapsing.
+  function startOverlapLanes() {
+    if (overlapChildren.length) return;
+    const secs = Math.max(5, Math.round((end - Date.now()) / 1000));
+    const bgCount = Math.min(32, lanes * 2);
+    for (let k = 0; k < bgCount; ++k) {
+      try {
+        const c = spawn(process.execPath, [scriptPath, '--child-lane', '--lane-id', String(k), '--minutes', (secs / 60).toFixed(5),
+          '--engine', engine, '--dir', join(dir, 'bg-lane' + k), '--status', join(dir, 'bg-lane' + k + '.json'),
+          '--net', activeNet, '--cpu', String(cpu)], { stdio: 'ignore', windowsHide: true });
+        overlapChildren.push(c);
+      } catch {}
+    }
+  }
+  function stopOverlapLanes() {
+    for (const c of overlapChildren) { try { c.kill(); } catch {} }
+    overlapChildren = [];
+  }
   async function runLaneBatch(seconds) {
     publish({ phase: 'selfplay', jobs: { ...statusData.jobs, tritium: { state: 'selfplay', lanes, batchSec: seconds } }, gpuCycle: gpuCycleOn ? 'idle' : 'disabled' });
     let running = lanes;
@@ -452,6 +487,7 @@ async function runParent() {
     publish({ phase: 'gpu-cycle', gpuCycle: 'running', cycle: { stage: 'starting', runs: runs.map(r => r.rel) },
       jobs: { ...statusData.jobs, tritium: { state: 'gpu-cycle', stage: 'starting', pendingRuns: runs.length } } });
     const cycleT0 = Date.now();
+    startOverlapLanes();
     const result = await new Promise(resolve => {
       const c = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
       liveChildren = [c];
@@ -477,6 +513,7 @@ async function runParent() {
       c.on('error', err => { if (!alive) return; alive = false; clearInterval(timer); resolve({ code: -1, tail: String(err.message || err) }); });
       c.on('close', (code, signal) => { if (!alive) return; alive = false; clearInterval(timer); resolve({ code, signal, tail }); });
     });
+    stopOverlapLanes();
     liveChildren = [];
     try { appendFileSync(join(cycleDir, 'cycle-worker.log'), `\n=== ${new Date().toISOString()} runs=${runs.length} code=${result.code} wallMs=${Date.now() - cycleT0} ===\n${result.tail}\n`); } catch {}
     const report = readJson(join(cycleDir, 'cycle-report.json'), null);
@@ -665,6 +702,7 @@ async function runParent() {
     process.exit(0);
   } catch (e) {
     for (const c of liveChildren) { try { c.kill(); } catch {} }
+    stopOverlapLanes();
     stopBackgroundJobs();
     persistProgress();
     publish({ state: 'error', phase: 'error', message: String(e && e.stack || e), lastError: String(e && e.message || e) }, true);
