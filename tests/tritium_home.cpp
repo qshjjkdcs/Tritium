@@ -161,14 +161,19 @@ int main(int argc,char** argv) {
       applyTheme(dark);
       ui.act(A_PAGE,page);ui.paint(dc,w,h);GdiFlush();
       size_t modules=0;
+      const std::vector<long> expectedModules{0,1,2,3,4,6}; // Fusion id 5 omitted
       for(auto hit:ui.hots) {
-        if (hit.action==A_MODULE) assert(hit.param==long(modules++));
+        if (hit.action==A_MODULE) {
+          assert(page==PLUGINS_PAGE && modules<expectedModules.size());
+          assert(hit.param==expectedModules[modules++]);
+        }
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
         if (hit.action==A_THEME && page==2) {
           assert((hit.r.left>w/2)==dark);
         }
       }
-      assert(modules==(page==6?std::size(Subsystems::catalog):0));
+      // Fusion is a subsystem companion, not a plugin: Plugins has 7 rows.
+      assert(modules==(page==PLUGINS_PAGE?expectedModules.size():0));
       if (w==1200 && argc>2 && ((dark && page==1)||(!dark && page==0))) {
         auto name=std::string(argv[2])+(dark?"-engine.bmp":"-general.bmp");
         int n=ui.pixelWidth*ui.pixelHeight*4;
@@ -193,7 +198,8 @@ int main(int argc,char** argv) {
         if (hit.action==A_DEUTERIUM) order.push_back(-1);
         if (hit.action==A_MODULE) order.push_back(hit.param);
       }
-      assert((order==std::vector<long>{-1,3,4,0,1,2,5,6}));
+      // Fusion (catalog id 5) is omitted; Xenon (id 6) remains a plugin.
+      assert((order==std::vector<long>{-1,3,4,0,1,2,6}));
       if (argc>2 && w==1200) {
         auto name=std::string(argv[2])+(dark?"-plugins-dark.bmp":"-plugins-light.bmp");
         int n=ui.pixelWidth*ui.pixelHeight*4;

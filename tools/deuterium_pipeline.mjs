@@ -51,6 +51,8 @@ export const TRAIN_DEFAULTS = Object.freeze({
   minGain: 1e-7,
   subsample: 1.0,
   featureSubsample: 1.0,
+  labelSmoothing: 0,
+  hardExampleGamma: 0,
   simulatedRows: 1800,
   simWeight: 0.5,
   classWeight: 'none',
@@ -173,6 +175,7 @@ export function runTrainingPipeline(options = {}) {
     rounds: Number(opts.rounds), maxDepth: Number(opts.maxDepth), learningRate: Number(opts.learningRate),
     minSamplesLeaf: Number(opts.minSamplesLeaf), l2: Number(opts.l2), minGain: Number(opts.minGain),
     subsample: Number(opts.subsample), featureSubsample: Number(opts.featureSubsample), seed,
+    labelSmoothing: Number(opts.labelSmoothing), hardExampleGamma: Number(opts.hardExampleGamma),
   });
   const coreModel = { numClasses: CATEGORIES.length, baseScores: trained.baseScores, trees: trained.trees };
   const predictor = (x) => predictGbdtProbabilities(coreModel, x);
@@ -243,6 +246,12 @@ export function runTrainingPipeline(options = {}) {
     trainLabelCountsSimulated: countLabels(trainSimRows),
     simulatedRowWeight: simPresent ? Number(opts.simWeight) : 0,
     note: 'GBDT trained on the train split only. Seed is used for the grouped split, simulated generator and (only if subsample/featureSubsample < 1) tree sampling.',
+    methods: {
+      labelSmoothing: { enabled: Number(opts.labelSmoothing) > 0, epsilon: Number(opts.labelSmoothing) },
+      hardExampleMining: { enabled: Number(opts.hardExampleGamma) > 0, gamma: Number(opts.hardExampleGamma),
+        priority: 'per-round (1 - p_true)^gamma, mean-normalised above base weight' },
+      preSortedFeatures: true,
+    },
   };
   if (classWeightMode !== 'none') {
     training.classWeightMode = classWeightMode;
@@ -388,6 +397,7 @@ export function printUsage() {
     '  node tools/deuterium_pipeline.mjs [--out models/deuterium-model-v2.json] [--data-dir <dir>]',
     '       [--pgn <file>] [--simulated-rows 1800 | --no-simulated] [--sim-weight 0.5] [--class-weight none|balanced|sqrt]',
     '       [--rounds 24] [--depth 2] [--lr 0.15] [--min-leaf 15] [--l2 1.0] [--seed 20261221]',
+    '       [--subsample 1.0] [--feature-subsample 1.0] [--label-smoothing 0] [--hard-example-gamma 0]',
     '       [--val-fraction 0.2] [--report <path>] [--no-report] [--dataset-out <path>]',
     '       [--version <str>] [--created-at <iso|null>] [--source-description <text>] [--quiet]',
     '  --quiet suppresses warnings on stderr; the final JSON summary always goes to stdout.',
@@ -513,6 +523,10 @@ async function runTrainCli(args) {
     simulatedRows: negativeSim ? 0 : numeric(args, 'simulated-rows', TRAIN_DEFAULTS.simulatedRows, { integer: true, min: 0 }),
     simWeight: numeric(args, 'sim-weight', TRAIN_DEFAULTS.simWeight, { min: 1e-9 }),
     classWeight: args['class-weight'] || TRAIN_DEFAULTS.classWeight,
+    subsample: numeric(args, 'subsample', TRAIN_DEFAULTS.subsample, { min: 0.05, max: 1 }),
+    featureSubsample: numeric(args, 'feature-subsample', TRAIN_DEFAULTS.featureSubsample, { min: 0.05, max: 1 }),
+    labelSmoothing: numeric(args, 'label-smoothing', TRAIN_DEFAULTS.labelSmoothing, { min: 0, max: 0.5 }),
+    hardExampleGamma: numeric(args, 'hard-example-gamma', TRAIN_DEFAULTS.hardExampleGamma, { min: 0, max: 10 }),
     valFraction: numeric(args, 'val-fraction', TRAIN_DEFAULTS.valFraction, { min: 0.05, max: 0.5 }),
     version: args.version || TRAIN_DEFAULTS.version,
     createdAt: args['created-at'] === undefined ? null : (args['created-at'] === 'null' ? null : args['created-at']),

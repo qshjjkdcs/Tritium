@@ -582,8 +582,8 @@
       ]
     },
     "engine": {
-      "sha256": "9f0d6ef096386ecd65273971757685720599ece34ffbfa81bb10024a17b1a863",
-      "idName": "Tritium 0.1.60",
+      "sha256": "0093ddaaf2082c0a410a63221611a6f7081ee51a11a1dcebc370e9ab6e6ff57d",
+      "idName": "Tritium 0.1.61",
       "idAuthor": "Tritium project (based on Obsidian by Gabriele Lombardo)"
     },
     "searchOptions": {
@@ -610,6 +610,21 @@
         "op": "log1p",
         "input": "baseNodes"
       }
+    },
+    "trainingMethods": {
+      "hardExampleMining": {
+        "enabled": false,
+        "gamma": 0,
+        "priority": "per-tree absolute residual, mean-normalised above base weight"
+      },
+      "burstClassWeighting": {
+        "enabled": false,
+        "burstWeight": 1,
+        "positives": 12,
+        "rows": 36
+      },
+      "preSortedFeatures": true,
+      "heldOutUsedForTraining": false
     }
   },
   "heldOut": {

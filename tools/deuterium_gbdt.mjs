@@ -9,7 +9,7 @@ function checkFiniteNumber(value, name, { min = -Infinity, max = Infinity, integ
   }
 }
 
-function fitRegressionTree(rows, indices, grad, hess, features, { maxDepth, learningRate, minSamplesLeaf, l2, minGain }) {
+function fitRegressionTree(rows, indices, grad, hess, features, { maxDepth, learningRate, minSamplesLeaf, l2, minGain, sortedByFeature }) {
   const nodes = [];
   const build = (subset, depth) => {
     const nodeIndex = nodes.length;
@@ -18,8 +18,13 @@ function fitRegressionTree(rows, indices, grad, hess, features, { maxDepth, lear
     for (const i of subset) { G += grad[i]; H += hess[i]; }
     let best = null;
     if (depth < maxDepth && subset.length >= 2 * minSamplesLeaf) {
+      const member = new Uint8Array(rows.length);
+      for (const i of subset) member[i] = 1;
       for (const f of features) {
-        const sorted = subset.slice().sort((a, b) => (rows[a].features[f] - rows[b].features[f]) || (a - b));
+        // Filtering the once-sorted global order gives exactly the same order as
+        // sorting this subset per node/class, without repeated O(n log n) work.
+        const sorted = [];
+        for (const i of sortedByFeature[f]) if (member[i]) sorted.push(i);
         let gLeft = 0, hLeft = 0, countLeft = 0;
         for (let k = 0; k < sorted.length - 1; k++) {
           const i = sorted[k];
@@ -87,6 +92,8 @@ export function trainGbdt(input) {
     subsample = 1.0,
     featureSubsample = 1.0,
     seed = 20261221,
+    labelSmoothing = 0,
+    hardExampleGamma = 0,
   } = input || {};
   if (!Array.isArray(rows) || rows.length === 0) throw new Error('trainGbdt: rows must be a non-empty array');
   checkFiniteNumber(numClasses, 'numClasses', { min: 2, max: 64, integer: true });
@@ -98,6 +105,8 @@ export function trainGbdt(input) {
   checkFiniteNumber(minGain, 'minGain', { min: 0 });
   checkFiniteNumber(subsample, 'subsample', { min: 0.05, max: 1 });
   checkFiniteNumber(featureSubsample, 'featureSubsample', { min: 0.05, max: 1 });
+  checkFiniteNumber(labelSmoothing, 'labelSmoothing', { min: 0, max: 0.5 });
+  checkFiniteNumber(hardExampleGamma, 'hardExampleGamma', { min: 0, max: 10 });
 
   const N = rows.length;
   const D = rows[0].features.length;
@@ -130,11 +139,26 @@ export function trainGbdt(input) {
   const rng = makeRng(seed);
   const allIndices = Array.from({ length: N }, (_, i) => i);
   const allFeatures = Array.from({ length: D }, (_, j) => j);
+  // Sort each feature once; tree fitting filters these orders instead of
+  // re-sorting every node/class (acceleration, identical tie ordering).
+  const sortedByFeature = allFeatures.map((f) => allIndices.slice()
+    .sort((a, b) => (rows[a].features[f] - rows[b].features[f]) || (a - b)));
   const trees = [];
 
   for (let round = 0; round < rounds; round++) {
     const probabilities = new Array(N);
     for (let i = 0; i < N; i++) probabilities[i] = softmax(F[i]);
+    let roundWeights = weights;
+    if (hardExampleGamma > 0) {
+      let meanFactor = 0;
+      const factors = new Array(N);
+      for (let i = 0; i < N; i++) {
+        factors[i] = Math.pow(1 - probabilities[i][rows[i].label] + 1e-9, hardExampleGamma);
+        meanFactor += factors[i];
+      }
+      meanFactor /= N;
+      roundWeights = weights.map((w, i) => w * factors[i] / meanFactor);
+    }
 
     let active = allIndices;
     if (subsample < 1) {
@@ -151,9 +175,10 @@ export function trainGbdt(input) {
       const hess = new Float64Array(N);
       for (const i of active) {
         const p = probabilities[i];
-        const y = rows[i].label === c ? 1 : 0;
-        grad[i] = (y - p[c]) * weights[i];
-        hess[i] = Math.max(p[c] * (1 - p[c]), 1e-12) * weights[i];
+        // Label smoothing uses soft class targets (LLM-style regularisation).
+        const y = (rows[i].label === c ? 1 - labelSmoothing : 0) + labelSmoothing / numClasses;
+        grad[i] = (y - p[c]) * roundWeights[i];
+        hess[i] = Math.max(p[c] * (1 - p[c]), 1e-12) * roundWeights[i];
       }
       let features = allFeatures;
       if (featureSubsample < 1) {
@@ -164,7 +189,7 @@ export function trainGbdt(input) {
         }
         features = features.slice(0, Math.max(1, Math.round(D * featureSubsample))).sort((a, b) => a - b);
       }
-      const tree = fitRegressionTree(rows, active, grad, hess, features, { maxDepth, learningRate, minSamplesLeaf, l2, minGain });
+      const tree = fitRegressionTree(rows, active, grad, hess, features, { maxDepth, learningRate, minSamplesLeaf, l2, minGain, sortedByFeature });
       tree.classId = c;
       tree.round = round;
       trees.push(tree);
@@ -179,7 +204,7 @@ export function trainGbdt(input) {
     trees,
     boosting: {
       rounds, maxDepth, learningRate, minSamplesLeaf, l2, minGain, subsample, featureSubsample, seed,
-      treeCount: trees.length, featureCount: D,
+      labelSmoothing, hardExampleGamma, treeCount: trees.length, featureCount: D,
     },
   };
 }

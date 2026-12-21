@@ -1,6 +1,6 @@
 {
   "schema": "xenon-report-v1",
-  "generatedAt": "2026-12-21T04:31:02.733Z",
+  "generatedAt": "2026-12-21T04:41:13.450Z",
   "config": {
     "out": "C:\\Users\\ihfie\\Documents\\Tritium\\models\\xenon-policy-v1.json",
     "report": "C:\\Users\\ihfie\\Documents\\Tritium\\tools\\xenon_default_report.json",
@@ -22,6 +22,8 @@
     "minLeaf": 2,
     "l2": 0,
     "threshold": 0,
+    "burstWeight": 1,
+    "hardExampleGamma": 0,
     "stabilityCp": 10,
     "moveWeight": 1,
     "stabilityWeight": 0.25,
@@ -38,8 +40,8 @@
   },
   "engine": {
     "path": "C:\\Users\\ihfie\\Documents\\Tritium\\Tritium.exe",
-    "sha256": "9f0d6ef096386ecd65273971757685720599ece34ffbfa81bb10024a17b1a863",
-    "idName": "Tritium 0.1.60",
+    "sha256": "0093ddaaf2082c0a410a63221611a6f7081ee51a11a1dcebc370e9ab6e6ff57d",
+    "idName": "Tritium 0.1.61",
     "idAuthor": "Tritium project (based on Obsidian by Gabriele Lombardo)",
     "options": {
       "Threads": 1,
@@ -238,7 +240,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.174,
+            "wallMs": 1.095,
             "pv": [
               "b1c3",
               "e7e6",
@@ -394,7 +396,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 2,
-            "wallMs": 1.997,
+            "wallMs": 2.552,
             "pv": [
               "e2e4",
               "c7c5",
@@ -605,11 +607,11 @@
             "scoreCp": 37,
             "depth": 8,
             "nodes": 14149,
-            "nps": 2021285,
+            "nps": 1768625,
             "hashfull": 8,
             "tbhits": 0,
-            "timeMs": 7,
-            "wallMs": 7.009,
+            "timeMs": 8,
+            "wallMs": 8.55,
             "pv": [
               "e2e4",
               "e7e6",
@@ -767,10 +769,10 @@
                 },
                 "scoreCp": 37,
                 "nodes": 14149,
-                "nps": 2021285,
+                "nps": 1768625,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 7,
+                "timeMs": 8,
                 "pv": [
                   "e2e4",
                   "e7e6",
@@ -854,7 +856,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 8875,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               }
             ],
             "summary": {
@@ -894,11 +896,11 @@
             "scoreCp": 35,
             "depth": 10,
             "nodes": 43998,
-            "nps": 2199900,
+            "nps": 1912956,
             "hashfull": 23,
             "tbhits": 0,
-            "timeMs": 20,
-            "wallMs": 20.455,
+            "timeMs": 23,
+            "wallMs": 23.637,
             "pv": [
               "d2d4",
               "d7d5",
@@ -1106,10 +1108,10 @@
                 },
                 "scoreCp": 35,
                 "nodes": 43998,
-                "nps": 2199900,
+                "nps": 1912956,
                 "hashfull": 23,
                 "tbhits": 0,
-                "timeMs": 20,
+                "timeMs": 23,
                 "pv": [
                   "d2d4",
                   "d7d5",
@@ -1213,7 +1215,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 25633,
-                "timeDeltaMs": 11
+                "timeDeltaMs": 14
               }
             ],
             "summary": {
@@ -1320,7 +1322,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 1726,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.8230000000000002,
+              "extraWallTimeMs": 1.457,
               "benefitPerKiloNode": 0.7242178447276941,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -1412,8 +1414,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 11031,
-              "extraEngineTimeMs": 5,
-              "extraWallTimeMs": 5.0120000000000005,
+              "extraEngineTimeMs": 6,
+              "extraWallTimeMs": 5.998000000000001,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -1456,8 +1458,8 @@
             "nps": 238000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.333,
+            "timeMs": 1,
+            "wallMs": 0.415,
             "pv": [
               "c6e5",
               "b2c3",
@@ -1476,7 +1478,7 @@
                 "nps": 75000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5"
                 ]
@@ -1493,7 +1495,7 @@
                 "nps": 123000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "f3e5"
@@ -1511,7 +1513,7 @@
                 "nps": 175000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "f3e5",
@@ -1530,7 +1532,7 @@
                 "nps": 238000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "b2c3",
@@ -1611,7 +1613,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.01,
+            "wallMs": 1.123,
             "pv": [
               "c6e5",
               "d1e2",
@@ -1633,7 +1635,7 @@
                 "nps": 75000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5"
                 ]
@@ -1650,7 +1652,7 @@
                 "nps": 123000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "f3e5"
@@ -1668,7 +1670,7 @@
                 "nps": 175000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "f3e5",
@@ -1687,7 +1689,7 @@
                 "nps": 238000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "b2c3",
@@ -1706,7 +1708,7 @@
                 "nps": 308000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "b2c3",
@@ -1785,7 +1787,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1756,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -1825,11 +1827,11 @@
             "scoreCp": 40,
             "depth": 8,
             "nodes": 4479,
-            "nps": 2239500,
+            "nps": 1119750,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 2,
-            "wallMs": 2.427,
+            "timeMs": 4,
+            "wallMs": 4.032,
             "pv": [
               "c6e5",
               "d1e2",
@@ -1871,7 +1873,7 @@
                 "nps": 123000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "f3e5"
@@ -1889,7 +1891,7 @@
                 "nps": 175000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "f3e5",
@@ -1908,7 +1910,7 @@
                 "nps": 238000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "b2c3",
@@ -1927,7 +1929,7 @@
                 "nps": 308000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e5",
                   "b2c3",
@@ -1943,10 +1945,10 @@
                 },
                 "scoreCp": 15,
                 "nodes": 2064,
-                "nps": 2064000,
+                "nps": 1032000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "c6e5",
                   "d1e2",
@@ -1965,10 +1967,10 @@
                 },
                 "scoreCp": 37,
                 "nodes": 3448,
-                "nps": 3448000,
+                "nps": 1149333,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 3,
                 "pv": [
                   "c6e5",
                   "d1e2",
@@ -1987,10 +1989,10 @@
                 },
                 "scoreCp": 40,
                 "nodes": 4479,
-                "nps": 2239500,
+                "nps": 1119750,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 4,
                 "pv": [
                   "c6e5",
                   "d1e2",
@@ -2013,7 +2015,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 48,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 2,
@@ -2063,7 +2065,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": false,
                 "nodesDelta": 1384,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 7,
@@ -2113,11 +2115,11 @@
             "scoreCp": 65,
             "depth": 10,
             "nodes": 12303,
-            "nps": 2460600,
+            "nps": 2050500,
             "hashfull": 4,
             "tbhits": 0,
-            "timeMs": 5,
-            "wallMs": 5.589,
+            "timeMs": 6,
+            "wallMs": 6.336,
             "pv": [
               "c6e5",
               "d1e2",
@@ -2250,10 +2252,10 @@
                 },
                 "scoreCp": 37,
                 "nodes": 3448,
-                "nps": 3448000,
+                "nps": 1724000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "c6e5",
                   "d1e2",
@@ -2297,10 +2299,10 @@
                 },
                 "scoreCp": 33,
                 "nodes": 8384,
-                "nps": 2794666,
+                "nps": 2096000,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 4,
                 "pv": [
                   "c6e5",
                   "d1e2",
@@ -2320,10 +2322,10 @@
                 },
                 "scoreCp": 65,
                 "nodes": 12303,
-                "nps": 2460600,
+                "nps": 2050500,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 5,
+                "timeMs": 6,
                 "pv": [
                   "c6e5",
                   "d1e2",
@@ -2393,7 +2395,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": false,
                 "nodesDelta": 1384,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 7,
@@ -2403,7 +2405,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1031,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 8,
@@ -2413,7 +2415,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 3905,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 9,
@@ -2529,8 +2531,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 1826,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.677,
+              "extraEngineTimeMs": 0,
+              "extraWallTimeMs": 0.708,
               "benefitPerKiloNode": -0.13691128148959475,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -2614,8 +2616,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 8,
               "extraNodes": 2415,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 1.417,
+              "extraEngineTimeMs": 3,
+              "extraWallTimeMs": 2.909,
               "benefitPerKiloNode": 0.10351966873706003,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -2651,7 +2653,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 0.616,
+            "wallMs": 0.579,
             "pv": [
               "d4d5",
               "h7h6",
@@ -2687,7 +2689,7 @@
                 "nps": 105000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d4d5",
                   "c5c4"
@@ -2705,7 +2707,7 @@
                 "nps": 161000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d4d5",
                   "c5c4",
@@ -2741,7 +2743,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 52,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 2,
@@ -2761,7 +2763,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 559,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -2801,11 +2803,11 @@
             "scoreCp": 54,
             "depth": 6,
             "nodes": 2712,
-            "nps": 1356000,
+            "nps": 2712000,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 2,
-            "wallMs": 1.897,
+            "timeMs": 1,
+            "wallMs": 1.412,
             "pv": [
               "d4d5",
               "a5c4",
@@ -2898,7 +2900,7 @@
                 "nps": 1748000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d4d5",
                   "c8d7",
@@ -2915,10 +2917,10 @@
                 },
                 "scoreCp": 54,
                 "nodes": 2712,
-                "nps": 1356000,
+                "nps": 2712000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 1,
                 "pv": [
                   "d4d5",
                   "a5c4",
@@ -2966,7 +2968,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1028,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -3016,11 +3018,11 @@
             "scoreCp": 44,
             "depth": 8,
             "nodes": 14541,
-            "nps": 2423500,
+            "nps": 2077285,
             "hashfull": 5,
             "tbhits": 0,
-            "timeMs": 6,
-            "wallMs": 6.865,
+            "timeMs": 7,
+            "wallMs": 7.428,
             "pv": [
               "d4d5",
               "a5c4",
@@ -3178,10 +3180,10 @@
                 },
                 "scoreCp": 44,
                 "nodes": 14541,
-                "nps": 2423500,
+                "nps": 2077285,
                 "hashfull": 5,
                 "tbhits": 0,
-                "timeMs": 6,
+                "timeMs": 7,
                 "pv": [
                   "d4d5",
                   "a5c4",
@@ -3265,7 +3267,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9614,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               }
             ],
             "summary": {
@@ -3305,11 +3307,11 @@
             "scoreCp": 49,
             "depth": 10,
             "nodes": 34720,
-            "nps": 2170000,
+            "nps": 2042352,
             "hashfull": 14,
             "tbhits": 0,
-            "timeMs": 16,
-            "wallMs": 15.934,
+            "timeMs": 17,
+            "wallMs": 17.94,
             "pv": [
               "d4d5",
               "a5c4",
@@ -3391,7 +3393,7 @@
                 "nps": 720000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d4d5",
                   "h7h6",
@@ -3447,10 +3449,10 @@
                 },
                 "scoreCp": 47,
                 "nodes": 4927,
-                "nps": 1642333,
+                "nps": 2463500,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 2,
                 "pv": [
                   "d4d5",
                   "a5c4",
@@ -3495,10 +3497,10 @@
                 },
                 "scoreCp": 47,
                 "nodes": 28509,
-                "nps": 2193000,
+                "nps": 2036357,
                 "hashfull": 13,
                 "tbhits": 0,
-                "timeMs": 13,
+                "timeMs": 14,
                 "pv": [
                   "d1e2",
                   "c5d4",
@@ -3518,10 +3520,10 @@
                 },
                 "scoreCp": 49,
                 "nodes": 34720,
-                "nps": 2170000,
+                "nps": 2042352,
                 "hashfull": 14,
                 "tbhits": 0,
-                "timeMs": 16,
+                "timeMs": 17,
                 "pv": [
                   "d4d5",
                   "a5c4",
@@ -3567,7 +3569,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 559,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 4,
@@ -3577,7 +3579,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1028,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -3597,7 +3599,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 2215,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 7,
@@ -3607,7 +3609,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9614,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               },
               {
                 "fromDepth": 8,
@@ -3617,7 +3619,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 13968,
-                "timeDeltaMs": 6
+                "timeDeltaMs": 7
               },
               {
                 "fromDepth": 9,
@@ -3733,8 +3735,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 1992,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 1.2810000000000001,
+              "extraEngineTimeMs": 0,
+              "extraWallTimeMs": 0.833,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -3818,8 +3820,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 8,
               "extraNodes": 11829,
-              "extraEngineTimeMs": 4,
-              "extraWallTimeMs": 4.968,
+              "extraEngineTimeMs": 6,
+              "extraWallTimeMs": 6.016,
               "benefitPerKiloNode": 0.021134499957731,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -3854,8 +3856,8 @@
             "nps": 986000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.582,
+            "timeMs": 1,
+            "wallMs": 1.277,
             "pv": [
               "b7b5",
               "c1b1",
@@ -3929,7 +3931,7 @@
                 "nps": 986000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "b7b5",
                   "c1b1",
@@ -3967,7 +3969,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 827,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -4010,8 +4012,8 @@
             "nps": 1582000,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 1.159,
+            "timeMs": 0,
+            "wallMs": 1.081,
             "pv": [
               "b7b5",
               "g4g5",
@@ -4086,7 +4088,7 @@
                 "nps": 986000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5",
                   "c1b1",
@@ -4106,7 +4108,7 @@
                 "nps": 1072000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5",
                   "c1b1",
@@ -4126,7 +4128,7 @@
                 "nps": 1582000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5",
                   "g4g5",
@@ -4165,7 +4167,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 827,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 4,
@@ -4225,11 +4227,11 @@
             "scoreCp": -43,
             "depth": 8,
             "nodes": 5864,
-            "nps": 1466000,
+            "nps": 1954666,
             "hashfull": 3,
             "tbhits": 0,
-            "timeMs": 4,
-            "wallMs": 4.084,
+            "timeMs": 3,
+            "wallMs": 3.07,
             "pv": [
               "b7b5",
               "c1b1",
@@ -4387,10 +4389,10 @@
                 },
                 "scoreCp": -43,
                 "nodes": 5864,
-                "nps": 1466000,
+                "nps": 1954666,
                 "hashfull": 3,
                 "tbhits": 0,
-                "timeMs": 4,
+                "timeMs": 3,
                 "pv": [
                   "b7b5",
                   "c1b1",
@@ -4472,7 +4474,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 2694,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -4516,7 +4518,7 @@
             "hashfull": 10,
             "tbhits": 0,
             "timeMs": 11,
-            "wallMs": 10.426,
+            "wallMs": 11.128,
             "pv": [
               "b7b5",
               "g4g5",
@@ -4540,7 +4542,7 @@
                 "nps": 39000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5"
                 ]
@@ -4557,7 +4559,7 @@
                 "nps": 75000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5",
                   "a2a3"
@@ -4575,7 +4577,7 @@
                 "nps": 159000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5",
                   "c1b1",
@@ -4594,7 +4596,7 @@
                 "nps": 986000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5",
                   "c1b1",
@@ -4614,7 +4616,7 @@
                 "nps": 1072000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b7b5",
                   "c1b1",
@@ -4788,7 +4790,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 510,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 6,
@@ -4934,8 +4936,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 6,
               "extraNodes": 596,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.5770000000000001,
+              "extraEngineTimeMs": -1,
+              "extraWallTimeMs": -0.19599999999999995,
               "benefitPerKiloNode": 0.41946308724832215,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -5020,7 +5022,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 4282,
               "extraEngineTimeMs": 3,
-              "extraWallTimeMs": 2.925,
+              "extraWallTimeMs": 1.9889999999999999,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -5056,7 +5058,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.615,
+            "wallMs": 0.65,
             "pv": [
               "e7g6",
               "g1f3",
@@ -5210,7 +5212,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.503,
+            "wallMs": 0.902,
             "pv": [
               "h7h6",
               "g1f3"
@@ -5263,7 +5265,7 @@
                 "nps": 164000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "e7g6",
                   "d3g6",
@@ -5347,7 +5349,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 44,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 3,
@@ -5357,7 +5359,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 733,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -5421,7 +5423,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 2,
-            "wallMs": 2.494,
+            "wallMs": 2.569,
             "pv": [
               "h7h6",
               "g2g4",
@@ -5516,7 +5518,7 @@
                 "nps": 1456000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "h7h6",
                   "c1h6",
@@ -5536,7 +5538,7 @@
                 "nps": 1731000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "h7h6",
                   "g1f3"
@@ -5624,7 +5626,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 559,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -5644,7 +5646,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1066,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 7,
@@ -5694,11 +5696,11 @@
             "scoreCp": -34,
             "depth": 10,
             "nodes": 35695,
-            "nps": 1878684,
+            "nps": 1784750,
             "hashfull": 13,
             "tbhits": 0,
-            "timeMs": 19,
-            "wallMs": 19.141,
+            "timeMs": 20,
+            "wallMs": 20.357,
             "pv": [
               "h7h6",
               "g2g4",
@@ -5777,7 +5779,7 @@
                 "nps": 897000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e7g6",
                   "g1f3",
@@ -5831,10 +5833,10 @@
                 },
                 "scoreCp": -41,
                 "nodes": 2797,
-                "nps": 2797000,
+                "nps": 1398500,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "h7h6",
                   "g1f3",
@@ -5851,10 +5853,10 @@
                 },
                 "scoreCp": -36,
                 "nodes": 4735,
-                "nps": 2367500,
+                "nps": 1578333,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 3,
                 "pv": [
                   "h7h6",
                   "g2g4",
@@ -5873,10 +5875,10 @@
                 },
                 "scoreCp": -32,
                 "nodes": 15554,
-                "nps": 2222000,
+                "nps": 1728222,
                 "hashfull": 6,
                 "tbhits": 0,
-                "timeMs": 7,
+                "timeMs": 9,
                 "pv": [
                   "h7h6",
                   "c1h6",
@@ -5899,10 +5901,10 @@
                 },
                 "scoreCp": -34,
                 "nodes": 35695,
-                "nps": 1878684,
+                "nps": 1784750,
                 "hashfull": 13,
                 "tbhits": 0,
-                "timeMs": 19,
+                "timeMs": 20,
                 "pv": [
                   "h7h6",
                   "g2g4",
@@ -5945,7 +5947,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 733,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -5955,7 +5957,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 559,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -5975,7 +5977,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1066,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 7,
@@ -5995,7 +5997,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 10819,
-                "timeDeltaMs": 5
+                "timeDeltaMs": 6
               },
               {
                 "fromDepth": 9,
@@ -6005,7 +6007,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 20141,
-                "timeDeltaMs": 12
+                "timeDeltaMs": 11
               }
             ],
             "summary": {
@@ -6112,7 +6114,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 834,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.8879999999999999,
+              "extraWallTimeMs": 0.252,
               "benefitPerKiloNode": 1.1990407673860912,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -6197,7 +6199,7 @@
               "recommendedStopBudget": 8,
               "extraNodes": 3004,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.9910000000000003,
+              "extraWallTimeMs": 1.6669999999999998,
               "benefitPerKiloNode": 0.08322237017310254,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -6232,8 +6234,8 @@
             "nps": 200000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.64,
+            "timeMs": 0,
+            "wallMs": 0.346,
             "pv": [
               "f6d5",
               "f3e5",
@@ -6287,7 +6289,7 @@
                 "nps": 137000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f6d5",
                   "c2c4"
@@ -6305,7 +6307,7 @@
                 "nps": 200000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f6d5",
                   "f3e5",
@@ -6332,7 +6334,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 60,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 3,
@@ -6386,7 +6388,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 2,
-            "wallMs": 2.869,
+            "wallMs": 2.219,
             "pv": [
               "d8a5",
               "a2a3",
@@ -6409,7 +6411,7 @@
                 "nps": 38000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d8a5"
                 ]
@@ -6426,7 +6428,7 @@
                 "nps": 77000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d8a5",
                   "a2a3"
@@ -6444,7 +6446,7 @@
                 "nps": 137000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f6d5",
                   "c2c4"
@@ -6462,7 +6464,7 @@
                 "nps": 200000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f6d5",
                   "f3e5",
@@ -6553,7 +6555,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1029,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -6607,7 +6609,7 @@
             "hashfull": 5,
             "tbhits": 0,
             "timeMs": 7,
-            "wallMs": 6.769,
+            "wallMs": 6.657,
             "pv": [
               "d8a5",
               "c1b1",
@@ -6631,7 +6633,7 @@
                 "nps": 38000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d8a5"
                 ]
@@ -6648,7 +6650,7 @@
                 "nps": 77000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d8a5",
                   "a2a3"
@@ -6666,7 +6668,7 @@
                 "nps": 137000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f6d5",
                   "c2c4"
@@ -6684,7 +6686,7 @@
                 "nps": 200000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f6d5",
                   "f3e5",
@@ -6821,7 +6823,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1029,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -6891,11 +6893,11 @@
             "scoreCp": -43,
             "depth": 10,
             "nodes": 46352,
-            "nps": 2015304,
+            "nps": 1716740,
             "hashfull": 24,
             "tbhits": 0,
-            "timeMs": 23,
-            "wallMs": 23.298,
+            "timeMs": 27,
+            "wallMs": 26.629,
             "pv": [
               "f8e7",
               "c1b1",
@@ -6923,7 +6925,7 @@
                 "nps": 38000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d8a5"
                 ]
@@ -6940,7 +6942,7 @@
                 "nps": 77000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d8a5",
                   "a2a3"
@@ -6958,7 +6960,7 @@
                 "nps": 137000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f6d5",
                   "c2c4"
@@ -6976,7 +6978,7 @@
                 "nps": 200000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f6d5",
                   "f3e5",
@@ -6995,7 +6997,7 @@
                 "nps": 1229000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d8a5",
                   "a2a3",
@@ -7013,10 +7015,10 @@
                 },
                 "scoreCp": -32,
                 "nodes": 2700,
-                "nps": 2700000,
+                "nps": 1350000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "d8a5",
                   "a2a3",
@@ -7036,10 +7038,10 @@
                 },
                 "scoreCp": -41,
                 "nodes": 6521,
-                "nps": 2173666,
+                "nps": 1304200,
                 "hashfull": 3,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 5,
                 "pv": [
                   "d8a5",
                   "c1b1",
@@ -7058,10 +7060,10 @@
                 },
                 "scoreCp": -34,
                 "nodes": 11543,
-                "nps": 1923833,
+                "nps": 1442875,
                 "hashfull": 5,
                 "tbhits": 0,
-                "timeMs": 6,
+                "timeMs": 8,
                 "pv": [
                   "d8a5",
                   "c1b1",
@@ -7082,10 +7084,10 @@
                 },
                 "scoreCp": -24,
                 "nodes": 20290,
-                "nps": 2029000,
+                "nps": 1560769,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 10,
+                "timeMs": 13,
                 "pv": [
                   "f8e7",
                   "c1b1",
@@ -7105,10 +7107,10 @@
                 },
                 "scoreCp": -43,
                 "nodes": 46352,
-                "nps": 2015304,
+                "nps": 1716740,
                 "hashfull": 24,
                 "tbhits": 0,
-                "timeMs": 23,
+                "timeMs": 27,
                 "pv": [
                   "f8e7",
                   "c1b1",
@@ -7184,7 +7186,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 3821,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 3
               },
               {
                 "fromDepth": 7,
@@ -7204,7 +7206,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 8747,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               },
               {
                 "fromDepth": 9,
@@ -7214,7 +7216,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 26062,
-                "timeDeltaMs": 13
+                "timeDeltaMs": 14
               }
             ],
             "summary": {
@@ -7320,8 +7322,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 6,
               "extraNodes": 2500,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 2.229,
+              "extraEngineTimeMs": 2,
+              "extraWallTimeMs": 1.8729999999999998,
               "benefitPerKiloNode": 0.5,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -7414,7 +7416,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 8843,
               "extraEngineTimeMs": 5,
-              "extraWallTimeMs": 3.9,
+              "extraWallTimeMs": 4.438000000000001,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -7458,7 +7460,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.617,
+            "wallMs": 0.638,
             "pv": [
               "d1c2",
               "c7c6",
@@ -7612,7 +7614,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 2,
-            "wallMs": 2.2,
+            "wallMs": 2.575,
             "pv": [
               "f1e2",
               "c7c5",
@@ -7829,11 +7831,11 @@
             "scoreCp": 27,
             "depth": 8,
             "nodes": 13006,
-            "nps": 2601200,
+            "nps": 1625750,
             "hashfull": 3,
             "tbhits": 0,
-            "timeMs": 5,
-            "wallMs": 5.842,
+            "timeMs": 8,
+            "wallMs": 7.356,
             "pv": [
               "f1d3",
               "f8c8",
@@ -7855,7 +7857,7 @@
                 "nps": 37000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1a4"
                 ]
@@ -7872,7 +7874,7 @@
                 "nps": 77000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1a4",
                   "h6h5"
@@ -7890,7 +7892,7 @@
                 "nps": 186000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1a4",
                   "h6h5",
@@ -7909,7 +7911,7 @@
                 "nps": 933000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1c2",
                   "c7c6",
@@ -7925,10 +7927,10 @@
                 },
                 "scoreCp": 0,
                 "nodes": 4238,
-                "nps": 4238000,
+                "nps": 1412666,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 3,
                 "pv": [
                   "f1e2",
                   "c7c5",
@@ -7945,10 +7947,10 @@
                 },
                 "scoreCp": 2,
                 "nodes": 5073,
-                "nps": 2536500,
+                "nps": 1691000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 3,
                 "pv": [
                   "f1e2",
                   "c7c5",
@@ -7968,10 +7970,10 @@
                 },
                 "scoreCp": 17,
                 "nodes": 8931,
-                "nps": 2232750,
+                "nps": 1786200,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 4,
+                "timeMs": 5,
                 "pv": [
                   "f1d3",
                   "c7c5",
@@ -7988,10 +7990,10 @@
                 },
                 "scoreCp": 27,
                 "nodes": 13006,
-                "nps": 2601200,
+                "nps": 1625750,
                 "hashfull": 3,
                 "tbhits": 0,
-                "timeMs": 5,
+                "timeMs": 8,
                 "pv": [
                   "f1d3",
                   "f8c8",
@@ -8041,7 +8043,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 3305,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 5,
@@ -8051,7 +8053,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 835,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 6,
@@ -8071,7 +8073,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 4075,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 3
               }
             ],
             "summary": {
@@ -8111,11 +8113,11 @@
             "scoreCp": 2,
             "depth": 10,
             "nodes": 55313,
-            "nps": 1975464,
+            "nps": 1843766,
             "hashfull": 19,
             "tbhits": 0,
-            "timeMs": 28,
-            "wallMs": 28.695,
+            "timeMs": 30,
+            "wallMs": 31.261,
             "pv": [
               "d1c2",
               "f8c8",
@@ -8197,7 +8199,7 @@
                 "nps": 933000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1c2",
                   "c7c6",
@@ -8298,10 +8300,10 @@
                 },
                 "scoreCp": 7,
                 "nodes": 42648,
-                "nps": 1938545,
+                "nps": 1854260,
                 "hashfull": 14,
                 "tbhits": 0,
-                "timeMs": 22,
+                "timeMs": 23,
                 "pv": [
                   "d1c2",
                   "f8c8",
@@ -8324,10 +8326,10 @@
                 },
                 "scoreCp": 2,
                 "nodes": 55313,
-                "nps": 1975464,
+                "nps": 1843766,
                 "hashfull": 19,
                 "tbhits": 0,
-                "timeMs": 28,
+                "timeMs": 30,
                 "pv": [
                   "d1c2",
                   "f8c8",
@@ -8373,7 +8375,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 747,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 4,
@@ -8383,7 +8385,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 3305,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 5,
@@ -8423,7 +8425,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 29642,
-                "timeDeltaMs": 16
+                "timeDeltaMs": 17
               },
               {
                 "fromDepth": 9,
@@ -8433,7 +8435,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 12665,
-                "timeDeltaMs": 6
+                "timeDeltaMs": 7
               }
             ],
             "summary": {
@@ -8540,7 +8542,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 4140,
               "extraEngineTimeMs": 2,
-              "extraWallTimeMs": 1.5830000000000002,
+              "extraWallTimeMs": 1.9370000000000003,
               "benefitPerKiloNode": 0.060386473429951695,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -8624,8 +8626,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 7933,
-              "extraEngineTimeMs": 3,
-              "extraWallTimeMs": 3.6419999999999995,
+              "extraEngineTimeMs": 6,
+              "extraWallTimeMs": 4.781,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -8661,7 +8663,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.512,
+            "wallMs": 0.531,
             "pv": [
               "f2f3",
               "g8h8",
@@ -8817,7 +8819,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.579,
+            "wallMs": 1.684,
             "pv": [
               "f2f3",
               "g8h8",
@@ -9035,7 +9037,7 @@
             "hashfull": 9,
             "tbhits": 0,
             "timeMs": 8,
-            "wallMs": 7.969,
+            "wallMs": 9.136,
             "pv": [
               "f2f3",
               "g8h8",
@@ -9132,7 +9134,7 @@
                 "nps": 1460000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f2f3",
                   "g8h8",
@@ -9149,10 +9151,10 @@
                 },
                 "scoreCp": 56,
                 "nodes": 2971,
-                "nps": 1485500,
+                "nps": 2971000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 1,
                 "pv": [
                   "f2f3",
                   "g8h8",
@@ -9246,7 +9248,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 970,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -9266,7 +9268,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9910,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               },
               {
                 "fromDepth": 7,
@@ -9316,11 +9318,11 @@
             "scoreCp": 50,
             "depth": 10,
             "nodes": 42660,
-            "nps": 2370000,
+            "nps": 2031428,
             "hashfull": 21,
             "tbhits": 0,
-            "timeMs": 18,
-            "wallMs": 18.87,
+            "timeMs": 21,
+            "wallMs": 22.025,
             "pv": [
               "f2f3",
               "a7a5",
@@ -9457,10 +9459,10 @@
                 },
                 "scoreCp": 52,
                 "nodes": 12881,
-                "nps": 2576200,
+                "nps": 2146833,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 5,
+                "timeMs": 6,
                 "pv": [
                   "f2f3",
                   "a7a5",
@@ -9479,10 +9481,10 @@
                 },
                 "scoreCp": 52,
                 "nodes": 16462,
-                "nps": 2351714,
+                "nps": 2057750,
                 "hashfull": 9,
                 "tbhits": 0,
-                "timeMs": 7,
+                "timeMs": 8,
                 "pv": [
                   "f2f3",
                   "g8h8",
@@ -9502,10 +9504,10 @@
                 },
                 "scoreCp": 50,
                 "nodes": 25581,
-                "nps": 2325545,
+                "nps": 1967769,
                 "hashfull": 13,
                 "tbhits": 0,
-                "timeMs": 11,
+                "timeMs": 13,
                 "pv": [
                   "f2f3",
                   "g8h8",
@@ -9529,10 +9531,10 @@
                 },
                 "scoreCp": 50,
                 "nodes": 42660,
-                "nps": 2370000,
+                "nps": 2031428,
                 "hashfull": 21,
                 "tbhits": 0,
-                "timeMs": 18,
+                "timeMs": 21,
                 "pv": [
                   "f2f3",
                   "a7a5",
@@ -9605,7 +9607,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9910,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               },
               {
                 "fromDepth": 7,
@@ -9625,7 +9627,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9119,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               },
               {
                 "fromDepth": 9,
@@ -9635,7 +9637,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 17079,
-                "timeDeltaMs": 7
+                "timeDeltaMs": 8
               }
             ],
             "summary": {
@@ -9742,7 +9744,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 2481,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 1.067,
+              "extraWallTimeMs": 1.153,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -9827,7 +9829,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 13491,
               "extraEngineTimeMs": 7,
-              "extraWallTimeMs": 6.390000000000001,
+              "extraWallTimeMs": 7.451999999999999,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -9862,8 +9864,8 @@
             "nps": 599000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.793,
+            "timeMs": 0,
+            "wallMs": 0.601,
             "pv": [
               "f1e1",
               "c6a5",
@@ -9882,7 +9884,7 @@
                 "nps": 46000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c4e2"
                 ]
@@ -9899,7 +9901,7 @@
                 "nps": 113000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c1b2",
                   "c5d4"
@@ -9917,7 +9919,7 @@
                 "nps": 245000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c1b2",
                   "a7a6",
@@ -9936,7 +9938,7 @@
                 "nps": 599000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f1e1",
                   "c6a5",
@@ -10017,7 +10019,7 @@
             "hashfull": 2,
             "tbhits": 0,
             "timeMs": 3,
-            "wallMs": 3.219,
+            "wallMs": 3.954,
             "pv": [
               "c4e2",
               "h7h6",
@@ -10231,11 +10233,11 @@
             "scoreCp": 16,
             "depth": 8,
             "nodes": 17554,
-            "nps": 2507714,
+            "nps": 1950444,
             "hashfull": 6,
             "tbhits": 0,
-            "timeMs": 7,
-            "wallMs": 7.728,
+            "timeMs": 9,
+            "wallMs": 9.019,
             "pv": [
               "h2h3",
               "b7b6",
@@ -10292,7 +10294,7 @@
                 "nps": 245000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c1b2",
                   "a7a6",
@@ -10311,7 +10313,7 @@
                 "nps": 599000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f1e1",
                   "c6a5",
@@ -10330,7 +10332,7 @@
                 "nps": 769000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f1e1",
                   "c6a5",
@@ -10346,10 +10348,10 @@
                 },
                 "scoreCp": 2,
                 "nodes": 7311,
-                "nps": 2437000,
+                "nps": 1827750,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 4,
                 "pv": [
                   "c4e2",
                   "h7h6",
@@ -10368,10 +10370,10 @@
                 },
                 "scoreCp": 3,
                 "nodes": 11196,
-                "nps": 2799000,
+                "nps": 1866000,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 4,
+                "timeMs": 6,
                 "pv": [
                   "f1e1",
                   "f8d8",
@@ -10390,10 +10392,10 @@
                 },
                 "scoreCp": 16,
                 "nodes": 17554,
-                "nps": 2507714,
+                "nps": 1950444,
                 "hashfull": 6,
                 "tbhits": 0,
-                "timeMs": 7,
+                "timeMs": 9,
                 "pv": [
                   "h2h3",
                   "b7b6",
@@ -10423,7 +10425,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 132,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 3,
@@ -10463,7 +10465,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 3885,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 7,
@@ -10513,11 +10515,11 @@
             "scoreCp": 9,
             "depth": 10,
             "nodes": 72631,
-            "nps": 2200939,
+            "nps": 1963000,
             "hashfull": 33,
             "tbhits": 0,
-            "timeMs": 33,
-            "wallMs": 33.213,
+            "timeMs": 37,
+            "wallMs": 36.662,
             "pv": [
               "h2h3",
               "f8d8",
@@ -10577,7 +10579,7 @@
                 "nps": 245000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c1b2",
                   "a7a6",
@@ -10596,7 +10598,7 @@
                 "nps": 599000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f1e1",
                   "c6a5",
@@ -10615,7 +10617,7 @@
                 "nps": 769000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f1e1",
                   "c6a5",
@@ -10631,10 +10633,10 @@
                 },
                 "scoreCp": 2,
                 "nodes": 7311,
-                "nps": 2437000,
+                "nps": 1827750,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 4,
                 "pv": [
                   "c4e2",
                   "h7h6",
@@ -10653,10 +10655,10 @@
                 },
                 "scoreCp": 3,
                 "nodes": 11196,
-                "nps": 2239200,
+                "nps": 1866000,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 5,
+                "timeMs": 6,
                 "pv": [
                   "f1e1",
                   "f8d8",
@@ -10675,10 +10677,10 @@
                 },
                 "scoreCp": 16,
                 "nodes": 17554,
-                "nps": 2194250,
+                "nps": 1950444,
                 "hashfull": 6,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 9,
                 "pv": [
                   "h2h3",
                   "b7b6",
@@ -10697,10 +10699,10 @@
                 },
                 "scoreCp": 13,
                 "nodes": 26784,
-                "nps": 2232000,
+                "nps": 1913142,
                 "hashfull": 10,
                 "tbhits": 0,
-                "timeMs": 12,
+                "timeMs": 14,
                 "pv": [
                   "h2h3",
                   "b7b6",
@@ -10721,10 +10723,10 @@
                 },
                 "scoreCp": 9,
                 "nodes": 72631,
-                "nps": 2200939,
+                "nps": 1963000,
                 "hashfull": 33,
                 "tbhits": 0,
-                "timeMs": 33,
+                "timeMs": 37,
                 "pv": [
                   "h2h3",
                   "f8d8",
@@ -10757,7 +10759,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 132,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 3,
@@ -10817,7 +10819,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9230,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               },
               {
                 "fromDepth": 9,
@@ -10827,7 +10829,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 45847,
-                "timeDeltaMs": 21
+                "timeDeltaMs": 23
               }
             ],
             "summary": {
@@ -10933,8 +10935,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 6712,
-              "extraEngineTimeMs": 2,
-              "extraWallTimeMs": 2.4259999999999997,
+              "extraEngineTimeMs": 3,
+              "extraWallTimeMs": 3.353,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -11018,8 +11020,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 8,
               "extraNodes": 10243,
-              "extraEngineTimeMs": 4,
-              "extraWallTimeMs": 4.509,
+              "extraEngineTimeMs": 6,
+              "extraWallTimeMs": 5.0649999999999995,
               "benefitPerKiloNode": 0.09762764814995606,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -11054,8 +11056,8 @@
             "nps": 837000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.68,
+            "timeMs": 0,
+            "wallMs": 0.685,
             "pv": [
               "f1e1",
               "a7a5",
@@ -11128,7 +11130,7 @@
                 "nps": 837000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f1e1",
                   "a7a5",
@@ -11166,7 +11168,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 601,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -11206,11 +11208,11 @@
             "scoreCp": 28,
             "depth": 6,
             "nodes": 4309,
-            "nps": 1436333,
+            "nps": 2154500,
             "hashfull": 2,
             "tbhits": 0,
-            "timeMs": 3,
-            "wallMs": 2.623,
+            "timeMs": 2,
+            "wallMs": 2.585,
             "pv": [
               "c3e4",
               "d8d7",
@@ -11266,7 +11268,7 @@
                 "nps": 236000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c1e3",
                   "g8h8"
@@ -11322,10 +11324,10 @@
                 },
                 "scoreCp": 28,
                 "nodes": 4309,
-                "nps": 1436333,
+                "nps": 2154500,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 2,
                 "pv": [
                   "c3e4",
                   "d8d7",
@@ -11354,7 +11356,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 129,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 3,
@@ -11364,7 +11366,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 601,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -11384,7 +11386,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 3003,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -11424,11 +11426,11 @@
             "scoreCp": 32,
             "depth": 8,
             "nodes": 14338,
-            "nps": 2389666,
+            "nps": 2048285,
             "hashfull": 4,
             "tbhits": 0,
-            "timeMs": 6,
-            "wallMs": 6.968,
+            "timeMs": 7,
+            "wallMs": 7.692,
             "pv": [
               "d1c2",
               "d8d7",
@@ -11585,10 +11587,10 @@
                 },
                 "scoreCp": 32,
                 "nodes": 14338,
-                "nps": 2389666,
+                "nps": 2048285,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 6,
+                "timeMs": 7,
                 "pv": [
                   "d1c2",
                   "d8d7",
@@ -11669,7 +11671,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 5085,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 3
               }
             ],
             "summary": {
@@ -11709,11 +11711,11 @@
             "scoreCp": 36,
             "depth": 10,
             "nodes": 48699,
-            "nps": 2029125,
+            "nps": 1873038,
             "hashfull": 15,
             "tbhits": 0,
-            "timeMs": 24,
-            "wallMs": 23.73,
+            "timeMs": 26,
+            "wallMs": 26.39,
             "pv": [
               "c3e4",
               "a7a5",
@@ -11740,7 +11742,7 @@
                 "nps": 41000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "b4b5"
                 ]
@@ -11757,7 +11759,7 @@
                 "nps": 107000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c1b2",
                   "f6f5"
@@ -11775,7 +11777,7 @@
                 "nps": 236000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c1e3",
                   "g8h8"
@@ -11874,10 +11876,10 @@
                 },
                 "scoreCp": 32,
                 "nodes": 14338,
-                "nps": 2048285,
+                "nps": 1792250,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 7,
+                "timeMs": 8,
                 "pv": [
                   "d1c2",
                   "d8d7",
@@ -11923,10 +11925,10 @@
                 },
                 "scoreCp": 36,
                 "nodes": 48699,
-                "nps": 2029125,
+                "nps": 1873038,
                 "hashfull": 15,
                 "tbhits": 0,
-                "timeMs": 24,
+                "timeMs": 26,
                 "pv": [
                   "c3e4",
                   "a7a5",
@@ -11971,7 +11973,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 601,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -12011,7 +12013,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 5085,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 3
               },
               {
                 "fromDepth": 8,
@@ -12021,7 +12023,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 2960,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 9,
@@ -12031,7 +12033,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 31401,
-                "timeDeltaMs": 15
+                "timeDeltaMs": 17
               }
             ],
             "summary": {
@@ -12138,7 +12140,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 3472,
               "extraEngineTimeMs": 2,
-              "extraWallTimeMs": 1.943,
+              "extraWallTimeMs": 1.9,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -12222,8 +12224,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 10029,
-              "extraEngineTimeMs": 3,
-              "extraWallTimeMs": 4.345,
+              "extraEngineTimeMs": 5,
+              "extraWallTimeMs": 5.107,
               "benefitPerKiloNode": -0.07478312892611427,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -12258,8 +12260,8 @@
             "nps": 292000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.448,
+            "timeMs": 1,
+            "wallMs": 0.467,
             "pv": [
               "f1d3",
               "c5d4",
@@ -12314,7 +12316,7 @@
                 "nps": 214000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f1d3",
                   "c5d4",
@@ -12333,7 +12335,7 @@
                 "nps": 292000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f1d3",
                   "c5d4",
@@ -12361,7 +12363,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 76,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 3,
@@ -12415,7 +12417,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.613,
+            "wallMs": 1.152,
             "pv": [
               "f1d3",
               "c5d4",
@@ -12512,7 +12514,7 @@
                 "nps": 462000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f1d3",
                   "c5d4",
@@ -12584,7 +12586,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 170,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -12594,7 +12596,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1349,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -12634,11 +12636,11 @@
             "scoreCp": 31,
             "depth": 8,
             "nodes": 5339,
-            "nps": 2669500,
+            "nps": 1779666,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 2,
-            "wallMs": 2.816,
+            "timeMs": 3,
+            "wallMs": 2.866,
             "pv": [
               "f1d3",
               "d7b6",
@@ -12800,10 +12802,10 @@
                 },
                 "scoreCp": 31,
                 "nodes": 5339,
-                "nps": 2669500,
+                "nps": 1779666,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 3,
                 "pv": [
                   "f1d3",
                   "d7b6",
@@ -12883,7 +12885,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1057,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -12923,11 +12925,11 @@
             "scoreCp": 27,
             "depth": 10,
             "nodes": 55201,
-            "nps": 1840033,
+            "nps": 1672757,
             "hashfull": 23,
             "tbhits": 0,
-            "timeMs": 30,
-            "wallMs": 29.939,
+            "timeMs": 33,
+            "wallMs": 32.687,
             "pv": [
               "h2h4",
               "d7f6",
@@ -13046,10 +13048,10 @@
                 },
                 "scoreCp": 40,
                 "nodes": 1811,
-                "nps": 905500,
+                "nps": 1811000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 1,
                 "pv": [
                   "f1d3",
                   "c5d4",
@@ -13094,10 +13096,10 @@
                 },
                 "scoreCp": 31,
                 "nodes": 5339,
-                "nps": 1334750,
+                "nps": 1779666,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 4,
+                "timeMs": 3,
                 "pv": [
                   "f1d3",
                   "d7b6",
@@ -13116,10 +13118,10 @@
                 },
                 "scoreCp": 35,
                 "nodes": 22085,
-                "nps": 1840416,
+                "nps": 1698846,
                 "hashfull": 10,
                 "tbhits": 0,
-                "timeMs": 12,
+                "timeMs": 13,
                 "pv": [
                   "d4d5",
                   "b7b5",
@@ -13138,10 +13140,10 @@
                 },
                 "scoreCp": 27,
                 "nodes": 55201,
-                "nps": 1840033,
+                "nps": 1672757,
                 "hashfull": 23,
                 "tbhits": 0,
-                "timeMs": 30,
+                "timeMs": 33,
                 "pv": [
                   "h2h4",
                   "d7f6",
@@ -13206,7 +13208,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1349,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 6,
@@ -13216,7 +13218,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 2471,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 7,
@@ -13226,7 +13228,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1057,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 8,
@@ -13236,7 +13238,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 16746,
-                "timeDeltaMs": 8
+                "timeDeltaMs": 10
               },
               {
                 "fromDepth": 9,
@@ -13246,7 +13248,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 33116,
-                "timeDeltaMs": 18
+                "timeDeltaMs": 20
               }
             ],
             "summary": {
@@ -13352,8 +13354,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 1519,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 1.165,
+              "extraEngineTimeMs": 0,
+              "extraWallTimeMs": 0.6849999999999998,
               "benefitPerKiloNode": -0.16458196181698487,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -13437,8 +13439,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 8,
               "extraNodes": 3528,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 1.2029999999999998,
+              "extraEngineTimeMs": 2,
+              "extraWallTimeMs": 1.7140000000000002,
               "benefitPerKiloNode": 0.07086167800453515,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -13474,7 +13476,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.424,
+            "wallMs": 0.461,
             "pv": [
               "d8c7",
               "e5c6",
@@ -13630,7 +13632,7 @@
             "hashfull": 2,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.822,
+            "wallMs": 1.72,
             "pv": [
               "d8b8",
               "e5c6",
@@ -13849,7 +13851,7 @@
             "hashfull": 6,
             "tbhits": 0,
             "timeMs": 9,
-            "wallMs": 8.538,
+            "wallMs": 9.769,
             "pv": [
               "d8c7",
               "e5g4",
@@ -13888,7 +13890,7 @@
                 "nps": 264000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c6e7",
                   "a2a3"
@@ -13906,7 +13908,7 @@
                 "nps": 410000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d8c7",
                   "e5c6",
@@ -13925,7 +13927,7 @@
                 "nps": 549000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d8c7",
                   "e5c6",
@@ -13963,10 +13965,10 @@
                 },
                 "scoreCp": -11,
                 "nodes": 3247,
-                "nps": 1623500,
+                "nps": 3247000,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 1,
                 "pv": [
                   "d8b8",
                   "e5c6",
@@ -14030,7 +14032,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 143,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 2,
@@ -14060,7 +14062,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1400,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -14070,7 +14072,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1298,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 6,
@@ -14080,7 +14082,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 4393,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 3
               },
               {
                 "fromDepth": 7,
@@ -14130,11 +14132,11 @@
             "scoreCp": -7,
             "depth": 10,
             "nodes": 61801,
-            "nps": 2131068,
+            "nps": 1670297,
             "hashfull": 29,
             "tbhits": 0,
-            "timeMs": 29,
-            "wallMs": 29.989,
+            "timeMs": 37,
+            "wallMs": 38.044,
             "pv": [
               "d8c7",
               "e5c6",
@@ -14236,7 +14238,7 @@
                 "nps": 1949000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c6e7",
                   "a2a3",
@@ -14254,10 +14256,10 @@
                 },
                 "scoreCp": -11,
                 "nodes": 3247,
-                "nps": 3247000,
+                "nps": 1623500,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "d8b8",
                   "e5c6",
@@ -14275,10 +14277,10 @@
                 },
                 "scoreCp": -10,
                 "nodes": 7640,
-                "nps": 2546666,
+                "nps": 1910000,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 4,
                 "pv": [
                   "c6e7",
                   "d1f3",
@@ -14298,10 +14300,10 @@
                 },
                 "scoreCp": -5,
                 "nodes": 17890,
-                "nps": 2236250,
+                "nps": 1789000,
                 "hashfull": 6,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 10,
                 "pv": [
                   "d8c7",
                   "e5g4",
@@ -14320,10 +14322,10 @@
                 },
                 "scoreCp": -5,
                 "nodes": 25283,
-                "nps": 2298454,
+                "nps": 1580187,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 11,
+                "timeMs": 16,
                 "pv": [
                   "d8c7",
                   "e5c6",
@@ -14344,10 +14346,10 @@
                 },
                 "scoreCp": -7,
                 "nodes": 61801,
-                "nps": 2131068,
+                "nps": 1670297,
                 "hashfull": 29,
                 "tbhits": 0,
-                "timeMs": 29,
+                "timeMs": 37,
                 "pv": [
                   "d8c7",
                   "e5c6",
@@ -14403,7 +14405,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1400,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -14433,7 +14435,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 10250,
-                "timeDeltaMs": 5
+                "timeDeltaMs": 6
               },
               {
                 "fromDepth": 8,
@@ -14443,7 +14445,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 7393,
-                "timeDeltaMs": 3
+                "timeDeltaMs": 6
               },
               {
                 "fromDepth": 9,
@@ -14453,7 +14455,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 36518,
-                "timeDeltaMs": 18
+                "timeDeltaMs": 21
               }
             ],
             "summary": {
@@ -14560,7 +14562,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 2698,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 1.3980000000000001,
+              "extraWallTimeMs": 1.259,
               "benefitPerKiloNode": -0.46330615270570796,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -14645,7 +14647,7 @@
               "recommendedStopBudget": 8,
               "extraNodes": 14643,
               "extraEngineTimeMs": 8,
-              "extraWallTimeMs": 6.716,
+              "extraWallTimeMs": 8.049,
               "benefitPerKiloNode": 0.06829201666325206,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -14680,8 +14682,8 @@
             "nps": 770000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.917,
+            "timeMs": 0,
+            "wallMs": 0.703,
             "pv": [
               "c8h3",
               "e2b5"
@@ -14734,7 +14736,7 @@
                 "nps": 256000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "e5g4",
                   "e2g4"
@@ -14752,7 +14754,7 @@
                 "nps": 770000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "c8h3",
                   "e2b5"
@@ -14778,7 +14780,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 116,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 3,
@@ -14832,7 +14834,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.543,
+            "wallMs": 1.438,
             "pv": [
               "c8h3",
               "e2f3",
@@ -15042,11 +15044,11 @@
             "scoreCp": 12,
             "depth": 8,
             "nodes": 12991,
-            "nps": 2165166,
+            "nps": 1855857,
             "hashfull": 6,
             "tbhits": 0,
-            "timeMs": 6,
-            "wallMs": 6.112,
+            "timeMs": 7,
+            "wallMs": 7.557,
             "pv": [
               "c8h3",
               "e2f3",
@@ -15141,7 +15143,7 @@
                 "nps": 953000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "c8h3",
                   "e2b5",
@@ -15157,10 +15159,10 @@
                 },
                 "scoreCp": 24,
                 "nodes": 2263,
-                "nps": 2263000,
+                "nps": 1131500,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "c8h3",
                   "e2f3",
@@ -15178,10 +15180,10 @@
                 },
                 "scoreCp": 4,
                 "nodes": 10561,
-                "nps": 2112200,
+                "nps": 1760166,
                 "hashfull": 5,
                 "tbhits": 0,
-                "timeMs": 5,
+                "timeMs": 6,
                 "pv": [
                   "c8h3",
                   "e2f3",
@@ -15201,10 +15203,10 @@
                 },
                 "scoreCp": 12,
                 "nodes": 12991,
-                "nps": 2165166,
+                "nps": 1855857,
                 "hashfull": 6,
                 "tbhits": 0,
-                "timeMs": 6,
+                "timeMs": 7,
                 "pv": [
                   "c8h3",
                   "e2f3",
@@ -15256,7 +15258,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 183,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -15326,11 +15328,11 @@
             "scoreCp": 20,
             "depth": 10,
             "nodes": 37765,
-            "nps": 2098055,
+            "nps": 1798333,
             "hashfull": 18,
             "tbhits": 0,
-            "timeMs": 18,
-            "wallMs": 18.76,
+            "timeMs": 21,
+            "wallMs": 22.163,
             "pv": [
               "c8h3",
               "e2f3",
@@ -15488,10 +15490,10 @@
                 },
                 "scoreCp": 12,
                 "nodes": 12991,
-                "nps": 2165166,
+                "nps": 1855857,
                 "hashfull": 6,
                 "tbhits": 0,
-                "timeMs": 6,
+                "timeMs": 7,
                 "pv": [
                   "c8h3",
                   "e2f3",
@@ -15512,10 +15514,10 @@
                 },
                 "scoreCp": 19,
                 "nodes": 19348,
-                "nps": 2149777,
+                "nps": 1934800,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 9,
+                "timeMs": 10,
                 "pv": [
                   "c8h3",
                   "e2f3",
@@ -15537,10 +15539,10 @@
                 },
                 "scoreCp": 20,
                 "nodes": 37765,
-                "nps": 2098055,
+                "nps": 1798333,
                 "hashfull": 18,
                 "tbhits": 0,
-                "timeMs": 18,
+                "timeMs": 21,
                 "pv": [
                   "c8h3",
                   "e2f3",
@@ -15625,7 +15627,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 2430,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 8,
@@ -15645,7 +15647,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 18417,
-                "timeDeltaMs": 9
+                "timeDeltaMs": 11
               }
             ],
             "summary": {
@@ -15751,8 +15753,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 6,
               "extraNodes": 1493,
-              "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.6259999999999999,
+              "extraEngineTimeMs": 1,
+              "extraWallTimeMs": 0.735,
               "benefitPerKiloNode": 0.16744809109176154,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -15844,8 +15846,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 10728,
-              "extraEngineTimeMs": 5,
-              "extraWallTimeMs": 4.569,
+              "extraEngineTimeMs": 6,
+              "extraWallTimeMs": 6.119000000000001,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -15889,7 +15891,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.291,
+            "wallMs": 0.367,
             "pv": [
               "b7b5",
               "g1e2",
@@ -16045,7 +16047,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.106,
+            "wallMs": 1.782,
             "pv": [
               "b7b6",
               "a8b6",
@@ -16258,11 +16260,11 @@
             "scoreCp": -88,
             "depth": 8,
             "nodes": 4924,
-            "nps": 2462000,
+            "nps": 1641333,
             "hashfull": 2,
             "tbhits": 0,
-            "timeMs": 2,
-            "wallMs": 3.024,
+            "timeMs": 3,
+            "wallMs": 3.466,
             "pv": [
               "b7b6",
               "a8b6",
@@ -16416,10 +16418,10 @@
                 },
                 "scoreCp": -88,
                 "nodes": 4924,
-                "nps": 2462000,
+                "nps": 1641333,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 3,
                 "pv": [
                   "b7b6",
                   "a8b6",
@@ -16497,7 +16499,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1573,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -16537,11 +16539,11 @@
             "scoreCp": -27,
             "depth": 10,
             "nodes": 10349,
-            "nps": 2587250,
+            "nps": 2069800,
             "hashfull": 3,
             "tbhits": 0,
-            "timeMs": 4,
-            "wallMs": 4.095,
+            "timeMs": 5,
+            "wallMs": 4.957,
             "pv": [
               "b7b6",
               "a8b6",
@@ -16737,10 +16739,10 @@
                 },
                 "scoreCp": -27,
                 "nodes": 10349,
-                "nps": 2587250,
+                "nps": 2069800,
                 "hashfull": 3,
                 "tbhits": 0,
-                "timeMs": 4,
+                "timeMs": 5,
                 "pv": [
                   "b7b6",
                   "a8b6",
@@ -16839,7 +16841,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": false,
                 "nodesDelta": 3968,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               }
             ],
             "summary": {
@@ -16946,7 +16948,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 1660,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.8150000000000002,
+              "extraWallTimeMs": 1.415,
               "benefitPerKiloNode": 0.6024096385542169,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -17038,8 +17040,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 2912,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 1.918,
+              "extraEngineTimeMs": 2,
+              "extraWallTimeMs": 1.6840000000000002,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -17083,7 +17085,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.347,
+            "wallMs": 0.295,
             "pv": [
               "d1f3",
               "d7e5",
@@ -17232,11 +17234,11 @@
             "scoreCp": 23,
             "depth": 6,
             "nodes": 4553,
-            "nps": 2276500,
+            "nps": 1517666,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 2,
-            "wallMs": 2.015,
+            "timeMs": 3,
+            "wallMs": 2.5,
             "pv": [
               "e5f6",
               "d7f6",
@@ -17257,7 +17259,7 @@
                 "nps": 48000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e5f6"
                 ]
@@ -17274,7 +17276,7 @@
                 "nps": 97000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e5f6",
                   "d7f6"
@@ -17292,7 +17294,7 @@
                 "nps": 192000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1f3",
                   "f6e4"
@@ -17310,7 +17312,7 @@
                 "nps": 417000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1f3",
                   "d7e5",
@@ -17329,7 +17331,7 @@
                 "nps": 911000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1f3",
                   "a7a6",
@@ -17346,10 +17348,10 @@
                 },
                 "scoreCp": 23,
                 "nodes": 4553,
-                "nps": 2276500,
+                "nps": 1517666,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 3,
                 "pv": [
                   "e5f6",
                   "d7f6",
@@ -17448,11 +17450,11 @@
             "scoreCp": 48,
             "depth": 8,
             "nodes": 13399,
-            "nps": 2233166,
+            "nps": 1914142,
             "hashfull": 4,
             "tbhits": 0,
-            "timeMs": 6,
-            "wallMs": 6.041,
+            "timeMs": 7,
+            "wallMs": 7.467,
             "pv": [
               "g2g3",
               "d7e5",
@@ -17461,287 +17463,6 @@
               "a1d1",
               "f6d5",
               "f1g2"
-            ],
-            "iterations": [
-              {
-                "depth": 1,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 30
-                },
-                "scoreCp": 30,
-                "nodes": 48,
-                "nps": 48000,
-                "hashfull": 0,
-                "tbhits": 0,
-                "timeMs": 0,
-                "pv": [
-                  "e5f6"
-                ]
-              },
-              {
-                "depth": 2,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 34
-                },
-                "scoreCp": 34,
-                "nodes": 97,
-                "nps": 97000,
-                "hashfull": 0,
-                "tbhits": 0,
-                "timeMs": 0,
-                "pv": [
-                  "e5f6",
-                  "d7f6"
-                ]
-              },
-              {
-                "depth": 3,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 369
-                },
-                "scoreCp": 369,
-                "nodes": 192,
-                "nps": 192000,
-                "hashfull": 0,
-                "tbhits": 0,
-                "timeMs": 0,
-                "pv": [
-                  "d1f3",
-                  "f6e4"
-                ]
-              },
-              {
-                "depth": 4,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 279
-                },
-                "scoreCp": 279,
-                "nodes": 417,
-                "nps": 417000,
-                "hashfull": 0,
-                "tbhits": 0,
-                "timeMs": 1,
-                "pv": [
-                  "d1f3",
-                  "d7e5",
-                  "d4e5"
-                ]
-              },
-              {
-                "depth": 5,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 195
-                },
-                "scoreCp": 195,
-                "nodes": 911,
-                "nps": 911000,
-                "hashfull": 0,
-                "tbhits": 0,
-                "timeMs": 1,
-                "pv": [
-                  "d1f3",
-                  "a7a6",
-                  "g5f6",
-                  "d7f6"
-                ]
-              },
-              {
-                "depth": 6,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 23
-                },
-                "scoreCp": 23,
-                "nodes": 4553,
-                "nps": 2276500,
-                "hashfull": 1,
-                "tbhits": 0,
-                "timeMs": 2,
-                "pv": [
-                  "e5f6",
-                  "d7f6",
-                  "d1f3",
-                  "f8e7",
-                  "h2h4"
-                ]
-              },
-              {
-                "depth": 7,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 58
-                },
-                "scoreCp": 58,
-                "nodes": 4970,
-                "nps": 2485000,
-                "hashfull": 1,
-                "tbhits": 0,
-                "timeMs": 2,
-                "pv": [
-                  "e5f6",
-                  "d7f6",
-                  "d1f3"
-                ]
-              },
-              {
-                "depth": 8,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 48
-                },
-                "scoreCp": 48,
-                "nodes": 13399,
-                "nps": 2233166,
-                "hashfull": 4,
-                "tbhits": 0,
-                "timeMs": 6,
-                "pv": [
-                  "g2g3",
-                  "d7e5",
-                  "d4e5",
-                  "d8d1",
-                  "a1d1",
-                  "f6d5",
-                  "f1g2"
-                ]
-              }
-            ],
-            "iterationChanges": [
-              {
-                "fromDepth": 1,
-                "depth": 2,
-                "scoreDeltaCp": 4,
-                "absScoreDeltaCp": 4,
-                "bestMoveChanged": false,
-                "pvChanged": true,
-                "nodesDelta": 49,
-                "timeDeltaMs": 0
-              },
-              {
-                "fromDepth": 2,
-                "depth": 3,
-                "scoreDeltaCp": 335,
-                "absScoreDeltaCp": 335,
-                "bestMoveChanged": true,
-                "pvChanged": true,
-                "nodesDelta": 95,
-                "timeDeltaMs": 0
-              },
-              {
-                "fromDepth": 3,
-                "depth": 4,
-                "scoreDeltaCp": -90,
-                "absScoreDeltaCp": 90,
-                "bestMoveChanged": false,
-                "pvChanged": true,
-                "nodesDelta": 225,
-                "timeDeltaMs": 1
-              },
-              {
-                "fromDepth": 4,
-                "depth": 5,
-                "scoreDeltaCp": -84,
-                "absScoreDeltaCp": 84,
-                "bestMoveChanged": false,
-                "pvChanged": true,
-                "nodesDelta": 494,
-                "timeDeltaMs": 0
-              },
-              {
-                "fromDepth": 5,
-                "depth": 6,
-                "scoreDeltaCp": -172,
-                "absScoreDeltaCp": 172,
-                "bestMoveChanged": true,
-                "pvChanged": true,
-                "nodesDelta": 3642,
-                "timeDeltaMs": 1
-              },
-              {
-                "fromDepth": 6,
-                "depth": 7,
-                "scoreDeltaCp": 35,
-                "absScoreDeltaCp": 35,
-                "bestMoveChanged": false,
-                "pvChanged": true,
-                "nodesDelta": 417,
-                "timeDeltaMs": 0
-              },
-              {
-                "fromDepth": 7,
-                "depth": 8,
-                "scoreDeltaCp": -10,
-                "absScoreDeltaCp": 10,
-                "bestMoveChanged": true,
-                "pvChanged": true,
-                "nodesDelta": 8429,
-                "timeDeltaMs": 4
-              }
-            ],
-            "summary": {
-              "iterationCount": 8,
-              "transitionCount": 7,
-              "tailAbsScoreDeltaCp": 10,
-              "tailScoreDeltaCp": -10,
-              "tailBestMoveChanged": true,
-              "tailPvChanged": true,
-              "pvChanges": 7,
-              "bestMoveChanges": 3,
-              "pvInstability": 1,
-              "candidateDisagreement": 0.42857142857142855,
-              "meanAbsScoreDeltaCp": 104.28571428571429,
-              "maxAbsScoreDeltaCp": 335,
-              "stable": false
-            },
-            "ignoredInfo": {
-              "boundLines": 0,
-              "otherMultiPvLines": 0
-            },
-            "tier": 2,
-            "label": "tier-2"
-          },
-          {
-            "budget": {
-              "mode": "depth",
-              "value": 10
-            },
-            "command": "go depth 10",
-            "bestMove": "g2g3",
-            "ponder": null,
-            "score": {
-              "type": "cp",
-              "value": 52
-            },
-            "scoreCp": 52,
-            "depth": 10,
-            "nodes": 36366,
-            "nps": 2020333,
-            "hashfull": 15,
-            "tbhits": 0,
-            "timeMs": 18,
-            "wallMs": 18.396,
-            "pv": [
-              "g2g3",
-              "c8b7",
-              "f1g2",
-              "d7e5",
-              "d4e5",
-              "d8d1",
-              "a1d1",
-              "f6d5"
             ],
             "iterations": [
               {
@@ -17898,54 +17619,6 @@
                   "f6d5",
                   "f1g2"
                 ]
-              },
-              {
-                "depth": 9,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 57
-                },
-                "scoreCp": 57,
-                "nodes": 25382,
-                "nps": 1952461,
-                "hashfull": 10,
-                "tbhits": 0,
-                "timeMs": 13,
-                "pv": [
-                  "g2g3",
-                  "h8g8",
-                  "h2h4",
-                  "g8g5",
-                  "h4g5",
-                  "f6d5",
-                  "g5g6",
-                  "f7g6"
-                ]
-              },
-              {
-                "depth": 10,
-                "seldepth": null,
-                "score": {
-                  "type": "cp",
-                  "value": 52
-                },
-                "scoreCp": 52,
-                "nodes": 36366,
-                "nps": 2020333,
-                "hashfull": 15,
-                "tbhits": 0,
-                "timeMs": 18,
-                "pv": [
-                  "g2g3",
-                  "c8b7",
-                  "f1g2",
-                  "d7e5",
-                  "d4e5",
-                  "d8d1",
-                  "a1d1",
-                  "f6d5"
-                ]
               }
             ],
             "iterationChanges": [
@@ -18018,6 +17691,335 @@
                 "pvChanged": true,
                 "nodesDelta": 8429,
                 "timeDeltaMs": 5
+              }
+            ],
+            "summary": {
+              "iterationCount": 8,
+              "transitionCount": 7,
+              "tailAbsScoreDeltaCp": 10,
+              "tailScoreDeltaCp": -10,
+              "tailBestMoveChanged": true,
+              "tailPvChanged": true,
+              "pvChanges": 7,
+              "bestMoveChanges": 3,
+              "pvInstability": 1,
+              "candidateDisagreement": 0.42857142857142855,
+              "meanAbsScoreDeltaCp": 104.28571428571429,
+              "maxAbsScoreDeltaCp": 335,
+              "stable": false
+            },
+            "ignoredInfo": {
+              "boundLines": 0,
+              "otherMultiPvLines": 0
+            },
+            "tier": 2,
+            "label": "tier-2"
+          },
+          {
+            "budget": {
+              "mode": "depth",
+              "value": 10
+            },
+            "command": "go depth 10",
+            "bestMove": "g2g3",
+            "ponder": null,
+            "score": {
+              "type": "cp",
+              "value": 52
+            },
+            "scoreCp": 52,
+            "depth": 10,
+            "nodes": 36366,
+            "nps": 1818300,
+            "hashfull": 15,
+            "tbhits": 0,
+            "timeMs": 20,
+            "wallMs": 19.625,
+            "pv": [
+              "g2g3",
+              "c8b7",
+              "f1g2",
+              "d7e5",
+              "d4e5",
+              "d8d1",
+              "a1d1",
+              "f6d5"
+            ],
+            "iterations": [
+              {
+                "depth": 1,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 30
+                },
+                "scoreCp": 30,
+                "nodes": 48,
+                "nps": 48000,
+                "hashfull": 0,
+                "tbhits": 0,
+                "timeMs": 0,
+                "pv": [
+                  "e5f6"
+                ]
+              },
+              {
+                "depth": 2,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 34
+                },
+                "scoreCp": 34,
+                "nodes": 97,
+                "nps": 97000,
+                "hashfull": 0,
+                "tbhits": 0,
+                "timeMs": 0,
+                "pv": [
+                  "e5f6",
+                  "d7f6"
+                ]
+              },
+              {
+                "depth": 3,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 369
+                },
+                "scoreCp": 369,
+                "nodes": 192,
+                "nps": 192000,
+                "hashfull": 0,
+                "tbhits": 0,
+                "timeMs": 0,
+                "pv": [
+                  "d1f3",
+                  "f6e4"
+                ]
+              },
+              {
+                "depth": 4,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 279
+                },
+                "scoreCp": 279,
+                "nodes": 417,
+                "nps": 417000,
+                "hashfull": 0,
+                "tbhits": 0,
+                "timeMs": 0,
+                "pv": [
+                  "d1f3",
+                  "d7e5",
+                  "d4e5"
+                ]
+              },
+              {
+                "depth": 5,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 195
+                },
+                "scoreCp": 195,
+                "nodes": 911,
+                "nps": 911000,
+                "hashfull": 0,
+                "tbhits": 0,
+                "timeMs": 1,
+                "pv": [
+                  "d1f3",
+                  "a7a6",
+                  "g5f6",
+                  "d7f6"
+                ]
+              },
+              {
+                "depth": 6,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 23
+                },
+                "scoreCp": 23,
+                "nodes": 4553,
+                "nps": 2276500,
+                "hashfull": 1,
+                "tbhits": 0,
+                "timeMs": 2,
+                "pv": [
+                  "e5f6",
+                  "d7f6",
+                  "d1f3",
+                  "f8e7",
+                  "h2h4"
+                ]
+              },
+              {
+                "depth": 7,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 58
+                },
+                "scoreCp": 58,
+                "nodes": 4970,
+                "nps": 1656666,
+                "hashfull": 1,
+                "tbhits": 0,
+                "timeMs": 3,
+                "pv": [
+                  "e5f6",
+                  "d7f6",
+                  "d1f3"
+                ]
+              },
+              {
+                "depth": 8,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 48
+                },
+                "scoreCp": 48,
+                "nodes": 13399,
+                "nps": 1914142,
+                "hashfull": 4,
+                "tbhits": 0,
+                "timeMs": 7,
+                "pv": [
+                  "g2g3",
+                  "d7e5",
+                  "d4e5",
+                  "d8d1",
+                  "a1d1",
+                  "f6d5",
+                  "f1g2"
+                ]
+              },
+              {
+                "depth": 9,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 57
+                },
+                "scoreCp": 57,
+                "nodes": 25382,
+                "nps": 1813000,
+                "hashfull": 10,
+                "tbhits": 0,
+                "timeMs": 14,
+                "pv": [
+                  "g2g3",
+                  "h8g8",
+                  "h2h4",
+                  "g8g5",
+                  "h4g5",
+                  "f6d5",
+                  "g5g6",
+                  "f7g6"
+                ]
+              },
+              {
+                "depth": 10,
+                "seldepth": null,
+                "score": {
+                  "type": "cp",
+                  "value": 52
+                },
+                "scoreCp": 52,
+                "nodes": 36366,
+                "nps": 1818300,
+                "hashfull": 15,
+                "tbhits": 0,
+                "timeMs": 20,
+                "pv": [
+                  "g2g3",
+                  "c8b7",
+                  "f1g2",
+                  "d7e5",
+                  "d4e5",
+                  "d8d1",
+                  "a1d1",
+                  "f6d5"
+                ]
+              }
+            ],
+            "iterationChanges": [
+              {
+                "fromDepth": 1,
+                "depth": 2,
+                "scoreDeltaCp": 4,
+                "absScoreDeltaCp": 4,
+                "bestMoveChanged": false,
+                "pvChanged": true,
+                "nodesDelta": 49,
+                "timeDeltaMs": 0
+              },
+              {
+                "fromDepth": 2,
+                "depth": 3,
+                "scoreDeltaCp": 335,
+                "absScoreDeltaCp": 335,
+                "bestMoveChanged": true,
+                "pvChanged": true,
+                "nodesDelta": 95,
+                "timeDeltaMs": 0
+              },
+              {
+                "fromDepth": 3,
+                "depth": 4,
+                "scoreDeltaCp": -90,
+                "absScoreDeltaCp": 90,
+                "bestMoveChanged": false,
+                "pvChanged": true,
+                "nodesDelta": 225,
+                "timeDeltaMs": 0
+              },
+              {
+                "fromDepth": 4,
+                "depth": 5,
+                "scoreDeltaCp": -84,
+                "absScoreDeltaCp": 84,
+                "bestMoveChanged": false,
+                "pvChanged": true,
+                "nodesDelta": 494,
+                "timeDeltaMs": 1
+              },
+              {
+                "fromDepth": 5,
+                "depth": 6,
+                "scoreDeltaCp": -172,
+                "absScoreDeltaCp": 172,
+                "bestMoveChanged": true,
+                "pvChanged": true,
+                "nodesDelta": 3642,
+                "timeDeltaMs": 1
+              },
+              {
+                "fromDepth": 6,
+                "depth": 7,
+                "scoreDeltaCp": 35,
+                "absScoreDeltaCp": 35,
+                "bestMoveChanged": false,
+                "pvChanged": true,
+                "nodesDelta": 417,
+                "timeDeltaMs": 1
+              },
+              {
+                "fromDepth": 7,
+                "depth": 8,
+                "scoreDeltaCp": -10,
+                "absScoreDeltaCp": 10,
+                "bestMoveChanged": true,
+                "pvChanged": true,
+                "nodesDelta": 8429,
+                "timeDeltaMs": 4
               },
               {
                 "fromDepth": 8,
@@ -18027,7 +18029,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 11983,
-                "timeDeltaMs": 6
+                "timeDeltaMs": 7
               },
               {
                 "fromDepth": 9,
@@ -18037,7 +18039,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 10984,
-                "timeDeltaMs": 5
+                "timeDeltaMs": 6
               }
             ],
             "summary": {
@@ -18143,8 +18145,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 4136,
-              "extraEngineTimeMs": 2,
-              "extraWallTimeMs": 1.6680000000000001,
+              "extraEngineTimeMs": 3,
+              "extraWallTimeMs": 2.205,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -18229,7 +18231,7 @@
               "recommendedStopBudget": 8,
               "extraNodes": 8846,
               "extraEngineTimeMs": 4,
-              "extraWallTimeMs": 4.026,
+              "extraWallTimeMs": 4.967,
               "benefitPerKiloNode": 0.11304544426859597,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -18265,7 +18267,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.284,
+            "wallMs": 0.353,
             "pv": [
               "h5f7"
             ],
@@ -18412,7 +18414,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.176,
+            "wallMs": 0.197,
             "pv": [
               "h5f7"
             ],
@@ -18613,7 +18615,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.149,
+            "wallMs": 0.153,
             "pv": [
               "h5f7"
             ],
@@ -18867,8 +18869,8 @@
             "nps": 16000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.17,
+            "timeMs": 1,
+            "wallMs": 0.48,
             "pv": [
               "h5f7"
             ],
@@ -18885,7 +18887,7 @@
                 "nps": 7000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -18902,7 +18904,7 @@
                 "nps": 8000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -18919,7 +18921,7 @@
                 "nps": 9000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -18936,7 +18938,7 @@
                 "nps": 10000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -18953,7 +18955,7 @@
                 "nps": 11000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -18970,7 +18972,7 @@
                 "nps": 12000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -18987,7 +18989,7 @@
                 "nps": 13000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -19004,7 +19006,7 @@
                 "nps": 14000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -19021,7 +19023,7 @@
                 "nps": 15000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -19038,7 +19040,7 @@
                 "nps": 16000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "h5f7"
                 ]
@@ -19240,7 +19242,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 2,
               "extraEngineTimeMs": 0,
-              "extraWallTimeMs": -0.10799999999999998,
+              "extraWallTimeMs": -0.15599999999999997,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -19325,7 +19327,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 2,
               "extraEngineTimeMs": 0,
-              "extraWallTimeMs": -0.026999999999999996,
+              "extraWallTimeMs": -0.04400000000000001,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -19361,7 +19363,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.368,
+            "wallMs": 0.602,
             "pv": [
               "b3b7",
               "f7f6",
@@ -19513,11 +19515,11 @@
             "scoreCp": 99998,
             "depth": 6,
             "nodes": 1540,
-            "nps": 1540000,
+            "nps": 770000,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.813,
+            "timeMs": 2,
+            "wallMs": 1.956,
             "pv": [
               "b3b8",
               "d7b8",
@@ -19610,7 +19612,7 @@
                 "nps": 680000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "b3b7",
                   "f7f6",
@@ -19628,10 +19630,10 @@
                 },
                 "scoreCp": 99998,
                 "nodes": 1540,
-                "nps": 1540000,
+                "nps": 770000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 2,
                 "pv": [
                   "b3b8",
                   "d7b8",
@@ -19678,7 +19680,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 114,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -19688,7 +19690,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 860,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -19731,8 +19733,8 @@
             "nps": 1639000,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.831,
+            "timeMs": 1,
+            "wallMs": 1.066,
             "pv": [
               "b3b8",
               "d7b8",
@@ -19805,7 +19807,7 @@
                 "nps": 566000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "b3b7",
                   "f7f6",
@@ -19825,7 +19827,7 @@
                 "nps": 680000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "b3b7",
                   "f7f6",
@@ -19846,7 +19848,7 @@
                 "nps": 1540000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "b3b8",
                   "d7b8",
@@ -19865,7 +19867,7 @@
                 "nps": 1590000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "b3b8",
                   "d7b8",
@@ -19884,7 +19886,7 @@
                 "nps": 1639000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "b3b8",
                   "d7b8",
@@ -19921,7 +19923,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 329,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -20005,7 +20007,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.185,
+            "wallMs": 1.163,
             "pv": [
               "b3b8",
               "d7b8",
@@ -20398,8 +20400,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 6,
               "extraNodes": 974,
-              "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.44499999999999995,
+              "extraEngineTimeMs": 2,
+              "extraWallTimeMs": 1.354,
               "benefitPerKiloNode": 1.026694045174538,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -20491,8 +20493,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 8,
               "extraNodes": 99,
-              "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.018000000000000016,
+              "extraEngineTimeMs": -1,
+              "extraWallTimeMs": -0.8899999999999999,
               "benefitPerKiloNode": 2.525252525252525,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -20536,7 +20538,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.296,
+            "wallMs": 0.6,
             "pv": [
               "g2g4",
               "h5g6",
@@ -20689,8 +20691,8 @@
             "nps": 520000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.366,
+            "timeMs": 0,
+            "wallMs": 0.429,
             "pv": [
               "g2g4",
               "h5g6",
@@ -20709,7 +20711,7 @@
                 "nps": 59000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d2d3"
                 ]
@@ -20726,7 +20728,7 @@
                 "nps": 123000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "g2g4",
                   "h5g6"
@@ -20744,7 +20746,7 @@
                 "nps": 203000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -20763,7 +20765,7 @@
                 "nps": 276000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -20782,7 +20784,7 @@
                 "nps": 360000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -20801,7 +20803,7 @@
                 "nps": 520000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -20902,7 +20904,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.33,
+            "wallMs": 1.478,
             "pv": [
               "g2g4",
               "h5g6",
@@ -20941,7 +20943,7 @@
                 "nps": 123000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "g2g4",
                   "h5g6"
@@ -20959,7 +20961,7 @@
                 "nps": 203000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -20978,7 +20980,7 @@
                 "nps": 276000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -20997,7 +20999,7 @@
                 "nps": 360000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -21016,7 +21018,7 @@
                 "nps": 520000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -21075,7 +21077,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 64,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 2,
@@ -21125,7 +21127,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 460,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 7,
@@ -21175,11 +21177,11 @@
             "scoreCp": 131,
             "depth": 10,
             "nodes": 22060,
-            "nps": 2206000,
+            "nps": 1838333,
             "hashfull": 6,
             "tbhits": 0,
-            "timeMs": 10,
-            "wallMs": 9.948,
+            "timeMs": 12,
+            "wallMs": 12.126,
             "pv": [
               "g2g4",
               "h5g6",
@@ -21351,10 +21353,10 @@
                 },
                 "scoreCp": 106,
                 "nodes": 11780,
-                "nps": 2356000,
+                "nps": 1963333,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 5,
+                "timeMs": 6,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -21377,10 +21379,10 @@
                 },
                 "scoreCp": 131,
                 "nodes": 22060,
-                "nps": 2206000,
+                "nps": 1838333,
                 "hashfull": 6,
                 "tbhits": 0,
-                "timeMs": 10,
+                "timeMs": 12,
                 "pv": [
                   "g2g4",
                   "h5g6",
@@ -21470,7 +21472,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9962,
-                "timeDeltaMs": 4
+                "timeDeltaMs": 5
               },
               {
                 "fromDepth": 9,
@@ -21480,7 +21482,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 10280,
-                "timeDeltaMs": 5
+                "timeDeltaMs": 6
               }
             ],
             "summary": {
@@ -21586,8 +21588,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 244,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.07,
+              "extraEngineTimeMs": 0,
+              "extraWallTimeMs": -0.17099999999999999,
               "benefitPerKiloNode": -1.0245901639344261,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -21671,8 +21673,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 1298,
-              "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.9640000000000001,
+              "extraEngineTimeMs": 1,
+              "extraWallTimeMs": 1.049,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -21708,7 +21710,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.27,
+            "wallMs": 0.295,
             "pv": [
               "e1d2",
               "e4d4",
@@ -21864,7 +21866,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.572,
+            "wallMs": 0.564,
             "pv": [
               "e1d2",
               "e4d4",
@@ -22080,7 +22082,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.191,
+            "wallMs": 1.551,
             "pv": [
               "e1f2",
               "e4f4",
@@ -22365,11 +22367,11 @@
             "scoreCp": 9,
             "depth": 10,
             "nodes": 7983,
-            "nps": 7983000,
+            "nps": 3991500,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 1.948,
+            "timeMs": 2,
+            "wallMs": 2.466,
             "pv": [
               "e1f2",
               "e4f4",
@@ -22584,10 +22586,10 @@
                 },
                 "scoreCp": 9,
                 "nodes": 7983,
-                "nps": 7983000,
+                "nps": 3991500,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "e1f2",
                   "e4f4",
@@ -22695,7 +22697,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 2188,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -22802,7 +22804,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 796,
               "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.30199999999999994,
+              "extraWallTimeMs": 0.26899999999999996,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -22887,7 +22889,7 @@
               "recommendedStopBudget": 8,
               "extraNodes": 3825,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.6190000000000001,
+              "extraWallTimeMs": 0.987,
               "benefitPerKiloNode": 0.32679738562091504,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -22922,8 +22924,8 @@
             "nps": 1000000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.737,
+            "timeMs": 0,
+            "wallMs": 0.551,
             "pv": [
               "d1a1",
               "d4c5",
@@ -22997,7 +22999,7 @@
                 "nps": 1000000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1a1",
                   "d4c5",
@@ -23035,7 +23037,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 741,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -23075,11 +23077,11 @@
             "scoreCp": 961,
             "depth": 6,
             "nodes": 7114,
-            "nps": 2371333,
+            "nps": 3557000,
             "hashfull": 2,
             "tbhits": 0,
-            "timeMs": 3,
-            "wallMs": 3.075,
+            "timeMs": 2,
+            "wallMs": 2.931,
             "pv": [
               "d1f1",
               "d4c4",
@@ -23101,7 +23103,7 @@
                 "nps": 12000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "e2f2"
                 ]
@@ -23118,7 +23120,7 @@
                 "nps": 136000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1c1",
                   "d4e4"
@@ -23136,7 +23138,7 @@
                 "nps": 259000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1h1",
                   "d4e4",
@@ -23155,7 +23157,7 @@
                 "nps": 1000000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1a1",
                   "d4c5",
@@ -23175,7 +23177,7 @@
                 "nps": 1292000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1a1",
                   "d4c5",
@@ -23193,10 +23195,10 @@
                 },
                 "scoreCp": 961,
                 "nodes": 7114,
-                "nps": 2371333,
+                "nps": 3557000,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 2,
                 "pv": [
                   "d1f1",
                   "d4c4",
@@ -23296,11 +23298,11 @@
             "scoreCp": 947,
             "depth": 8,
             "nodes": 30352,
-            "nps": 3794000,
+            "nps": 3372444,
             "hashfull": 8,
             "tbhits": 0,
-            "timeMs": 8,
-            "wallMs": 8.029,
+            "timeMs": 9,
+            "wallMs": 9.053,
             "pv": [
               "d1c1",
               "d4e4",
@@ -23463,10 +23465,10 @@
                 },
                 "scoreCp": 947,
                 "nodes": 30352,
-                "nps": 3794000,
+                "nps": 3372444,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 9,
                 "pv": [
                   "d1c1",
                   "d4e4",
@@ -23549,7 +23551,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 13891,
-                "timeDeltaMs": 3
+                "timeDeltaMs": 4
               }
             ],
             "summary": {
@@ -23589,11 +23591,11 @@
             "scoreCp": 885,
             "depth": 10,
             "nodes": 168983,
-            "nps": 4446921,
+            "nps": 3755177,
             "hashfull": 26,
             "tbhits": 0,
-            "timeMs": 38,
-            "wallMs": 38.073,
+            "timeMs": 45,
+            "wallMs": 45.745,
             "pv": [
               "d1c1",
               "d4e5",
@@ -23737,10 +23739,10 @@
                 },
                 "scoreCp": 948,
                 "nodes": 16461,
-                "nps": 4115250,
+                "nps": 3292200,
                 "hashfull": 5,
                 "tbhits": 0,
-                "timeMs": 4,
+                "timeMs": 5,
                 "pv": [
                   "d1f1",
                   "d4c4",
@@ -23761,10 +23763,10 @@
                 },
                 "scoreCp": 947,
                 "nodes": 30352,
-                "nps": 3794000,
+                "nps": 3372444,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 9,
                 "pv": [
                   "d1c1",
                   "d4e4",
@@ -23786,10 +23788,10 @@
                 },
                 "scoreCp": 890,
                 "nodes": 130887,
-                "nps": 4513344,
+                "nps": 3739628,
                 "hashfull": 22,
                 "tbhits": 0,
-                "timeMs": 29,
+                "timeMs": 35,
                 "pv": [
                   "d1c1",
                   "d4e5",
@@ -23813,10 +23815,10 @@
                 },
                 "scoreCp": 885,
                 "nodes": 168983,
-                "nps": 4446921,
+                "nps": 3755177,
                 "hashfull": 26,
                 "tbhits": 0,
-                "timeMs": 38,
+                "timeMs": 45,
                 "pv": [
                   "d1c1",
                   "d4e5",
@@ -23894,7 +23896,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 9347,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 3
               },
               {
                 "fromDepth": 7,
@@ -23914,7 +23916,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 100535,
-                "timeDeltaMs": 21
+                "timeDeltaMs": 26
               },
               {
                 "fromDepth": 9,
@@ -23924,7 +23926,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 38096,
-                "timeDeltaMs": 9
+                "timeDeltaMs": 10
               }
             ],
             "summary": {
@@ -24031,7 +24033,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 6114,
               "extraEngineTimeMs": 2,
-              "extraWallTimeMs": 2.338,
+              "extraWallTimeMs": 2.38,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -24115,8 +24117,8 @@
               "recommendedAction": "burst",
               "recommendedStopBudget": 8,
               "extraNodes": 23238,
-              "extraEngineTimeMs": 5,
-              "extraWallTimeMs": 4.954,
+              "extraEngineTimeMs": 7,
+              "extraWallTimeMs": 6.122000000000001,
               "benefitPerKiloNode": 0.043032963249849385,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -24152,7 +24154,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.361,
+            "wallMs": 0.642,
             "pv": [
               "d2d4",
               "e4d4",
@@ -24308,7 +24310,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.368,
+            "wallMs": 0.326,
             "pv": [
               "d2d4",
               "e4d4",
@@ -24528,8 +24530,8 @@
             "nps": 949000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.535,
+            "timeMs": 1,
+            "wallMs": 0.514,
             "pv": [
               "d2d4",
               "e4d4",
@@ -24695,7 +24697,7 @@
                 "nps": 949000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d2d4",
                   "e4d4",
@@ -24778,7 +24780,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 326,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -24822,7 +24824,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 0.805,
+            "wallMs": 0.693,
             "pv": [
               "d2d4",
               "e4d4",
@@ -24964,7 +24966,7 @@
                 "nps": 623000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d2d4",
                   "e4d4",
@@ -24988,7 +24990,7 @@
                 "nps": 949000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d2d4",
                   "e4d4",
@@ -25013,7 +25015,7 @@
                 "nps": 1385000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d2d4",
                   "e4d4",
@@ -25111,7 +25113,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 279,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 7,
@@ -25141,7 +25143,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": false,
                 "nodesDelta": 557,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -25248,7 +25250,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 240,
               "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.007000000000000006,
+              "extraWallTimeMs": -0.316,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -25332,8 +25334,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 605,
-              "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.16700000000000004,
+              "extraEngineTimeMs": 1,
+              "extraWallTimeMs": 0.188,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -25369,7 +25371,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.193,
+            "wallMs": 0.247,
             "pv": [
               "a7a8q"
             ],
@@ -25519,7 +25521,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.275,
+            "wallMs": 0.27,
             "pv": [
               "a7a8q",
               "h1g1",
@@ -25734,8 +25736,8 @@
             "nps": 1596000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.688,
+            "timeMs": 0,
+            "wallMs": 0.726,
             "pv": [
               "a7a8q",
               "h1g1",
@@ -25893,7 +25895,7 @@
                 "nps": 1596000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "a7a8q",
                   "h1g1",
@@ -25975,7 +25977,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1003,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -26019,7 +26021,7 @@
             "hashfull": 3,
             "tbhits": 0,
             "timeMs": 8,
-            "wallMs": 7.6,
+            "wallMs": 8.367,
             "pv": [
               "a7a8q",
               "h1g1",
@@ -26063,7 +26065,7 @@
                 "nps": 21000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "a7a8q",
                   "h1g1"
@@ -26081,7 +26083,7 @@
                 "nps": 58000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "a7a8q",
                   "h1g1",
@@ -26100,7 +26102,7 @@
                 "nps": 130000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "a7a8q"
                 ]
@@ -26117,7 +26119,7 @@
                 "nps": 383000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "a7a8q",
                   "h1g1",
@@ -26138,7 +26140,7 @@
                 "nps": 470000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "a7a8q",
                   "h1g1",
@@ -26159,7 +26161,7 @@
                 "nps": 593000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "a7a8q",
                   "h1g1",
@@ -26253,7 +26255,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 12,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 2,
@@ -26313,7 +26315,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1003,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 8,
@@ -26440,7 +26442,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 340,
               "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.08200000000000002,
+              "extraWallTimeMs": 0.02300000000000002,
               "benefitPerKiloNode": 0.7352941176470588,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -26532,8 +26534,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 1126,
-              "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.4129999999999999,
+              "extraEngineTimeMs": 0,
+              "extraWallTimeMs": 0.45599999999999996,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -26576,8 +26578,8 @@
             "nps": 797000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 0,
-            "wallMs": 0.836,
+            "timeMs": 1,
+            "wallMs": 0.653,
             "pv": [
               "d1d8"
             ],
@@ -26594,7 +26596,7 @@
                 "nps": 25000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1g1"
                 ]
@@ -26611,7 +26613,7 @@
                 "nps": 64000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1g1",
                   "h7g8"
@@ -26629,7 +26631,7 @@
                 "nps": 127000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f2f3",
                   "b7b6"
@@ -26647,7 +26649,7 @@
                 "nps": 797000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1d8"
                 ]
@@ -26722,11 +26724,11 @@
             "scoreCp": 462,
             "depth": 6,
             "nodes": 3515,
-            "nps": 1757500,
+            "nps": 3515000,
             "hashfull": 1,
             "tbhits": 0,
-            "timeMs": 2,
-            "wallMs": 1.571,
+            "timeMs": 1,
+            "wallMs": 1.715,
             "pv": [
               "d1d8",
               "f7f5",
@@ -26801,7 +26803,7 @@
                 "nps": 797000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1d8"
                 ]
@@ -26836,10 +26838,10 @@
                 },
                 "scoreCp": 462,
                 "nodes": 3515,
-                "nps": 1757500,
+                "nps": 3515000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 1,
                 "pv": [
                   "d1d8",
                   "f7f5",
@@ -26879,7 +26881,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 670,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 4,
@@ -26889,7 +26891,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 822,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -26899,7 +26901,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1896,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -26939,11 +26941,11 @@
             "scoreCp": 470,
             "depth": 8,
             "nodes": 20062,
-            "nps": 2507750,
+            "nps": 2229111,
             "hashfull": 8,
             "tbhits": 0,
-            "timeMs": 8,
-            "wallMs": 7.908,
+            "timeMs": 9,
+            "wallMs": 8.93,
             "pv": [
               "d1d6",
               "c6c5",
@@ -26965,7 +26967,7 @@
                 "nps": 25000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1g1"
                 ]
@@ -26982,7 +26984,7 @@
                 "nps": 64000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1g1",
                   "h7g8"
@@ -27000,7 +27002,7 @@
                 "nps": 127000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f2f3",
                   "b7b6"
@@ -27018,7 +27020,7 @@
                 "nps": 797000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "d1d8"
                 ]
@@ -27053,10 +27055,10 @@
                 },
                 "scoreCp": 462,
                 "nodes": 3515,
-                "nps": 1757500,
+                "nps": 3515000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 1,
                 "pv": [
                   "d1d8",
                   "f7f5",
@@ -27097,10 +27099,10 @@
                 },
                 "scoreCp": 470,
                 "nodes": 20062,
-                "nps": 2507750,
+                "nps": 2229111,
                 "hashfull": 8,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 9,
                 "pv": [
                   "d1d6",
                   "c6c5",
@@ -27150,7 +27152,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 822,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 5,
@@ -27160,7 +27162,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1896,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 6,
@@ -27170,7 +27172,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 3814,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 7,
@@ -27180,7 +27182,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 12733,
-                "timeDeltaMs": 5
+                "timeDeltaMs": 6
               }
             ],
             "summary": {
@@ -27220,11 +27222,11 @@
             "scoreCp": 471,
             "depth": 10,
             "nodes": 36471,
-            "nps": 2431400,
+            "nps": 2279437,
             "hashfull": 13,
             "tbhits": 0,
-            "timeMs": 15,
-            "wallMs": 15.449,
+            "timeMs": 16,
+            "wallMs": 16.279,
             "pv": [
               "d1d8",
               "h7g6",
@@ -27336,10 +27338,10 @@
                 },
                 "scoreCp": 462,
                 "nodes": 3515,
-                "nps": 1757500,
+                "nps": 3515000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 1,
                 "pv": [
                   "d1d8",
                   "f7f5",
@@ -27402,10 +27404,10 @@
                 },
                 "scoreCp": 473,
                 "nodes": 25236,
-                "nps": 2523600,
+                "nps": 2294181,
                 "hashfull": 9,
                 "tbhits": 0,
-                "timeMs": 10,
+                "timeMs": 11,
                 "pv": [
                   "d1d8",
                   "c6c5",
@@ -27428,10 +27430,10 @@
                 },
                 "scoreCp": 471,
                 "nodes": 36471,
-                "nps": 2431400,
+                "nps": 2279437,
                 "hashfull": 13,
                 "tbhits": 0,
-                "timeMs": 15,
+                "timeMs": 16,
                 "pv": [
                   "d1d8",
                   "h7g6",
@@ -27493,7 +27495,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1896,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 6,
@@ -27503,7 +27505,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 3814,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 7,
@@ -27523,7 +27525,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 5174,
-                "timeDeltaMs": 2
+                "timeDeltaMs": 3
               },
               {
                 "fromDepth": 9,
@@ -27639,8 +27641,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 2718,
-              "extraEngineTimeMs": 2,
-              "extraWallTimeMs": 0.735,
+              "extraEngineTimeMs": 0,
+              "extraWallTimeMs": 1.062,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -27732,8 +27734,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 16547,
-              "extraEngineTimeMs": 6,
-              "extraWallTimeMs": 6.337000000000001,
+              "extraEngineTimeMs": 8,
+              "extraWallTimeMs": 7.215,
               "benefitPerKiloNode": -0.06043391551338611,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -27776,8 +27778,8 @@
             "nps": 337000,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 1,
-            "wallMs": 0.32,
+            "timeMs": 0,
+            "wallMs": 0.354,
             "pv": [
               "e2f2",
               "d5e6",
@@ -27851,7 +27853,7 @@
                 "nps": 337000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "e2f2",
                   "d5e6",
@@ -27889,7 +27891,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 147,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -27933,7 +27935,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 0.688,
+            "wallMs": 1.246,
             "pv": [
               "e2f2",
               "d5e6",
@@ -28007,7 +28009,7 @@
                 "nps": 337000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e2f2",
                   "d5e6",
@@ -28027,7 +28029,7 @@
                 "nps": 644000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e2f2",
                   "d5e6",
@@ -28085,7 +28087,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 147,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -28105,7 +28107,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": false,
                 "nodesDelta": 613,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -28149,7 +28151,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 0.838,
+            "wallMs": 1.005,
             "pv": [
               "e2f2",
               "d5e6",
@@ -28223,7 +28225,7 @@
                 "nps": 337000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e2f2",
                   "d5e6",
@@ -28341,7 +28343,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 147,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -28351,7 +28353,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 307,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -28425,7 +28427,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 1.311,
+            "wallMs": 1.491,
             "pv": [
               "e2f2",
               "d5e6",
@@ -28559,7 +28561,7 @@
                 "nps": 1604000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e2f2",
                   "d5e6",
@@ -28579,7 +28581,7 @@
                 "nps": 2128000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e2f2",
                   "d5e6",
@@ -28599,7 +28601,7 @@
                 "nps": 2671000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "e2f2",
                   "d5e6",
@@ -28687,7 +28689,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": false,
                 "nodesDelta": 347,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 7,
@@ -28717,7 +28719,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": false,
                 "nodesDelta": 1215,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               }
             ],
             "summary": {
@@ -28823,8 +28825,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 4,
               "extraNodes": 920,
-              "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.36799999999999994,
+              "extraEngineTimeMs": 1,
+              "extraWallTimeMs": 0.892,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -28917,7 +28919,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 871,
               "extraEngineTimeMs": 0,
-              "extraWallTimeMs": 0.15000000000000002,
+              "extraWallTimeMs": -0.2410000000000001,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             },
@@ -28961,7 +28963,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.418,
+            "wallMs": 0.397,
             "pv": [
               "f3g4"
             ],
@@ -29111,7 +29113,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.387,
+            "wallMs": 0.398,
             "pv": [
               "f3g4",
               "f7e7"
@@ -29317,7 +29319,7 @@
             "hashfull": 0,
             "tbhits": 0,
             "timeMs": 1,
-            "wallMs": 0.938,
+            "wallMs": 1.059,
             "pv": [
               "f3g4",
               "f7f6",
@@ -29391,7 +29393,7 @@
                 "nps": 649000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f3g4"
                 ]
@@ -29408,7 +29410,7 @@
                 "nps": 829000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f3g4"
                 ]
@@ -29425,7 +29427,7 @@
                 "nps": 1032000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f3g4",
                   "f7e7"
@@ -29443,7 +29445,7 @@
                 "nps": 2028000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 0,
                 "pv": [
                   "f3g4",
                   "f7f6",
@@ -29502,7 +29504,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 511,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 4,
@@ -29542,7 +29544,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1005,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               }
             ],
             "summary": {
@@ -29582,11 +29584,11 @@
             "scoreCp": 928,
             "depth": 10,
             "nodes": 15419,
-            "nps": 5139666,
+            "nps": 3854750,
             "hashfull": 0,
             "tbhits": 0,
-            "timeMs": 3,
-            "wallMs": 3.049,
+            "timeMs": 4,
+            "wallMs": 4.259,
             "pv": [
               "f3g4",
               "f7f6",
@@ -29719,7 +29721,7 @@
                 "nps": 2028000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "f3g4",
                   "f7f6",
@@ -29757,10 +29759,10 @@
                 },
                 "scoreCp": 840,
                 "nodes": 4663,
-                "nps": 4663000,
+                "nps": 2331500,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 1,
+                "timeMs": 2,
                 "pv": [
                   "f3g4",
                   "f7f6",
@@ -29779,10 +29781,10 @@
                 },
                 "scoreCp": 928,
                 "nodes": 15419,
-                "nps": 5139666,
+                "nps": 3854750,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 4,
                 "pv": [
                   "f3g4",
                   "f7f6",
@@ -29857,7 +29859,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 996,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 7,
@@ -29867,7 +29869,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1005,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 8,
@@ -29877,7 +29879,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1630,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 9,
@@ -29994,7 +29996,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 383,
               "extraEngineTimeMs": 0,
-              "extraWallTimeMs": -0.030999999999999972,
+              "extraWallTimeMs": 0.0010000000000000009,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -30079,7 +30081,7 @@
               "recommendedStopBudget": 6,
               "extraNodes": 2001,
               "extraEngineTimeMs": 1,
-              "extraWallTimeMs": 0.5509999999999999,
+              "extraWallTimeMs": 0.6609999999999999,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -30115,7 +30117,7 @@
             "hashfull": 1,
             "tbhits": 0,
             "timeMs": 0,
-            "wallMs": 0.855,
+            "wallMs": 0.74,
             "pv": [
               "d1d3",
               "e4f4",
@@ -30270,7 +30272,7 @@
             "hashfull": 2,
             "tbhits": 0,
             "timeMs": 2,
-            "wallMs": 2.287,
+            "wallMs": 2.345,
             "pv": [
               "d1d3",
               "e4e5",
@@ -30486,11 +30488,11 @@
             "scoreCp": 848,
             "depth": 8,
             "nodes": 38150,
-            "nps": 4768750,
+            "nps": 4238888,
             "hashfull": 4,
             "tbhits": 0,
-            "timeMs": 8,
-            "wallMs": 8.017,
+            "timeMs": 9,
+            "wallMs": 8.882,
             "pv": [
               "d1d3",
               "e4e5",
@@ -30531,7 +30533,7 @@
                 "nps": 80000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1d3",
                   "e4f4"
@@ -30549,7 +30551,7 @@
                 "nps": 239000,
                 "hashfull": 0,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1d7",
                   "e4f4"
@@ -30567,7 +30569,7 @@
                 "nps": 1366000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1d3",
                   "e4f4",
@@ -30605,10 +30607,10 @@
                 },
                 "scoreCp": 880,
                 "nodes": 8013,
-                "nps": 4006500,
+                "nps": 2671000,
                 "hashfull": 2,
                 "tbhits": 0,
-                "timeMs": 2,
+                "timeMs": 3,
                 "pv": [
                   "d1d3",
                   "e4e5",
@@ -30627,10 +30629,10 @@
                 },
                 "scoreCp": 907,
                 "nodes": 11871,
-                "nps": 3957000,
+                "nps": 2967750,
                 "hashfull": 3,
                 "tbhits": 0,
-                "timeMs": 3,
+                "timeMs": 4,
                 "pv": [
                   "d1d3",
                   "e4e5",
@@ -30649,10 +30651,10 @@
                 },
                 "scoreCp": 848,
                 "nodes": 38150,
-                "nps": 4768750,
+                "nps": 4238888,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 9,
                 "pv": [
                   "d1d3",
                   "e4e5",
@@ -30674,7 +30676,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 55,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 2,
@@ -30704,7 +30706,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1688,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -30714,7 +30716,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 4959,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 2
               },
               {
                 "fromDepth": 6,
@@ -30774,11 +30776,11 @@
             "scoreCp": 910,
             "depth": 10,
             "nodes": 81654,
-            "nps": 4297578,
+            "nps": 3711545,
             "hashfull": 12,
             "tbhits": 0,
-            "timeMs": 19,
-            "wallMs": 19.207,
+            "timeMs": 22,
+            "wallMs": 22.416,
             "pv": [
               "d1c2",
               "e4e5",
@@ -30859,7 +30861,7 @@
                 "nps": 1366000,
                 "hashfull": 1,
                 "tbhits": 0,
-                "timeMs": 0,
+                "timeMs": 1,
                 "pv": [
                   "d1d3",
                   "e4f4",
@@ -30941,10 +30943,10 @@
                 },
                 "scoreCp": 848,
                 "nodes": 38150,
-                "nps": 4768750,
+                "nps": 4238888,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 9,
                 "pv": [
                   "d1d3",
                   "e4e5",
@@ -30965,10 +30967,10 @@
                 },
                 "scoreCp": 847,
                 "nodes": 42753,
-                "nps": 5344125,
+                "nps": 4750333,
                 "hashfull": 4,
                 "tbhits": 0,
-                "timeMs": 8,
+                "timeMs": 9,
                 "pv": [
                   "d1c2",
                   "e4e5",
@@ -30991,10 +30993,10 @@
                 },
                 "scoreCp": 910,
                 "nodes": 81654,
-                "nps": 4297578,
+                "nps": 3711545,
                 "hashfull": 12,
                 "tbhits": 0,
-                "timeMs": 19,
+                "timeMs": 22,
                 "pv": [
                   "d1c2",
                   "e4e5",
@@ -31040,7 +31042,7 @@
                 "bestMoveChanged": true,
                 "pvChanged": true,
                 "nodesDelta": 1127,
-                "timeDeltaMs": 0
+                "timeDeltaMs": 1
               },
               {
                 "fromDepth": 4,
@@ -31050,7 +31052,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 1688,
-                "timeDeltaMs": 1
+                "timeDeltaMs": 0
               },
               {
                 "fromDepth": 5,
@@ -31080,7 +31082,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 26279,
-                "timeDeltaMs": 5
+                "timeDeltaMs": 6
               },
               {
                 "fromDepth": 8,
@@ -31100,7 +31102,7 @@
                 "bestMoveChanged": false,
                 "pvChanged": true,
                 "nodesDelta": 38901,
-                "timeDeltaMs": 11
+                "timeDeltaMs": 13
               }
             ],
             "summary": {
@@ -31207,7 +31209,7 @@
               "recommendedStopBudget": 4,
               "extraNodes": 6647,
               "extraEngineTimeMs": 2,
-              "extraWallTimeMs": 1.432,
+              "extraWallTimeMs": 1.6050000000000002,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -31291,8 +31293,8 @@
               "recommendedAction": "stop",
               "recommendedStopBudget": 6,
               "extraNodes": 30137,
-              "extraEngineTimeMs": 6,
-              "extraWallTimeMs": 5.7299999999999995,
+              "extraEngineTimeMs": 7,
+              "extraWallTimeMs": 6.536999999999999,
               "benefitPerKiloNode": 0,
               "probe": "deterministic search-level counterfactual proxy; not game outcome, strength or Elo"
             }
@@ -31341,6 +31343,21 @@
     },
     "trainingPositions": 18,
     "trainingRows": 36
+  },
+  "trainingMethods": {
+    "hardExampleMining": {
+      "enabled": false,
+      "gamma": 0,
+      "priority": "per-tree absolute residual, mean-normalised above base weight"
+    },
+    "burstClassWeighting": {
+      "enabled": false,
+      "burstWeight": 1,
+      "positives": 12,
+      "rows": 36
+    },
+    "preSortedFeatures": true,
+    "heldOutUsedForTraining": false
   },
   "heldOut": {
     "n": 16,
@@ -31701,10 +31718,10 @@
     ],
     "latency": {
       "iterations": 20000,
-      "meanDecisionMicros": 0.209,
-      "decisionTotalMs": 4.179,
-      "meanFeatureExtractionMicros": 0.2635,
-      "featureExtractionTotalMs": 5.271,
+      "meanDecisionMicros": 0.3303,
+      "decisionTotalMs": 6.607,
+      "meanFeatureExtractionMicros": 0.3409,
+      "featureExtractionTotalMs": 6.819,
       "checksum": 139781.428975,
       "note": "In-process JS timing only: precomputed feature vectors for decision latency; excludes JSON load, UCI search and I/O. Single machine, not a hard real-time guarantee."
     },
@@ -31729,14 +31746,14 @@
     "mainSearchesPerformed": 104,
     "selfPlaySearchesExtra": "none",
     "totalNodesSearched": 1356703,
-    "totalSearchWallMs": 567.075,
-    "totalSearchEngineTimeMs": 542,
+    "totalSearchWallMs": 641.977,
+    "totalSearchEngineTimeMs": 608,
     "timingsMs": {
       "selfPlay": 0,
-      "telemetry": 676.282,
-      "training": 3.225,
-      "validation": 10.856,
-      "total": 725.78
+      "telemetry": 763.892,
+      "training": 4.397,
+      "validation": 15.069,
+      "total": 823.015
     },
     "note": "Telemetry cost includes all ladder tiers (base, burst and stronger reference) for every position, i.e. the offline counterfactual data-collection and evaluation cost. Deployment cost of each policy on held-out rows is in heldOut.fixedBase/fixedDeep/policy."
   },

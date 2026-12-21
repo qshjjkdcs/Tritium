@@ -349,6 +349,8 @@
     "subsample": 1,
     "featureSubsample": 1,
     "seed": 20261221,
+    "labelSmoothing": 0,
+    "hardExampleGamma": 0,
     "treeCount": 96,
     "featureCount": 29
   },
@@ -4119,7 +4121,7 @@
     "simulatedRows": 1800,
     "real": {
       "present": true,
-      "description": "Real rows: 24 public Lichess rated blitz games of the account german11, fetched 2026-12-21 (UTC) from https://lichess.org/api/games/user/german11?max=24&rated=true&perfType=blitz&clocks=true&opening=true and stored as tools/deuterium_sample_lichess.pgn. Small one-account convenience sample, not representative; HEURISTIC labels only. Simulated rows are synthetic calibration data, NOT human games.",
+      "description": "Real standard-chess PGN games imported from local files supplied to the pipeline; labels are heuristic.",
       "files": [
         {
           "file": "deuterium_sample_lichess.pgn",
@@ -4218,6 +4220,8 @@
     "subsample": 1,
     "featureSubsample": 1,
     "seed": 20261221,
+    "labelSmoothing": 0,
+    "hardExampleGamma": 0,
     "treeCount": 96,
     "featureCount": 29,
     "trainRows": 2510,
@@ -4242,6 +4246,18 @@
       "opening": 215
     },
     "simulatedRowWeight": 0.5,
-    "note": "GBDT trained on the train split only. Seed is used for the grouped split, simulated generator and (only if subsample/featureSubsample < 1) tree sampling."
+    "note": "GBDT trained on the train split only. Seed is used for the grouped split, simulated generator and (only if subsample/featureSubsample < 1) tree sampling.",
+    "methods": {
+      "labelSmoothing": {
+        "enabled": false,
+        "epsilon": 0
+      },
+      "hardExampleMining": {
+        "enabled": false,
+        "gamma": 0,
+        "priority": "per-round (1 - p_true)^gamma, mean-normalised above base weight"
+      },
+      "preSortedFeatures": true
+    }
   }
 }

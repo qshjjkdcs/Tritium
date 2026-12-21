@@ -517,7 +517,7 @@ function evalTree(tree, x) {
 
 export function trainGbdtModel({
   X, y, clip, trees = 16, maxDepth = 2, learningRate = 0.1, minSamplesLeaf = 2,
-  l2 = 0, minGain = 1e-9, decisionThreshold = 0,
+  l2 = 0, minGain = 1e-9, decisionThreshold = 0, sampleWeights = null, hardExampleGamma = 0,
 }) {
   if (!Array.isArray(X) || X.length === 0) throw new Error('training matrix X must be a non-empty array');
   if (!Array.isArray(y) || y.length !== X.length) throw new Error('y must have one value per training row');
@@ -529,6 +529,15 @@ export function trainGbdtModel({
       throw new TypeError(`X[${i}] must be an array of ${p} finite numbers`);
     if (!Number.isFinite(y[i])) throw new TypeError(`y[${i}] must be finite`);
   }
+  let initialWeights = null;
+  if (sampleWeights !== null && sampleWeights !== undefined) {
+    if (!Array.isArray(sampleWeights) || sampleWeights.length !== n) throw new TypeError('sampleWeights must have one nonnegative finite value per training row');
+    initialWeights = sampleWeights.map((w) => {
+      if (!(Number.isFinite(w) && w >= 0)) throw new TypeError('sampleWeights must be nonnegative finite numbers');
+      return w;
+    });
+    if (!(initialWeights.reduce((a, b) => a + b, 0) > 0)) throw new RangeError('sampleWeights total must be positive');
+  }
   if (p !== FEATURE_NAMES.length) throw new Error(`X rows must have ${FEATURE_NAMES.length} features`);
   if (!Number.isInteger(trees) || trees < 0 || trees > MAX_TREES) throw new RangeError(`trees must be an integer in [0,${MAX_TREES}]`);
   if (!Number.isInteger(maxDepth) || maxDepth < 1 || maxDepth > MAX_TREE_DEPTH) throw new RangeError(`maxDepth must be an integer in [1,${MAX_TREE_DEPTH}]`);
@@ -537,35 +546,59 @@ export function trainGbdtModel({
   if (!(Number.isFinite(l2) && l2 >= 0)) throw new RangeError('l2 must be >= 0');
   if (!(Number.isFinite(minGain) && minGain >= 0)) throw new RangeError('minGain must be >= 0');
   if (!Number.isFinite(decisionThreshold)) throw new RangeError('decisionThreshold must be finite');
+  if (!(Number.isFinite(hardExampleGamma) && hardExampleGamma >= 0)) throw new RangeError('hardExampleGamma must be >= 0');
   if (!clip || !Number.isFinite(clip.min) || !Number.isFinite(clip.max) || clip.min > clip.max)
     throw new RangeError('clip must be {min,max} finite with min <= max');
 
   const round8 = (v) => Math.round(v * 1e8) / 1e8;
-  const baseScore = round8(mean(y));
+  let currentWeights = initialWeights || new Array(n).fill(1);
+  const weightedMean = (values, weights) => {
+    let sw = 0, sv = 0;
+    for (let i = 0; i < values.length; i++) { sw += weights[i]; sv += weights[i] * values[i]; }
+    return sv / sw;
+  };
+  const baseScore = round8(weightedMean(y, currentWeights));
   const pred = new Array(n).fill(baseScore);
   const resultTrees = [];
+  // Feature order depends only on X, never on predictions. Sort once per
+  // feature and filter this order at each node instead of re-sorting every
+  // node/tree (same tie ordering, lower training cost).
+  const sortedByFeature = Array.from({ length: p }, (_, f) => {
+    const order = Array.from({ length: n }, (_, i) => i);
+    return order.sort((a, b) => (X[a][f] - X[b][f]) || (a - b));
+  });
 
   const grow = (indices, depth) => {
     const count = indices.length;
-    let totalSum = 0;
-    for (const i of indices) totalSum += y[i] - pred[i];
-    const leafNode = () => ({ value: round8(l2 > 0 ? totalSum / (count + l2) : totalSum / count) });
+    let totalSum = 0, totalWeight = 0;
+    for (const i of indices) {
+      totalSum += currentWeights[i] * (y[i] - pred[i]);
+      totalWeight += currentWeights[i];
+    }
+    const leafNode = () => ({ value: round8(totalSum / (totalWeight + l2)) });
     if (depth >= maxDepth || count < 2 * minSamplesLeaf) return leafNode();
 
     let best = null;
     let bestGain = minGain;
+    const member = new Uint8Array(n);
+    for (const i of indices) member[i] = 1;
     for (let f = 0; f < p; f++) {
-      const pairs = indices.map((i) => [X[i][f], i]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-      let leftSum = 0;
+      const pairs = [];
+      for (const i of sortedByFeature[f]) if (member[i]) pairs.push([X[i][f], i]);
+      let leftSum = 0, leftWeight = 0;
       for (let k = 0; k < count - 1; k++) {
-        leftSum += y[pairs[k][1]] - pred[pairs[k][1]];
+        const li = pairs[k][1];
+        leftSum += currentWeights[li] * (y[li] - pred[li]);
+        leftWeight += currentWeights[li];
         const leftCount = k + 1, rightCount = count - leftCount;
         if (leftCount < minSamplesLeaf || rightCount < minSamplesLeaf) continue;
         const a = pairs[k][0], b = pairs[k + 1][0];
         if (a === b) continue;
         const rightSum = totalSum - leftSum;
-        const gain = (leftSum * leftSum) / leftCount + (rightSum * rightSum) / rightCount -
-          (totalSum * totalSum) / count;
+        const rightWeight = totalWeight - leftWeight;
+        const gain = (leftWeight > 0 ? (leftSum * leftSum) / leftWeight : 0) +
+          (rightWeight > 0 ? (rightSum * rightSum) / rightWeight : 0) -
+          (totalSum * totalSum) / totalWeight;
         // Strict improvement with a tiny tie tolerance => lowest feature index then
         // lowest threshold wins exact ties. Deterministic for a given row order.
         if (gain > bestGain + 1e-12) { bestGain = gain; best = { f, threshold: (a + b) / 2, k, pairs }; }
@@ -587,6 +620,14 @@ export function trainGbdtModel({
     if (tree.value !== undefined) break; // no split improves the loss; keep the simpler model
     resultTrees.push(tree);
     for (let i = 0; i < n; i++) pred[i] += learningRate * evalTree(tree, X[i]);
+    if (hardExampleGamma > 0) {
+      const baseWeights = initialWeights || new Array(n).fill(1);
+      let meanRaw = 0;
+      const raw = new Array(n);
+      for (let i = 0; i < n; i++) { raw[i] = Math.pow(Math.abs(y[i] - pred[i]) + 1e-6, hardExampleGamma); meanRaw += raw[i]; }
+      meanRaw /= n;
+      currentWeights = baseWeights.map((w, i) => Math.max(1e-9, w * raw[i] / meanRaw));
+    }
   }
 
   return {
@@ -783,6 +824,7 @@ export function defaultConfig() {
     positions: 26, budgetMode: 'depth', depth: 4, extraDepth: 2, refDepth: null, levels: 2,
     movetime: 50, nodes: 5000, seed: 1, trainFraction: 0.7,
     trees: 16, treeDepth: 2, learningRate: 0.1, minLeaf: 2, l2: 0, threshold: 0,
+    burstWeight: 1, hardExampleGamma: 0,
     stabilityCp: 10, moveWeight: 1, stabilityWeight: 0.25,
     threads: 1, hash: 16, timeoutMs: 180000,
     selfplayGames: 0, selfplayDepth: 3, selfplayPlies: 12, selfplayStride: 4,
@@ -819,6 +861,8 @@ export function usage() {
     '  --trees <T>                  GBDT trees (default: 16). --tree-depth <H> (default: 2).',
     '  --learning-rate <r>          GBDT shrinkage in (0,1] (default: 0.1). --min-leaf <n> (default: 2). --l2 <v> (default: 0).',
     '  --threshold <v>              Decision threshold on predicted benefit (default: 0; burst iff predicted > v).',
+    '  --burst-weight <w>           Hard-example/class weight for shouldBurst rows (default: 1, unweighted).',
+    '  --hard-example-gamma <g>     Residual hard-example reweighting exponent (default: 0, off).',
     '  --stability-cp <cp>          Tail stability threshold (default: 10).',
     '  --move-weight <w>            Label weight for reference-agreed move improvement (default: 1).',
     '  --stability-weight <w>       Label weight for stability improvement (default: 0.25).',
@@ -847,6 +891,7 @@ export function parseArgs(argv) {
     '--levels': 'levels', '--movetime': 'movetime', '--nodes': 'nodes', '--seed': 'seed',
     '--train-fraction': 'trainFraction', '--trees': 'trees', '--tree-depth': 'treeDepth',
     '--learning-rate': 'learningRate', '--min-leaf': 'minLeaf', '--l2': 'l2', '--threshold': 'threshold',
+    '--burst-weight': 'burstWeight', '--hard-example-gamma': 'hardExampleGamma',
     '--stability-cp': 'stabilityCp', '--move-weight': 'moveWeight', '--stability-weight': 'stabilityWeight',
     '--threads': 'threads', '--hash': 'hash', '--timeout-ms': 'timeoutMs',
     '--selfplay-games': 'selfplayGames', '--selfplay-depth': 'selfplayDepth',
@@ -935,6 +980,8 @@ export function validateConfig(cfg) {
   if (!Number.isInteger(cfg.minLeaf) || cfg.minLeaf < 1) fail('--min-leaf must be a positive integer');
   if (!(Number.isFinite(cfg.l2) && cfg.l2 >= 0)) fail('--l2 must be >= 0');
   if (!Number.isFinite(cfg.threshold)) fail('--threshold must be finite');
+  if (!(Number.isFinite(cfg.burstWeight) && cfg.burstWeight >= 0)) fail('--burst-weight must be >= 0');
+  if (!(Number.isFinite(cfg.hardExampleGamma) && cfg.hardExampleGamma >= 0)) fail('--hard-example-gamma must be >= 0');
   if (!(Number.isFinite(cfg.stabilityCp) && cfg.stabilityCp >= 0)) fail('--stability-cp must be >= 0');
   if (!(Number.isFinite(cfg.moveWeight) && cfg.moveWeight >= 0)) fail('--move-weight must be >= 0');
   if (!(Number.isFinite(cfg.stabilityWeight) && cfg.stabilityWeight >= 0)) fail('--stability-weight must be >= 0');
@@ -1114,11 +1161,15 @@ export async function runPipeline(inputConfig = {}) {
   // --- Train tiny deterministic GBDT on training positions only -------------
   const trainStart = performance.now();
   const clip = { min: -(cfg.moveWeight + cfg.stabilityWeight), max: cfg.moveWeight + cfg.stabilityWeight };
+  const methodWeights = trainSamples.map((s) => s.labels.shouldBurst ? cfg.burstWeight : 1);
+  const weightedTraining = methodWeights.some((w) => w !== 1) || cfg.hardExampleGamma > 0;
   const model = trainGbdtModel({
     X: trainSamples.map((s) => s.featureVector),
     y: trainSamples.map((s) => s.labels.benefit),
     clip, trees: cfg.trees, maxDepth: cfg.treeDepth, learningRate: cfg.learningRate,
     minSamplesLeaf: cfg.minLeaf, l2: cfg.l2, decisionThreshold: cfg.threshold,
+    sampleWeights: weightedTraining ? methodWeights : null,
+    hardExampleGamma: cfg.hardExampleGamma,
   });
   const trainingMs = performance.now() - trainStart;
 
@@ -1144,6 +1195,14 @@ export async function runPipeline(inputConfig = {}) {
     featureSchema: FEATURE_SCHEMA,
     features: [...FEATURE_NAMES],
     preprocessing: JSON.parse(JSON.stringify(PREPROCESSING)),
+    trainingMethods: {
+      hardExampleMining: { enabled: cfg.hardExampleGamma > 0, gamma: cfg.hardExampleGamma,
+        priority: 'per-tree absolute residual, mean-normalised above base weight' },
+      burstClassWeighting: { enabled: cfg.burstWeight !== 1, burstWeight: cfg.burstWeight,
+        positives: trainSamples.filter((s) => s.labels.shouldBurst).length, rows: trainSamples.length },
+      preSortedFeatures: true,
+      heldOutUsedForTraining: false,
+    },
   };
 
   // --- Held-out evaluation (position-disjoint rows; model is frozen) ---------
@@ -1217,6 +1276,7 @@ export async function runPipeline(inputConfig = {}) {
       fallback: model.fallback, hyperparameters: model.hyperparameters,
       trainingPositions: trainPositionIds.length, trainingRows: trainSamples.length,
     },
+    trainingMethods: trainingSummary.trainingMethods,
     heldOut: {
       ...heldOutEval,
       latency,

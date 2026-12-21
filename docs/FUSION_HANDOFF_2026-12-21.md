@@ -1,4 +1,4 @@
-# Tritium Fusion — handoff / implementation status (2026-12-21, v0.1.60)
+# Tritium Fusion — handoff / implementation status (2026-12-21, v0.1.61)
 
 Authoritative specs: `docs/FUSION_FINAL_DECISIONS_2026-12-21.md`,
 `docs/FUSION_ULTRA_EFFICIENT_ARCHITECTURE_2026-12-21.md`,
@@ -6,7 +6,7 @@ Authoritative specs: `docs/FUSION_FINAL_DECISIONS_2026-12-21.md`,
 details/evidence: `docs/FUSION_TRITIUM_LOOP_2026-12-21.md`,
 `docs/FUSION_INTEGRATION_2026-12-21.md`.
 
-## Released state (v0.1.60)
+## Released state (v0.1.61)
 
 - Desktop home is the previous clean Tritium look **with ChatGPT's merged
   graphical work**: verified attached plugin faces animate inside the wobbly
@@ -15,20 +15,31 @@ details/evidence: `docs/FUSION_TRITIUM_LOOP_2026-12-21.md`,
   Xenon Settings, and a new Fusion **Training settings** page (CPU 1–95%,
   GPU 0–95%, session 5–120 min sliders; drag/keyboard; Start/Pause/Stop;
   live elapsed/games and process-tree Job Object supervision).
-- Engine version `0.1.60`. Runtime UCI `EvalFile` option is present in
+- Engine version `0.1.61`. Runtime UCI `EvalFile` option is present in
   `src/nnue.cpp`/`src/ucioption.cpp`. UCI conformance 22/22.
-- Tritium **Configure settings → Plugins** now omits the per-plugin taglines;
-  roots stay vertically centred. Every plugin row except Deuterium carries a
-  neutral `Coming soon` pill (Deuterium keeps its Attached/Available state).
-  `docs/screenshots/tritium-plugins-v0.1.60.png` is the rendered check.
+- Tritium **Configure settings → Plugins** now omits per-plugin taglines and
+  omits **Fusion entirely** (not a plugin; plugin count is 7). Deuterium and
+  Xenon keep their normal Attached/Available pills; only Protium, Helium,
+  Beryllium, Boron and Argon show neutral `Coming soon`. Roots are vertically
+  centred. `docs/screenshots/tritium-plugins-v0.1.61.png` is the rendered check.
 - LLM-style trainer integration (`docs/FUSION_TRAINING_METHODS_2026-12-21.md`):
   curriculum phase weights + prior-error prioritized replay weights,
   auxiliary WDL loss, adaptive task-loss weights, warmup+cosine LR, stored
   hard-example feedback, precomputed sparse indices and optional bf16 autocast
   (off by default after small-batch measurements). Worker/cycle reports expose
   `trainingMethods`, raw MSE/WDL, task weights and LR.
+- Deuterium/Xenon LLM-style methods + acceleration
+  (`docs/FUSION_AUX_TRAINING_METHODS_2026-12-21.md`): both GBDTs now sort each
+  feature once and filter per node (identical trees; Deuterium trainer median
+  959→262 ms =3.65x, Xenon fit 0.562→0.310 ms =1.82x). Opt-in methods are
+  wired into CLI/worker: Deuterium label smoothing + focal-style hard-example
+  weighting, Xenon burst-positive weighting + residual hard-example mining.
+  Defaults remain off/neutral because holdout effects were mixed (see doc);
+  method flags are recorded in reports and `jobs.*.trainingMethods`.
+- Concurrent En Croissant work is also in this release lineage: attach tile
+  registers Tritium+Deuterium engines; Deuterium.exe handles piped-stdin UCI.
 - GitHub release assets: the four versioned desktop exes plus the portable
-  Fusion runtime ZIP. `main` docs/Pages updated to v0.1.60 (do not reset the
+  Fusion runtime ZIP. `main` docs/Pages updated to v0.1.61 (do not reset the
   main worktree).
 
 ## Implemented and measured
@@ -87,9 +98,9 @@ GBDT 16 depth-2 trees /112 nodes, schema `xenon-policy` v1, compact fallback
 stop. Position-disjoint heldout 8 pos/16 rows: accuracy 0.5625 (=always-stop),
 benefit 4.0 vs fixed-deep 4.25 / oracle 5.25, captured 94.1%, nodes 54,909 vs
 85,907 (−36.1%), benefit advantage vs base +4.0, vs fixed-deep −0.25; decision
-  latency mean 0.209 µs. **Elo not measured**; policy not wired into engine;
+  latency mean 0.3303 µs. **Elo not measured**; policy not wired into engine;
 depth mode only for checked-in model. 19/19 tests pass. Model regenerated with
-  v0.1.60 engine, sha256 `2A2423B1…DAB8CBE`.
+  v0.1.61 engine, sha256 `6F6D11BB…77757F`.
 
 ### Shared scheduler
 Worker starts Deuterium and Xenon concurrently with the first Tritium burst
@@ -104,16 +115,16 @@ cycles 1→2. 43 targeted Node tests pass; final GUI tests
 `tests/plugin_connections.cpp` pass.
 
 ### Portable runtime
-`node tools/package_fusion.mjs --out <folder> --version 0.1.60` → bundled
+`node tools/package_fusion.mjs --out <folder> --version 0.1.61` → bundled
 node.exe + only transitive worker modules + Fusion/Tritium exes + jobcap +
 base net + Python trainer scripts + Deuterium/Xenon modules and sample PGN.
 Clean-env with PATH=`System32;Windows`, no FUSION_PYTHON, cwd package:
 bundled node ran an integrated pre-release folder smoke with **5 games / 589
 positions**, GPU0 -> tritium-selfplay-only, Deuterium and Xenon both completed
-(1.6 s/1.5 s). The final extracted `Fusion-runtime-0.1.60.zip` was rechecked
+(1.6 s/1.5 s). The final extracted `Fusion-runtime-0.1.61.zip` was rechecked
 (CPU70, GPU0, 1 lane): 1 game completed, Deuterium+Xenon completed, jobcap
-enforced, Xenon report engine `Tritium 0.1.60`. ZIP is the
-`Fusion-runtime-0.1.60.zip` release asset. `FUSION_GPU_SETUP.md` guides
+enforced, Xenon report engine `Tritium 0.1.61`. ZIP is the
+`Fusion-runtime-0.1.61.zip` release asset. `FUSION_GPU_SETUP.md` guides
 optional Python/PyTorch CUDA setup.
 
 ## Remaining / next experiments

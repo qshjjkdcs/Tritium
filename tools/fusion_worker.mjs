@@ -58,6 +58,18 @@ const matchSeed = Math.trunc(num('seed', 1));
 const valGames = Math.trunc(num('val-games', 8));
 const valMovetime = Math.trunc(num('val-movetime', 30));
 const valMaxPlies = Math.trunc(num('val-max-plies', 100));
+// Optional LLM-style training methods for the two structured (GBDT) students.
+// Defaults preserve the measured v0.1.60 models; opt in from the CLI.
+const deuteriumClassWeight = arg('deuterium-class-weight', 'none');
+const deuteriumLabelSmoothing = num('deuterium-label-smoothing', 0);
+const deuteriumHardExampleGamma = num('deuterium-hard-example-gamma', 0);
+const deuteriumSubsample = num('deuterium-subsample', 1);
+const deuteriumFeatureSubsample = num('deuterium-feature-subsample', 1);
+const xenonBurstWeight = num('xenon-burst-weight', 1);
+const xenonHardExampleGamma = num('xenon-hard-example-gamma', 0);
+const deuteriumMethodOptions = deuteriumClassWeight !== 'none' || deuteriumLabelSmoothing !== 0 ||
+  deuteriumHardExampleGamma !== 0 || deuteriumSubsample !== 1 || deuteriumFeatureSubsample !== 1;
+const xenonMethodOptions = xenonBurstWeight !== 1 || xenonHardExampleGamma !== 0;
 const jobcapExe = resolve(arg('jobcap', join(scriptDir, 'fusion_jobcap.exe')));
 const jobcapReportArg = arg('jobcap-report', join(dir, 'fusion-jobcap.txt'));
 const childLane = has('child-lane');
@@ -480,8 +492,9 @@ async function runParent() {
     return { state: cached ? 'completed-cached' : 'completed', backend: 'javascript-gbdt', model: jobPaths.deuterium.model,
       report: jobPaths.deuterium.report, modelVersion: pkg.version, modelSha256: rep.sha256 || sha256Of(jobPaths.deuterium.model),
       provenance: pkg.provenance?.kind || null, realRows: pkg.provenance?.realRows ?? null, simulatedRows: pkg.provenance?.simulatedRows ?? null,
+      trainingMethods: pkg.training?.methods || null,
       validation: { primary: pkg.validation?.primary || null, rows: val.rows ?? null, accuracy: val.accuracy ?? null,
-        logLoss: val.logLoss ?? null, baseline: val.baseline || null }, elapsedMs: rep.elapsedMs ?? null, cached };
+        logLoss: val.logLoss ?? null, macroF1: val.macroF1 ?? null, baseline: val.baseline || null }, elapsedMs: rep.elapsedMs ?? null, cached };
   }
   function xenonSummary(cached = false) {
     const model = readJson(jobPaths.xenon.model, null), rep = readJson(jobPaths.xenon.report, null);
@@ -501,6 +514,7 @@ async function runParent() {
         regretVsOracle: h.benefitRegretVsOracle ?? null, eloMeasured: false },
       cost: { searches: rep.cost?.mainSearchesPerformed ?? null, nodes: rep.cost?.totalNodesSearched ?? null,
         searchWallMs: rep.cost?.totalSearchWallMs ?? null, totalMs: rep.cost?.timingsMs?.total ?? null },
+      trainingMethods: rep.trainingMethods || model.training?.trainingMethods || null,
       latencyUs: h.latency?.meanDecisionMicros ?? null, eloMeasured: false, cached };
   }
   function setJob(name, info) { statusData.jobs = { ...statusData.jobs, [name]: info }; }
@@ -519,15 +533,19 @@ async function runParent() {
     if (arg(name, '1') === '0') { setJob(name, { state: 'disabled' }); return; }
     if (!existsSync(p.script)) { setJob(name, { state: 'not-configured', reason: basename(p.script) + ' missing' }); return; }
     const cached = name === 'deuterium' ? deuteriumSummary(true) : xenonSummary(true);
-    if (cached) {
+    const customMethods = name === 'deuterium' ? deuteriumMethodOptions : xenonMethodOptions;
+    if (cached && !customMethods) {
       try {
         const fresh = statSync(p.model).mtimeMs >= statSync(p.script).mtimeMs && statSync(p.report).mtimeMs >= statSync(p.script).mtimeMs;
         if (fresh) { setJob(name, cached); return; }
       } catch {}
     }
     const args = name === 'deuterium'
-      ? [p.script, '--out', p.model, '--report', p.report, '--quiet']
-      : [p.script, '--out', p.model, '--report', p.report, '--engine', engine, '--quiet'];
+      ? [p.script, '--out', p.model, '--report', p.report, '--quiet', '--class-weight', deuteriumClassWeight,
+         '--label-smoothing', String(deuteriumLabelSmoothing), '--hard-example-gamma', String(deuteriumHardExampleGamma),
+         '--subsample', String(deuteriumSubsample), '--feature-subsample', String(deuteriumFeatureSubsample)]
+      : [p.script, '--out', p.model, '--report', p.report, '--engine', engine, '--quiet',
+         '--burst-weight', String(xenonBurstWeight), '--hard-example-gamma', String(xenonHardExampleGamma)];
     const c = spawn(process.execPath, args, { stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true });
     const job = { name, child: c, startedMs: Date.now(), tail: '', finished: false };
     c.stdout.on('data', d => { job.tail = (job.tail + d.toString()).slice(-24000); });

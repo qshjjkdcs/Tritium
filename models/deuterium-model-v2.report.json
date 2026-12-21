@@ -201,10 +201,10 @@
     "opening": 232
   },
   "warnings": [],
-  "elapsedMs": 1088,
-  "out": "models/deuterium-model-v2.json",
-  "report": "models/deuterium-model-v2.report.json",
-  "bytes": 88519,
-  "sha256": "719963e7ccb64ef39d7ceaca443311dcb1ceae984151c23f91dba15077193a63",
-  "generatedAt": "2026-12-21T04:08:45.170Z"
+  "elapsedMs": 376,
+  "out": "models\\deuterium-model-v2.json",
+  "report": "models\\deuterium-model-v2.report.json",
+  "bytes": 88636,
+  "sha256": "f4edee4316381e65cbd887eb960f3a775674089fff79ef6fcbc761d094b82478",
+  "generatedAt": "2026-12-21T04:41:13.362Z"
 }
