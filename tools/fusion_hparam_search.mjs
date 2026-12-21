@@ -27,9 +27,9 @@ export function initHpState(defaults) {
   // Arms: the baseline plus lower LR / longer epochs / both. Small, bounded space.
   const arms = [
     { name: 'baseline', epochs, lr },
-    { name: 'longer', epochs: Math.min(200, epochs * 2), lr },
+    { name: 'longer', epochs: Math.min(2000, epochs * 2), lr },
     { name: 'lower-lr', epochs, lr: lr / 2 },
-    { name: 'longer-lower-lr', epochs: Math.min(200, epochs * 2), lr: lr / 2 },
+    { name: 'longer-lower-lr', epochs: Math.min(2000, epochs * 2), lr: lr / 2 },
   ];
   return { schema: STATE_SCHEMA, createdAt: new Date().toISOString(), arms, trials: [], current: null, nextTrialId: 1,
     ucbC: 1.4, reward: 'validation accepted=1; otherwise validation score (fallback 0)' };
@@ -43,7 +43,10 @@ export function loadHpState(cycleDir, defaults) {
 
 export function hpChoose(cycleDir, defaults) {
   mkdirSync(cycleDir, { recursive: true });
-  const st = loadHpState(cycleDir, defaults);
+  let st = loadHpState(cycleDir, defaults);
+  // If the worker default baseline changed (e.g. default epochs 12 -> 300),
+  // start a fresh HPO state so old arms do not silently override the new default.
+  if (!st.arms.length || st.arms[0].epochs !== defaults.epochs || st.arms[0].lr !== defaults.lr) st = initHpState(defaults);
   const counts = st.arms.map(() => 0), sums = st.arms.map(() => 0);
   for (const t of st.trials) {
     if (typeof t.arm !== 'number' || t.arm < 0 || t.arm >= st.arms.length) continue;
