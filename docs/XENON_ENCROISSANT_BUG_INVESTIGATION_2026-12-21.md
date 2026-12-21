@@ -38,3 +38,12 @@ in the En Croissant-launched process. Do not assume cause until reproduced.
 Regression tests planned (Part E): UCI smoke for Normal/Boost/Maximum attached+detached, perft, go with
 short time controls; if Xenon proves unsafe in GUI play, gate/disable the non-normal modes with a clear
 message while keeping Normal intact.
+
+## 2026-12-22 follow-up — persisted Xenon mode vs UCI option (fixed c269adc)
+
+`loadEngineSettings()` read `xenonmode=` from tritium-settings.txt and called Xenon::setMode directly,
+without updating the UCI `Xenon Mode` option. A GUI could therefore see `default Normal` while the
+engine actually ran Boost/Maximum (when attached). Fixed by adding Option::setComboDefault and
+syncing the combo default/current value from the persisted mode. Verified with xenonmode=Boost:
+`option name Xenon Mode type combo default Boost var Normal var Boost var Maximum`. UCI conformance
+22/22 and sync regression PASS after the change. En Croissant repro still not confirmed.
