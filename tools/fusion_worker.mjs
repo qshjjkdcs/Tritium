@@ -254,8 +254,9 @@ async function runParent() {
   if (!cycles) cycles = countHistory(cycleDir);
   function countHistory(cdir) { try { return readFileSync(join(cdir, 'cycle-history.jsonl'), 'utf8').split(/\r?\n/).filter(Boolean).length; } catch { return 0; } }
 
+  const edition = /ada/i.test(engine) ? 'ada' : /blackwell/i.test(engine) ? 'blackwell' : 'generic';
   const statusData = {
-    schema: 'fusion-worker-status-v2', state: 'running', job: 'fusion-scheduler', phase: 'starting',
+    schema: 'fusion-worker-status-v2', edition, state: 'running', job: 'fusion-scheduler', phase: 'starting',
     startedAt: new Date(start).toISOString(), lanes,
     cycles, games: initialGames, positions: initialPositions, gamesThisRun: 0,
     jobs: { tritium: { state: 'starting' }, deuterium: { state: 'not-configured' }, xenon: { state: 'not-configured' } },
