@@ -918,12 +918,9 @@ struct BudgetTrack { int action=0,left=0,right=0; };
       if(job) CloseHandle(job);
       fusStatus=L"Could not prepare worker";invalidate();return;
     }
-    JOBOBJECT_CPU_RATE_CONTROL_INFORMATION budget{};
-    budget.ControlFlags=JOB_OBJECT_CPU_RATE_CONTROL_ENABLE|JOB_OBJECT_CPU_RATE_CONTROL_HARD_CAP;
-    budget.CpuRate=DWORD(fusCpu*100);
-    if(!SetInformationJobObject(job,JobObjectCpuRateControlInformation,&budget,sizeof(budget))) {
-      CloseHandle(job);fusStatus=L"CPU cap unavailable";invalidate();return;
-    }
+    // CPU rate control lives in the worker's fusion_jobcap wrapper (it writes
+    // report/stats for telemetry). Applying a second nested 95% cap here made
+    // the effective cap unstable; this job only keeps KILL_ON_JOB_CLOSE.
     fusStatusPath=dir/L"fusion-status.json";
     fusStatusBaseline=fusionStatusTime(fusStatusPath);
     fusGames=-1;
