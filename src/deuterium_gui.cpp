@@ -650,7 +650,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
       case A_FUS_CPU: fusCpu = fusCpu==95?75:fusCpu==75?50:fusCpu==50?25:95; invalidate(); break;
       case A_FUS_GPU: fusGpu = fusGpu==95?75:fusGpu==75?50:fusGpu==50?25:95; invalidate(); break;
       case A_FUS_TIME: fusMinutes = fusMinutes==30?15:fusMinutes==15?5:fusMinutes==5?60:fusMinutes==60?120:30; invalidate(); break;
-      case A_FUS_START: if(!fusRunning){
+      case A_FUS_START: if(fusRunning){ if(fusProc){TerminateProcess(fusProc,0); CloseHandle(fusProc); fusProc=nullptr;} fusRunning=false; if(win)KillTimer(win,3); } else {
           wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr,exe,MAX_PATH);
           std::wstring dir(exe); dir=dir.substr(0,dir.find_last_of(L"\\/")+1);
           std::wstring cmd=L"node \"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --engine \"" + std::wstring(exe) + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\"";
