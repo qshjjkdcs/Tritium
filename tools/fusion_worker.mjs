@@ -12,6 +12,9 @@ const cpu = Math.min(95, Math.max(1, Number(arg('cpu', 95))));
 const engine = resolve(arg('engine', './Tritium.exe'));
 const statusPath = resolve(arg('status', 'fusion-status.json'));
 const dir = resolve(arg('dir', 'fusion-runs'));
+const start = Date.now();
+const end = start + minutes * 60000;
+
 const lanes = Math.max(1, Math.min(8, Number(arg('lanes', 1))));
 if (lanes > 1 && !process.argv.includes('--child-lane')) {
   const { spawn } = await import('node:child_process');
@@ -27,8 +30,6 @@ if (lanes > 1 && !process.argv.includes('--child-lane')) {
   status({ state: 'completed', job: 'tritium-selfplay', games, lanes, reason: 'time limit reached' });
   process.exit(0);
 }
-const start = Date.now();
-const end = start + minutes * 60000;
 
 function status(o) { try { writeFileSync(statusPath, JSON.stringify({ ...o, at: new Date().toISOString(), elapsedSec: Math.round((Date.now() - start) / 1000), remainingSec: Math.max(0, Math.round((end - Date.now()) / 1000)), budgetCpuPct: cpu }, null, 2)); } catch {} }
 
