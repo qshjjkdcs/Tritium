@@ -674,6 +674,7 @@ IMAGE_ICON,256,256,LR_SHARED);
           wchar_t exe[MAX_PATH]; GetModuleFileNameW(nullptr,exe,MAX_PATH);
           std::wstring dir(exe); dir=dir.substr(0,dir.find_last_of(L"\\/")+1);
           std::wstring cmd=L"node \"" + dir + L"tools\\fusion_worker.mjs\" --minutes " + std::to_wstring(fusMinutes) + L" --cpu " + std::to_wstring(fusCpu) + L" --engine \"" + std::wstring(exe) + L"\" --dir \"" + dir + L"fusion-runs\" --status \"" + dir + L"fusion-status.json\" --lanes 12";
+      { wchar_t pyenv[1024]; DWORD pylen=GetEnvironmentVariableW(L"FUSION_PYTHON",pyenv,1024); if(pylen>0 && pylen<1024) cmd += L" --python \"" + std::wstring(pyenv) + L"\""; }
           STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
           if(CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,dir.c_str(),&si,&pi)){ CloseHandle(pi.hThread); fusProc=pi.hProcess; fusRunning=true; fusStart=GetTickCount64(); if(win)SetTimer(win,3,500,nullptr); }
         } invalidate(); break;
