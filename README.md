@@ -6,7 +6,7 @@
 
 **[Latest release →](https://github.com/qshjjkdcs/Tritium/releases/latest)**
 
-[Tritium-0.1.46.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.46/Tritium-0.1.46.exe) · [Deuterium-0.1.46.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.46/Deuterium-0.1.46.exe) · [Xenon-0.1.46.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.46/Xenon-0.1.46.exe)
+[Tritium-0.1.47.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.47/Tritium-0.1.47.exe) · [Deuterium-0.1.47.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.47/Deuterium-0.1.47.exe) · [Xenon-0.1.47.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.47/Xenon-0.1.47.exe) · [Fusion-0.1.47.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.47/Fusion-0.1.47.exe)
 
 All builds and version history: [github.com/qshjjkdcs/Tritium/releases](https://github.com/qshjjkdcs/Tritium/releases) · [Sub-engine builds](SUBENGINE_BUILDS.md)
 
