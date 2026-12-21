@@ -12,10 +12,11 @@ import { openingFor, playLine } from './match_rules.mjs';
 import { pathToFileURL } from 'node:url';
 import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 
 function parseArgs(argv) {
-  const a = { engineA: './Tritium.exe', engineB: null, games: 2, movetime: 100, seed: 1,
-              openings: null, maxPlies: 300, out: null };
+    const a = { engineA: './Tritium.exe', engineB: null, games: 2, movetime: 100, seed: 1,
+              openings: null, maxPlies: 300, out: null, evalA: null, evalB: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (!argv[i + 1]?.trim() || argv[i + 1].startsWith('--'))
@@ -28,6 +29,8 @@ function parseArgs(argv) {
     else if (k === '--openings') a.openings = argv[++i];
     else if (k === '--max-plies') a.maxPlies = Number(argv[++i]);
     else if (k === '--out') a.out = argv[++i];
+    else if (k === '--engine-a-eval') a.evalA = resolve(argv[++i]);
+    else if (k === '--engine-b-eval') a.evalB = resolve(argv[++i]);
     else throw new Error('Unknown argument ' + k);
   }
   if (![a.games, a.movetime, a.maxPlies].every(n => Number.isSafeInteger(n) && n > 0)
@@ -42,8 +45,9 @@ function parseArgs(argv) {
 }
 
 export class UciEngine {
-  constructor(command) {
+  constructor(command, { options = {} } = {}) {
     const parts = existsSync(command) ? [command] : command.trim().split(/\s+/);
+    this.options = { ...options };
     this.child = spawn(parts[0], parts.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
     this.buf = '';
     this.waiters = [];
@@ -88,6 +92,10 @@ export class UciEngine {
   async init() {
     this.send('uci');
     await this.waitFor(l => l === 'uciok');
+    for (const [name, value] of Object.entries(this.options)) {
+      if (value === null || value === undefined || value === '') continue;
+      this.send('setoption name ' + name + ' value ' + value);
+    }
     this.send('isready');
     await this.waitFor(l => l === 'readyok');
   }
@@ -109,9 +117,9 @@ export class UciEngine {
   }
 }
 
-async function playGame(engineAPath, engineBPath, opening, movetime, aIsWhite, maxPlies) {
-  const white = new UciEngine(aIsWhite ? engineAPath : engineBPath);
-  const black = new UciEngine(aIsWhite ? engineBPath : engineAPath);
+async function playGame(engineAPath, engineBPath, opening, movetime, aIsWhite, maxPlies, optionsA = {}, optionsB = {}) {
+  const white = new UciEngine(aIsWhite ? engineAPath : engineBPath, { options: aIsWhite ? optionsA : optionsB });
+  const black = new UciEngine(aIsWhite ? engineBPath : engineAPath, { options: aIsWhite ? optionsB : optionsA });
   try {
     await white.init();
     await black.init();
@@ -130,12 +138,14 @@ async function main() {
   const args = parseArgs(process.argv.slice(2));
   let winsA = 0, winsB = 0, draws = 0;
   const records = [];
+  const optionsA = args.evalA ? { EvalFile: args.evalA } : {};
+  const optionsB = args.evalB ? { EvalFile: args.evalB } : {};
 
   for (let i = 0; i < args.games; i++) {
     const aIsWhite = i % 2 === 0;
     const opening = openingFor(args.openings, i, args.seed);
     const { result, plies, moves, reason } = await playGame(args.engineA, args.engineB, opening, args.movetime,
-                                             aIsWhite, args.maxPlies);
+                                             aIsWhite, args.maxPlies, optionsA, optionsB);
     const aWon = (result === '1-0' && aIsWhite) || (result === '0-1' && !aIsWhite);
     const bWon = (result === '1-0' && !aIsWhite) || (result === '0-1' && aIsWhite);
     if (aWon) winsA++; else if (bWon) winsB++; else draws++;

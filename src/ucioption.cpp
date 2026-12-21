@@ -48,6 +48,12 @@ void threadsChanged(const Option& o) {
   //NNUE::loadWeights(count > 32); // CCC and TCEC
 }
 
+void evalFileChanged(const Option& o) {
+  const std::string path = o;
+  if (!NNUE::loadWeights(path))
+    std::cout << "info string keeping previous NNUE weights" << std::endl;
+}
+
 void syzygyPathChanged(const Option& o) {
   std::string str = o;
   tb_init(str.c_str());
@@ -116,6 +122,7 @@ void init() {
   Options["Hash"]              = Option(64, 1, MaxHashMB, hashChanged);
   Options["Clear Hash"]        = Option(clearHashClicked);
   Options["Threads"]           = Option(1, 1, 1024, threadsChanged);
+  Options["EvalFile"]          = Option("", evalFileChanged);
   Options["Move Overhead"]     = Option(10, 0, 1000);
   Options["SyzygyPath"]        = Option("", syzygyPathChanged);
   Options["Minimal"]           = Option("false");

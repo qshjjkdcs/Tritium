@@ -29,8 +29,8 @@ export function selfPlayPgn({ opening, moves, result, reason, versionId, gameId 
   return b.pgn({ maxWidth: 88 });
 }
 
-export async function selfPlayGame(engineCmd, { opening = 'startpos', movetime = 50, maxPlies = 200, versionId = 'v0', gameId = 0 } = {}) {
-  const engine = new UciEngine(engineCmd);
+export async function selfPlayGame(engineCmd, { opening = 'startpos', movetime = 50, maxPlies = 200, versionId = 'v0', gameId = 0, evalFile = null } = {}) {
+  const engine = new UciEngine(engineCmd, { options: evalFile ? { EvalFile: evalFile } : {} });
   try {
     await engine.init();
     await engine.newGame();
@@ -41,7 +41,7 @@ export async function selfPlayGame(engineCmd, { opening = 'startpos', movetime =
 }
 
 function parseArgs(argv) {
-  const a = { engine: './Tritium.exe', games: 1, movetime: 50, maxPlies: 200, version: 'v0', out: 'selfplay.pgn', openings: null };
+  const a = { engine: './Tritium.exe', games: 1, movetime: 50, maxPlies: 200, version: 'v0', out: 'selfplay.pgn', openings: null, evalFile: null };
   for (let i = 0; i < argv.length; i++) {
     const k = argv[i];
     if (argv[i + 1] === undefined) throw new Error('missing value for ' + k);
@@ -52,6 +52,7 @@ function parseArgs(argv) {
     else if (k === '--version') a.version = argv[++i];
     else if (k === '--out') a.out = argv[++i];
     else if (k === '--openings') a.openings = argv[++i];
+    else if (k === '--eval-file') a.evalFile = argv[++i];
     else throw new Error('unknown argument: ' + k);
   }
   return a;
@@ -63,7 +64,7 @@ async function main() {
   const games = [];
   for (let i = 0; i < a.games; i++) {
     const opening = openings[i % openings.length];
-    const g = await selfPlayGame(a.engine, { opening, movetime: a.movetime, maxPlies: a.maxPlies, versionId: a.version, gameId: i });
+    const g = await selfPlayGame(a.engine, { opening, movetime: a.movetime, maxPlies: a.maxPlies, versionId: a.version, gameId: i, evalFile: a.evalFile });
     games.push({ gameId: i, opening, result: g.result, reason: g.reason, plies: g.plies, pgn: g.pgn });
     console.log('game ' + (i + 1) + '/' + a.games + ': ' + g.result + ' (' + g.reason + ', ' + g.plies + ' plies)');
   }

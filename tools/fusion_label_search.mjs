@@ -16,7 +16,8 @@ if (metaPath) {
   const res = Array.isArray(meta) ? meta[0]?.result : meta.result;
   whiteScore = res === '1-0' ? 1 : res === '0-1' ? 0 : 0.5;
 }
-const engine = new UciEngine(enginePath);
+const evalFile = arg('eval-file', '');
+const engine = new UciEngine(enginePath, { options: evalFile ? { EvalFile: resolve(evalFile) } : {} });
 await engine.init();
 let labeled = 0;
 const lines = [];

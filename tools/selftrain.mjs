@@ -16,7 +16,7 @@ import { candidatePairScores, acceptance } from './promotion_gate.mjs';
 import { prepareTraining, warmStartRecipe, INITIAL_LOSS_WEIGHTS, multiFidelityPlan, pbtPopulation } from './selftrain_prepare.mjs';
 import { promote, reject } from './version_registry.mjs';
 
-export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1, openings = null } = {}) {
+export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, games = 1, movetime = 50, maxPlies = 200, seed = 1, openings = null, evalFile = null } = {}) {
   if (!dir) throw new Error('dir required');
   mkdirSync(dir, { recursive: true });
   const pgns = [], metas = [];
@@ -24,7 +24,7 @@ export async function runCycle({ engine = './Tritium.exe', version = 'v0', dir, 
   for (let i = 0; i < games; i++) {
     const o = list ? list[i % list.length] : null;
     const opening = !o ? 'startpos' : (typeof o === 'string' ? o : o.opening);
-    const g = await selfPlayGame(engine, { opening, movetime, maxPlies, versionId: version, gameId: i });
+    const g = await selfPlayGame(engine, { opening, movetime, maxPlies, versionId: version, gameId: i, evalFile });
     pgns.push(g.pgn);
     metas.push({ gameId: i, opening, result: g.result, reason: g.reason, plies: g.plies });
   }
@@ -56,7 +56,7 @@ export function evaluateMatch({ champion, candidate, dir, games = 8, movetime = 
 }
 
 function parseArgs(argv) {
-  const a = { cmd: argv[0], engine: './Tritium.exe', version: 'v0', dir: null, games: 1, movetime: 50, maxPlies: 200, seed: 1 };
+  const a = { cmd: argv[0], engine: './Tritium.exe', version: 'v0', dir: null, games: 1, movetime: 50, maxPlies: 200, seed: 1, evalFile: null };
   for (let i = 1; i < argv.length; i += 2) {
     const k = argv[i];
     if (argv[i + 1] === undefined) throw new Error('missing value for ' + k);
@@ -74,6 +74,7 @@ function parseArgs(argv) {
     else if (k === '--candidate') a.candidate = argv[i + 1];
     else if (k === '--state') a.state = argv[i + 1];
     else if (k === '--id') a.id = argv[i + 1];
+    else if (k === '--eval-file') a.evalFile = argv[i + 1];
     else throw new Error('unknown argument: ' + k);
   }
   return a;

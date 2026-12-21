@@ -3,6 +3,8 @@
 #include "simd.h"
 #include "types.h"
 
+#include <string>
+
 using namespace SIMD;
 
 struct Position;
@@ -82,7 +84,10 @@ namespace NNUE {
 
   bool needRefresh(Color side, Square oldKing, Square newKing);
 
-  void loadWeights();
+  // Load the embedded net when evalFile is empty; otherwise load a raw
+  // NNUE file (the same layout as EvalFile) at runtime. Returns false and
+  // leaves the active weights untouched if the file is missing or malformed.
+  bool loadWeights(const std::string& evalFile = {});
 
   Score evaluate(Position& pos, Accumulator& accumulator);
 }
