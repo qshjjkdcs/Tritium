@@ -7,12 +7,6 @@
 - Milestones M0-M23 each have a foundation: M0-M1 complete, most others in development or functional prototype. See docs/IMPLEMENTATION_ROADMAP.md and docs/MILESTONE_FOUNDATION.md.
 - Repository is **private** unless the owner authorises public release.
 
-## Optional training plugin
-
-[Deuterium](plugins/deuterium/README.md) reviews completed games with a local
-Tritium executable and generates offline practice boards. Its learner profiles
-are opt-in and separate from competitive play.
-
 ## Documentation
 
 - docs/IMPLEMENTATION_ROADMAP.md - milestone table
