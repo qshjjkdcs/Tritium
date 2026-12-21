@@ -26,3 +26,7 @@ It checks, read-only against the remote except for downloading to a temp directo
 - `SYNC REGRESSION: PASS`
 
 This is the baseline check to run after every Xenon/Deuterium/Tritium change batch and before any release.
+
+## Post-release check — v0.1.81 (SHA 2A26C853…55F2)
+
+Downloaded the actual release asset Tritium-0.1.81.exe and ran: UCI conformance 22/22; tools/fusion_sync_regression.mjs --engine <release exe> ? PASS (three namespaces in-sync, fresh-pull SHA verified, released exe loads fusion-runs/nnue/active.bin, models separate).
