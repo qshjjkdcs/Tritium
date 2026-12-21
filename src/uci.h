@@ -42,6 +42,10 @@ namespace UCI {
     // Used by persisted GUI settings: make the stored value the reported default.
     void setDefaultValue(const std::string& v) { defaultValue = v; currentValue = v; }
 
+    // For combo options the default *choice* is stored separately from the
+    // allowed-values list (defaultValue). Update both choice and current value.
+    void setComboDefault(const std::string& v) { comboDefault = v; currentValue = v; }
+
     operator int() const;
 
     operator std::string() const;

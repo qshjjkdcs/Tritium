@@ -50,7 +50,11 @@ void loadEngineSettings() {
     } else if (k == "humanlike" && (v == "true" || v == "false")) {
       UCI::Options["HumanLike"].setDefaultValue(v);
     } else if (k == "xenonmode") {
-      Xenon::setMode(v);
+      // Keep the UCI option in sync with the persisted mode: previously the
+      // engine started in e.g. Boost while the GUI saw the option default Normal.
+      if (Xenon::setMode(v)) UCI::Options["Xenon Mode"].setComboDefault(
+          Xenon::mode() == Xenon::Mode::Normal ? "Normal" :
+          Xenon::mode() == Xenon::Mode::Boost ? "Boost" : "Maximum");
     }
   }
   std::fclose(f);
