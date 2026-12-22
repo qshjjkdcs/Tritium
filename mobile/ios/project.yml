@@ -73,6 +73,7 @@ targets:
     sources:
       - path: TritiumFusionMobileTests
       - path: TritiumFusionMobile/TritiumEngine.swift
+      - path: TritiumFusionMobile/Engine/PositionEvalRunner.swift
     dependencies:
       - target: TritiumCore
     settings:
