@@ -25,6 +25,10 @@ jobs:
           node-version: '22'
       - name: Install Fusion tool dependencies
         run: npm ci --prefix tools --ignore-scripts
+      - name: Materialize current shared champion as the validation base
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node tools/fusion_adopt_champion.mjs --write
       - name: Download latest published Tritium engine
         shell: pwsh
         env:
