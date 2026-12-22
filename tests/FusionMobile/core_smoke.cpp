@@ -43,6 +43,22 @@ static void runSimdSelfTests() {
     vst1q_u8(pout, vreinterpretq_u8_s16(packusEpi16(va, vb)));
     checkSimd(std::memcmp(pout, expu, 16) == 0, "packus", t);
     for (int i = 0; i < 16; ++i) { xb[i] = uint8_t(rnd() % 256); yb[i] = int8_t(rnd() % 256); }
+    int16_t expMub[8], gotMub[8];
+    for (int i = 0; i < 8; ++i) {
+      int sv = int(xb[2*i])*int(yb[2*i]) + int(xb[2*i+1])*int(yb[2*i+1]);
+      expMub[i] = int16_t(std::max(-32768, std::min(32767, sv)));
+    }
+    va = vld1q_s16(reinterpret_cast<int16_t*>(xb));
+    vb = vld1q_s16(reinterpret_cast<int16_t*>(yb));
+    vst1q_s16(gotMub, maddubsEpi16(va, vb));
+    checkSimd(std::memcmp(gotMub, expMub, 16) == 0, "maddubs", t);
+    if (t == 0) {
+      std::cerr << "maddubs0 x"; for (int i=0;i<16;++i) std::cerr << " " << int(xb[i]);
+      std::cerr << " y"; for (int i=0;i<16;++i) std::cerr << " " << int(yb[i]);
+      std::cerr << " got"; for (int i=0;i<8;++i) std::cerr << " " << gotMub[i];
+      std::cerr << " exp"; for (int i=0;i<8;++i) std::cerr << " " << expMub[i];
+      std::cerr << "\n";
+    }
     for (int i = 0; i < 4; ++i) { sum[i] = int32_t(rnd()); exp32[i] = sum[i]; out32[i] = sum[i]; }
     for (int i = 0; i < 16; ++i) exp32[i/4] += int(xb[i])*int(yb[i]);
     va = vld1q_s16(reinterpret_cast<int16_t*>(xb));
@@ -50,6 +66,12 @@ static void runSimdSelfTests() {
     VecI vs = vld1q_s16(reinterpret_cast<int16_t*>(sum));
     vst1q_s32(out32, vreinterpretq_s32_s16(dpbusdEpi32(vs, va, vb)));
     checkSimd(std::memcmp(out32, exp32, 16) == 0, "dpbusd", t);
+    if (t == 0) {
+      std::cerr << "dpbusd0 sum"; for (int i=0;i<4;++i) std::cerr << " " << sum[i];
+      std::cerr << " got"; for (int i=0;i<4;++i) std::cerr << " " << out32[i];
+      std::cerr << " exp"; for (int i=0;i<4;++i) std::cerr << " " << exp32[i];
+      std::cerr << "\n";
+    }
   }
 }
 #endif
