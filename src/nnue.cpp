@@ -186,12 +186,12 @@ namespace NNUE {
     // it interleaves each 128 block from a and each 128 block from b, alternately.
     // Instead we want it to concatenate a and b
 
-    constexpr int weightsPerBlock = sizeof(__m128i) / sizeof(int16_t);
+    constexpr int weightsPerBlock = sizeof(Simd128) / sizeof(int16_t);
     constexpr int NumRegs = sizeof(VecI) / 8;
-    __m128i regs[NumRegs];
+    Simd128 regs[NumRegs];
 
-    __m128i* ftWeights = (__m128i*) Weights->FeatureWeights;
-    __m128i* ftBiases = (__m128i*) Weights->FeatureBiases;
+    Simd128* ftWeights = (Simd128*) Weights->FeatureWeights;
+    Simd128* ftBiases = (Simd128*) Weights->FeatureBiases;
 
     for (int i = 0; i < KingBuckets * 768 * L1 / weightsPerBlock; i += NumRegs) {
       for (int j = 0; j < NumRegs; j++)
@@ -249,9 +249,6 @@ namespace NNUE {
     constexpr int divisor = (32 + OutputBuckets - 1) / OutputBuckets;
     int bucket = (BitCount(pos.pieces()) - 2) / divisor;
 
-    __m128i base = _mm_setzero_si128();
-    __m128i lookupInc = _mm_set1_epi16(8);
-
     VecF vecfZero = setzeroPs();
     VecF vecfOne = set1Ps(1.0f);
     VecI veciZero = setzeroSi();
@@ -260,6 +257,7 @@ namespace NNUE {
     // L1 propagation is int8 -> float, so we multiply 4 ft outputs at a time
     uint16_t nnzIndexes[L1 / 4];
     int nnzCount = 0;
+    uint16_t nnzBase = 0;
 
     alignas(Alignment) uint8_t ftOut[L1];
     alignas(Alignment) float l1Out[L2 * 2];
@@ -287,17 +285,11 @@ namespace NNUE {
         VecI packed = packusEpi16(cProd, dProd);
         AsVecI(ftOut[them * L1 / 2 + i]) = packed;
 
-        // a bit mask where each bit (x) is 1, if the xth int32 in the product is > 0
+        // A bit mask where each bit is 1 if the xth int32 in the product is > 0.
         uint16_t nnzMask = getNnzMask(packed);
-
-        // Usually (in AVX2) only one lookup is needed, as there are 8 ints in a vec.
-        for (int lookup = 0; lookup < FloatInVec; lookup += 8) {
-          uint8_t slice = (nnzMask >> lookup) & 0xFF;
-          __m128i indexes = _mm_loadu_si128((__m128i*)nnzTable[slice]);
-          _mm_storeu_si128((__m128i*)(nnzIndexes + nnzCount), _mm_add_epi16(base, indexes));
-          nnzCount += BitCount(slice);
-          base = _mm_add_epi16(base, lookupInc);
-        }
+        for (int bit = 0; bit < FloatInVec; ++bit)
+          if (nnzMask & (1u << bit)) nnzIndexes[nnzCount++] = uint16_t(nnzBase + bit);
+        nnzBase += uint16_t(FloatInVec);
       }
     }
 

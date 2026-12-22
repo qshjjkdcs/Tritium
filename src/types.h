@@ -5,10 +5,12 @@
 #include <cstdint>
 #include <cstring>
 #include <iostream>
+#if defined(_M_X64) || defined(__x86_64__) || defined(__i386__)
 #include <nmmintrin.h>
+#endif
 #include <thread>
 
-const std::string engineVersion = "0.1.85"; // Tritium version (baseline: Obsidian 16.0)
+const std::string engineVersion = "0.1.81"; // Tritium version (baseline: Obsidian 16.0)
 
 using Key = uint64_t;
 using Bitboard = uint64_t;

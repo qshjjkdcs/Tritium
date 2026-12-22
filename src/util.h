@@ -14,14 +14,23 @@ namespace Util {
     constexpr size_t align = 4096;
 #endif
     size = ((size + align - 1) / align) * align; // not actually required
-    void* result = _mm_malloc(size, align);
+#if defined(_WIN32)
+    void* result = _aligned_malloc(size, align);
+#else
+    void* result = nullptr;
+    if (posix_memalign(&result, align, size) != 0) result = nullptr;
+#endif
 #if defined(__linux__)
-    madvise(result, size, MADV_HUGEPAGE);
+    if (result) madvise(result, size, MADV_HUGEPAGE);
 #endif
     return result;
   }
 
   inline void freeAlign(void* ptr) {
-    _mm_free(ptr);
+#if defined(_WIN32)
+    _aligned_free(ptr);
+#else
+    free(ptr);
+#endif
   }
 }
