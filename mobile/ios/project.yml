@@ -53,6 +53,14 @@ targets:
     type: application
     platform: iOS
     sources: [TritiumFusionMobile]
+    info:
+      path: TritiumFusionMobile/Info.plist
+      properties:
+        CFBundleDisplayName: Tritium Fusion
+        UIBackgroundModes:
+          - processing
+        BGTaskSchedulerPermittedIdentifiers:
+          - org.tritium.fusionmobile.position-eval
     dependencies:
       - target: TritiumCore
     settings:
@@ -61,9 +69,7 @@ targets:
         SWIFT_VERSION: "5.9"
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
         TARGETED_DEVICE_FAMILY: "1,2"
-        GENERATE_INFOPLIST_FILE: "YES"
         "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
-        INFOPLIST_KEY_CFBundleDisplayName: Tritium Fusion
         SWIFT_OBJC_BRIDGING_HEADER: TritiumFusionMobile/TritiumFusionMobile-Bridging-Header.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../engine-core"
         OTHER_LDFLAGS: "$(inherited) -lc++"
