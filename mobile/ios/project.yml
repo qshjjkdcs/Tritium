@@ -67,3 +67,31 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: TritiumFusionMobile/TritiumFusionMobile-Bridging-Header.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../engine-core"
         OTHER_LDFLAGS: "$(inherited) -lc++"
+  TritiumFusionMobileTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: TritiumFusionMobileTests
+      - path: TritiumFusionMobile/TritiumEngine.swift
+    dependencies:
+      - target: TritiumCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.tritium.fusionmobile.tests
+        SWIFT_VERSION: "5.9"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        GENERATE_INFOPLIST_FILE: "YES"
+        SWIFT_OBJC_BRIDGING_HEADER: TritiumFusionMobile/TritiumFusionMobile-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/../engine-core"
+        OTHER_LDFLAGS: "$(inherited) -lc++"
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
+schemes:
+  TritiumFusionMobile:
+    build:
+      targets:
+        TritiumFusionMobile: all
+        TritiumFusionMobileTests: [test]
+    test:
+      config: Debug
+      targets:
+        - TritiumFusionMobileTests
