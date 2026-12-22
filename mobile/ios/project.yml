@@ -41,6 +41,7 @@ targets:
     settings:
       base:
         PRODUCT_NAME: TritiumCore
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../../src $(SRCROOT)/../../src/fathom/src $(SRCROOT)/../engine-core"
         CLANG_CXX_LANGUAGE_STANDARD: c++17
         CLANG_C_LANGUAGE_STANDARD: gnu11
@@ -61,6 +62,7 @@ targets:
         IPHONEOS_DEPLOYMENT_TARGET: "16.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: "YES"
+        "EXCLUDED_ARCHS[sdk=iphonesimulator*]": x86_64
         INFOPLIST_KEY_CFBundleDisplayName: Tritium Fusion
         SWIFT_OBJC_BRIDGING_HEADER: TritiumFusionMobile/TritiumFusionMobile-Bridging-Header.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/../engine-core"
