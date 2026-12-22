@@ -218,6 +218,10 @@ def main():
     net_sha = hashlib.sha256(Path(a.net).read_bytes()).hexdigest()
     net = nt.read_net(a.net)
     all_rows, tr, val = load_rows(a.data, a.limit)
+    if a.device == 'auto' and backend != 'cpu' and len(tr) < 512:
+        print('auto: tiny training batch; selecting CPU to avoid accelerator launch overhead')
+        dev = torch.device('cpu'); backend = 'cpu'
+        vramLimitEnforced = False
     if not tr:
         print('FUSION_ERROR no train rows', file=sys.stderr)
         return 2
