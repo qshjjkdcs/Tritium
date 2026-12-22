@@ -38,6 +38,10 @@ struct HomeView: View {
 
                 Text("Contribution profile: \(model.profile.title)")
                     .font(.subheadline)
+                if let evaluation = model.lastEvaluation {
+                    Text("Last standalone demo evaluation: \(evaluation) (side-to-move, static NNUE).")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Spacer()
             }
             .padding(24)
