@@ -37,5 +37,5 @@ jobs:
           CORE=$(find src -name '*.cpp' ! -name main.cpp ! -name native_gui.cpp ! -name deuterium_gui.cpp \
             ! -name gui_bundle.cpp ! -name inter_fonts.cpp ! -name platform_logos.cpp \
             ! -name subsystem_checks.cpp ! -name calibration.cpp)
-          clang++ -std=c++17 -O1 -Isrc -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp $CORE
+          clang++ -std=c++17 -O1 -Isrc -DEvalFile='"net89perm.bin"' -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp $CORE
           "$RUNNER_TEMP/core_smoke"
