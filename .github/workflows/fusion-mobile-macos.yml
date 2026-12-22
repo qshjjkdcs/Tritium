@@ -26,3 +26,9 @@ jobs:
       - name: Build for iOS Simulator (unsigned)
         working-directory: mobile/ios
         run: xcodebuild -project TritiumFusionMobile.xcodeproj -scheme TritiumFusionMobile -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Run Swift resource-policy tests
+        run: |
+          xcrun swiftc mobile/ios/TritiumFusionMobile/Models/ContributionProfile.swift \
+            mobile/ios/TritiumFusionMobile/Models/ResourcePolicy.swift \
+            tests/FusionMobile/resource_policy_test.swift -o "$RUNNER_TEMP/resource_policy_test"
+          "$RUNNER_TEMP/resource_policy_test"
