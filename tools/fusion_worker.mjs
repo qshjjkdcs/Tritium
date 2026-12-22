@@ -52,7 +52,7 @@ if (!targetList.length) targetList.push('tritium');
 const targetSet = new Set(targetList);
 const selectedTargets = targetList.join(',');
 const localEngineBaseNames = new Set([
-  'tritium', 'deuterium', 'xenon', 'fusion', 'fusion-blackwell', 'fusion-ada',
+  'tritium', 'deuterium', 'xenon',
   'protium', 'helium', 'beryllium', 'boron', 'argon',
 ]);
 function findLocalEngines() {
