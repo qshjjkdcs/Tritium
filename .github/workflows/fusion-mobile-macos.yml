@@ -28,7 +28,7 @@ jobs:
           CFLAGS="-std=c11 -O1 -Isrc/fathom/src -include stdint.h -include stdbool.h -include stddef.h -include assert.h"
           aarch64-linux-gnu-gcc $CFLAGS -c src/fathom/src/tbprobe.c -o "$RUNNER_TEMP/tbprobe.o"
           aarch64-linux-gnu-g++ -std=c++17 -O1 -static -pthread -Isrc -DEvalFile='"net89perm.bin"' \
-            -Isrc/fathom/src -o "$RUNNER_TEMP/core_smoke_arm64" tests/FusionMobile/core_smoke.cpp \
+            -Isrc/fathom/src -Imobile/engine-core -o "$RUNNER_TEMP/core_smoke_arm64" tests/FusionMobile/core_smoke.cpp mobile/engine-core/tritium_mobile.cpp \
             $CORE "$RUNNER_TEMP/tbprobe.o"
       - name: Install qemu user emulator
         run: sudo apt-get update && sudo apt-get install -y qemu-user
@@ -66,6 +66,6 @@ jobs:
           CFLAGS="-O1 -Isrc/fathom/src -include stdint.h -include stdbool.h -include stddef.h -include assert.h"
           clang $CFLAGS -c src/fathom/src/tbprobe.c -o "$RUNNER_TEMP/tbprobe.o"
           clang++ -std=c++17 -O1 -Isrc -Isrc/fathom/src -DEvalFile='"net89perm.bin"' \
-            -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp \
+            -Imobile/engine-core -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp mobile/engine-core/tritium_mobile.cpp \
             $CORE "$RUNNER_TEMP/tbprobe.o"
           "$RUNNER_TEMP/core_smoke"
