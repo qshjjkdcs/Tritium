@@ -180,7 +180,8 @@ def main():
     ap.add_argument('--micro-rows', type=int, default=0,
                     help='If >0, accumulate the exact full-batch gradient in chunks of this many train rows.')
     ap.add_argument('--weight-decay', type=float, default=0.0)
-    ap.add_argument('--device', default='auto', choices=['auto', 'cuda', 'cpu'])
+    ap.add_argument('--device', default='auto', choices=['auto', 'cuda', 'rocm', 'xpu', 'mps', 'cpu'],
+                    help='auto tries CUDA/ROCm, Intel XPU, Apple MPS, then CPU.')
     ap.add_argument('--seed', type=int, default=20261221)
     ap.add_argument('--eval-weight', type=float, default=1.0)
     ap.add_argument('--wdl-weight', type=float, default=0.1)
@@ -190,13 +191,19 @@ def main():
     ap.add_argument('--errors-out', default='')
     a = ap.parse_args()
 
-    if a.device == 'cuda' and not torch.cuda.is_available():
-        print('FUSION_ERROR cuda requested but unavailable', file=sys.stderr)
+    available = {
+        'cuda': torch.cuda.is_available(),
+        'xpu': hasattr(torch, 'xpu') and torch.xpu.is_available(),
+        'mps': hasattr(torch.backends, 'mps') and torch.backends.mps.is_available(),
+        'cpu': True,
+    }
+    requested = 'cuda' if a.device == 'rocm' else a.device
+    if requested == 'auto':
+        requested = next(k for k in ('cuda', 'xpu', 'mps', 'cpu') if available[k])
+    if not available.get(requested, False):
+        print('FUSION_ERROR ' + a.device + ' requested but unavailable', file=sys.stderr)
         return 2
-    if a.device == 'cuda' or (a.device == 'auto' and torch.cuda.is_available()):
-        dev = torch.device('cuda'); backend = 'cuda'
-    else:
-        dev = torch.device('cpu'); backend = 'cpu'
+    dev = torch.device(requested); backend = requested
     vramLimitEnforced = False
     if backend == 'cuda' and a.vram_fraction != 0.0:
         if not (0.0 < a.vram_fraction <= 1.0):
@@ -372,7 +379,9 @@ def main():
         weights = Btrain['weights'].detach().cpu().numpy()
     metrics = {
         'schema': 'fusion-train-metrics-v2', 'parentSha256': net_sha, 'backend': backend,
-        'deviceName': torch.cuda.get_device_name(0) if backend == 'cuda' else 'cpu',
+        'deviceName': (torch.cuda.get_device_name(0) if backend == 'cuda'
+                       else torch.xpu.get_device_name(0) if backend == 'xpu'
+                       else 'Apple MPS' if backend == 'mps' else 'cpu'),
         'rows': len(all_rows), 'trainRows': len(tr), 'valRows': len(val),
         'epochsRequested': a.epochs, 'epochsRun': epochsRun, 'epoch': startEpoch + epochsRun, 'epochsStart': startEpoch,
         'bestEpoch': bestEpoch, 'bestValLoss': bestVal, 'earlyStopped': epochsRun < a.epochs,
