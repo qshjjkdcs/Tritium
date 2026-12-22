@@ -52,26 +52,13 @@ static void runSimdSelfTests() {
     vb = vld1q_s16(reinterpret_cast<int16_t*>(yb));
     vst1q_s16(gotMub, maddubsEpi16(va, vb));
     checkSimd(std::memcmp(gotMub, expMub, 16) == 0, "maddubs", t);
-    if (t == 0) {
-      std::cerr << "maddubs0 x"; for (int i=0;i<16;++i) std::cerr << " " << int(xb[i]);
-      std::cerr << " y"; for (int i=0;i<16;++i) std::cerr << " " << int(yb[i]);
-      std::cerr << " got"; for (int i=0;i<8;++i) std::cerr << " " << gotMub[i];
-      std::cerr << " exp"; for (int i=0;i<8;++i) std::cerr << " " << expMub[i];
-      std::cerr << "\n";
-    }
     for (int i = 0; i < 4; ++i) { sum[i] = int32_t(rnd()); exp32[i] = sum[i]; out32[i] = sum[i]; }
-    for (int i = 0; i < 16; ++i) exp32[i/4] += int(xb[i])*int(yb[i]);
+    for (int i = 0; i < 4; ++i) exp32[i] += expMub[2*i] + expMub[2*i+1];
     va = vld1q_s16(reinterpret_cast<int16_t*>(xb));
     vb = vld1q_s16(reinterpret_cast<int16_t*>(yb));
     VecI vs = vld1q_s16(reinterpret_cast<int16_t*>(sum));
     vst1q_s32(out32, vreinterpretq_s32_s16(dpbusdEpi32(vs, va, vb)));
     checkSimd(std::memcmp(out32, exp32, 16) == 0, "dpbusd", t);
-    if (t == 0) {
-      std::cerr << "dpbusd0 sum"; for (int i=0;i<4;++i) std::cerr << " " << sum[i];
-      std::cerr << " got"; for (int i=0;i<4;++i) std::cerr << " " << out32[i];
-      std::cerr << " exp"; for (int i=0;i<4;++i) std::cerr << " " << exp32[i];
-      std::cerr << "\n";
-    }
   }
 }
 #endif

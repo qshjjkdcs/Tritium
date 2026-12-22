@@ -144,7 +144,7 @@ namespace SIMD {
   using Simd128 = int16x8_t;
 
   // NEON packus concatenates its operands; no 128-bit lane interleave to undo.
-  constexpr int PackusOrder[2] = {1, 0};
+  constexpr int PackusOrder[2] = {0, 1};
 
   inline VecI addEpi16(VecI x, VecI y) { return vaddq_s16(x, y); }
   inline VecI addEpi32(VecI x, VecI y) {
