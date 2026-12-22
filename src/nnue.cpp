@@ -10,14 +10,18 @@
 
 #if defined(__APPLE__)
 // Mach-O section syntax; the upstream INCBIN Apple branch emits invalid directives.
+#define TRITIUM_INCBIN_STR1(x) #x
+#define TRITIUM_INCBIN_STR(x) TRITIUM_INCBIN_STR1(x)
 extern const unsigned char gEmbeddedNNUEData[];
 __asm__(
   ".section __DATA,__const\n"
   ".globl _gEmbeddedNNUEData\n"
   ".p2align 6\n"
   "_gEmbeddedNNUEData:\n"
-  ".incbin \"EvalFile\"\n"
+  ".incbin \"" TRITIUM_INCBIN_STR(EvalFile) "\"\n"
 );
+#undef TRITIUM_INCBIN_STR
+#undef TRITIUM_INCBIN_STR1
 #else
 INCBIN(EmbeddedNNUE, EvalFile);
 #endif

@@ -65,7 +65,7 @@ jobs:
             ! -name subsystem_checks.cpp ! -name calibration.cpp)
           CFLAGS="-O1 -Isrc/fathom/src -include stdint.h -include stdbool.h -include stddef.h -include assert.h"
           clang $CFLAGS -c src/fathom/src/tbprobe.c -o "$RUNNER_TEMP/tbprobe.o"
-          clang++ -std=c++17 -O1 -Isrc -Isrc/fathom/src -DEvalFile='"net89perm.bin"' \
+          clang++ -std=c++17 -O1 -Isrc -Isrc/fathom/src -DEvalFile=net89perm.bin \
             -Imobile/engine-core -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp mobile/engine-core/tritium_mobile.cpp \
             $CORE "$RUNNER_TEMP/tbprobe.o"
           "$RUNNER_TEMP/core_smoke"
