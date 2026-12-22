@@ -17,7 +17,8 @@ function readJson(req, limit = 1024 * 1024) {
 }
 function bearer(req) { const h = req.headers.authorization || ''; return h.startsWith('Bearer ') ? h.slice(7) : ''; }
 
-export function createMobileApiServer(coordinator) {
+export function createMobileApiServer(coordinator, { rateLimitPerMinute = 60, now = () => Date.now() } = {}) {
+  const buckets = new Map();
   return http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
@@ -27,6 +28,13 @@ export function createMobileApiServer(coordinator) {
       }
       const token = bearer(req);
       if (!token) return sendJson(res, 401, { error: 'missing bearer token' });
+      const cutoff = now() - 60000;
+      const recent = (buckets.get(token) || []).filter(t => t > cutoff);
+      if (recent.length >= rateLimitPerMinute) {
+        res.setHeader('retry-after', '60');
+        return sendJson(res, 429, { error: 'rate limited' });
+      }
+      recent.push(now()); buckets.set(token, recent);
       if (req.method === 'GET' && url.pathname === '/api/fusion/v1/tasks/next') {
         const task = coordinator.leaseNext(token);
         if (!task) { res.writeHead(204); return res.end(); }
@@ -49,8 +57,8 @@ export function createMobileApiServer(coordinator) {
   });
 }
 
-export async function listenMobileApi(coordinator, port = 0, host = '127.0.0.1') {
-  const server = createMobileApiServer(coordinator);
+export async function listenMobileApi(coordinator, port = 0, host = '127.0.0.1', options = {}) {
+  const server = createMobileApiServer(coordinator, options);
   await new Promise((resolve, reject) => { server.once('error', reject); server.listen(port, host, resolve); });
   const actual = server.address().port;
   return { server, port: actual, url: `http://${host}:${actual}` };

@@ -102,3 +102,20 @@ test('HTTP lease response is Ed25519-signed and verifies with the coordinator pu
     assert.equal(verifyMobileTask(tampered, publicKey).ok, false);
   } finally { await new Promise(resolve => server.close(resolve)); rmSync(root, { recursive: true, force: true }); }
 });
+
+test('local mobile HTTP API rate-limits a worker with 429 and Retry-After', async () => {
+  const coordinator = new MemoryMobileCoordinator();
+  let clock = 1000000;
+  const { server, url } = await listenMobileApi(coordinator, 0, '127.0.0.1', { rateLimitPerMinute: 1, now: () => clock });
+  try {
+    let r = await fetch(url + '/api/fusion/v1/workers/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(registration),
+    });
+    const reg = await r.json(); coordinator.enqueue(task);
+    r = await fetch(url + '/api/fusion/v1/tasks/next', { headers: { Authorization: `Bearer ${reg.workerToken}` } });
+    assert.equal(r.status, 200);
+    r = await fetch(url + '/api/fusion/v1/tasks/next', { headers: { Authorization: `Bearer ${reg.workerToken}` } });
+    assert.equal(r.status, 429);
+    assert.equal(r.headers.get('retry-after'), '60');
+  } finally { await new Promise(resolve => server.close(resolve)); }
+});
