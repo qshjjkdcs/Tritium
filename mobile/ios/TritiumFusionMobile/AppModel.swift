@@ -3,18 +3,34 @@ import Combine
 
 @MainActor
 final class AppModel: ObservableObject {
-    @Published var consentGranted = false
+    @Published var consentGranted = false { didSet { persist() } }
     @Published var isRunning = false
-    @Published var profile: ContributionProfile = .eco
-    @Published var wifiOnly = true
-    @Published var cellularAllowed = false
-    @Published var chargeOnly = false
+    @Published var profile: ContributionProfile = .eco { didSet { persist() } }
+    @Published var wifiOnly = true { didSet { persist() } }
+    @Published var cellularAllowed = false { didSet { persist() } }
+    @Published var chargeOnly = false { didSet { persist() } }
     @Published var statusText = "Not contributing"
     @Published var lastEvaluation: Int32?
     @Published var lastEvaluatedCount = 0
     @Published var lastTaskError: String?
 
     static let sampleFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+    private let settingsStore: VolunteerSettingsStore
+
+    init(settingsStore: VolunteerSettingsStore = VolunteerSettingsStore()) {
+        self.settingsStore = settingsStore
+        let saved = settingsStore.load()
+        self.consentGranted = saved.consentGranted
+        self.profile = saved.profile
+        self.wifiOnly = saved.wifiOnly
+        self.cellularAllowed = saved.cellularAllowed
+        self.chargeOnly = saved.chargeOnly
+    }
+
+    private func persist() {
+        settingsStore.save(VolunteerSettings(consentGranted: consentGranted, profile: profile,
+            wifiOnly: wifiOnly, cellularAllowed: cellularAllowed, chargeOnly: chargeOnly))
+    }
 
     func start() {
         guard consentGranted else { return }

@@ -1,6 +1,6 @@
 import Foundation
 
-enum ContributionProfile: String, CaseIterable, Identifiable {
+enum ContributionProfile: String, CaseIterable, Identifiable, Codable {
     case eco, balanced, custom
     var id: String { rawValue }
     var title: String {
