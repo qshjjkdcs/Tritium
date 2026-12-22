@@ -1,10 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DurableMobileCoordinator } from '../tools/fusion_mobile_store.mjs';
+import { verifyMobileTask } from '../tools/fusion_mobile_signing.mjs';
 
 const nowMs = Date.parse('2026-12-22T00:00:00Z');
 const registration = {
@@ -67,4 +68,17 @@ test('durable coordinator rejects tampered result bytes and does not store them'
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('durable coordinator signs leases with configured Ed25519 task key', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fusion-mobile-store-'));
+  try {
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const c = new DurableMobileCoordinator({ rootDir: root, now: () => nowMs, taskSigningKey: privateKey });
+    const reg = c.register(registration); c.enqueue(task);
+    const lease = c.leaseNext(reg.workerToken);
+    assert.equal(verifyMobileTask(lease, publicKey).ok, true);
+    lease.limits.maxPositions = 2;
+    assert.equal(verifyMobileTask(lease, publicKey).ok, false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });

@@ -4,14 +4,15 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
 import { join } from 'node:path';
 import { validateMobileRegistration, validateMobileTask, validateMobileResult } from './fusion_mobile_protocol.mjs';
+import { signMobileTask } from './fusion_mobile_signing.mjs';
 
 function sha256(bytes) { return createHash('sha256').update(bytes).digest('hex'); }
 
 export class DurableMobileCoordinator {
-  constructor({ rootDir, now = () => Date.now() } = {}) {
+  constructor({ rootDir, now = () => Date.now(), taskSigningKey = null } = {}) {
     if (!rootDir) throw new Error('rootDir required');
     this.rootDir = rootDir; this.objectsDir = join(rootDir, 'objects'); this.stateFile = join(rootDir, 'state.json');
-    this.now = now; mkdirSync(this.objectsDir, { recursive: true });
+    this.now = now; this.taskSigningKey = taskSigningKey; mkdirSync(this.objectsDir, { recursive: true });
     this.state = this.load();
   }
   load() {
@@ -41,10 +42,11 @@ export class DurableMobileCoordinator {
     const workerId = this.state.tokens[token]; if (!workerId) throw new Error('unauthorized worker');
     for (const entry of Object.values(this.state.tasks)) {
       if (entry.state !== 'pending') continue;
-      const lease = structuredClone(entry.task);
+      let lease = structuredClone(entry.task);
       lease.leaseId = 'l-' + randomUUID(); lease.nonce = randomBytes(16).toString('base64url');
       lease.issuedAt = new Date(this.now()).toISOString(); lease.expiresAt = new Date(this.now() + 3600000).toISOString();
       lease.signature = 'REFERENCE-NOT-PRODUCTION-SIGNATURE';
+      if (this.taskSigningKey) lease = signMobileTask(lease, this.taskSigningKey);
       const v = validateMobileTask(lease); if (!v.ok) throw new Error('lease invalid: ' + v.errors.join(','));
       entry.state = 'leased'; entry.lease = lease; entry.workerId = workerId; this.save(); return lease;
     }
