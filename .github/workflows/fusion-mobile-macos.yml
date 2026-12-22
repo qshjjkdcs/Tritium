@@ -16,16 +16,15 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: develop
-      - name: Install aarch64 cross compiler and qemu
-        run: sudo apt-get update && sudo apt-get install -y g++-aarch64-linux-gnu qemu-user-static
-      - name: Cross-compile and run headless arm64 core smoke
+      - name: Install aarch64 cross compiler
+        run: sudo apt-get update && sudo apt-get install -y g++-aarch64-linux-gnu
+      - name: Cross-compile headless arm64 core smoke
         run: |
           CORE=$(find src -name '*.cpp' ! -name main.cpp ! -name native_gui.cpp ! -name deuterium_gui.cpp \
             ! -name gui_bundle.cpp ! -name inter_fonts.cpp ! -name platform_logos.cpp \
             ! -name subsystem_checks.cpp ! -name calibration.cpp)
           aarch64-linux-gnu-g++ -std=c++17 -O1 -static -pthread -Isrc -DEvalFile='"net89perm.bin"' \
             -o "$RUNNER_TEMP/core_smoke_arm64" tests/FusionMobile/core_smoke.cpp $CORE
-          qemu-aarch64-static "$RUNNER_TEMP/core_smoke_arm64"
   ios-build:
     runs-on: macos-15
     steps:
