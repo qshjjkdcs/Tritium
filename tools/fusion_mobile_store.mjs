@@ -1,0 +1,73 @@
+// Durable REFERENCE coordinator for the draft Fusion Mobile protocol.
+// Not a production server: placeholder signatures, local JSON state and local files.
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
+import { mkdirSync, existsSync, readFileSync, writeFileSync, renameSync } from 'node:fs';
+import { join } from 'node:path';
+import { validateMobileRegistration, validateMobileTask, validateMobileResult } from './fusion_mobile_protocol.mjs';
+
+function sha256(bytes) { return createHash('sha256').update(bytes).digest('hex'); }
+
+export class DurableMobileCoordinator {
+  constructor({ rootDir, now = () => Date.now() } = {}) {
+    if (!rootDir) throw new Error('rootDir required');
+    this.rootDir = rootDir; this.objectsDir = join(rootDir, 'objects'); this.stateFile = join(rootDir, 'state.json');
+    this.now = now; mkdirSync(this.objectsDir, { recursive: true });
+    this.state = this.load();
+  }
+  load() {
+    if (!existsSync(this.stateFile)) return { schema: 'fusion.mobile.store.v1', workers: {}, tokens: {}, tasks: {} };
+    const s = JSON.parse(readFileSync(this.stateFile, 'utf8'));
+    if (s.schema !== 'fusion.mobile.store.v1' || !s.workers || !s.tokens || !s.tasks) throw new Error('invalid store state');
+    return s;
+  }
+  save() {
+    const tmp = this.stateFile + '.tmp';
+    writeFileSync(tmp, JSON.stringify(this.state));
+    renameSync(tmp, this.stateFile);
+  }
+  register(registration) {
+    const v = validateMobileRegistration(registration); if (!v.ok) throw new Error('invalid registration: ' + v.errors.join(','));
+    const workerId = 'w-' + randomUUID(); const workerToken = randomBytes(24).toString('base64url');
+    this.state.workers[workerId] = { registration }; this.state.tokens[workerToken] = workerId; this.save();
+    return { workerId, workerToken };
+  }
+  enqueue(task) {
+    const v = validateMobileTask(task); if (!v.ok) throw new Error('invalid task: ' + v.errors.join(','));
+    if (this.state.tasks[task.taskId]) throw new Error('duplicate taskId');
+    this.state.tasks[task.taskId] = { task: structuredClone(task), state: 'pending' }; this.save();
+    return task.taskId;
+  }
+  leaseNext(token) {
+    const workerId = this.state.tokens[token]; if (!workerId) throw new Error('unauthorized worker');
+    for (const entry of Object.values(this.state.tasks)) {
+      if (entry.state !== 'pending') continue;
+      const lease = structuredClone(entry.task);
+      lease.leaseId = 'l-' + randomUUID(); lease.nonce = randomBytes(16).toString('base64url');
+      lease.issuedAt = new Date(this.now()).toISOString(); lease.expiresAt = new Date(this.now() + 3600000).toISOString();
+      lease.signature = 'REFERENCE-NOT-PRODUCTION-SIGNATURE';
+      const v = validateMobileTask(lease); if (!v.ok) throw new Error('lease invalid: ' + v.errors.join(','));
+      entry.state = 'leased'; entry.lease = lease; entry.workerId = workerId; this.save(); return lease;
+    }
+    return null;
+  }
+  putResultObject(resultBytes, expectedSha, expectedBytes) {
+    const data = Buffer.from(resultBytes);
+    if (data.length !== expectedBytes || sha256(data) !== expectedSha) throw new Error('result object integrity mismatch');
+    const target = join(this.objectsDir, expectedSha);
+    if (!existsSync(target)) writeFileSync(target, data);
+    return target;
+  }
+  submitResult(token, result, resultBytes) {
+    const workerId = this.state.tokens[token]; if (!workerId) throw new Error('unauthorized worker');
+    const v = validateMobileResult(result); if (!v.ok) throw new Error('invalid result: ' + v.errors.join(','));
+    const entry = this.state.tasks[result.taskId]; if (!entry || !entry.lease) throw new Error('unknown task/lease');
+    if (entry.workerId !== workerId || result.workerId !== workerId) throw new Error('worker mismatch');
+    if (result.leaseId !== entry.lease.leaseId || result.nonce !== entry.lease.nonce) throw new Error('lease/nonce mismatch');
+    if (entry.state === 'submitted') return { duplicate: true, acceptedForValidation: false, reason: 'duplicate-replay' };
+    if (entry.state !== 'leased') throw new Error('task is not leased');
+    if (this.now() > Date.parse(entry.lease.expiresAt)) { entry.state = 'expired'; this.save(); throw new Error('lease expired'); }
+    if (result.status === 'ok' && resultBytes !== undefined) this.putResultObject(resultBytes, result.resultSha256, result.resultBytes);
+    entry.state = 'submitted'; entry.result = structuredClone(result); this.save();
+    return { duplicate: false, acceptedForValidation: true };
+  }
+}

@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { mkdtempSync, readFileSync, existsSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { DurableMobileCoordinator } from '../tools/fusion_mobile_store.mjs';
+
+const nowMs = Date.parse('2026-12-22T00:00:00Z');
+const registration = {
+  schema: 'fusion.mobile.worker.v1', deviceKey: 'pk', appVersion: '0.1.0', platform: 'ios',
+  capabilities: ['position-eval'], profiles: ['eco'], consent: { compute: true, network: true },
+};
+const task = {
+  schema: 'fusion.mobile.task.v1', taskId: 'task-1', kind: 'position-eval', protocolVersion: 'fusion-mobile-v1',
+  model: { sha256: 'a'.repeat(64), url: 'https://example.org/model.bin', bytes: 30905920 },
+  payload: { url: 'https://example.org/task.json', sha256: 'b'.repeat(64), bytes: 10 },
+  leaseId: 'dummy', nonce: 'dummy', issuedAt: '2026-01-01T00:00:00Z', expiresAt: '2026-02-01T00:00:00Z',
+  limits: { maxPositions: 1, maxSeconds: 10, maxMemoryBytes: 100 }, signature: 'dummy',
+};
+
+test('durable coordinator persists state and result objects across restart', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fusion-mobile-store-'));
+  try {
+    const c = new DurableMobileCoordinator({ rootDir: root, now: () => nowMs });
+    const reg = c.register(registration);
+    c.enqueue(task);
+    const lease = c.leaseNext(reg.workerToken);
+    assert.ok(lease);
+    const payload = Buffer.from('result-bytes-for-content-address');
+    const hash = createHash('sha256').update(payload).digest('hex');
+    const res = {
+      schema: 'fusion.mobile.result.v1', taskId: 'task-1', leaseId: lease.leaseId,
+      workerId: reg.workerId, nonce: lease.nonce, status: 'ok', resultSha256: hash,
+      resultBytes: payload.length, startedAt: new Date(nowMs).toISOString(),
+      finishedAt: new Date(nowMs + 1000).toISOString(), metrics: { positions: 1, seconds: 1 },
+    };
+    assert.equal(c.submitResult(reg.workerToken, res, payload).acceptedForValidation, true);
+    assert.deepEqual(readFileSync(join(root, 'objects', hash)), payload);
+    assert.ok(existsSync(join(root, 'state.json')));
+
+    const restarted = new DurableMobileCoordinator({ rootDir: root, now: () => nowMs });
+    assert.equal(restarted.submitResult(reg.workerToken, res, payload).duplicate, true);
+    assert.equal(restarted.leaseNext(reg.workerToken), null);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('durable coordinator rejects tampered result bytes and does not store them', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fusion-mobile-store-'));
+  try {
+    const c = new DurableMobileCoordinator({ rootDir: root, now: () => nowMs });
+    const reg = c.register(registration); c.enqueue(task);
+    const lease = c.leaseNext(reg.workerToken);
+    const payload = Buffer.from('good');
+    const res = {
+      schema: 'fusion.mobile.result.v1', taskId: 'task-1', leaseId: lease.leaseId,
+      workerId: reg.workerId, nonce: lease.nonce, status: 'ok',
+      resultSha256: createHash('sha256').update(payload).digest('hex'), resultBytes: payload.length,
+      startedAt: new Date(nowMs).toISOString(), finishedAt: new Date(nowMs + 1).toISOString(),
+      metrics: { positions: 1, seconds: 1 },
+    };
+    assert.throws(() => c.submitResult(reg.workerToken, res, Buffer.from('evil')), /integrity mismatch/);
+    assert.equal(existsSync(join(root, 'objects', res.resultSha256)), false);
+    assert.equal(c.submitResult(reg.workerToken, res, payload).acceptedForValidation, true);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
