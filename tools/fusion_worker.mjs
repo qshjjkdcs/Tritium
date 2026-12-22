@@ -248,6 +248,14 @@ async function runParent() {
   mkdirSync(dir, { recursive: true });
   mkdirSync(stateDir, { recursive: true });
   mkdirSync(cycleDir, { recursive: true });
+  const scheduledStartMs = Number(arg('start-at-ms', '0'));
+  if (Number.isFinite(scheduledStartMs) && scheduledStartMs > Date.now()) {
+    writeJsonAtomic(statusPath, { schema: 'fusion-worker-status-v2', state: 'scheduled', phase: 'scheduled',
+      scheduledFor: new Date(scheduledStartMs).toISOString(),
+      message: 'Waiting for scheduled training start. Closing Fusion does not cancel this worker.',
+      at: new Date().toISOString(), lanes });
+    while (Date.now() < scheduledStartMs) await sleep(Math.min(30000, Math.max(50, scheduledStartMs - Date.now())));
+  }
   let registry;
   try { registry = ensureRegistry(stateDir, baseNet); }
   catch (e) { writeJsonAtomic(statusPath, { schema: 'fusion-worker-status-v2', state: 'error', job: 'fusion-scheduler', message: String(e.message || e), at: new Date().toISOString() }); console.error(e); process.exit(1); }

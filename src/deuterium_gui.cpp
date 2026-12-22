@@ -945,6 +945,15 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     }
     if((fusGpu || cpuEdition) && !pyPath.empty()) cmd+=L" --python \""+pyPath+L"\"";
 
+    // Optional persisted start time (epoch milliseconds) written by fusion_schedule.mjs.
+    {
+      std::ifstream sf(dir/L"fusion-schedule.txt");
+      std::string scheduleLine;
+      if(std::getline(sf,scheduleLine)) {
+        try { const long long at=std::stoll(scheduleLine); if(at>0) cmd+=L" --start-at-ms "+std::to_wstring(at); } catch(...) {}
+      }
+    }
+
     // Persisted training-target selection from the main Attach table.
     {
       std::ifstream tf(dir/L"fusion-train-targets.txt");
