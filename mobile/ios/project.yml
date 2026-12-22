@@ -74,6 +74,7 @@ targets:
       - path: TritiumFusionMobileTests
       - path: TritiumFusionMobile/TritiumEngine.swift
       - path: TritiumFusionMobile/Engine/PositionEvalRunner.swift
+      - path: TritiumFusionMobile/Engine/SessionState.swift
       - path: TritiumFusionMobile/AppModel.swift
       - path: TritiumFusionMobile/Models/ContributionProfile.swift
     dependencies:
