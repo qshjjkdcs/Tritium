@@ -19,7 +19,7 @@ mkdirSync(out, { recursive: true });
 
 const modules = new Set();
 const entries = [
-  'tools/fusion_worker.mjs', 'tools/fusion_control.mjs', 'tools/fusion_cycle.mjs', 'tools/fusion_validate.mjs',
+  'tools/fusion_worker.mjs', 'tools/fusion_cycle.mjs', 'tools/fusion_validate.mjs',
   'tools/fusion_label_search.mjs', 'tools/fusion_registry.mjs', 'tools/selftrain.mjs',
   'tools/fusion_sync.mjs', 'tools/fusion_meta_pipeline.mjs'
 ];
@@ -63,7 +63,7 @@ cpSync(join(root, 'tools', 'node_modules', 'chess.js'), join(out, 'tools', 'node
 // All four entry points dispatch by filename. Package a single build of the
 // core so a stale sibling cannot silently select a different search version.
 const core = resolve(arg('core', join(root, 'Tritium.exe')));
-for (const name of ['Fusion.exe', 'Fusion-Ada.exe', 'Fusion-Blackwell.exe', 'Tritium.exe'])
+for (const name of ['Fusion.exe', 'Fusion-CPU.exe', 'Fusion-Ada.exe', 'Fusion-Blackwell.exe', 'Tritium.exe'])
   copyFileSync(core, join(out, name));
 copy('net89perm.bin');
 if (!existsSync(nodeExe)) throw new Error('node.exe not found: ' + nodeExe);

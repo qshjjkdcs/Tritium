@@ -908,15 +908,16 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     const auto bundledNode=dir/L"node.exe";
     const wstring nodeCmd=GetFileAttributesW(bundledNode.c_str())!=INVALID_FILE_ATTRIBUTES
       ?L"\""+bundledNode.wstring()+L"\"" : L"node";
+    wstring exeName=std::filesystem::path(exe).filename().wstring();
+    for(auto& ch:exeName) ch=wchar_t(std::towlower(ch));
+    const bool cpuEdition=exeName.find(L"cpu")!=wstring::npos;
+    if(cpuEdition) fusGpu=0;
     wstring cmd=nodeCmd+L" \""+script.wstring()+L"\""+fusionBudgetArgs()
       +L" --engine \""+engine.wstring()+L"\" --dir \""+(dir/L"fusion-runs").wstring()
       +L"\" --status \""+(dir/L"fusion-status.json").wstring()+L"\" --lanes 12";
-    {
-      wstring exeName=std::filesystem::path(exe).filename().wstring();
-      for(auto& ch:exeName) ch=wchar_t(std::towlower(ch));
-      if(exeName.find(L"ada")!=wstring::npos) cmd+=L" --edition ada";
-      else if(exeName.find(L"blackwell")!=wstring::npos) cmd+=L" --edition blackwell";
-    }
+    if(cpuEdition) cmd+=L" --cpu-train 1";
+    if(exeName.find(L"ada")!=wstring::npos) cmd+=L" --edition ada";
+    else if(exeName.find(L"blackwell")!=wstring::npos) cmd+=L" --edition blackwell";
     wstring pyPath;
     wchar_t pyenv[1024];
     DWORD len=GetEnvironmentVariableW(L"FUSION_PYTHON",pyenv,1024);
@@ -942,7 +943,7 @@ struct BudgetTrack { int action=0,left=0,right=0; };
         CloseHandle(fh);
       }
     }
-    if(fusGpu && !pyPath.empty()) cmd+=L" --python \""+pyPath+L"\"";
+    if((fusGpu || cpuEdition) && !pyPath.empty()) cmd+=L" --python \""+pyPath+L"\"";
 
     // Persisted training-target selection from the main Attach table.
     {

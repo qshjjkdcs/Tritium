@@ -81,7 +81,8 @@ if (!localEngines.length) {
   console.error('fusion_worker: no local engine or sub-engine executable found; trainer not started');
   process.exit(0);
 }
-const gpuCycleOn = arg('gpu-cycle', '1') !== '0' && !!python && targetSet.has('tritium');
+const cpuTraining = arg('cpu-train', '0') === '1';
+const gpuCycleOn = (arg('gpu-cycle', '1') !== '0' || cpuTraining) && !!python && targetSet.has('tritium');
 const baseNet = resolve(arg('base-net', join(scriptDir, '..', 'net89perm.bin')));
 const stateDir = resolve(arg('state-dir', join(dir, 'nnue')));
 const cycleDir = resolve(arg('cycle-dir', join(dir, 'gpu-cycle')));
@@ -275,7 +276,7 @@ async function runParent() {
   const gpuSamples = { sum: 0, count: 0, max: 0, vramMax: 0 };
   let jobCpuPrev = null, jobCpuUtilPct = null;
   const jobCpuSamples = { max: 0 };
-  let gpuUnavailable = arg('gpu-probe', '1') === '0';
+  let gpuUnavailable = arg('gpu-probe', '1') === '0' || cpuTraining;
   let gpuSample = { gpuName: null, gpuUtilPct: null, vramUsedMiB: null, vramTotalMiB: null };
   let gpuProbe;
   function cpuTimes() {
@@ -367,7 +368,7 @@ async function runParent() {
     startedAt: new Date(start).toISOString(), lanes,
     cycles, games: initialGames, positions: initialPositions, gamesThisRun: 0,
     jobs: { tritium: { state: 'starting' }, deuterium: { state: 'not-configured' }, xenon: { state: 'not-configured' } },
-    backend: gpuCycleOn ? 'starting' : 'tritium-selfplay-only',
+    backend: gpuCycleOn ? (cpuTraining ? 'cpu-training' : 'starting') : 'tritium-selfplay-only',
     gpuCycle: gpuCycleOn ? 'idle' : 'disabled', gpuLoss: lastSavedTrain?.trainLoss ?? null,
     python: python || null, engine, dir, stateDir, activeNet,
     cpuCap: jobcap, gpuBudgetPct: gpuBudget, gpuBudgetEnforced: false,
@@ -379,7 +380,8 @@ async function runParent() {
     dataset: lastSavedCycle?.counts || { labelledRows: 0, trainRows: 0, valRows: 0, testRows: 0 },
     lastCheckpoint: lastSavedTrain?.checkpoint || null,
     trainingMethods: lastSavedCycle?.methods || null,
-    note: gpuCycleOn ? null : (python ? 'GPU cycle disabled' : 'python not configured; self-play data generation only'),
+    note: gpuCycleOn ? (cpuTraining ? 'CPU training selected (no dGPU)' : null)
+      : (python ? 'GPU cycle disabled' : 'python not configured; self-play data generation only'),
   };
   const telemetry = {
     cpuUtilPct: null, ramUsedPct: null, ramUsedMiB: null, ramTotalMiB: null, workerRssMiB: null,
@@ -543,7 +545,7 @@ async function runParent() {
       '--depth', String(cycleDepth), '--epochs', String(meta.epochs), '--lr', String(meta.lr), '--label-limit', String(labelLimit),
       '--train-seed', String(trainSeed), '--seed', String(matchSeed), '--val-games', String(valGames),
       '--val-movetime', String(valMovetime), '--val-max-plies', String(valMaxPlies), '--status', livePath,
-      '--device', arg('device', 'auto'), '--cuda-graph', arg('cuda-graph', gpuBudget >= 90 ? '1' : '0')];
+      '--device', arg('device', cpuTraining ? 'cpu' : 'auto'), '--cuda-graph', arg('cuda-graph', gpuBudget >= 90 ? '1' : '0')];
     if (arg('vram-fraction', '')) args.push('--vram-fraction', arg('vram-fraction', ''));
     publish({ phase: 'gpu-cycle', gpuCycle: 'running', cycle: { stage: 'starting', runs: runs.map(r => r.rel) },
       jobs: { ...statusData.jobs, tritium: { state: 'gpu-cycle', stage: 'starting', pendingRuns: runs.length } } });
