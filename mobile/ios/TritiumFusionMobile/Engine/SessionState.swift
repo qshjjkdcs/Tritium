@@ -36,7 +36,7 @@ enum MobileSessionError: Error, Equatable {
 
 func reduceMobileSession(_ state: MobileSessionState, _ event: MobileSessionEvent) throws -> MobileSessionTransition {
     switch (state.phase, event) {
-    case (.idle, .arm):
+    case (.idle, .arm), (.paused, .arm):
         return MobileSessionTransition(state: MobileSessionState(phase: .scheduled), effects: [.scheduleBackgroundTask])
     case (.scheduled, .begin), (.paused, .begin):
         return MobileSessionTransition(state: MobileSessionState(phase: .running), effects: [.startOrResumeWork])
