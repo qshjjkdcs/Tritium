@@ -26,7 +26,7 @@ jobs:
             ! -name gui_bundle.cpp ! -name inter_fonts.cpp ! -name platform_logos.cpp \
             ! -name subsystem_checks.cpp ! -name calibration.cpp)
           aarch64-linux-gnu-g++ -std=c++17 -O1 -static -pthread -Isrc -DEvalFile='"net89perm.bin"' \
-            -Isrc/fathom/src -o "$RUNNER_TEMP/core_smoke_arm64" tests/FusionMobile/core_smoke.cpp \
+            -Isrc/fathom/src -include stdint.h -o "$RUNNER_TEMP/core_smoke_arm64" tests/FusionMobile/core_smoke.cpp \
             $CORE $(find src/fathom/src -name '*.c')
   ios-build:
     runs-on: macos-15
@@ -58,6 +58,6 @@ jobs:
             ! -name gui_bundle.cpp ! -name inter_fonts.cpp ! -name platform_logos.cpp \
             ! -name subsystem_checks.cpp ! -name calibration.cpp)
           clang++ -std=c++17 -O1 -Isrc -Isrc/fathom/src -DEvalFile='"net89perm.bin"' \
-            -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp \
+            -include stdint.h -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp \
             $CORE $(find src/fathom/src -name '*.c')
           "$RUNNER_TEMP/core_smoke"
