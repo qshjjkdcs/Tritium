@@ -51,6 +51,36 @@ const targetList = [...new Set(String(arg('targets', 'tritium,deuterium,xenon'))
 if (!targetList.length) targetList.push('tritium');
 const targetSet = new Set(targetList);
 const selectedTargets = targetList.join(',');
+const localEngineBaseNames = new Set([
+  'tritium', 'deuterium', 'xenon', 'fusion', 'fusion-blackwell', 'fusion-ada',
+  'protium', 'helium', 'beryllium', 'boron', 'argon',
+]);
+function findLocalEngines() {
+  const found = new Set();
+  for (const d of new Set([dirname(engine), scriptDir, join(scriptDir, '..')])) {
+    try {
+      for (const name of readdirSync(d)) {
+        const base = name.toLowerCase().replace(/\.exe$/, '').replace(/-\d+(?:\.\d+)*$/, '');
+        if (localEngineBaseNames.has(base) && existsSync(join(d, name))) found.add(join(d, name));
+      }
+    } catch { /* unreadable directory is simply not a provider */ }
+  }
+  return [...found];
+}
+const localEngines = findLocalEngines();
+if (!localEngines.length) {
+  try {
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(statusPath, JSON.stringify({
+      schema: 'fusion-worker-status-v2', state: 'idle', job: 'fusion-scheduler',
+      phase: 'waiting-for-engine',
+      message: 'No local engine or sub-engine executable found; trainer not started.',
+      at: new Date().toISOString(),
+    }, null, 2) + '\n');
+  } catch {}
+  console.error('fusion_worker: no local engine or sub-engine executable found; trainer not started');
+  process.exit(0);
+}
 const gpuCycleOn = arg('gpu-cycle', '1') !== '0' && !!python && targetSet.has('tritium');
 const baseNet = resolve(arg('base-net', join(scriptDir, '..', 'net89perm.bin')));
 const stateDir = resolve(arg('state-dir', join(dir, 'nnue')));
