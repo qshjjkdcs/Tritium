@@ -119,3 +119,45 @@ test('local mobile HTTP API rate-limits a worker with 429 and Retry-After', asyn
     assert.equal(r.headers.get('retry-after'), '60');
   } finally { await new Promise(resolve => server.close(resolve)); }
 });
+
+test('admin HTTP API enqueues a task and records persisted accept review after worker submission', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'fusion-mobile-api-'));
+  const coordinator = new DurableMobileCoordinator({ rootDir: root });
+  const { server, url } = await listenMobileApi(coordinator, 0, '127.0.0.1', { adminToken: 'admin-secret' });
+  try {
+    let r = await fetch(url + '/api/fusion/v1/workers/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(registration),
+    });
+    const reg = await r.json();
+    r = await fetch(url + '/api/fusion/v1/admin/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${reg.workerToken}` },
+      body: JSON.stringify(task),
+    });
+    assert.equal(r.status, 401);
+    r = await fetch(url + '/api/fusion/v1/admin/tasks', {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer admin-secret' },
+      body: JSON.stringify(task),
+    });
+    assert.equal(r.status, 201); assert.equal((await r.json()).taskId, task.taskId);
+    r = await fetch(url + '/api/fusion/v1/tasks/next', { headers: { Authorization: `Bearer ${reg.workerToken}` } });
+    const lease = await r.json();
+    const bytes = Buffer.from('admin-lifecycle');
+    const result = {
+      schema: 'fusion.mobile.result.v1', taskId: lease.taskId, leaseId: lease.leaseId,
+      workerId: reg.workerId, nonce: lease.nonce, status: 'ok',
+      resultSha256: createHash('sha256').update(bytes).digest('hex'), resultBytes: bytes.length,
+      startedAt: new Date().toISOString(), finishedAt: new Date().toISOString(), metrics: { positions: 1, seconds: 1 },
+    };
+    r = await fetch(url + `/api/fusion/v1/tasks/${lease.taskId}/result`, {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: `Bearer ${reg.workerToken}` },
+      body: JSON.stringify({ result, resultBytesBase64: bytes.toString('base64') }),
+    });
+    assert.equal(r.status, 200);
+    r = await fetch(url + `/api/fusion/v1/admin/tasks/${lease.taskId}/review`, {
+      method: 'POST', headers: { 'content-type': 'application/json', Authorization: 'Bearer admin-secret' },
+      body: JSON.stringify({ decision: 'accepted', reason: 'test' }),
+    });
+    assert.equal(r.status, 200); assert.equal((await r.json()).decision, 'accepted');
+    assert.equal(coordinator.state.tasks[task.taskId].state, 'accepted');
+  } finally { await new Promise(resolve => server.close(resolve)); rmSync(root, { recursive: true, force: true }); }
+});

@@ -17,7 +17,7 @@ function readJson(req, limit = 1024 * 1024) {
 }
 function bearer(req) { const h = req.headers.authorization || ''; return h.startsWith('Bearer ') ? h.slice(7) : ''; }
 
-export function createMobileApiServer(coordinator, { rateLimitPerMinute = 60, now = () => Date.now() } = {}) {
+export function createMobileApiServer(coordinator, { rateLimitPerMinute = 60, now = () => Date.now(), adminToken = '' } = {}) {
   const buckets = new Map();
   return http.createServer(async (req, res) => {
     try {
@@ -28,6 +28,19 @@ export function createMobileApiServer(coordinator, { rateLimitPerMinute = 60, no
       }
       const token = bearer(req);
       if (!token) return sendJson(res, 401, { error: 'missing bearer token' });
+      if (url.pathname.startsWith('/api/fusion/v1/admin/')) {
+        if (!adminToken || token !== adminToken) return sendJson(res, 401, { error: 'admin authorization required' });
+        if (req.method === 'POST' && url.pathname === '/api/fusion/v1/admin/tasks') {
+          const taskId = coordinator.enqueue(await readJson(req));
+          return sendJson(res, 201, { taskId });
+        }
+        const review = url.pathname.match(/^\/api\/fusion\/v1\/admin\/tasks\/([^/]+)\/review$/);
+        if (req.method === 'POST' && review) {
+          const body = await readJson(req);
+          return sendJson(res, 200, coordinator.reviewResult(decodeURIComponent(review[1]), body.decision, body.reason));
+        }
+        return sendJson(res, 404, { error: 'not found' });
+      }
       const cutoff = now() - 60000;
       const recent = (buckets.get(token) || []).filter(t => t > cutoff);
       if (recent.length >= rateLimitPerMinute) {
