@@ -8,7 +8,10 @@ struct TritiumFusionMobileApp: App {
         WindowGroup {
             TabView {
                 HomeView().environmentObject(model).tabItem { Label("Home", systemImage: "house") }
+                ContributionStatisticsView().tabItem { Label("Contribution", systemImage: "chart.bar") }
+                GlobalProgressView().tabItem { Label("Progress", systemImage: "globe") }
                 SettingsView().environmentObject(model).tabItem { Label("Settings", systemImage: "gearshape") }
+                AboutView().tabItem { Label("About", systemImage: "info.circle") }
             }
         }
     }
