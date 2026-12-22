@@ -15,7 +15,7 @@ test('thermal, low power, memory, network and battery protections suspend work',
   assert.equal(mobileResourceDecision('eco', { ...good, lowPowerMode: true }, ok).reason, 'low-power-mode');
   assert.equal(mobileResourceDecision('eco', { ...good, memoryPressure: 'critical' }, ok).reason, 'memory-critical');
   assert.equal(mobileResourceDecision('eco', { ...good, batteryLevelPct: 5 }, ok).reason, 'battery-low');
-  assert.equal(mobileResourceDecision('eco', { ...good, network: 'cellular' }, ok).reason, 'cellular-disabled');
+  assert.equal(mobileResourceDecision('eco', { ...good, network: 'cellular' }, { ...ok, wifiOnly: false }).reason, 'cellular-disabled');
   assert.equal(mobileResourceDecision('eco', { ...good, network: 'none' }, ok).reason, 'no-network');
 });
 test('charge-only requires charging and custom session is clamped', () => {
