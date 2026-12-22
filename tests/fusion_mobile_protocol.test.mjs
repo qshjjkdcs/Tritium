@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { validateMobileTask, validateMobileResult, validateMobileRegistration } from '../tools/fusion_mobile_protocol.mjs';
+import { validateMobileTask, validateMobileResult, validateMobileRegistration, validateMobileWork } from '../tools/fusion_mobile_protocol.mjs';
 
 const task = () => ({
   schema: 'fusion.mobile.task.v1', taskId: '018f-uuid', kind: 'selfplay', protocolVersion: 'fusion-mobile-v1',
@@ -33,4 +33,13 @@ test('worker registration restricts profiles and capabilities', () => {
   assert.equal(validateMobileRegistration(r).ok, true);
   assert.equal(validateMobileRegistration({ ...r, profiles: ['performance'] }).ok, false);
   assert.equal(validateMobileRegistration({ ...r, capabilities: ['run-shell'] }).ok, false);
+});
+
+test('mobile work definitions are data-only and bounded', () => {
+  assert.equal(validateMobileWork('selfplay', { schema: 'fusion.mobile.selfplay.v1', games: 4, maxPlies: 100, movetimeMs: 50, seed: 1 }).ok, true);
+  assert.equal(validateMobileWork('selfplay', { schema: 'fusion.mobile.selfplay.v1', games: 1000, maxPlies: 10000, movetimeMs: 1, seed: 1 }).ok, false);
+  assert.equal(validateMobileWork('position-eval', { schema: 'fusion.mobile.positions.v1', positions: ['rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1'], depth: 6 }).ok, true);
+  assert.equal(validateMobileWork('position-eval', { schema: 'fusion.mobile.positions.v1', positions: ['not a fen'], depth: 6 }).ok, false);
+  assert.equal(validateMobileWork('engine-match', { schema: 'fusion.mobile.match.v1', games: 8, maxPlies: 100, movetimeMs: 20, openingFens: [] }).ok, true);
+  assert.equal(validateMobileWork('run-shell', {}).ok, false);
 });

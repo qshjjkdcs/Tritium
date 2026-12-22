@@ -4,6 +4,34 @@
 export const MOBILE_TASK_KINDS = ['selfplay', 'position-eval', 'engine-match', 'search-test', 'opening-analysis', 'tactical-analysis'];
 export const hex64 = /^[a-f0-9]{64}$/;
 
+export function validateMobileWork(kind, w) {
+  const e = [];
+  if (!w || typeof w !== 'object') return { ok: false, errors: ['work definition not an object'] };
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  if (kind === 'selfplay') {
+    if (w.schema !== 'fusion.mobile.selfplay.v1') e.push('selfplay schema');
+    if (!int(w.games, 1, 16)) e.push('games 1..16');
+    if (!int(w.maxPlies, 1, 300)) e.push('maxPlies 1..300');
+    if (!int(w.movetimeMs, 10, 2000)) e.push('movetimeMs 10..2000');
+    if (!Number.isSafeInteger(w.seed)) e.push('seed');
+  } else if (kind === 'position-eval') {
+    if (w.schema !== 'fusion.mobile.positions.v1') e.push('positions schema');
+    if (!Array.isArray(w.positions) || w.positions.length < 1 || w.positions.length > 200) e.push('positions 1..200');
+    else if (w.positions.some(p => typeof p !== 'string' || p.length > 120 || p.split(/\s+/).length < 4 || !p.includes('/'))) e.push('invalid FEN');
+    if (!int(w.depth, 1, 20)) e.push('depth 1..20');
+  } else if (kind === 'engine-match') {
+    if (w.schema !== 'fusion.mobile.match.v1') e.push('match schema');
+    if (!int(w.games, 1, 64)) e.push('games 1..64');
+    if (!int(w.maxPlies, 1, 300)) e.push('maxPlies 1..300');
+    if (!int(w.movetimeMs, 10, 2000)) e.push('movetimeMs 10..2000');
+    if (w.openingFens !== undefined && (!Array.isArray(w.openingFens) || w.openingFens.length > 64 ||
+        w.openingFens.some(p => typeof p !== 'string' || p.length > 120 || !p.includes('/')))) e.push('openingFens');
+  } else {
+    e.push('no mobile-safe work validator for kind ' + kind);
+  }
+  return { ok: e.length === 0, errors: e };
+}
+
 export function validateMobileTask(t) {
   const e = [];
   if (!t || typeof t !== 'object') return { ok: false, errors: ['not an object'] };
