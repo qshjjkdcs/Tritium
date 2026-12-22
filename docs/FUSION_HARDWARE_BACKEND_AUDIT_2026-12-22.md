@@ -9,6 +9,10 @@ Owner objective: maximize useful training progress per unit of compute/energy/ba
   CUDA device properties/memory/compute capability, XPU/MPS availability and usable backends.
   Tested here: Windows AMD64, 24 logical CPU cores, AVX512, Python 3.12.14, torch
   2.11.0+cu128, RTX 5060 Laptop 8150.6 MiB, CC 12.0.
+- Measured one-epoch trainer throughput (same objective/data/net): 200 rows CPU
+  0.1918 s / 1042.8 rows/s, CUDA 0.3092 s / 646.8 rows/s (tiny batch: CPU competitive);
+  16,000 rows CPU 4.8068 s / 3328.6 rows/s, CUDA 0.4976 s / 32156.8 rows/s (~9.7x).
+  Auto prefers CUDA when available, but backend ranking must consider actual batch size.
 - `tools/fusion_torch_train.py --device {auto,cuda,rocm,xpu,mps,cpu}`:
   auto tries CUDA/ROCm (PyTorch `cuda` API), Intel XPU, Apple MPS, then CPU;
   explicit unavailable device returns error. Device name is reported for each backend.
