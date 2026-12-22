@@ -8,6 +8,7 @@
 #include "tt.h"
 #include "uci.h"
 #include "zobrist.h"
+#include "tritium_mobile.h"
 #include <cstring>
 #include <iostream>
 
@@ -64,35 +65,18 @@ static void runSimdSelfTests() {
 #endif
 
 int main() {
-  Zobrist::init();
-  Bitboards::init();
-  positionInit();
-  Cuckoo::init();
-  Search::init();
-  UCI::init();
-  Threads::setThreadCount(1);
-  TT::resize(16);
-  NNUE::loadWeights();
+  if (!tritium_mobile_init()) return 1;
 #if defined(__aarch64__)
   runSimdSelfTests();
 #endif
+  const char* fen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
   Position pos;
-  if (!tryLoadFen(pos, "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1")) return 2;
+  if (!tryLoadFen(pos, fen)) return 2;
   std::cout << "FusionMobile core smoke: FEN ok, key=" << pos.key << "\n";
-  NNUE::Accumulator acc;
-  acc.refresh(pos, WHITE);
-  acc.refresh(pos, BLACK);
-  std::cout << "staticEval=" << NNUE::evaluate(pos, acc) << "\n";
-  Search::Settings settings;
-  settings.position = pos;
-  settings.depth = 4;
-  settings.startTime = timeMillis();
-  Move best = 0;
-  settings.selectedMove = &best;
-  TT::nextSearch();
-  Threads::startSearch(settings);
-  Threads::waitForSearch();
-  std::cout << "depth4 best=" << best << " nodes=" << settings.nodes
-            << " totalNodes=" << Threads::totalNodes() << "\n";
+  std::cout << "staticEval=" << tritium_mobile_evaluate_fen(fen) << "\n";
+  uint64_t nodes = 0;
+  int32_t best = 0;
+  if (!tritium_mobile_search_fen(fen, 4, &nodes, &best)) return 3;
+  std::cout << "depth4 best=" << best << " nodes=" << nodes << "\n";
   return 0;
 }
