@@ -26,11 +26,10 @@ jobs:
             ! -name gui_bundle.cpp ! -name inter_fonts.cpp ! -name platform_logos.cpp \
             ! -name subsystem_checks.cpp ! -name calibration.cpp)
           CFLAGS="-std=c11 -O1 -Isrc/fathom/src -include stdint.h -include stdbool.h -include stddef.h -include assert.h"
-          aarch64-linux-gnu-gcc $CFLAGS -c src/fathom/src/tbchess.c -o "$RUNNER_TEMP/tbchess.o"
           aarch64-linux-gnu-gcc $CFLAGS -c src/fathom/src/tbprobe.c -o "$RUNNER_TEMP/tbprobe.o"
           aarch64-linux-gnu-g++ -std=c++17 -O1 -static -pthread -Isrc -DEvalFile='"net89perm.bin"' \
             -Isrc/fathom/src -o "$RUNNER_TEMP/core_smoke_arm64" tests/FusionMobile/core_smoke.cpp \
-            $CORE "$RUNNER_TEMP/tbchess.o" "$RUNNER_TEMP/tbprobe.o"
+            $CORE "$RUNNER_TEMP/tbprobe.o"
   ios-build:
     runs-on: macos-15
     steps:
@@ -61,9 +60,8 @@ jobs:
             ! -name gui_bundle.cpp ! -name inter_fonts.cpp ! -name platform_logos.cpp \
             ! -name subsystem_checks.cpp ! -name calibration.cpp)
           CFLAGS="-O1 -Isrc/fathom/src -include stdint.h -include stdbool.h -include stddef.h -include assert.h"
-          clang $CFLAGS -c src/fathom/src/tbchess.c -o "$RUNNER_TEMP/tbchess.o"
           clang $CFLAGS -c src/fathom/src/tbprobe.c -o "$RUNNER_TEMP/tbprobe.o"
           clang++ -std=c++17 -O1 -Isrc -Isrc/fathom/src -DEvalFile='"net89perm.bin"' \
             -o "$RUNNER_TEMP/core_smoke" tests/FusionMobile/core_smoke.cpp \
-            $CORE "$RUNNER_TEMP/tbchess.o" "$RUNNER_TEMP/tbprobe.o"
+            $CORE "$RUNNER_TEMP/tbprobe.o"
           "$RUNNER_TEMP/core_smoke"
