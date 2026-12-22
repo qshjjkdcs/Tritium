@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
+import { createHash, generateKeyPairSync } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MemoryMobileCoordinator } from '../tools/fusion_mobile_coordinator.mjs';
 import { DurableMobileCoordinator } from '../tools/fusion_mobile_store.mjs';
+import { verifyMobileTask } from '../tools/fusion_mobile_signing.mjs';
 import { listenMobileApi } from '../tools/fusion_mobile_api.mjs';
 
 const registration = {
@@ -81,5 +82,23 @@ test('local mobile HTTP API rejects tampered result object and taskId mismatch',
       body: JSON.stringify({ result: { ...result, taskId: 'wrong' }, resultBytesBase64: bytes.toString('base64') }),
     });
     assert.equal(r.status, 400);
+  } finally { await new Promise(resolve => server.close(resolve)); rmSync(root, { recursive: true, force: true }); }
+});
+
+test('HTTP lease response is Ed25519-signed and verifies with the coordinator public key', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'fusion-mobile-api-'));
+  const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+  const coordinator = new DurableMobileCoordinator({ rootDir: root, taskSigningKey: privateKey });
+  const { server, url } = await listenMobileApi(coordinator);
+  try {
+    let r = await fetch(url + '/api/fusion/v1/workers/register', {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(registration),
+    });
+    const reg = await r.json(); coordinator.enqueue(task);
+    r = await fetch(url + '/api/fusion/v1/tasks/next', { headers: { Authorization: `Bearer ${reg.workerToken}` } });
+    const lease = await r.json();
+    assert.equal(verifyMobileTask(lease, publicKey).ok, true);
+    const tampered = { ...lease, limits: { ...lease.limits, maxPositions: lease.limits.maxPositions + 1 } };
+    assert.equal(verifyMobileTask(tampered, publicKey).ok, false);
   } finally { await new Promise(resolve => server.close(resolve)); rmSync(root, { recursive: true, force: true }); }
 });
