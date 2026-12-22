@@ -4,10 +4,56 @@ options:
   deploymentTarget:
     iOS: "16.0"
 targets:
+  TritiumCore:
+    type: library.static
+    platform: iOS
+    sources:
+      - path: ../../src/bitboard.cpp
+      - path: ../../src/checked_position.cpp
+      - path: ../../src/cuckoo.cpp
+      - path: ../../src/engine_settings.cpp
+      - path: ../../src/evaluate.cpp
+      - path: ../../src/evaluator.cpp
+      - path: ../../src/game_record.cpp
+      - path: ../../src/humanlike.cpp
+      - path: ../../src/movegen.cpp
+      - path: ../../src/movepick.cpp
+      - path: ../../src/move_prior.cpp
+      - path: ../../src/nnue.cpp
+      - path: ../../src/opponent.cpp
+      - path: ../../src/position.cpp
+      - path: ../../src/prediction.cpp
+      - path: ../../src/probe.cpp
+      - path: ../../src/search.cpp
+      - path: ../../src/strategy.cpp
+      - path: ../../src/threads.cpp
+      - path: ../../src/timeman.cpp
+      - path: ../../src/tt.cpp
+      - path: ../../src/tuning.cpp
+      - path: ../../src/uci.cpp
+      - path: ../../src/ucioption.cpp
+      - path: ../../src/wdl_adapter.cpp
+      - path: ../../src/weakness.cpp
+      - path: ../../src/weakness_analysis.cpp
+      - path: ../../src/zobrist.cpp
+      - path: ../../src/fathom/src/tbprobe.c
+      - path: ../engine-core/tritium_mobile.cpp
+    settings:
+      base:
+        PRODUCT_NAME: TritiumCore
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/../../src $(SRCROOT)/../../src/fathom/src $(SRCROOT)/../engine-core"
+        CLANG_CXX_LANGUAGE_STANDARD: c++17
+        CLANG_C_LANGUAGE_STANDARD: gnu11
+        GCC_PREPROCESSOR_DEFINITIONS:
+          - "$(inherited)"
+          - "NDEBUG=1"
+          - 'EvalFile="$(SRCROOT)/../../net89perm.bin"'
   TritiumFusionMobile:
     type: application
     platform: iOS
     sources: [TritiumFusionMobile]
+    dependencies:
+      - target: TritiumCore
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: org.tritium.fusionmobile
@@ -16,3 +62,6 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: Tritium Fusion
+        SWIFT_OBJC_BRIDGING_HEADER: TritiumFusionMobile/TritiumFusionMobile-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/../engine-core"
+        OTHER_LDFLAGS: "$(inherited) -lc++"
