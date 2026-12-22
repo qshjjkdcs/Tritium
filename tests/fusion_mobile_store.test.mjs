@@ -101,3 +101,29 @@ test('expired durable lease is reclaimed and reissued; old nonce no longer valid
     assert.equal(c.state.tasks[task.taskId].attempts, 1);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('submitted result review persists accepted/rejected decisions and subsequent replay is duplicate', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fusion-mobile-store-'));
+  try {
+    const c = new DurableMobileCoordinator({ rootDir: root, now: () => nowMs });
+    const reg = c.register(registration); c.enqueue(task);
+    const lease = c.leaseNext(reg.workerToken);
+    const payload = Buffer.from('review-me');
+    const res = {
+      schema: 'fusion.mobile.result.v1', taskId: 'task-1', leaseId: lease.leaseId,
+      workerId: reg.workerId, nonce: lease.nonce, status: 'ok',
+      resultSha256: createHash('sha256').update(payload).digest('hex'), resultBytes: payload.length,
+      startedAt: new Date(nowMs).toISOString(), finishedAt: new Date(nowMs + 1).toISOString(),
+      metrics: { positions: 1, seconds: 1 },
+    };
+    assert.equal(c.submitResult(reg.workerToken, res, payload).acceptedForValidation, true);
+    assert.throws(() => c.reviewResult('task-1', 'maybe'), /decision/);
+    c.reviewResult('task-1', 'rejected', 'validation-failed');
+    assert.equal(c.state.tasks['task-1'].state, 'rejected');
+    const restarted = new DurableMobileCoordinator({ rootDir: root, now: () => nowMs });
+    assert.equal(restarted.state.tasks['task-1'].state, 'rejected');
+    assert.equal(restarted.state.tasks['task-1'].review.reason, 'validation-failed');
+    assert.equal(restarted.submitResult(reg.workerToken, res, payload).duplicate, true);
+    assert.throws(() => restarted.reviewResult('task-1', 'accepted'), /not awaiting review/);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

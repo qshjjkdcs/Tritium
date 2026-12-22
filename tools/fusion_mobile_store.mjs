@@ -78,7 +78,8 @@ export class DurableMobileCoordinator {
     const entry = this.state.tasks[result.taskId]; if (!entry || !entry.lease) throw new Error('unknown task/lease');
     if (entry.workerId !== workerId || result.workerId !== workerId) throw new Error('worker mismatch');
     if (result.leaseId !== entry.lease.leaseId || result.nonce !== entry.lease.nonce) throw new Error('lease/nonce mismatch');
-    if (entry.state === 'submitted') return { duplicate: true, acceptedForValidation: false, reason: 'duplicate-replay' };
+    if (entry.state === 'submitted' || entry.state === 'accepted' || entry.state === 'rejected')
+      return { duplicate: true, acceptedForValidation: false, reason: 'duplicate-replay' };
     if (entry.state !== 'leased') throw new Error('task is not leased');
     if (this.now() > Date.parse(entry.lease.expiresAt)) {
       entry.state = 'pending'; entry.attempts = (entry.attempts || 0) + 1;
@@ -87,5 +88,13 @@ export class DurableMobileCoordinator {
     if (result.status === 'ok' && resultBytes !== undefined) this.putResultObject(resultBytes, result.resultSha256, result.resultBytes);
     entry.state = 'submitted'; entry.result = structuredClone(result); this.save();
     return { duplicate: false, acceptedForValidation: true };
+  }
+  reviewResult(taskId, decision, reason = '') {
+    if (!['accepted', 'rejected'].includes(decision)) throw new Error('decision must be accepted or rejected');
+    const entry = this.state.tasks[taskId]; if (!entry) throw new Error('unknown task');
+    if (entry.state !== 'submitted') throw new Error('result is not awaiting review: ' + entry.state);
+    entry.state = decision; entry.review = { decision, reason: String(reason), at: new Date(this.now()).toISOString() };
+    this.save();
+    return { taskId, decision, reason: entry.review.reason };
   }
 }
