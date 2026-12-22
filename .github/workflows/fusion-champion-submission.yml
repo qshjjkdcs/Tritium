@@ -23,6 +23,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install Fusion tool dependencies
+        run: npm ci --prefix tools --ignore-scripts
       - name: Download latest published Tritium engine
         shell: pwsh
         env:
