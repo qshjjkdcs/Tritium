@@ -82,3 +82,22 @@ test('durable coordinator signs leases with configured Ed25519 task key', () => 
     assert.equal(verifyMobileTask(lease, publicKey).ok, false);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
+
+test('expired durable lease is reclaimed and reissued; old nonce no longer valid', () => {
+  const root = mkdtempSync(join(tmpdir(), 'fusion-mobile-store-'));
+  try {
+    let clock = nowMs;
+    const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+    const c = new DurableMobileCoordinator({ rootDir: root, now: () => clock, taskSigningKey: privateKey });
+    const reg = c.register(registration); c.enqueue(task);
+    const first = c.leaseNext(reg.workerToken);
+    clock += 3600001;
+    assert.equal(c.reclaimExpiredLeases(), 1);
+    const second = c.leaseNext(reg.workerToken);
+    assert.ok(second);
+    assert.notEqual(second.leaseId, first.leaseId);
+    assert.notEqual(second.nonce, first.nonce);
+    assert.equal(verifyMobileTask(second, publicKey).ok, true);
+    assert.equal(c.state.tasks[task.taskId].attempts, 1);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

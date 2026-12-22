@@ -38,8 +38,21 @@ export class DurableMobileCoordinator {
     this.state.tasks[task.taskId] = { task: structuredClone(task), state: 'pending' }; this.save();
     return task.taskId;
   }
+  reclaimExpiredLeases() {
+    let reclaimed = 0;
+    for (const entry of Object.values(this.state.tasks)) {
+      if (entry.state !== 'leased' || !entry.lease) continue;
+      if (this.now() > Date.parse(entry.lease.expiresAt)) {
+        entry.state = 'pending'; entry.attempts = (entry.attempts || 0) + 1;
+        delete entry.lease; delete entry.workerId; reclaimed++;
+      }
+    }
+    if (reclaimed) this.save();
+    return reclaimed;
+  }
   leaseNext(token) {
     const workerId = this.state.tokens[token]; if (!workerId) throw new Error('unauthorized worker');
+    this.reclaimExpiredLeases();
     for (const entry of Object.values(this.state.tasks)) {
       if (entry.state !== 'pending') continue;
       let lease = structuredClone(entry.task);
@@ -67,7 +80,10 @@ export class DurableMobileCoordinator {
     if (result.leaseId !== entry.lease.leaseId || result.nonce !== entry.lease.nonce) throw new Error('lease/nonce mismatch');
     if (entry.state === 'submitted') return { duplicate: true, acceptedForValidation: false, reason: 'duplicate-replay' };
     if (entry.state !== 'leased') throw new Error('task is not leased');
-    if (this.now() > Date.parse(entry.lease.expiresAt)) { entry.state = 'expired'; this.save(); throw new Error('lease expired'); }
+    if (this.now() > Date.parse(entry.lease.expiresAt)) {
+      entry.state = 'pending'; entry.attempts = (entry.attempts || 0) + 1;
+      delete entry.lease; delete entry.workerId; this.save(); throw new Error('lease expired');
+    }
     if (result.status === 'ok' && resultBytes !== undefined) this.putResultObject(resultBytes, result.resultSha256, result.resultBytes);
     entry.state = 'submitted'; entry.result = structuredClone(result); this.save();
     return { duplicate: false, acceptedForValidation: true };
