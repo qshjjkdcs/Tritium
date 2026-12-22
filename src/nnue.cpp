@@ -8,7 +8,19 @@
 #include <fstream>
 #include <vector>
 
+#if defined(__APPLE__)
+// Mach-O section syntax; the upstream INCBIN Apple branch emits invalid directives.
+extern const unsigned char gEmbeddedNNUEData[];
+__asm__(
+  ".section __DATA,__const\n"
+  ".globl _gEmbeddedNNUEData\n"
+  ".p2align 6\n"
+  "_gEmbeddedNNUEData:\n"
+  ".incbin \"EvalFile\"\n"
+);
+#else
 INCBIN(EmbeddedNNUE, EvalFile);
+#endif
 
 #define AsVecI(x) *(VecI*)(&x)
 #define AsVecF(x) *(VecF*)(&x)
