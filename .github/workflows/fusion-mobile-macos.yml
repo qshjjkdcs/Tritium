@@ -30,6 +30,10 @@ jobs:
           aarch64-linux-gnu-g++ -std=c++17 -O1 -static -pthread -Isrc -DEvalFile='"net89perm.bin"' \
             -Isrc/fathom/src -o "$RUNNER_TEMP/core_smoke_arm64" tests/FusionMobile/core_smoke.cpp \
             $CORE "$RUNNER_TEMP/tbprobe.o"
+      - name: Install qemu user emulator
+        run: sudo apt-get update && sudo apt-get install -y qemu-user
+      - name: Run headless arm64 core smoke under qemu
+        run: qemu-aarch64 "$RUNNER_TEMP/core_smoke_arm64"
   ios-build:
     runs-on: macos-15
     steps:
