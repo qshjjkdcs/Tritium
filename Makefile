@@ -17,7 +17,7 @@ MSSSE3  = $(MSSE2) -mssse3
 MAVX2   = $(MSSSE3) -msse4.1 -mbmi -mfma -mavx2
 MAVX512 = $(MAVX2) -mavx512f -mavx512bw
 
-FILES = $(filter-out src/gui_bundle.cpp,$(wildcard src/*.cpp)) src/fathom/src/tbprobe.c
+FILES = $(filter-out src/gui_bundle.cpp,$(wildcard src/*.cpp)) src/fathom/src/tbprobe.c $(wildcard third_party/miniz/*.cpp)
 
 OBJS = $(FILES:.cpp=.o)
 OBJS := $(OBJS:.c=.o)

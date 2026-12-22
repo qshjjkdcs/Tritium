@@ -22,6 +22,7 @@
 #include "home_wave.h"
 #include "plugin_faces.h"
 #include "calibration.h"
+#include "../third_party/miniz/miniz.h"
 
 namespace {
 using std::wstring;
@@ -851,19 +852,41 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     if(!loaded || !size) return false;
     const void* data=LockResource(loaded);
     if(!data) return false;
-    const auto zip=dir/L"fusion-bundle.tmp.zip";
-    HANDLE file=CreateFileW(zip.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
-    if(file==INVALID_HANDLE_VALUE) return false;
-    DWORD written=0; bool ok=WriteFile(file,data,size,&written,nullptr)&&written==size;
-    CloseHandle(file);
-    if(!ok){DeleteFileW(zip.c_str());return false;}
-    wchar_t sys[MAX_PATH]; UINT n=GetSystemDirectoryW(sys,MAX_PATH);
-    std::wstring tarExe=(n?std::wstring(sys,n):std::wstring(L"C:\\Windows\\System32"))+L"\\tar.exe";
-    std::wstring cmd=L"\""+tarExe+L"\" -xf \""+zip.wstring()+L"\" -C \""+dir.wstring()+L"\"";
-    STARTUPINFOW si{sizeof(si)}; PROCESS_INFORMATION pi{};
-    ok=CreateProcessW(nullptr,cmd.data(),nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi)!=0;
-    if(ok){WaitForSingleObject(pi.hProcess,60000); DWORD code=1; GetExitCodeProcess(pi.hProcess,&code); CloseHandle(pi.hThread); CloseHandle(pi.hProcess); ok=(code==0);}
-    DeleteFileW(zip.c_str());
+    mz_zip_archive zip{};
+    if(!mz_zip_reader_init_mem(&zip,data,size,0)) return false;
+    bool ok=true;
+    for(mz_uint i=0;i<mz_zip_reader_get_num_files(&zip)&&ok;i++){
+      mz_zip_archive_file_stat st{};
+      if(!mz_zip_reader_file_stat(&zip,i,&st)){ok=false;break;}
+      std::string name(st.m_filename);
+      for(char& c:name) if(c=='\\') c='/';
+      if(name.empty()||name[0]=='/'||name.find(':')!=std::string::npos){ok=false;break;}
+      std::filesystem::path out=dir;
+      bool bad=false;
+      size_t start=0;
+      while(start<=name.size()){
+        size_t slash=name.find('/',start);
+        std::string part=name.substr(start,slash==std::string::npos?std::string::npos:slash-start);
+        if(part==".."){bad=true;break;}
+        if(!part.empty()&&part!=".") out/=(wstring(part.begin(),part.end()));
+        if(slash==std::string::npos) break;
+        start=slash+1;
+      }
+      if(bad){ok=false;break;}
+      std::error_code ec;
+      if(st.m_is_directory||(!name.empty()&&name.back()=='/')){std::filesystem::create_directories(out,ec);if(ec){ok=false;break;}continue;}
+      std::filesystem::create_directories(out.parent_path(),ec);
+      if(ec){ok=false;break;}
+      size_t outSize=0;
+      void* buf=mz_zip_reader_extract_to_heap(&zip,i,&outSize,0);
+      if(!buf||outSize!=st.m_uncomp_size){if(buf)std::free(buf);ok=false;break;}
+      HANDLE f=CreateFileW(out.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+      if(f==INVALID_HANDLE_VALUE){std::free(buf);ok=false;break;}
+      DWORD written=0;
+      ok=(outSize==0||WriteFile(f,buf,DWORD(outSize),&written,nullptr)&&written==DWORD(outSize));
+      CloseHandle(f);std::free(buf);
+    }
+    mz_zip_reader_end(&zip);
     return ok;
   }
   static void provisionFusionWorker(const std::filesystem::path& exe, const std::filesystem::path& dir) {
