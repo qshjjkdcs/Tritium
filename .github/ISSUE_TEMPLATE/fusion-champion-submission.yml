@@ -1,0 +1,34 @@
+name: Fusion champion submission
+description: Submit a locally validated Tritium candidate for independent validation and shared publication.
+title: "[Fusion champion] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Use this form after Fusion validates a candidate against the current champion.
+        Upload the candidate .bin somewhere public on github.com (for example a GitHub Gist or release asset) and paste its direct HTTPS URL and SHA-256 below.
+        The workflow builds Linux Tritium, runs the unchanged 32-game paired gate against net89perm.bin, and only publishes an accepted candidate to the shared tritium namespace.
+        Do not include personal data.
+  - type: input
+    id: candidate_url
+    attributes:
+      label: Candidate URL
+      description: Direct HTTPS download URL hosted on github.com/githubusercontent.com
+      placeholder: https://github.com/.../candidate.bin
+    validations:
+      required: true
+  - type: input
+    id: candidate_sha
+    attributes:
+      label: Candidate SHA-256
+      description: Lowercase 64-character SHA-256 of the candidate .bin
+      placeholder: 0123456789abcdef...
+    validations:
+      required: true
+  - type: input
+    id: local_result
+    attributes:
+      label: Local Fusion gate result (optional)
+      description: Elo, CI, wins/draws/losses from your local validation
+    validations:
+      required: false
