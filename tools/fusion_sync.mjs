@@ -212,8 +212,8 @@ async function pull(p, token) {
   return record;
 }
 
-async function status() {
-  const rel = await findRelease(null, false);
+async function status(token) {
+  const rel = await findRelease(token, false);
   for (const p of pipelines) {
     const a = localArtifact(p); const lsha = a ? sha256(readFileSync(a.file)) : null;
     const rsha = (await readManifest(rel, p))?.sha256;
@@ -222,10 +222,10 @@ async function status() {
 }
 
 (async () => {
-  const token = mode === 'push' ? getToken() : null;
+  const token = (mode === 'push' || mode === 'status' || mode === 'pull') ? getToken() : null;
   for (const p of pipelines) {
     if (mode === 'push') await push(p, token);
     else if (mode === 'pull') await pull(p, token);
   }
-  if (mode === 'status') await status();
+  if (mode === 'status') await status(token);
 })().catch(e => { console.error('fusion_sync: ' + (e && e.message || e)); process.exit(1); });
