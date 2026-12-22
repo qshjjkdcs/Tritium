@@ -35,7 +35,7 @@ jobs:
       - name: Run headless arm64 core smoke under qemu
         run: qemu-aarch64 "$RUNNER_TEMP/core_smoke_arm64"
   ios-build:
-    runs-on: macos-latest
+    runs-on: macos-14
     steps:
       - uses: actions/checkout@v4
         with:
