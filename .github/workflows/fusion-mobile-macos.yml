@@ -52,6 +52,12 @@ jobs:
       - name: Build for iOS Simulator (unsigned)
         working-directory: mobile/ios
         run: xcodebuild -project TritiumFusionMobile.xcodeproj -scheme TritiumFusionMobile -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+      - name: Run iOS Simulator engine tests
+        working-directory: mobile/ios
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c 'import json,sys; d=json.load(sys.stdin)["devices"]; print(next(x["udid"] for v in d.values() for x in v if x.get("isAvailable") and x["name"].startswith("iPhone")))')
+          echo "Using simulator $UDID"
+          xcodebuild -project TritiumFusionMobile.xcodeproj -scheme TritiumFusionMobile -configuration Debug -destination "platform=iOS Simulator,id=$UDID" CODE_SIGNING_ALLOWED=NO test
       - name: Run Swift resource-policy tests
         run: |
           xcrun swiftc mobile/ios/TritiumFusionMobile/Models/ContributionProfile.swift \
