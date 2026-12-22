@@ -1,0 +1,32 @@
+name: Fusion champion submission
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: fusion-champion-submission-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  validate-submission:
+    if: startsWith(github.event.issue.title, '[Fusion champion]')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build Linux Tritium for validation
+        run: make -j2 nopgo build=avx2
+      - name: Validate submitted candidate and publish if it passes the gate
+        env:
+          ISSUE_BODY: ${{ github.event.issue.body }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+          FUSION_SUBMIT_ENGINE: ./Tritium
+        run: node tools/fusion_submit_champion.mjs

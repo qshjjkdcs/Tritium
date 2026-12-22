@@ -30,12 +30,24 @@ release executable.
 - Live check on 2026-12-22: shared Tritium `b7aba5233904` equals `net89perm.bin`;
   the script reports "up to date".
 
+### Non-writer submission path (implemented; workflow untested on GitHub Actions)
+
+- `.github/ISSUE_TEMPLATE/fusion-champion-submission.yml` + issue title
+  `[Fusion champion]`: contributor posts the candidate HTTPS GitHub URL and its
+  SHA-256.
+- `.github/workflows/fusion-champion-submission.yml` builds Linux Tritium, then
+  `tools/fusion_submit_champion.mjs` downloads/SHA-checks the candidate, runs the
+  unchanged 32-game gate against `net89perm.bin`, and publishes an accepted
+  champion to `fusion-sync`; it comments the result on the issue.
+- Local end-to-end test: submitting the current shared champion URL correctly
+  returned "rejected: identical-to-champion". The GitHub Actions run itself has
+  not yet been exercised from this session.
+
 ### Still missing for a fully automatic project-wide contribution
 
-- A non-maintainer without GitHub write credentials still cannot publish to the
-  `fusion-sync` prerelease; a contributor currently needs write access or a
-  maintainer to publish. A submission bot/workflow for non-writers is not
-  implemented.
+- The issue workflow is the non-writer path, but it relies on GitHub Actions
+  permissions (`contents: write`, `issues: write`) being available for the
+  repository and has not yet been run there.
 - The adoption workflow commits `net89perm.bin` to the repository default; a new
   public release still needs to be built/published to give download users the new
   net (the workflow does not bump version or publish releases).
