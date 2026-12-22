@@ -207,7 +207,10 @@ try {
     '--amp', ampArg, '--errors-out', errorsPath];
   if (arg('cuda-graph', '0') === '1') args.push('--cuda-graph');
   if (arg('vram-fraction', '')) args.push('--vram-fraction', arg('vram-fraction', ''));
-  if (existsSync(ckpt)) args.push('--resume');
+  // Each candidate starts from the active champion. Reusing trainer.pt across
+  // rejected candidates resumed to thousands of epochs and overfit (train
+  // loss ~0.45 vs val loss ~0.94); the trainer now selects its best validation
+  // epoch and early-stops instead.
   const r2 = spawnSync(python, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   process.stdout.write(r2.stdout || ''); if (r2.stderr) process.stderr.write(r2.stderr);
   if (r2.status !== 0) throw new Error('torch trainer exited ' + r2.status + ': ' + (r2.stderr || '').slice(-400));

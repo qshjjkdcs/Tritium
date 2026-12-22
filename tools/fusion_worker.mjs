@@ -61,7 +61,7 @@ const cycleReserveSec = clamp(num('cycle-reserve-sec', 8), 1, 120);
 const labelLimit = Math.trunc(num('label-limit', gpuBudget >= 90 ? 1024 : 192));
 const cycleDepth = Math.trunc(num('depth', 5));
 const cycleEpochs = Math.trunc(num('epochs', 300));
-const cycleLr = num('lr', 0.001);
+const cycleLr = num('lr', 0.0003);
 const trainSeed = Math.trunc(num('train-seed', 20261221));
 const matchSeed = Math.trunc(num('seed', 1));
 const valGames = Math.trunc(num('val-games', 32));
@@ -462,7 +462,11 @@ async function runParent() {
 
   let liveChildren = [];
   const pool = new Map();
-  const control = laneController(os.cpus().length, cpu, Math.min(32, lanes * 2));
+  // With only Tritium selected, let the feedback controller reclaim the CPU
+  // freed by disabled sub-engine targets (up to 32 lanes). When Deuterium or
+  // Xenon also train, retain the prior limit.
+  const subTargets = targetSet.has('deuterium') || targetSet.has('xenon');
+  const control = laneController(os.cpus().length, cpu, subTargets ? Math.min(32, lanes * 2) : 32);
   let laneError;
   function regulate() {
     const now = Date.now();

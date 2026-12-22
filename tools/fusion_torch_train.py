@@ -175,6 +175,11 @@ def main():
     ap.add_argument('--checkpoint-every', type=int, default=1)
     ap.add_argument('--save', default='')
     ap.add_argument('--resume', action='store_true')
+    ap.add_argument('--patience', type=int, default=40)
+    ap.add_argument('--min-delta', type=float, default=0.0001)
+    ap.add_argument('--micro-rows', type=int, default=0,
+                    help='If >0, accumulate the exact full-batch gradient in chunks of this many train rows.')
+    ap.add_argument('--weight-decay', type=float, default=0.0)
     ap.add_argument('--device', default='auto', choices=['auto', 'cuda', 'cpu'])
     ap.add_argument('--seed', type=int, default=20261221)
     ap.add_argument('--eval-weight', type=float, default=1.0)
@@ -210,12 +215,13 @@ def main():
         print('FUSION_ERROR no train rows', file=sys.stderr)
         return 2
     t0 = time.perf_counter()
-    Btrain = encode_batch(tr, dev, weighted=True)
+    useMicro = a.micro_rows > 0 and len(tr) > a.micro_rows
+    Btrain = None if useMicro else encode_batch(tr, dev, weighted=True)
     Bval = encode_batch(val, dev, weighted=False) if val else None
     prepSec = time.perf_counter() - t0
 
     P = {k: nn.Parameter(torch.tensor(np.asarray(v, dtype=np.float32), device=dev)) for k, v in net.items()}
-    opt = torch.optim.SGD(list(P.values()), lr=a.lr)
+    opt = torch.optim.SGD(list(P.values()), lr=a.lr, weight_decay=a.weight_decay)
     startEpoch = 0; history = []
     if a.save and a.resume and Path(a.save).exists():
         ck = torch.load(a.save, map_location=dev, weights_only=False)
@@ -234,6 +240,7 @@ def main():
     amp_ctx = (lambda: torch.autocast(device_type='cuda', dtype=torch.bfloat16)) if amp_on else contextlib.nullcontext
     tTrain = time.perf_counter()
     epochsRun = 0
+    bestVal = None; bestEpoch = None; bestWeights = None; epochsWithoutImprovement = 0
     def step():
         opt.zero_grad(set_to_none=True)
         with amp_ctx():
@@ -248,17 +255,49 @@ def main():
                 val_terms = loss_terms(vout, Bval, a.eval_weight, a.wdl_weight)
         return (*train_terms, *val_terms)
 
+    def step_micro():
+        opt.zero_grad(set_to_none=True)
+        lossSum = 0.0
+        mseWeighted = 0.0
+        wdlWeighted = 0.0
+        haveWdl = False
+        for i in range(0, len(tr), a.micro_rows):
+            Bc = encode_batch(tr[i:i + a.micro_rows], dev, weighted=True)
+            with amp_ctx():
+                out = forward_prepared(P, Bc, dev)
+                train_terms = loss_terms(out, Bc, a.eval_weight, a.wdl_weight)
+            train_terms[0].backward()
+            cw = float(Bc['weights'].sum().item())
+            lossSum += float(train_terms[0].item())
+            mseWeighted += float(train_terms[1].item()) * cw
+            if train_terms[2] is not None:
+                wdlWeighted += float(train_terms[2].item()) * cw
+                haveWdl = True
+            del out, train_terms, Bc
+        opt.step()
+        val_terms = (None, None, None)
+        if Bval is not None:
+            with torch.no_grad():
+                vout = forward_prepared(P, Bval, dev)
+                val_terms = loss_terms(vout, Bval, a.eval_weight, a.wdl_weight)
+        mseTensor = torch.tensor(mseWeighted / weight_sum, device=dev)
+        wdlTensor = torch.tensor(wdlWeighted / weight_sum, device=dev) if haveWdl else None
+        return (torch.tensor(lossSum, device=dev), mseTensor, wdlTensor, *val_terms)
+
     # Shapes, SGD step size and data are fixed for this invocation. The first
     # three real updates warm up the capture stream. Capture records commands
     # without executing them, so epoch four needs exactly one replay too.
-    capture = a.cuda_graph and backend == 'cuda' and a.epochs > 3
+    capture = a.cuda_graph and backend == 'cuda' and a.epochs > 3 and not useMicro
     graph = None
-    weight_sum = max(1.0, float(Btrain['weights'].sum().item()))
+    weight_sum = (max(1.0, float(sum(max(0.0, float(r.get('sampleWeight', 1.0))) for r in tr)))
+                  if useMicro else max(1.0, float(Btrain['weights'].sum().item())))
     if capture:
         stream = torch.cuda.Stream()
         stream.wait_stream(torch.cuda.current_stream())
     for ep in range(a.epochs):
-        if not capture:
+        if useMicro:
+            terms = step_micro()
+        elif not capture:
             terms = step()
         elif ep < 3:
             with torch.cuda.stream(stream):
@@ -282,19 +321,35 @@ def main():
                  'valMse': valMse, 'valWdl': valWdl, 'lr': a.lr,
                  'trainRows': len(tr), 'valRows': len(val), 'elapsedSec': round(time.perf_counter() - tTrain, 4)}
         history.append(entry)
+        if valLoss is not None:
+            if bestVal is None or valLoss < bestVal - a.min_delta:
+                bestVal = valLoss
+                bestEpoch = epochNo
+                bestWeights = {k: P[k].detach().clone() for k in P}
+                epochsWithoutImprovement = 0
+            else:
+                epochsWithoutImprovement += 1
         print('epoch', epochNo, 'loss', f'{entry["trainLoss"]:.8f}', 'mse', f'{entry["trainMse"]:.8f}',
               'wdl', 'n/a' if entry['trainWdl'] is None else f'{entry["trainWdl"]:.6f}',
               'val_loss', 'n/a' if valLoss is None else f'{valLoss:.8f}',
               't', round(time.perf_counter() - tTrain, 3), 's')
+        if a.patience > 0 and epochsWithoutImprovement >= a.patience:
+            print('early stop at epoch', epochNo, 'best epoch', bestEpoch, 'best val_loss', bestVal)
+            break
         if a.save and (epochsRun == a.epochs or epochsRun % max(1, a.checkpoint_every) == 0):
             tmp = str(a.save) + '.tmp'
             torch.save({'schema': 'fusion-torch-checkpoint-v1', 'parentSha256': net_sha, 'weights': {k: P[k].detach().cpu() for k in P},
                         'epoch': epochNo, 'history': history, 'savedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime())}, tmp)
             Path(tmp).replace(a.save)
 
+    # Export the best-validation weights, not whichever weights happened to be
+    # latest when the epoch budget/early-stopping rule stopped training.
+    if bestWeights is not None:
+        for k in P:
+            P[k].data.copy_(bestWeights[k])
     # Per-row absolute errors for the next cycle's hard-example priorities.
     errorsPath = a.errors_out or ''
-    if errorsPath:
+    if errorsPath and not useMicro:
         with torch.no_grad():
             finalOut = forward_prepared(P, Btrain, dev)
             absErr = (finalOut - Btrain['targets']).abs().detach().cpu().tolist()
@@ -311,12 +366,16 @@ def main():
 
     trainSec = max(1e-9, time.perf_counter() - tTrain)
     vram = int(torch.cuda.max_memory_allocated(dev)) if backend == 'cuda' else None
-    weights = Btrain['weights'].detach().cpu().numpy()
+    if useMicro:
+        weights = np.asarray([max(0.0, float(r.get('sampleWeight', 1.0))) for r in tr], dtype=np.float32)
+    else:
+        weights = Btrain['weights'].detach().cpu().numpy()
     metrics = {
         'schema': 'fusion-train-metrics-v2', 'parentSha256': net_sha, 'backend': backend,
         'deviceName': torch.cuda.get_device_name(0) if backend == 'cuda' else 'cpu',
         'rows': len(all_rows), 'trainRows': len(tr), 'valRows': len(val),
         'epochsRequested': a.epochs, 'epochsRun': epochsRun, 'epoch': startEpoch + epochsRun, 'epochsStart': startEpoch,
+        'bestEpoch': bestEpoch, 'bestValLoss': bestVal, 'earlyStopped': epochsRun < a.epochs,
         'lr': a.lr, 'evalWeight': a.eval_weight, 'wdlWeight': a.wdl_weight, 'seed': a.seed,
         'amp': 'bf16' if amp_on else 'off', 'precomputedSparseIndices': True, 'cudaGraph': graph is not None,
         'trainLoss': history[-1]['trainLoss'] if history else None, 'valLoss': history[-1]['valLoss'] if history else None,
@@ -332,8 +391,9 @@ def main():
                               'weightMin': float(weights.min()) if len(weights) else None,
                               'weightMax': float(weights.max()) if len(weights) else None,
                               'weightMean': float(weights.mean()) if len(weights) else None,
-                              'wdlRows': int(Btrain['wdl_valid'].sum().item()),
-                              'featureCount': int(Btrain['featureCount'])},
+                              'wdlRows': (int(Btrain['wdl_valid'].sum().item()) if Btrain is not None else
+                                          sum(1 for r in tr if r.get('target') is not None)),
+                              'featureCount': (int(Btrain['featureCount']) if Btrain is not None else 0)},
     }
     print('rows', len(tr), 'val_rows', len(val), 'total', round(time.perf_counter() - t0, 3), 's')
     print('FUSION_METRICS ' + json.dumps(metrics))
