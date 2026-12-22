@@ -950,7 +950,8 @@ struct BudgetTrack { int action=0,left=0,right=0; };
       std::ifstream sf(dir/L"fusion-schedule.txt");
       std::string scheduleLine;
       if(std::getline(sf,scheduleLine)) {
-        try { const long long at=std::stoll(scheduleLine); if(at>0) cmd+=L" --start-at-ms "+std::to_wstring(at); } catch(...) {}
+        const long long at=std::strtoll(scheduleLine.c_str(),nullptr,10);
+        if(at>0) cmd+=L" --start-at-ms "+std::to_wstring(at);
       }
     }
 
