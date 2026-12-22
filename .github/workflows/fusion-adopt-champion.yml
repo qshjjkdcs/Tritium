@@ -1,0 +1,32 @@
+name: Fusion shared champion adoption
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '41 4 * * *'
+
+permissions:
+  contents: write
+
+jobs:
+  adopt-validated-champion:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Adopt validated shared Tritium champion as default net
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: node tools/fusion_adopt_champion.mjs --write
+      - name: Commit adopted default net (only if changed)
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add net89perm.bin
+          git diff --cached --quiet
+          if ($LASTEXITCODE -eq 0) { Write-Host 'Shared champion already matches net89perm.bin'; exit 0 }
+          git commit -m "chore(fusion): adopt validated shared Tritium champion"
+          git push

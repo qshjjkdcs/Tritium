@@ -18,17 +18,27 @@
 `fusion_sync_regression` passed before and after the v0.1.83 release with the actual
 release executable.
 
+### Automatic adoption of a shared champion into the default net (implemented)
+
+- `tools/fusion_adopt_champion.mjs` reads `manifest-tritium.json` from the public
+  `fusion-sync` release, validates schema/pipeline/tag/asset name/SHA/size,
+  downloads and SHA-verifies the champion, and (with `--write`) atomically
+  replaces `net89perm.bin` only when it differs.
+- `.github/workflows/fusion-adopt-champion.yml` runs this daily and on manual
+  dispatch. If the default changes it commits `net89perm.bin` to the repository,
+  so the next build has the validated shared champion as its default.
+- Live check on 2026-12-22: shared Tritium `b7aba5233904` equals `net89perm.bin`;
+  the script reports "up to date".
+
 ### Still missing for a fully automatic project-wide contribution
 
-- A non-maintainer without GitHub write credentials cannot publish to the
-  `fusion-sync` prerelease. A contributor currently needs write access or a
-  maintainer to publish.
-- The official release default `net89perm.bin` is still a maintainer-selected
-  artifact; a validated shared champion does not automatically become the default
-  for fresh installs.
-- A repository-level bot/workflow to accept submissions via issue/PR, validate
-  them in CI, adopt a champion, and rebuild `net89perm.bin` is not implemented in
-  this session.
+- A non-maintainer without GitHub write credentials still cannot publish to the
+  `fusion-sync` prerelease; a contributor currently needs write access or a
+  maintainer to publish. A submission bot/workflow for non-writers is not
+  implemented.
+- The adoption workflow commits `net89perm.bin` to the repository default; a new
+  public release still needs to be built/published to give download users the new
+  net (the workflow does not bump version or publish releases).
 
 ## Compute reallocation (verified)
 
