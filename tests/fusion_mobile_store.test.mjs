@@ -25,6 +25,7 @@ test('durable coordinator persists state and result objects across restart', () 
   try {
     const c = new DurableMobileCoordinator({ rootDir: root, now: () => nowMs });
     const reg = c.register(registration);
+    assert.equal(readFileSync(join(root, 'state.json'), 'utf8').includes(reg.workerToken), false);
     c.enqueue(task);
     const lease = c.leaseNext(reg.workerToken);
     assert.ok(lease);

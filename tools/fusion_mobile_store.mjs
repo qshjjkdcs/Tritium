@@ -7,6 +7,7 @@ import { validateMobileRegistration, validateMobileTask, validateMobileResult } 
 import { signMobileTask } from './fusion_mobile_signing.mjs';
 
 function sha256(bytes) { return createHash('sha256').update(bytes).digest('hex'); }
+function tokenKey(token) { return sha256(Buffer.from(String(token))); }
 
 export class DurableMobileCoordinator {
   constructor({ rootDir, now = () => Date.now(), taskSigningKey = null } = {}) {
@@ -29,7 +30,7 @@ export class DurableMobileCoordinator {
   register(registration) {
     const v = validateMobileRegistration(registration); if (!v.ok) throw new Error('invalid registration: ' + v.errors.join(','));
     const workerId = 'w-' + randomUUID(); const workerToken = randomBytes(24).toString('base64url');
-    this.state.workers[workerId] = { registration }; this.state.tokens[workerToken] = workerId; this.save();
+    this.state.workers[workerId] = { registration }; this.state.tokens[tokenKey(workerToken)] = workerId; this.save();
     return { workerId, workerToken };
   }
   enqueue(task) {
@@ -51,7 +52,7 @@ export class DurableMobileCoordinator {
     return reclaimed;
   }
   leaseNext(token) {
-    const workerId = this.state.tokens[token]; if (!workerId) throw new Error('unauthorized worker');
+    const workerId = this.state.tokens[tokenKey(token)]; if (!workerId) throw new Error('unauthorized worker');
     this.reclaimExpiredLeases();
     for (const entry of Object.values(this.state.tasks)) {
       if (entry.state !== 'pending') continue;
@@ -73,7 +74,7 @@ export class DurableMobileCoordinator {
     return target;
   }
   submitResult(token, result, resultBytes) {
-    const workerId = this.state.tokens[token]; if (!workerId) throw new Error('unauthorized worker');
+    const workerId = this.state.tokens[tokenKey(token)]; if (!workerId) throw new Error('unauthorized worker');
     const v = validateMobileResult(result); if (!v.ok) throw new Error('invalid result: ' + v.errors.join(','));
     const entry = this.state.tasks[result.taskId]; if (!entry || !entry.lease) throw new Error('unknown task/lease');
     if (entry.workerId !== workerId || result.workerId !== workerId) throw new Error('worker mismatch');
