@@ -354,7 +354,9 @@ namespace NNUE {
           sums[j] = mulAddPs(AsVecF(l2Out[i + j * FloatInVec]), AsVecF( Weights->L3Weights[bucket][i + j * FloatInVec]), sums[j]);
       }
       
-      l3Out = Weights->L3Biases[bucket] + reduceAddPs(Chunks == 1 ? sums[0] : addPs(sums[0], sums[1]));
+      VecF l3Sum = sums[0];
+      for (int j = 1; j < Chunks; j++) l3Sum = addPs(l3Sum, sums[j]);
+      l3Out = Weights->L3Biases[bucket] + reduceAddPs(l3Sum);
     }
 
     return l3Out * NetworkScale;
