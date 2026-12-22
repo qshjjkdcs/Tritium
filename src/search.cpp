@@ -546,14 +546,14 @@ namespace Search {
     Score ttScore = SCORE_NONE;
     Move ttMove = MOVE_NONE;
     Score ttStaticEval = SCORE_NONE;
-    bool ttPV = false;
+    bool ttPV = IsPV;
 
     if (ttHit) {
       ttBound = ttEntry->getBound();
       ttScore = ttEntry->getScore(ply);
       ttMove = ttEntry->getMove();
       ttStaticEval = ttEntry->getStaticEval();
-      ttPV = ttEntry->wasPV();
+      ttPV |= ttEntry->wasPV();
     }
 
     // In non PV nodes, if tt bound allows it, return ttScore
