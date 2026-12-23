@@ -1,18 +1,23 @@
 import SwiftUI
 
 struct ContributionStatisticsView: View {
+    @EnvironmentObject var model: AppModel
+
     var body: some View {
         NavigationStack {
             List {
-                Section("Verified contribution") {
-                    LabeledContent("Accepted training samples", value: "0")
-                    LabeledContent("Validated positions", value: "0")
-                    LabeledContent("Completed tasks", value: "0")
+                Section("This app session") {
+                    LabeledContent("Standalone demo runs", value: "\(model.completedDemoRuns)")
+                    LabeledContent("Positions in last demo", value: "\(model.lastEvaluatedCount)")
+                    LabeledContent("Coordinator tasks submitted", value: "\(model.submittedNetworkTaskCount)")
+                    if let task = model.lastNetworkTaskId {
+                        LabeledContent("Last submitted task", value: task)
+                    }
                 }
-                Section("This device") {
-                    Text("No completed sessions yet.")
-                        .foregroundStyle(.secondary)
-                    Text("Unverified work is never counted as a contribution.")
+                Section("Verified contribution") {
+                    Text("Submitted work is pending validation. No server-verified totals are available in this build, so accepted samples and validated positions are not shown.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                    Text("Unverified work is never counted as an accepted contribution.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
                 Section("Energy") {

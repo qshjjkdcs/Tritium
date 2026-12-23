@@ -16,6 +16,8 @@ final class AppModel: ObservableObject {
     @Published var lastEvaluation: Int32?
     @Published var lastEvaluatedCount = 0
     @Published var lastTaskError: String?
+    @Published var completedDemoRuns = 0
+    @Published var submittedNetworkTaskCount = 0
     @Published var isNetworkRunning = false
     @Published var networkStatusText = "No coordinator configured"
     @Published var lastNetworkTaskId: String?
@@ -73,6 +75,7 @@ final class AppModel: ObservableObject {
             let summary = try StaticPositionEvalRunner().run(work)
             lastEvaluation = summary.scores.first
             lastEvaluatedCount = summary.evaluated
+            completedDemoRuns += 1
             statusText = "Demo complete: evaluated \(summary.evaluated) position"
         } catch {
             lastTaskError = error.localizedDescription
@@ -143,6 +146,7 @@ final class AppModel: ObservableObject {
                 payloadLoader: MobilePositionEvalPayloadLoader(session: networkSession))
             let receipt = try await runner.run(lease: lease, credentials: credentials)
             lastNetworkTaskId = lease.taskId
+            if receipt.acceptedForValidation == true { submittedNetworkTaskCount += 1 }
             networkStatusText = receipt.acceptedForValidation == true
                 ? "Submitted \(lease.taskId)"
                 : (receipt.reason ?? "Result submitted")

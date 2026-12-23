@@ -34,6 +34,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.lastEvaluatedCount, 1)
         XCTAssertFalse(model.isRunning)
         XCTAssertNil(model.lastTaskError)
+        XCTAssertEqual(model.completedDemoRuns, 1)
         XCTAssertEqual(model.statusText, "Demo complete: evaluated 1 position")
     }
 
@@ -144,6 +145,7 @@ final class AppModelTests: XCTestCase {
         await model.runOneCoordinatorTask()
         XCTAssertFalse(model.isNetworkRunning)
         XCTAssertEqual(model.lastNetworkTaskId, "task-model-1")
+        XCTAssertEqual(model.submittedNetworkTaskCount, 1)
         XCTAssertEqual(model.networkStatusText, "Submitted task-model-1")
         let body = try XCTUnwrap(submitted)
         let result = try XCTUnwrap(body["result"] as? [String: Any])
