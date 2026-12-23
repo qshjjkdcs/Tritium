@@ -15,8 +15,14 @@ no Tritium desktop installation is required.
   The result (55, side-to-move static NNUE) is shown on Home.
 - **Pause / Stop** are available controls. No network connection or login is
   required for this preview path.
-- No background activity is currently scheduled by this build; background support
-  will use only Apple's official BackgroundTasks APIs and will be clearly visible.
+- After explicit compute consent, the app registers an official `BGProcessingTask`
+  for occasional bounded local position-eval work. iOS decides whether and when
+  it runs; there is no promise of continuous background work.
+- Settings also contains an optional experimental coordinator URL and network
+  consent toggle. Nothing is sent until both consents are enabled and the user
+  presses **Run one coordinator task**. No coordinator is configured by default.
+- The background handler currently runs only the local demo task; the network
+  coordinator task is manual-only at this stage.
 
 ## Transparency and safety
 
@@ -28,7 +34,8 @@ no Tritium desktop installation is required.
 
 ## Not yet present in this preview
 
-- No production network client/server, account system, or TestFlight build.
+- No production network server, account system, signed TestFlight build, or
+  background network task loop.
 - No physical-device background/thermal validation evidence yet.
 - This draft is for the implementation team; do not submit until the signed
   build, privacy policy URL, screenshots and device testing are real.

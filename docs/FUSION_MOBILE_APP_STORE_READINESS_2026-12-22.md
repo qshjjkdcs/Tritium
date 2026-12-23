@@ -22,8 +22,10 @@ app is transparent volunteer computing, not hidden/misleading background activit
 
 ## Privacy deliverables
 
-- `PrivacyInfo.xcprivacy` listing data categories actually used (likely: identifiers for
-  anonymous worker ID, usage data for task diagnostics/performance; no tracking).
+- `PrivacyInfo.xcprivacy` lists Device ID and Other Data Types for the optional
+  coordinator flow (linked to the device, App Functionality, no tracking). The
+  default offline demo sends no data. Update this declaration if the shipping
+  data flow changes.
 - Public privacy policy URL in App Store Connect and in-app About.
 - Data-retention statement and delete-my-data flow; collected fields limited to device
   capability/OS/build, task performance and result hashes/data.
