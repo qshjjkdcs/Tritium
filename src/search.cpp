@@ -530,6 +530,15 @@ namespace Search {
   template<bool IsPV>
   Score Thread::qsearch(Position& pos, Score alpha, Score beta, int depth, SearchInfo* ss) {
 
+    ++maxTimeCounter;
+    if ( this == Threads::mainThread()
+      && (maxTimeCounter & 4095) == 0
+      && Threads::budgetElapsed() >= maxTime)
+        Threads::stopSearch();
+
+    if (Threads::isSearchStopped())
+      return SCORE_DRAW;
+
     // Detect upcoming draw
     if (alpha < SCORE_DRAW && hasUpcomingRepetition(pos, ply)) {
       alpha = SCORE_DRAW;
