@@ -511,7 +511,9 @@ async function runParent() {
   function regulate() {
     const now = Date.now();
     const stage = statusData.cycle?.stage || statusData.phase;
-    const demand = control(cpuUtilPct, stage, now);
+    // Control the lanes from Fusion's own capped job usage. System-wide CPU
+    // includes unrelated apps and would park Fusion lanes when the PC is busy.
+    const demand = control(jobcap.enforced ? jobCpuUtilPct : cpuUtilPct, stage, now);
     const wanted = (now >= end || !targetSet.has('tritium')) ? 0 : demand.lanes;
     for (const [k, item] of pool) {
       if (item.enabled === (k < wanted) || !item.child.connected) continue;

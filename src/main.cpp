@@ -8,6 +8,7 @@
 #include "tt.h"
 #include "uci.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cctype>
 #include <cstdlib>
@@ -98,6 +99,41 @@ bool wantsGui(int argc, char** argv) {
   return argc == 1 && stdinIsTerminal();
 }
 
+#ifdef _WIN32
+struct DuplicateWindowState {
+  const wchar_t* className;
+  std::wstring title;
+  std::vector<DWORD> pids;
+};
+
+BOOL CALLBACK duplicateGuiWindow(HWND hwnd,LPARAM param) {
+  auto* state=reinterpret_cast<DuplicateWindowState*>(param);
+  wchar_t cls[128]{};
+  if(!GetClassNameW(hwnd,cls,128) || std::wstring(cls)!=state->className) return TRUE;
+  if(!state->title.empty()) {
+    wchar_t title[256]{};
+    if(!GetWindowTextW(hwnd,title,256) || std::wstring(title)!=state->title) return TRUE;
+  }
+  DWORD pid=0;
+  GetWindowThreadProcessId(hwnd,&pid);
+  if(!pid || pid==GetCurrentProcessId()) return TRUE;
+  if(std::find(state->pids.begin(),state->pids.end(),pid)==state->pids.end()) state->pids.push_back(pid);
+  PostMessageW(hwnd,WM_CLOSE,0,0);
+  return TRUE;
+}
+
+void closePreviousGuiInstances(const wchar_t* className,const wchar_t* title) {
+  DuplicateWindowState state{className,title?std::wstring(title):std::wstring(),{}};
+  EnumWindows(duplicateGuiWindow,reinterpret_cast<LPARAM>(&state));
+  for(DWORD pid: state.pids) {
+    HANDLE process=OpenProcess(SYNCHRONIZE|PROCESS_TERMINATE,FALSE,pid);
+    if(!process) continue;
+    if(WaitForSingleObject(process,2500)!=WAIT_OBJECT_0) TerminateProcess(process,0);
+    CloseHandle(process);
+  }
+}
+#endif
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -126,6 +162,11 @@ int main(int argc, char** argv)
     }
   }
   const bool desktop = wantsGui(argc, argv);
+  if(!diagnostic && (desktop || deuterium || module)) {
+    if(module) closePreviousGuiInstances(L"TritiumDeuterium",module->name);
+    else if(deuterium) closePreviousGuiInstances(L"TritiumDeuterium",L"Deuterium");
+    else if(desktop) closePreviousGuiInstances(L"TritiumDesktop",L"");
+  }
   if (!diagnostic && (desktop || deuterium || module)) FreeConsole();
 #else
   if (wantsGui(argc, argv)) return launchGui(argv[0]);

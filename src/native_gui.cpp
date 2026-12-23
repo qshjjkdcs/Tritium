@@ -18,6 +18,7 @@
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
 #include <shellapi.h>
+#include "github_updates.h"
 #include "deuterium_link.h"
 #include "subsystems.h"
 #include <array>
@@ -94,7 +95,7 @@ void setWindowIcons(HWND hwnd) {
 }
 
 enum Action { A_PAGE=1000, A_THEME, A_ELO, A_HASH_DN, A_HASH_UP, A_THREADS_DN, A_THREADS_UP,
-              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_ATTACH_CROISSANT, A_DEUTERIUM, A_MODULE, A_TRAIN_TARGET };
+              A_MPV_DN, A_MPV_UP, A_HUMAN, A_SEND, A_MIN, A_MAX, A_CLOSE, A_HOME_CONFIGURE, A_HOME_ATTACH, A_ATTACH_BACK, A_ATTACH_CROISSANT, A_DEUTERIUM, A_MODULE, A_TRAIN_TARGET, A_CHECK_UPDATES };
 struct Hot { RECT r; int action; long param; };
 
 const wchar_t* pages[] = { L"General", L"Engine", L"Appearance", L"Deuterium", L"Feedback", L"About", L"Plugins" };
@@ -228,6 +229,15 @@ struct Desktop {
     box(dc,0,0,w,TOP,P.window);
     box(dc,0,TOP-1,w,1,P.line);
     int bw=46, x0=w-bw*3, cy=TOP/2;
+    {
+      const int uw=GitHubUpdates::buttonWidth();
+      const bool hover=over(10,5,uw,26);
+      box(dc,10,5,uw,26,hover?P.hover:P.panel,12);
+      frame(dc,10,5,uw,26,GitHubUpdates::hasUpdate()?P.accent:P.line,12);
+      text(dc,small,GitHubUpdates::hasUpdate()?P.accent:P.text,10,5,uw,26,
+           GitHubUpdates::buttonLabel(),DT_CENTER);
+      hot(10,5,uw,26,A_CHECK_UPDATES);
+    }
     box(dc,x0+16,cy,15,1,P.text); hot(x0,0,bw,TOP,A_MIN);
     frame(dc,x0+bw+16,cy-7,14,14,P.text,3); hot(x0+bw,0,bw,TOP,A_MAX);
     { HPEN pen=CreatePen(PS_SOLID,(int)Ui,P.text); auto op=SelectObject(dc,pen);
@@ -761,6 +771,10 @@ struct Desktop {
         }
         invalidate(); break;
       }
+      case A_CHECK_UPDATES:
+        GitHubUpdates::checkInBackground(engineVersion, win);
+        GitHubUpdates::openReleasePage();
+        break;
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -835,6 +849,7 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_SIZE: if (w!=SIZE_MINIMIZED) app.layout(); return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: app.render(); return 0;
+    case GitHubUpdates::UpdateMessage: InvalidateRect(hwnd,nullptr,FALSE); return 0;
     case WM_CTLCOLOREDIT:
       SetTextColor((HDC)w,P.text); SetBkColor((HDC)w,P.panel); SetDCBrushColor((HDC)w,P.panel);
       return (LRESULT)GetStockObject(DC_BRUSH);
@@ -845,7 +860,10 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
       RECT rc; GetClientRect(hwnd,&rc);
       int bw=(int)(46*Ui), top=(int)(TOP*Ui), edge=(int)(5*Ui);
       if (pt.y<top && pt.x>=rc.right-bw*3) return HTCLIENT;
-      if (pt.y<top) return HTCAPTION;
+      if (pt.y<top) {
+        if (pt.x>=(int)(10*Ui) && pt.x<(int)((10+GitHubUpdates::buttonWidth())*Ui)) return HTCLIENT;
+        return HTCAPTION;
+      }
       bool L=pt.x<edge, R=pt.x>=rc.right-edge, T=pt.y<edge, B=pt.y>=rc.bottom-edge;
       if (T&&L) return HTTOPLEFT; if (T&&R) return HTTOPRIGHT;
       if (B&&L) return HTBOTTOMLEFT; if (B&&R) return HTBOTTOMRIGHT;
@@ -921,6 +939,7 @@ int runNativeGui() {
   }
   ShowWindow(hwnd,SW_SHOW);
   setWindowIcons(hwnd);
+  GitHubUpdates::checkInBackground(engineVersion,hwnd);
   if (app.motion) SetTimer(hwnd,1,25,nullptr);
   MSG m;
   while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }

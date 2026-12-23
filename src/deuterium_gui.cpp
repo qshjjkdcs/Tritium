@@ -1,5 +1,6 @@
 #ifdef _WIN32
 #include "inter_fonts.h"
+#include "types.h"
 
 #include <algorithm>
 #include <cmath>
@@ -17,6 +18,7 @@
 #endif
 #define WIN32_LEAN_AND_MEAN
 #include <windows.h>
+#include "github_updates.h"
 #include "deuterium_link.h"
 #include "subsystems.h"
 #include "home_wave.h"
@@ -77,7 +79,7 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD, A_CHECK, A_FUS_CPU, A_FUS_GPU, A_FUS_TIME, A_FUS_START, A_FUS_STOP, A_FUS_TRI, A_FUS_DEUT, A_FUS_XEN };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD, A_CHECK, A_FUS_CPU, A_FUS_GPU, A_FUS_TIME, A_FUS_START, A_FUS_STOP, A_FUS_TRI, A_FUS_DEUT, A_FUS_XEN, A_CHECK_UPDATES };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
@@ -156,6 +158,15 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
       text(dc,small,RGB(255,188,188),10,5,102,26,L"Settings",DT_CENTER);
       if (focus==A_SETUP) frame(dc,7,2,108,32,RGB(255,200,200),14);
       hot(10,5,102,26,A_SETUP);
+    }
+    if(isFusion()) {
+      const int uw=GitHubUpdates::buttonWidth();
+      const bool hover=mouseX>=10 && mouseX<10+uw && mouseY>=5 && mouseY<31;
+      box(dc,10,5,uw,26,hover?P.hover:P.panel,12);
+      frame(dc,10,5,uw,26,GitHubUpdates::hasUpdate()?P.accent:P.line,12);
+      text(dc,small,GitHubUpdates::hasUpdate()?P.accent:P.text,10,5,uw,26,
+           GitHubUpdates::buttonLabel(),DT_CENTER);
+      hot(10,5,uw,26,A_CHECK_UPDATES);
     }
   }
 
@@ -636,22 +647,9 @@ struct BudgetTrack { int action=0,left=0,right=0; };
   static bool fusionEngineOrSubEnginePresent() {
     const auto exe=Deuterium::executable();
     if(exe.empty()) return false;
-    if(!fusionEngineFor(exe).empty()) return true;
-    std::error_code ec;
-    const auto dir=std::filesystem::path(exe).parent_path();
-    for(std::filesystem::directory_iterator it(dir,ec),end; !ec && it!=end; it.increment(ec)) {
-      if(!it->is_regular_file(ec)) continue;
-      std::wstring file=it->path().filename().wstring(), lf=file;
-      for(auto& ch:lf) ch=wchar_t(std::towlower(ch));
-      if(lf.size()<=4 || lf.substr(lf.size()-4)!=L".exe") continue;
-      for(const auto& m : Subsystems::catalog) {
-        if(std::string(m.id)=="fusion") continue;
-        std::wstring id;
-        for(const char* p=m.id;*p;++p) id.push_back(wchar_t(std::towlower(wchar_t((unsigned char)*p))));
-        if(lf==id+L".exe" || lf.rfind(id+L"-",0)==0 || lf.rfind(id+L"_",0)==0) return true;
-      }
-    }
-    return false;
+    // The running Fusion executable is itself a Tritium sub-engine with the
+    // embedded core, so the app is always attached and can provision Tritium.exe.
+    return true;
   }
   void paintFusionSettings(HDC dc,int w,int h) {
     const bool compact=h<500;
@@ -1245,6 +1243,10 @@ struct BudgetTrack { int action=0,left=0,right=0; };
         else startFusion();
         break;
       case A_FUS_STOP: if(fusRunning) stopFusion(L"Stopped");break;
+      case A_CHECK_UPDATES:
+        GitHubUpdates::checkInBackground(engineVersion,win);
+        GitHubUpdates::openReleasePage();
+        break;
       case A_FUS_TRI: case A_FUS_DEUT: case A_FUS_XEN: {
         if(fusRunning) break;
         const int i=action==A_FUS_TRI?0:action==A_FUS_DEUT?1:2;
@@ -1350,13 +1352,16 @@ LRESULT CALLBACK windowProc(HWND hwnd,UINT msg,WPARAM w,LPARAM l) {
     case WM_MOUSELEAVE: app.mouseX=app.mouseY=-1; app.invalidate();return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: app.render(); return 0;
+    case GitHubUpdates::UpdateMessage: InvalidateRect(hwnd,nullptr,FALSE); return 0;
     case WM_NCCALCSIZE: if (w) return 0; break;
     case WM_NCHITTEST: {
       POINT pt{(short)LOWORD(l),(short)HIWORD(l)};
       ScreenToClient(hwnd,&pt);
       RECT rc; GetClientRect(hwnd,&rc);
       int bw=(int)(46*Ui), top=(int)(TOP*Ui), edge=(int)(5*Ui);
-      if (pt.y<top && (pt.x>=rc.right-bw*3 || ((!app.module || app.isXenon()) && pt.x>=10*Ui && pt.x<(app.isXenon()?112:102)*Ui))) return HTCLIENT;
+      const bool headerButton=((!app.module || app.isXenon()) && pt.x>=10*Ui && pt.x<(app.isXenon()?112:102)*Ui)
+        || (app.isFusion() && pt.x>=10*Ui && pt.x<(10+GitHubUpdates::buttonWidth())*Ui);
+      if (pt.y<top && (pt.x>=rc.right-bw*3 || headerButton)) return HTCLIENT;
       if (pt.y<top) return HTCAPTION;
       bool L=pt.x<edge, R=pt.x>=rc.right-edge, T=pt.y<edge, B=pt.y>=rc.bottom-edge;
       if (T&&L) return HTTOPLEFT; if (T&&R) return HTTOPRIGHT;
@@ -1419,6 +1424,7 @@ int runDeuteriumGui(bool practice,const Subsystems::Module* module,Subsystems::C
     if (si) SendMessageW(hwnd,WM_SETICON,ICON_SMALL,(LPARAM)si); }
   if (practice && app.attached) app.playGame();
   ShowWindow(hwnd,SW_SHOW);
+  if(app.isFusion()) GitHubUpdates::checkInBackground(engineVersion,hwnd);
   MSG m;
   while (GetMessageW(&m,nullptr,0,0)>0) { TranslateMessage(&m); DispatchMessageW(&m); }
   return 0;
