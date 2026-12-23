@@ -100,11 +100,17 @@ namespace Threads {
     hitReady.notify_all();
   }
 
-  std::atomic<int> startedThreadsCount;
+  int startedThreadsCount;
+  std::mutex startupMutex;
+  std::condition_variable startupCv;
 
   void threadEntry(int index) {
     searchThreads[index] = new Search::Thread();
-    startedThreadsCount++;
+    {
+      std::lock_guard lock(startupMutex);
+      startedThreadsCount++;
+    }
+    startupCv.notify_one();
     searchThreads[index]->idleLoop();
   }
 
@@ -128,10 +134,9 @@ namespace Threads {
       stdThreads[i] = new std::thread(threadEntry, i);
     }
 
-    while (startedThreadsCount < threadCount) {
-      // This is necessary because some Search::Thread(s) may not be ready yet.
-      // TODO replace this spin with something cleaner
-      // - this will take like a millisecond, all threads are started immediately
+    {
+      std::unique_lock lock(startupMutex);
+      startupCv.wait(lock, [&] { return startedThreadsCount >= threadCount; });
     }
   }
 
