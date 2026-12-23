@@ -639,9 +639,17 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     if(!fusionEngineFor(exe).empty()) return true;
     std::error_code ec;
     const auto dir=std::filesystem::path(exe).parent_path();
-    for(const auto& m : Subsystems::catalog) {
-      if(std::string(m.id)=="fusion") continue;
-      if(std::filesystem::is_regular_file(dir/(std::wstring(m.name)+L".exe"),ec)) return true;
+    for(std::filesystem::directory_iterator it(dir,ec),end; !ec && it!=end; it.increment(ec)) {
+      if(!it->is_regular_file(ec)) continue;
+      std::wstring file=it->path().filename().wstring(), lf=file;
+      for(auto& ch:lf) ch=wchar_t(std::towlower(ch));
+      if(lf.size()<=4 || lf.substr(lf.size()-4)!=L".exe") continue;
+      for(const auto& m : Subsystems::catalog) {
+        if(std::string(m.id)=="fusion") continue;
+        std::wstring id;
+        for(const char* p=m.id;*p;++p) id.push_back(wchar_t(std::towlower(wchar_t((unsigned char)*p))));
+        if(lf==id+L".exe" || lf.rfind(id+L"-",0)==0 || lf.rfind(id+L"_",0)==0) return true;
+      }
     }
     return false;
   }
@@ -889,14 +897,22 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     if(exe.empty()) return {};
     std::wstring name=exe.filename().wstring(),lower=name;
     for(auto& ch:lower) ch=wchar_t(std::towlower(ch));
+    std::error_code ec;
+    const auto dir=exe.parent_path();
     // Fusion-named executables launch their desktop, including under piped
     // stdin. The trainer requires the matching Tritium executable for UCI.
     if(lower.rfind(L"fusion",0)!=0) return exe;
-    auto candidate=exe.parent_path()/(L"Tritium"+name.substr(6));
-    std::error_code ec;
+    auto candidate=dir/(L"Tritium"+name.substr(6));
     if(std::filesystem::is_regular_file(candidate,ec)) return candidate;
-    auto plain=exe.parent_path()/L"Tritium.exe";
+    auto plain=dir/L"Tritium.exe";
     if(std::filesystem::is_regular_file(plain,ec)) return plain;
+    // Also accept a Tritium executable from another version in this folder.
+    for(std::filesystem::directory_iterator it(dir,ec),end; !ec && it!=end; it.increment(ec)) {
+      if(!it->is_regular_file(ec)) continue;
+      std::wstring file=it->path().filename().wstring(), lf=file;
+      for(auto& ch:lf) ch=wchar_t(std::towlower(ch));
+      if(lf.rfind(L"tritium",0)==0 && lf.size()>4 && lf.substr(lf.size()-4)==L".exe") return it->path();
+    }
     return {};
   }
   // Standalone Fusion exes carry the worker tools + NNUE in an RCDATA bundle
