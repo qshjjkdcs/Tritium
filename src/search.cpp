@@ -381,7 +381,7 @@ namespace Search {
   }
 
   int Thread::getCapHistory(Position& pos, Move move) {
-    PieceType captured = piece_type(pos.board[move_to(move)]);
+    PieceType captured = pos.capturedType(move);
     return captureHistory[pieceTo(pos, move)][captured];
   }
 
@@ -1199,13 +1199,13 @@ namespace Search {
         updateHistories(pos, bonus, malus, bestMove, quiets, quietCount, depth, ss);
       }
       else {
-        PieceType captured = piece_type(pos.board[move_to(bestMove)]);
+        PieceType captured = pos.capturedType(bestMove);
         addToHistory(captureHistory[pieceTo(pos, bestMove)][captured], bonus);
       }
 
       for (int i = 0; i < captureCount; i++) {
         Move otherMove = captures[i];
-        PieceType captured = piece_type(pos.board[move_to(otherMove)]);
+        PieceType captured = pos.capturedType(otherMove);
         addToHistory(captureHistory[pieceTo(pos, otherMove)][captured], -malus);
       }
     }

@@ -158,6 +158,12 @@ struct alignas(32) Position {
            || (mt == MT_CASTLING);
   }
 
+  // Captured piece type for history/SEE-style code. En passant captures leave
+  // move_to(move) empty, so the victim is a pawn on the adjacent square.
+  inline PieceType capturedType(Move move) const {
+    return move_type(move) == MT_EN_PASSANT ? PAWN : piece_type(board[move_to(move)]);
+  }
+
   bool is50mrDraw() const;
 
   bool isPseudoLegal(Move move) const;

@@ -1,0 +1,51 @@
+// Regression test for capture-history victim classification.
+// En-passant moves leave their destination square empty, so reading
+// piece_type(board[move_to(move)]) returned NO_PIECE_TYPE instead of PAWN and
+// indexed the wrong capture-history bucket.
+#include "position.h"
+#include "uci.h"
+#include "zobrist.h"
+#include <cstdio>
+#include <string>
+
+static bool check(const char* fen, const char* text, bool expectEnPassant) {
+  Position pos;
+  pos.setToFen(fen);
+  std::string uci = text;
+  Move move = UCI::stringToMove(pos, uci);
+  if (move == MOVE_NONE || !pos.isLegal(move)) {
+    std::printf("FAIL %s: not a legal move\n", text);
+    return false;
+  }
+  if ((move_type(move) == MT_EN_PASSANT) != expectEnPassant) {
+    std::printf("FAIL %s: move type %d\n", text, int(move_type(move)));
+    return false;
+  }
+  if (pos.capturedType(move) != PAWN) {
+    std::printf("FAIL %s: victim type %d, expected PAWN=%d\n", text,
+                int(pos.capturedType(move)), int(PAWN));
+    return false;
+  }
+  if (pos.isQuiet(move)) {
+    std::printf("FAIL %s: capture classified as quiet\n", text);
+    return false;
+  }
+  std::printf("ok %s: victim PAWN\n", text);
+  return true;
+}
+
+int main() {
+  Zobrist::init();
+  Bitboards::init();
+  positionInit();
+  bool ok = true;
+  // White e5xd6 en passant after ...d7-d5.
+  ok &= check("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3",
+              "e5d6", true);
+  // The ordinary pawn capture in the adjacent position must still work.
+  ok &= check("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2",
+              "e4d5", false);
+  if (!ok) return 1;
+  std::printf("captured_type_selftest: OK\n");
+  return 0;
+}

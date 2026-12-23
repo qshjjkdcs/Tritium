@@ -109,10 +109,10 @@ void MovePicker::scoreCaptures() {
     }
 
     MoveType mt = move_type(move);
-    PieceType captured = piece_type(pos.board[move_to(move)]);
+    PieceType captured = pos.capturedType(move);
 
     captures[i++].score =
-        PIECE_VALUE[mt == MT_EN_PASSANT ? PAWN : captured] * 16
+        PIECE_VALUE[captured] * 16
       + (mt == MT_PROMOTION) * 16384
       + capHist[pieceTo(pos, move)][captured];
   }
