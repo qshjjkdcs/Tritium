@@ -133,6 +133,15 @@ try {
     '4k3/8/8/8/8/8/8/4K3 b - - 99 90',
   ]) await compare(new Chess(fen), 'fen ' + fen);
 
+  // Maximum legal-move count for a reachable position (Petrovic). Keeps
+  // MoveList capacity and movegen completeness covered by the gate.
+  const maxMovesFen = '1Q5R/4Q1K1/B1Q5/B4Q2/3Q4/NQ4Q1/Np2Q3/kbQ4R w - - 0 1';
+  assert.equal(new Chess(maxMovesFen).moves().length, 218);
+  send('position fen ' + maxMovesFen);
+  send('go perft 1');
+  const maxMovesOutput = await until(/^nodes: /);
+  assert.equal(maxMovesOutput.at(-1), 'nodes: 218');
+
   for (const [fen, uci] of [
     ['r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1c1'],
     ['4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', 'e5d6'],
