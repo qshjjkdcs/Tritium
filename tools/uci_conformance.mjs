@@ -81,6 +81,13 @@ try {
   check('go nodes 2000 responds', lines.some(l => l.startsWith('bestmove')));
 
   lines = [];
+  e.send('position startpos'); e.send('go nodes 100');
+  await e.waitFor(l => l.startsWith('bestmove'), 15000);
+  const lastNodeInfo = lines.filter(l => /^info depth \d+ /.test(l)).pop() || '';
+  const reportedNodes = Number((/ nodes (\d+) /.exec(lastNodeInfo) || [])[1]);
+  check('go nodes 100 stops within one node-check interval', reportedNodes > 0 && reportedNodes <= 128, reportedNodes);
+
+  lines = [];
   e.send('position startpos'); e.send('go ponder depth 3');
   await sleep(800);
   check('go ponder waits for ponderhit', !lines.some(l => l.startsWith('bestmove')));
