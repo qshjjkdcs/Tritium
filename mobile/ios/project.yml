@@ -92,6 +92,7 @@ targets:
       - path: TritiumFusionMobile/Models/MobileTaskPayload.swift
       - path: TritiumFusionMobile/Models/ResourcePolicy.swift
       - path: TritiumFusionMobile/Models/VolunteerSettings.swift
+      - path: TritiumFusionMobile/Models/WorkerCredentialStore.swift
     dependencies:
       - target: TritiumCore
     settings:

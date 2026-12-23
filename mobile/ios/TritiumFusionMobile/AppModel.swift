@@ -24,14 +24,17 @@ final class AppModel: ObservableObject {
     private let settingsStore: VolunteerSettingsStore
     private let networkSession: URLSession
     private let resourceStateProvider: @MainActor () -> MobileResourceState
+    private let credentialStore: any WorkerCredentialStore
 
     init(settingsStore: VolunteerSettingsStore = VolunteerSettingsStore(),
          networkSession: URLSession = .shared,
+         credentialStore: any WorkerCredentialStore = KeychainWorkerCredentialStore(),
          resourceStateProvider: @escaping @MainActor () -> MobileResourceState = {
              SystemResourceStateProvider.current()
          }) {
         self.settingsStore = settingsStore
         self.networkSession = networkSession
+        self.credentialStore = credentialStore
         self.resourceStateProvider = resourceStateProvider
         let saved = settingsStore.load()
         self.consentGranted = saved.consentGranted
@@ -120,8 +123,9 @@ final class AppModel: ObservableObject {
             let registration = MobileRegistration(deviceKey: deviceKey, appVersion: appVersion,
                 capabilities: ["position-eval"], profiles: [profile.rawValue],
                 consent: .init(compute: consentGranted, network: networkConsentGranted))
-            let credentials = try await client.register(registration)
-            guard let lease = try await client.leaseNext(credentials: credentials) else {
+            let (credentials, maybeLease) = try await leaseNext(client: client, url: url,
+                registration: registration)
+            guard let lease = maybeLease else {
                 networkStatusText = "Connected — no task available"
                 return
             }
@@ -144,6 +148,29 @@ final class AppModel: ObservableObject {
                 : (receipt.reason ?? "Result submitted")
         } catch {
             networkStatusText = "Network task failed: \(error.localizedDescription)"
+        }
+    }
+
+    private func leaseNext(client: MobileAPIClient, url: URL,
+                           registration: MobileRegistration) async throws
+        -> (credentials: MobileWorkerCredentials, lease: MobileTaskLease?) {
+        var reused = false
+        var credentials: MobileWorkerCredentials
+        if let saved = credentialStore.load(for: url) {
+            credentials = saved
+            reused = true
+        } else {
+            credentials = try await client.register(registration)
+            try? credentialStore.save(credentials, for: url)
+        }
+        do {
+            return (credentials, try await client.leaseNext(credentials: credentials))
+        } catch let error as MobileAPIClientError {
+            guard reused, case .httpStatus(401, _) = error else { throw error }
+            credentialStore.delete(for: url)
+            credentials = try await client.register(registration)
+            try? credentialStore.save(credentials, for: url)
+            return (credentials, try await client.leaseNext(credentials: credentials))
         }
     }
 }

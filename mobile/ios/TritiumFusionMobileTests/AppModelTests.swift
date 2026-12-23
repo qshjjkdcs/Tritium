@@ -1,5 +1,21 @@
 import XCTest
 
+final class InMemoryWorkerCredentialStore: WorkerCredentialStore {
+    var values: [String: MobileWorkerCredentials] = [:]
+
+    func load(for coordinator: URL) -> MobileWorkerCredentials? {
+        values[coordinator.absoluteString]
+    }
+
+    func save(_ credentials: MobileWorkerCredentials, for coordinator: URL) throws {
+        values[coordinator.absoluteString] = credentials
+    }
+
+    func delete(for coordinator: URL) {
+        values.removeValue(forKey: coordinator.absoluteString)
+    }
+}
+
 final class AppModelTests: XCTestCase {
     @MainActor
     private func makeModel() -> AppModel {
@@ -89,6 +105,7 @@ final class AppModelTests: XCTestCase {
             memoryPressure: "normal", network: "wifi")
         let model = AppModel(settingsStore: VolunteerSettingsStore(defaults: defaults),
                              networkSession: session,
+                             credentialStore: InMemoryWorkerCredentialStore(),
                              resourceStateProvider: { goodState })
         model.consentGranted = true
         model.networkConsentGranted = true
@@ -137,7 +154,12 @@ final class AppModelTests: XCTestCase {
 
     @MainActor
     func testNetworkTaskRespectsLowPowerMode() async {
-        let model = AppModel(resourceStateProvider: {
+        let suite = "fusion.mobile.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let model = AppModel(settingsStore: VolunteerSettingsStore(defaults: defaults),
+                             resourceStateProvider: {
             MobileResourceState(lowPowerMode: true, batteryState: "charging", network: "wifi")
         })
         model.consentGranted = true
@@ -147,5 +169,62 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(model.networkStatusText, "Paused: low-power-mode")
         XCTAssertFalse(model.isNetworkRunning)
         XCTAssertNil(model.lastNetworkTaskId)
+    }
+
+    @MainActor
+    func testRunOneCoordinatorTaskReusesStoredCredentials() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockCoordinatorURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let suite = "fusion.mobile.tests.\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defaults.removePersistentDomain(forName: suite)
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let credentials = MobileWorkerCredentials(workerId: "w-stored",
+                                                  workerToken: "token-stored")
+        let store = InMemoryWorkerCredentialStore()
+        let url = URL(string: "https://coordinator.example")!
+        try store.save(credentials, for: url)
+        let payload = Data(#"{"schema":"fusion.mobile.positions.v1","positions":["rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"],"depth":4}"#.utf8)
+        let lease: [String: Any] = [
+            "schema": "fusion.mobile.task.v1", "protocolVersion": "fusion-mobile-v1",
+            "taskId": "task-worker-1", "kind": "position-eval",
+            "leaseId": "lease-worker-1", "nonce": "nonce-worker-1", "signature": "reference",
+            "model": ["sha256": String(repeating: "a", count: 64),
+                      "url": "https://models.example/base.bin"],
+            "payload": ["sha256": MobilePositionEvalPayloadLoader.sha256Hex(payload),
+                        "url": "https://data.example/task.json", "bytes": payload.count],
+            "limits": ["maxPositions": 200, "maxSeconds": 20, "maxMemoryBytes": 1048576],
+            "issuedAt": "2026-12-23T00:00:00.000Z",
+            "expiresAt": "2026-12-23T01:00:00.000Z"
+        ]
+        let leaseData = try JSONSerialization.data(withJSONObject: lease)
+        var registerCalled = false
+        MockCoordinatorURLProtocol.handler = { request, body in
+            let path = request.url?.path ?? ""
+            if path.hasSuffix("/workers/register") {
+                registerCalled = true
+                return (500, Data())
+            }
+            if path.hasSuffix("/tasks/next") { return (200, leaseData) }
+            if request.url?.host == "data.example" { return (200, payload) }
+            if path.hasSuffix("/result") {
+                return (200, try JSONSerialization.data(withJSONObject:
+                    ["duplicate": false, "acceptedForValidation": true]))
+            }
+            return (404, Data())
+        }
+        let state = MobileResourceState(thermalState: "nominal", batteryLevelPct: 100,
+            batteryState: "charging", memoryPressure: "normal", network: "wifi")
+        let model = AppModel(settingsStore: VolunteerSettingsStore(defaults: defaults),
+                             networkSession: session, credentialStore: store,
+                             resourceStateProvider: { state })
+        model.consentGranted = true
+        model.networkConsentGranted = true
+        model.coordinatorURLString = "https://coordinator.example"
+        await model.runOneCoordinatorTask()
+        XCTAssertFalse(registerCalled)
+        XCTAssertEqual(model.networkStatusText, "Submitted task-worker-1")
+        XCTAssertEqual(model.lastNetworkTaskId, "task-worker-1")
     }
 }
