@@ -95,7 +95,9 @@ const readme = [
   'Training state, checkpoints, NNUE registry, validation reports and telemetry stay in fusion-runs/',
   'and fusion-status.json beside Fusion.exe. Public model sync is on by default.',
   'Set FUSION_SYNC=pull for downloads only or FUSION_SYNC=0 for offline use.',
-  'Use Fusion-Ada.exe for RTX 40 series. Restart the sibling Tritium engine after promotion.',
+  'Fusion.exe, Fusion-Ada.exe and Fusion-Blackwell.exe currently contain the same build;',
+  'Ada/Blackwell edition names are informational and GPU selection is automatic at runtime.',
+  'Fusion-CPU.exe forces CPU training. Restart the sibling Tritium engine after promotion.',
   ''
 ].join('\r\n');
 writeFileSync(join(out, 'README-FUSION.txt'), readme);
