@@ -243,11 +243,14 @@ void Position::doNullMove() {
 
   gamePly++;
 
-  halfMoveClock++;
+    halfMoveClock++;
 
-  sideToMove = ~sideToMove;
-  key ^= ZOBRIST_TEMPO;
-}
+    sideToMove = ~sideToMove;
+    key ^= ZOBRIST_TEMPO;
+    // Callers use this only when the side to move is not in check. Pins depend
+    // only on the board, and a legal position cannot have the side to move
+    // attacking the enemy king, so checkers remains empty after the side switch.
+  }
 
 void Position::doMove(Move move, DirtyPieces& dp) {
 
