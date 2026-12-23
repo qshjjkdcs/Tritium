@@ -80,6 +80,7 @@ targets:
       - path: TritiumFusionMobileTests
       - path: TritiumFusionMobile/TritiumEngine.swift
       - path: TritiumFusionMobile/Engine/PositionEvalRunner.swift
+      - path: TritiumFusionMobile/Engine/MobilePositionEvalExecutor.swift
       - path: TritiumFusionMobile/Engine/SessionState.swift
       - path: TritiumFusionMobile/Engine/SystemResourceStateProvider.swift
       - path: TritiumFusionMobile/AppModel.swift
