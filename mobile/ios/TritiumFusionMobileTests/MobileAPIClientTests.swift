@@ -12,7 +12,7 @@ final class MockCoordinatorURLProtocol: URLProtocol {
             return
         }
         do {
-            let (status, data) = try handler(request, request.httpBody)
+            let (status, data) = try handler(request, bodyData())
             let response = HTTPURLResponse(url: request.url!, statusCode: status,
                                            httpVersion: nil, headerFields: nil)!
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
@@ -24,6 +24,24 @@ final class MockCoordinatorURLProtocol: URLProtocol {
     }
 
     override func stopLoading() {}
+
+    private func bodyData() -> Data? {
+        if let body = request.httpBody { return body }
+        guard let stream = request.httpBodyStream else { return nil }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        while true {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            if count > 0 {
+                data.append(buffer, count: count)
+            } else {
+                break
+            }
+        }
+        return data
+    }
 }
 
 final class MobileAPIClientTests: XCTestCase {
