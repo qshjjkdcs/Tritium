@@ -157,10 +157,13 @@ bool Position::isPseudoLegal(Move move) const {
   }
 
   if (moveType == MT_EN_PASSANT) {
+    const Square capturedSquare = Square(to + (us == WHITE ? -8 : 8));
     return
              to == epSquare /* implies epSquare != SQ_NONE */
           && piece_type(pc) == PAWN
-          && (getPawnAttacks(epSquare, them) & from);
+          && (getPawnAttacks(epSquare, them) & from)
+          && board[to] == NO_PIECE
+          && board[capturedSquare] == makePiece(them, PAWN);
   }
 
   if (moveType == MT_PROMOTION && piece_type(pc) != PAWN)

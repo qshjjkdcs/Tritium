@@ -66,10 +66,14 @@ void addPawnMoves(const Position& pos, Bitboard inCheckFilter, MoveList* receive
 
     // En passant
     if (pos.epSquare != SQ_NONE) {
-      Bitboard ourPawnsTakeEp = ourPawnsNot7 & getPawnAttacks(pos.epSquare, ~Us);
-      while (ourPawnsTakeEp) {
-        Square from = popLsb(ourPawnsTakeEp);
-        receiver->add(createMove(from, pos.epSquare, MT_EN_PASSANT));
+      const Square capturedSquare = Square(pos.epSquare + (Us == WHITE ? -8 : 8));
+      if (pos.board[pos.epSquare] == NO_PIECE &&
+          pos.board[capturedSquare] == makePiece(~Us, PAWN)) {
+        Bitboard ourPawnsTakeEp = ourPawnsNot7 & getPawnAttacks(pos.epSquare, ~Us);
+        while (ourPawnsTakeEp) {
+          Square from = popLsb(ourPawnsTakeEp);
+          receiver->add(createMove(from, pos.epSquare, MT_EN_PASSANT));
+        }
       }
     }
 

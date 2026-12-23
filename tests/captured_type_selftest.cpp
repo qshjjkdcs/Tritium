@@ -81,6 +81,19 @@ int main() {
   // after the capture makes that exchange bad at the same threshold.
   ok &= checkSee("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 3", "e5d6", 50, true);
   ok &= checkSee("3rk3/8/8/3pP3/8/8/8/4K3 w - d6 0 3", "e5d6", 50, false);
+  {
+    // FEN may carry an en-passant target even when no enemy pawn occupies the
+    // capture square. No move may be generated in that case.
+    Position pos;
+    pos.setToFen("4k3/8/8/4P3/8/8/8/4K3 w - d6 0 1");
+    std::string text = "e5d6";
+    if (UCI::stringToMove(pos, text) != MOVE_NONE) {
+      std::printf("FAIL: phantom en passant generated without captured pawn\n");
+      ok = false;
+    } else {
+      std::printf("ok phantom en passant rejected\n");
+    }
+  }
   if (!ok) return 1;
   std::printf("captured_type_selftest: OK\n");
   return 0;
