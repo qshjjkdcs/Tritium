@@ -55,3 +55,32 @@ Node-count reduction is treated only as a move-ordering signal.
   correctness tests but raised bench nodes to **3,896,528** (+7.4% vs 3,629,540).
   It was reverted; the working tree was rebuilt and returned to 3,629,540 nodes.
   Quiet promotions continue to bypass SEE because they capture no material to compare.
+
+## Further hardening and tests
+
+- **Thread-state atomics** — `4170bad`: `Search::Thread` shared flags/counters are now
+  `std::atomic` (`searching`, `exitThread`, `completeDepth`, `nodesSearched`, `tbHits`)
+  with explicit initializers; hot counters use relaxed operations. Cross-thread reads
+  no longer rely on `volatile`.
+- **LMR table bounds** — `172901f`: `lmrValue(depth, moves)` clamps both indexes after
+  singular extensions or large move counts could exceed the table dimensions.
+- **State initialization** — `693a18e`: remaining `Search::Thread`/`Settings` scalar
+  fields default to zero.
+- **En-passant generator validation** — `92ca193`: move generation now requires the
+  destination to be empty and an enemy pawn on the captured square. UCI `tryLoadFen`
+  already rejects such a FEN; this is hardening for direct `Position` users plus a
+  selftest for a phantom ep-square position.
+- **Quiescence clock checks** — `91e6d03`: periodic time-limit checks and stop-flag
+  checks now also run inside `qsearch`, closing a deadline overshoot path that only
+  checked inside negamax.
+- **Maximum-move regression** — `b4b1011`: the core gate checks the known 218-legal-move
+  reachable position (Petrović) at perft 1. Both chess.js and Tritium return 218,
+  confirming `MoveList` capacity and generator completeness. The 271-move
+  legal-but-unreachable example needs 24 queens and is rejected by the FEN material
+  validator.
+
+Additional verification after these changes:
+- Native selftest suite, UCI conformance 22/22, timing stress 18 runs, and core gate
+  (110 positions, 3,060 branches, 91,005 leaves) pass.
+- Randomized differential perft: 150/150 positions at depth 2, seed 114.
+- Bench node count remains **3,629,540** throughout these hardening changes.
