@@ -535,6 +535,11 @@ namespace Search {
       && (maxTimeCounter & 4095) == 0
       && Threads::budgetElapsed() >= maxTime)
         Threads::stopSearch();
+    if ( this == Threads::mainThread()
+      && (maxTimeCounter & 63) == 0
+      && Threads::getSearchSettings().nodes
+      && Threads::totalNodes() >= Threads::getSearchSettings().nodes)
+        Threads::stopSearch();
 
     if (Threads::isSearchStopped())
       return SCORE_DRAW;
@@ -719,6 +724,11 @@ namespace Search {
     if ( this == Threads::mainThread()
       && (maxTimeCounter & 4095) == 0
       && Threads::budgetElapsed() >= maxTime)
+        Threads::stopSearch();
+    if ( this == Threads::mainThread()
+      && (maxTimeCounter & 63) == 0
+      && Threads::getSearchSettings().nodes
+      && Threads::totalNodes() >= Threads::getSearchSettings().nodes)
         Threads::stopSearch();
 
     if (Threads::isSearchStopped())
