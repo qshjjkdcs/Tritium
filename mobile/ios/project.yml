@@ -91,6 +91,7 @@ targets:
       - path: TritiumFusionMobile/Models/ContributionProfile.swift
       - path: TritiumFusionMobile/Models/MobileAPIClient.swift
       - path: TritiumFusionMobile/Models/MobileTaskPayload.swift
+      - path: TritiumFusionMobile/Models/MobileTaskSignature.swift
       - path: TritiumFusionMobile/Models/ResourcePolicy.swift
       - path: TritiumFusionMobile/Models/VolunteerSettings.swift
       - path: TritiumFusionMobile/Models/WorkerCredentialStore.swift

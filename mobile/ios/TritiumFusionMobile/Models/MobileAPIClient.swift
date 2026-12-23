@@ -122,6 +122,7 @@ enum MobileAPIClientError: LocalizedError, Equatable {
     case httpStatus(Int, String)
     case decoding(String)
     case invalidRegistrationResponse
+    case invalidTaskSignature
     case protocolMismatch(String)
     case unsupportedTask(String)
 
@@ -133,6 +134,7 @@ enum MobileAPIClientError: LocalizedError, Equatable {
         case .httpStatus(let code, let body): return "Coordinator HTTP \(code): \(body)"
         case .decoding(let detail): return "Invalid coordinator response: \(detail)"
         case .invalidRegistrationResponse: return "Coordinator returned empty worker credentials."
+        case .invalidTaskSignature: return "Task lease signature verification failed."
         case .protocolMismatch(let detail): return "Unsupported coordinator protocol: \(detail)"
         case .unsupportedTask(let kind): return "Unsupported mobile task kind: \(kind)"
         }
@@ -142,11 +144,13 @@ enum MobileAPIClientError: LocalizedError, Equatable {
 struct MobileAPIClient {
     let baseURL: URL
     let session: URLSession
+    let taskSigningPublicKeyBase64: String?
 
     /// Production requires HTTPS. Plain HTTP is allowed only for an explicitly
     /// requested loopback URL, which is useful for local reference testing.
     init(baseURL: URL, session: URLSession = .shared,
-         allowInsecureLoopback: Bool = false) throws {
+         allowInsecureLoopback: Bool = false,
+         taskSigningPublicKeyBase64: String? = nil) throws {
         guard let scheme = baseURL.scheme?.lowercased(),
               let host = baseURL.host?.lowercased(), !host.isEmpty else {
             throw MobileAPIClientError.invalidBaseURL
@@ -157,6 +161,7 @@ struct MobileAPIClient {
         }
         self.baseURL = baseURL
         self.session = session
+        self.taskSigningPublicKeyBase64 = taskSigningPublicKeyBase64
     }
 
     func register(_ registration: MobileRegistration) async throws -> MobileWorkerCredentials {
@@ -183,6 +188,11 @@ struct MobileAPIClient {
         if response.statusCode == 204 { return nil }
         do {
             let task = try JSONDecoder().decode(MobileTaskLease.self, from: data)
+            if let key = taskSigningPublicKeyBase64, !key.isEmpty {
+                guard MobileTaskSignature.verify(leaseData: data, publicKeyBase64: key) else {
+                    throw MobileAPIClientError.invalidTaskSignature
+                }
+            }
             guard task.schema == "fusion.mobile.task.v1" else {
                 throw MobileAPIClientError.protocolMismatch("unexpected task schema")
             }

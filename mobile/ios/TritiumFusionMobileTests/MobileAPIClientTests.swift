@@ -201,4 +201,26 @@ final class MobileAPIClientTests: XCTestCase {
         XCTAssertNoThrow(try MobileAPIClient(baseURL: URL(string: "http://127.0.0.1:8787")!,
                                              allowInsecureLoopback: true))
     }
+
+    func testPinnedTaskSigningKeyAcceptsSignedLeaseAndRejectsTamperedLease() async throws {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [MockCoordinatorURLProtocol.self]
+        let session = URLSession(configuration: configuration)
+        let client = try MobileAPIClient(baseURL: URL(string: "https://coordinator.example")!,
+            session: session, taskSigningPublicKeyBase64: MobileSignatureFixture.publicKey)
+        MockCoordinatorURLProtocol.handler = { _, _ in
+            (200, Data(MobileSignatureFixture.taskJSON.utf8))
+        }
+        let lease = try await client.leaseNext(credentials: credentials)
+        XCTAssertEqual(lease?.taskId, "task-sign-1")
+        let tampered = MobileSignatureFixture.taskJSON
+            .replacingOccurrences(of: "task-sign-1", with: "task-sign-2")
+        MockCoordinatorURLProtocol.handler = { _, _ in (200, Data(tampered.utf8)) }
+        do {
+            _ = try await client.leaseNext(credentials: credentials)
+            XCTFail("tampered signed lease must be rejected")
+        } catch let error as MobileAPIClientError {
+            XCTAssertEqual(error, .invalidTaskSignature)
+        }
+    }
 }
