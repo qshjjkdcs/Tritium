@@ -84,6 +84,7 @@ targets:
       - path: TritiumFusionMobile/Engine/SystemResourceStateProvider.swift
       - path: TritiumFusionMobile/AppModel.swift
       - path: TritiumFusionMobile/Models/ContributionProfile.swift
+      - path: TritiumFusionMobile/Models/MobileAPIClient.swift
       - path: TritiumFusionMobile/Models/ResourcePolicy.swift
       - path: TritiumFusionMobile/Models/VolunteerSettings.swift
     dependencies:
