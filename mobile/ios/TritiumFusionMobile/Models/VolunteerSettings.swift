@@ -6,6 +6,37 @@ struct VolunteerSettings: Codable, Equatable {
     var wifiOnly = true
     var cellularAllowed = false
     var chargeOnly = false
+    var networkConsentGranted = false
+    var coordinatorURLString = ""
+
+    enum CodingKeys: String, CodingKey {
+        case consentGranted, profile, wifiOnly, cellularAllowed, chargeOnly
+        case networkConsentGranted, coordinatorURLString
+    }
+
+    init(consentGranted: Bool = false, profile: ContributionProfile = .eco,
+         wifiOnly: Bool = true, cellularAllowed: Bool = false,
+         chargeOnly: Bool = false, networkConsentGranted: Bool = false,
+         coordinatorURLString: String = "") {
+        self.consentGranted = consentGranted
+        self.profile = profile
+        self.wifiOnly = wifiOnly
+        self.cellularAllowed = cellularAllowed
+        self.chargeOnly = chargeOnly
+        self.networkConsentGranted = networkConsentGranted
+        self.coordinatorURLString = coordinatorURLString
+    }
+
+    init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        consentGranted = try values.decodeIfPresent(Bool.self, forKey: .consentGranted) ?? false
+        profile = try values.decodeIfPresent(ContributionProfile.self, forKey: .profile) ?? .eco
+        wifiOnly = try values.decodeIfPresent(Bool.self, forKey: .wifiOnly) ?? true
+        cellularAllowed = try values.decodeIfPresent(Bool.self, forKey: .cellularAllowed) ?? false
+        chargeOnly = try values.decodeIfPresent(Bool.self, forKey: .chargeOnly) ?? false
+        networkConsentGranted = try values.decodeIfPresent(Bool.self, forKey: .networkConsentGranted) ?? false
+        coordinatorURLString = try values.decodeIfPresent(String.self, forKey: .coordinatorURLString) ?? ""
+    }
 }
 
 final class VolunteerSettingsStore {

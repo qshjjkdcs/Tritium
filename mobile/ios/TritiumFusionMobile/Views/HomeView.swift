@@ -42,6 +42,17 @@ struct HomeView: View {
                     Text("Last standalone demo evaluation: \(evaluation) (side-to-move, static NNUE).")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                if model.networkConsentGranted && !model.coordinatorURLString.isEmpty {
+                    Divider()
+                    Text("Optional network task").font(.headline)
+                    Button(model.isNetworkRunning ? "Running…" : "Run one coordinator task") {
+                        Task { await model.runOneCoordinatorTask() }
+                    }
+                    .buttonStyle(.bordered)
+                    .disabled(model.isNetworkRunning || !model.consentGranted)
+                    Text(model.networkStatusText)
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
                 Spacer()
             }
             .padding(24)

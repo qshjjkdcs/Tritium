@@ -43,11 +43,35 @@ final class AppModelTests: XCTestCase {
         first.wifiOnly = false
         first.cellularAllowed = true
         first.chargeOnly = true
+        first.networkConsentGranted = true
+        first.coordinatorURLString = "https://coordinator.example"
         let restored = AppModel(settingsStore: store)
         XCTAssertTrue(restored.consentGranted)
         XCTAssertEqual(restored.profile, .balanced)
         XCTAssertFalse(restored.wifiOnly)
         XCTAssertTrue(restored.cellularAllowed)
         XCTAssertTrue(restored.chargeOnly)
+        XCTAssertTrue(restored.networkConsentGranted)
+        XCTAssertEqual(restored.coordinatorURLString, "https://coordinator.example")
+    }
+
+    @MainActor
+    func testNetworkTaskIsGatedByNetworkConsent() async {
+        let model = makeModel()
+        model.consentGranted = true
+        model.coordinatorURLString = "https://coordinator.example"
+        await model.runOneCoordinatorTask()
+        XCTAssertEqual(model.networkStatusText, "Compute and network consent are required.")
+        XCTAssertFalse(model.isNetworkRunning)
+        XCTAssertNil(model.lastNetworkTaskId)
+    }
+
+    func testLegacySettingsWithoutCoordinatorFieldsStillDecode() throws {
+        let legacy = Data(#"{"consentGranted":true,"profile":"balanced","wifiOnly":false,"cellularAllowed":true,"chargeOnly":true}"#.utf8)
+        let decoded = try JSONDecoder().decode(VolunteerSettings.self, from: legacy)
+        XCTAssertTrue(decoded.consentGranted)
+        XCTAssertEqual(decoded.profile, .balanced)
+        XCTAssertFalse(decoded.networkConsentGranted)
+        XCTAssertEqual(decoded.coordinatorURLString, "")
     }
 }

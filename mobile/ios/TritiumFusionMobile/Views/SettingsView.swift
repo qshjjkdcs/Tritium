@@ -26,6 +26,16 @@ struct SettingsView: View {
                     Text("iOS schedules background work. Low Power Mode, thermal pressure and memory pressure can pause or end a session.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
+                Section("Coordinator (optional, experimental)") {
+                    Toggle("Allow network access for coordinator tasks",
+                           isOn: $model.networkConsentGranted)
+                    TextField("Coordinator URL (https://…)", text: $model.coordinatorURLString)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                    Text("No coordinator is configured by default. Nothing is sent unless you enable network consent and press Run one coordinator task.")
+                        .font(.footnote).foregroundStyle(.secondary)
+                }
             }
             .navigationTitle("Settings")
         }

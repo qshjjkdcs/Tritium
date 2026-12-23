@@ -1,5 +1,6 @@
 import Foundation
 import Combine
+import UIKit
 
 @MainActor
 final class AppModel: ObservableObject {
@@ -9,27 +10,39 @@ final class AppModel: ObservableObject {
     @Published var wifiOnly = true { didSet { persist() } }
     @Published var cellularAllowed = false { didSet { persist() } }
     @Published var chargeOnly = false { didSet { persist() } }
+    @Published var networkConsentGranted = false { didSet { persist() } }
+    @Published var coordinatorURLString = "" { didSet { persist() } }
     @Published var statusText = "Not contributing"
     @Published var lastEvaluation: Int32?
     @Published var lastEvaluatedCount = 0
     @Published var lastTaskError: String?
+    @Published var isNetworkRunning = false
+    @Published var networkStatusText = "No coordinator configured"
+    @Published var lastNetworkTaskId: String?
 
     static let sampleFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     private let settingsStore: VolunteerSettingsStore
+    private let networkSession: URLSession
 
-    init(settingsStore: VolunteerSettingsStore = VolunteerSettingsStore()) {
+    init(settingsStore: VolunteerSettingsStore = VolunteerSettingsStore(),
+         networkSession: URLSession = .shared) {
         self.settingsStore = settingsStore
+        self.networkSession = networkSession
         let saved = settingsStore.load()
         self.consentGranted = saved.consentGranted
         self.profile = saved.profile
         self.wifiOnly = saved.wifiOnly
         self.cellularAllowed = saved.cellularAllowed
         self.chargeOnly = saved.chargeOnly
+        self.networkConsentGranted = saved.networkConsentGranted
+        self.coordinatorURLString = saved.coordinatorURLString
     }
 
     private func persist() {
         settingsStore.save(VolunteerSettings(consentGranted: consentGranted, profile: profile,
-            wifiOnly: wifiOnly, cellularAllowed: cellularAllowed, chargeOnly: chargeOnly))
+            wifiOnly: wifiOnly, cellularAllowed: cellularAllowed, chargeOnly: chargeOnly,
+            networkConsentGranted: networkConsentGranted,
+            coordinatorURLString: coordinatorURLString))
     }
 
     func start() {
@@ -66,5 +79,56 @@ final class AppModel: ObservableObject {
     func stop() {
         isRunning = false
         statusText = "Stopped by you"
+    }
+
+    /// One explicit, user-triggered coordinator task. No automatic network
+    /// activity happens until both consent flags are enabled.
+    func runOneCoordinatorTask() async {
+        guard consentGranted, networkConsentGranted else {
+            networkStatusText = "Compute and network consent are required."
+            return
+        }
+        guard !isNetworkRunning else { return }
+        let text = coordinatorURLString.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: text), !text.isEmpty else {
+            networkStatusText = "Enter a valid coordinator URL."
+            return
+        }
+        isNetworkRunning = true
+        networkStatusText = "Connecting..."
+        defer { isNetworkRunning = false }
+        do {
+            let client = try MobileAPIClient(baseURL: url, session: networkSession)
+            let deviceKey = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
+            let appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
+                as? String) ?? "0"
+            let registration = MobileRegistration(deviceKey: deviceKey, appVersion: appVersion,
+                capabilities: ["position-eval"], profiles: [profile.rawValue],
+                consent: .init(compute: consentGranted, network: networkConsentGranted))
+            let credentials = try await client.register(registration)
+            guard let lease = try await client.leaseNext(credentials: credentials) else {
+                networkStatusText = "Connected — no task available"
+                return
+            }
+            if lease.kind != "position-eval" {
+                let now = Date()
+                let failed = MobileResult.failure(task: lease, workerId: credentials.workerId,
+                    error: "unsupported task kind", startedAt: now, finishedAt: now)
+                _ = try await client.submitResult(credentials: credentials,
+                    taskId: lease.taskId, result: failed, resultBytes: nil)
+                networkStatusText = "Released unsupported task: \(lease.kind)"
+                return
+            }
+            networkStatusText = "Running \(lease.taskId)..."
+            let runner = MobilePositionEvalTaskRunner(client: client,
+                payloadLoader: MobilePositionEvalPayloadLoader(session: networkSession))
+            let receipt = try await runner.run(lease: lease, credentials: credentials)
+            lastNetworkTaskId = lease.taskId
+            networkStatusText = receipt.acceptedForValidation == true
+                ? "Submitted \(lease.taskId)"
+                : (receipt.reason ?? "Result submitted")
+        } catch {
+            networkStatusText = "Network task failed: \(error.localizedDescription)"
+        }
     }
 }
