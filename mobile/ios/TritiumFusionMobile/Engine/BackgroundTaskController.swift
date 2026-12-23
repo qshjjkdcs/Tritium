@@ -47,6 +47,15 @@ final class BackgroundTaskController {
             processing.setTaskCompleted(success: false)
             return
         }
+        let saved = settingsStore.load()
+        let preferences = MobileResourcePreferences(consent: true, wifiOnly: false,
+            allowCellular: true, chargeOnly: saved.chargeOnly)
+        let decision = mobileResourceDecision(profile: saved.profile,
+            state: SystemResourceStateProvider.current(), prefs: preferences)
+        guard decision.run else {
+            processing.setTaskCompleted(success: false)
+            return
+        }
         scheduleNext()
         processing.expirationHandler = {
             processing.setTaskCompleted(success: false)

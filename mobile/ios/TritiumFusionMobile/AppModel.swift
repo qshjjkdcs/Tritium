@@ -34,6 +34,14 @@ final class AppModel: ObservableObject {
 
     func start() {
         guard consentGranted else { return }
+        let preferences = MobileResourcePreferences(consent: true, wifiOnly: false,
+            allowCellular: true, chargeOnly: chargeOnly)
+        let decision = mobileResourceDecision(profile: profile,
+            state: SystemResourceStateProvider.current(), prefs: preferences)
+        guard decision.run else {
+            statusText = "Paused: \(decision.reason ?? "resource limit")"
+            return
+        }
         isRunning = true
         lastTaskError = nil
         statusText = "Evaluating sample position (\(profile.title))"
