@@ -3,6 +3,7 @@
 // piece_type(board[move_to(move)]) returned NO_PIECE_TYPE instead of PAWN and
 // indexed the wrong capture-history bucket.
 #include "position.h"
+#include "move_prior.h"
 #include "uci.h"
 #include "zobrist.h"
 #include <cstdio>
@@ -45,6 +46,18 @@ int main() {
   // The ordinary pawn capture in the adjacent position must still work.
   ok &= check("rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 2",
               "e4d5", false);
+  {
+    Position pos;
+    pos.setToFen("rnbqkbnr/ppp1pppp/8/3pP3/8/8/PPPP1PPP/RNBQKBNR w KQkq d6 0 3");
+    Tritium::HeuristicMovePrior prior;
+    const auto entries = prior.prior(pos);
+    if (entries.empty() || UCI::moveToString(entries.front().move) != "e5d6") {
+      std::printf("FAIL: en-passant capture not top prior\n");
+      ok = false;
+    } else {
+      std::printf("ok en-passant capture weighted as top prior\n");
+    }
+  }
   if (!ok) return 1;
   std::printf("captured_type_selftest: OK\n");
   return 0;
