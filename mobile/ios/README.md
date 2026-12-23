@@ -72,9 +72,8 @@ gating is wired into the simulator-tested AppModel/BackgroundTasks code.
 - Worker credentials are stored per-coordinator in Keychain after first unlock and reused;
   a 401 triggers one fresh registration retry.
 - Ed25519 task-lease signature verification is implemented and tested against a
-  Node-generated fixture; `MobileAPIClient` accepts an optional pinned public key
-  (not yet exposed in Settings). No deployed TLS coordinator, production result
-  ingestion, or physical-device testing yet.
+  Node-generated fixture; Settings exposes the optional task-signing public key and passes it to both coordinator clients. `MobileAPIClient` accepts an optional pinned public key
+  No deployed TLS coordinator, production result ingestion, or physical-device testing yet.
 - No physical-device thermal/battery testing, TestFlight, or App Store submission.
 - Experimental ML/GPU work not started (opt-in only after validation).
 
