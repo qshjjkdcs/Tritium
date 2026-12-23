@@ -84,3 +84,14 @@ Additional verification after these changes:
   (110 positions, 3,060 branches, 91,005 leaves) pass.
 - Randomized differential perft: 150/150 positions at depth 2, seed 114.
 - Bench node count remains **3,629,540** throughout these hardening changes.
+
+## Release
+
+- Published **v0.1.89** on 2026-12-24 NZDT from tag `v0.1.89` (release commit
+  `057881c`): https://github.com/qshjjkdcs/Tritium/releases/tag/v0.1.89
+- Seven versioned assets (Tritium, Deuterium, Xenon, Fusion, Fusion-CPU,
+  Fusion-Ada, Fusion-Blackwell) all share SHA-256
+  `B2DD6219CD2F624E7DB7FF63C6E37798D6870B846F17340CA704BF79080E64EA`.
+- Fresh package README states Ada/Blackwell share one build; main-branch
+  download links were updated in commit `e629104`.
+- Defender definitions 1.467.141.0 scanned Fusion-0.1.89.exe: no threats.
