@@ -21,6 +21,11 @@ required. Only compiled-in task handlers run; no downloaded code.
   - `SessionStateTests`: arm/begin/pause/resume/cancel session transitions.
   - `MobileAPIClientTests`: URLProtocol-mocked coordinator register/lease/result contract,
     auth headers, empty lease, validation, and HTTPS enforcement.
+  - `MobileTaskPayloadTests`: verified HTTPS payload download, size/SHA-256 checks,
+    schema/FEN/limit validation.
+  - `MobilePositionEvalExecutorTests` / `MobilePositionEvalTaskRunnerTests`: verified
+    lease → payload → engine → result submission, including failure result reporting.
+  - `BackgroundTaskControllerTests`: coordinator-backed background unit.
 
 ## Local build (Mac with Xcode)
 
@@ -46,22 +51,24 @@ engine branch is compiled. Physical device builds need Apple signing; not config
 - runs the Swift resource-policy tests (standalone `swiftc` harness),
 - runs a cross-compiled arm64 core smoke under qemu on an Ubuntu job.
 
-Verified: SwiftUI + TritiumCore arm64 Simulator build; **16 Simulator tests passing**
-(engine eval 55 / best 1804 / nodes 1260, position-eval runner, AppModel, session reducer,
-and URLProtocol-backed coordinator client); arm64 C ABI qemu smoke. BackgroundTasks
-registration and system thermal/LowPowerMode/battery gating also compile and pass the
-app-model simulator tests.
+Verified: SwiftUI + TritiumCore arm64 Simulator build; **29 Simulator tests passing**
+(engine, position-eval runner, session reducer, coordinator client, verified payload
+loader, depth-aware executor/task runner, AppModel network flow, and coordinator-backed
+BackgroundTasks path); arm64 C ABI qemu smoke. System thermal/LowPowerMode/battery/network
+gating is wired into the simulator-tested AppModel/BackgroundTasks code.
 
 ## Status / not yet done
 
-- The standalone demo runs one static evaluation from Start. There is no live task loop:
-  `MobileAPIClient` exists and is unit-tested, but the UI/BackgroundTasks controller do
-  not yet call it and no default coordinator/server is configured.
-- BackgroundTasks has an official `BGProcessingTask` registration, consent gate and
-  resource gate; it currently runs only the bounded local position-eval demo. iOS
-  scheduling is not device-tested.
-- No Keychain credential storage, task-manifest signature verification, artifact
-  download/verification, deployed TLS coordinator, or real work queue yet.
+- The standalone demo runs one static evaluation from Start. Optional Settings let the
+  user enter an HTTPS coordinator URL and enable network consent; Home then offers
+  **Run one coordinator task**, which registers, leases, verifies the payload, evaluates
+  and submits the result. No default coordinator/server is configured.
+- After compute consent, an official `BGProcessingTask` is scheduled. If network consent
+  and a coordinator URL are set, it runs one coordinator lease in the background;
+  otherwise it runs the bounded local position-eval demo. iOS controls timing and
+  device testing of actual scheduling is still required.
+- No Keychain credential persistence, task-manifest signature verification, deployed TLS
+  coordinator, production result ingestion, or physical-device testing yet.
 - No physical-device thermal/battery testing, TestFlight, or App Store submission.
 - Experimental ML/GPU work not started (opt-in only after validation).
 
