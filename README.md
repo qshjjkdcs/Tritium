@@ -6,9 +6,9 @@
 
 **[Latest release →](https://github.com/qshjjkdcs/Tritium/releases/latest)**
 
-[Tritium-0.1.87.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.87/Tritium-0.1.87.exe) · [Deuterium-0.1.87.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.87/Deuterium-0.1.87.exe) · [Xenon-0.1.87.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.87/Xenon-0.1.87.exe) · [Fusion-0.1.87.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.87/Fusion-0.1.87.exe)
+[Tritium-0.1.88.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.88/Tritium-0.1.88.exe) · [Deuterium-0.1.88.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.88/Deuterium-0.1.88.exe) · [Xenon-0.1.88.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.88/Xenon-0.1.88.exe) · [Fusion-0.1.88.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.88/Fusion-0.1.88.exe)
 
-Fusion CPU-only edition: [Fusion-CPU-0.1.87.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.87/Fusion-CPU-0.1.87.exe) · [Fusion-Blackwell-0.1.87.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.87/Fusion-Blackwell-0.1.87.exe) · [Fusion-Ada-0.1.87.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.87/Fusion-Ada-0.1.87.exe).
+Fusion CPU-only edition: [Fusion-CPU-0.1.88.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.88/Fusion-CPU-0.1.88.exe) · [Fusion-Blackwell-0.1.88.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.88/Fusion-Blackwell-0.1.88.exe) · [Fusion-Ada-0.1.88.exe](https://github.com/qshjjkdcs/Tritium/releases/download/v0.1.88/Fusion-Ada-0.1.88.exe).
 
 All builds and version history: [github.com/qshjjkdcs/Tritium/releases](https://github.com/qshjjkdcs/Tritium/releases) · [Sub-engine builds](SUBENGINE_BUILDS.md)
 
