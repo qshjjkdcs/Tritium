@@ -11,7 +11,7 @@ node --test tests\fusion_mobile_protocol.test.mjs tests\fusion_mobile_coordinato
   tests\fusion_mobile_policy.test.mjs
 ```
 
-Latest local result: **25 tests, 0 failures**.
+Latest local result: **26 tests, 0 failures**.
 
 ## Implemented
 
@@ -46,13 +46,14 @@ Latest local result: **25 tests, 0 failures**.
 - No background URLSession/resumable upload, content-download cache, or package sizes.
 - Server-side result validation/redundancy/anomaly checks beyond SHA/lease matching
   and the recorded review decision are not implemented.
-- No live mobile client, background task submission or actual dataset ingestion into
-  training. No physical-device thermal/battery/background validation or App Store
-  submission.
-- The iOS Swift side has the C ABI + `StaticPositionEvalRunner` + Start demo wiring and
-  XCTests; the latest AppModel tests had not yet run in CI because the GitHub macOS
-  runner queue was unavailable (earlier engine/runner tests passed in run 51004620274
-  and 51181074250).
+- Swift coordinator client is implemented and Simulator-tested (register, lease,
+  submit); manual `Run one coordinator task` and BackgroundTasks coordinator path
+  call it only after explicit network consent + a coordinator URL. A local demo
+  path needs no network.
+- No deployed production TLS coordinator/database, Keychain-backed credentials,
+  background URLSession, or actual dataset ingestion into training.
+- No physical-device thermal/battery/background validation or App Store submission.
+- Latest verified iOS Simulator state: **29 tests, 0 failures** (run 51234316453).
 
 ## Next backend steps
 
