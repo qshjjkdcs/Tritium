@@ -85,6 +85,7 @@ targets:
       - path: TritiumFusionMobile/AppModel.swift
       - path: TritiumFusionMobile/Models/ContributionProfile.swift
       - path: TritiumFusionMobile/Models/MobileAPIClient.swift
+      - path: TritiumFusionMobile/Models/MobileTaskPayload.swift
       - path: TritiumFusionMobile/Models/ResourcePolicy.swift
       - path: TritiumFusionMobile/Models/VolunteerSettings.swift
     dependencies:
