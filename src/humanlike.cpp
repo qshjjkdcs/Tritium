@@ -54,8 +54,8 @@ std::string lower(std::string s) {
 int styleBonus(const Position& pos, Move m, HumanStyle style) {
   if (style == HumanStyle::Balanced)
     return 0;
-  const Piece captured = pos.board[move_to(m)];
-  const bool isCapture = captured != NO_PIECE;
+  const PieceType captured = pos.capturedType(m);
+  const bool isCapture = captured != NO_PIECE_TYPE;
   const int capValue = isCapture ? PIECE_VALUE[captured] : 0;
   Position after = pos;
   DirtyPieces dp;

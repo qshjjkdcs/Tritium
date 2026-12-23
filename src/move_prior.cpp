@@ -18,8 +18,8 @@ std::vector<MovePriorEntry> HeuristicMovePrior::prior(Position& pos) const {
       continue; // a prior never bypasses the legal move generator
 
     double w = 1.0; // base weight for quiet moves
-    const Piece captured = pos.board[move_to(m)];
-    if (captured != NO_PIECE)
+    const PieceType captured = pos.capturedType(m);
+    if (captured != NO_PIECE_TYPE)
       w += double(PIECE_VALUE[captured]) / 100.0;
 
     if (move_type(m) == MT_PROMOTION) {

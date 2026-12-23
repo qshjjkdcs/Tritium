@@ -357,7 +357,7 @@ namespace Search {
 
     nodesSearched++;
 
-    const bool isCap = pos.board[move_to(move)] != NO_PIECE;
+    const bool isCap = pos.capturedType(move) != NO_PIECE_TYPE;
     ss->contHistory = contHistory[isCap][pieceTo(pos, move)];
     ss->playedMove = move;
     ss->playedCap = ! pos.isQuiet(move);
@@ -1217,7 +1217,7 @@ namespace Search {
       resultBound = (IsPV && bestMove) ? TT::FLAG_EXACT : TT::FLAG_UPPER;
 
     // update corrhist
-    const bool bestMoveCap = pos.board[move_to(bestMove)] != NO_PIECE;
+    const bool bestMoveCap = bestMove && pos.capturedType(bestMove) != NO_PIECE_TYPE;
     if (   !pos.checkers
         && !(bestMove && bestMoveCap)
         && canUseScore(resultBound, bestScore, ss->staticEval))
