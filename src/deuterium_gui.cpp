@@ -77,7 +77,7 @@ bool installInterFonts() {
   return a&&b;
 }
 
-enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD, A_CHECK, A_FUS_CPU, A_FUS_GPU, A_FUS_TIME, A_FUS_START, A_FUS_STOP };
+enum Action { A_ATTACH=1000, A_DETACH, A_MIN, A_MAX, A_CLOSE, A_SETUP, A_HOME, A_TRAIN, A_RESIGN, A_NEXT, A_BOARD, A_CHECK, A_FUS_CPU, A_FUS_GPU, A_FUS_TIME, A_FUS_START, A_FUS_STOP, A_FUS_TRI, A_FUS_DEUT, A_FUS_XEN };
 struct Hot { RECT r; int action; };
 const int TOP=36;
 
@@ -193,6 +193,7 @@ bool attaching=false; int attachPercent=0; ULONGLONG attachStart=0;
     if (fusDrag) { fusDrag=0;if(win && GetCapture()==win) ReleaseCapture(); }
     previousPage=page;
     page=to;
+    if(isFusion() && to==Setup) loadFusionTrainTargets();
     focus=-1;
     started=motion?GetTickCount64():0;
     hots.clear();
@@ -348,6 +349,18 @@ IMAGE_ICON,256,256,LR_SHARED);
     int bw=std::clamp(int(span*.25),146,240);
     int by=ty+title*2+14,bh=std::clamp(span/15,38,60);
     if (failed) text(dc,small,RGB(255,150,150),0,TOP+4,w,23,L"Could not update attachment. Check the folder permissions.",DT_CENTER);
+    if (isFusion()) {
+      const bool enginePresent=fusionEngineOrSubEnginePresent();
+      box(dc,cx-bw/2,by,bw,bh,enginePresent?RGB(85,255,153):0,bh);
+      if(!enginePresent) frame(dc,cx-bw/2,by,bw,bh,RGB(255,255,255),bh);
+      text(dc,font,enginePresent?0:RGB(255,255,255),cx-bw/2,by,bw,bh,
+           enginePresent?L"Attached":L"No engine detected",DT_CENTER);
+      int linkY=std::min(h-36,by+bh+10);
+      text(dc,font,RGB(255,255,255),cx-bw/2,linkY,bw,30,L"Settings",DT_CENTER);
+      if(focus==A_SETUP) frame(dc,cx-bw/2,linkY,bw,30,RGB(255,255,255),12);
+      hot(cx-bw/2,linkY,bw,30,A_SETUP);
+      return;
+    }
     if (attaching) {
       attachPercent=std::min(100,(int)((GetTickCount64()-attachStart)*100/600));
       if (attachPercent>=100) finishAttach();
@@ -372,6 +385,7 @@ IMAGE_ICON,256,256,LR_SHARED);
   bool active=false,saveError=false,calibrating=false;
   int fusCpu=95,fusGpu=95,fusMinutes=30;
   bool fusRunning=false;
+  std::array<bool,3> fusTrainTargets{{true,true,true}};
   ULONGLONG fusStart=0;
   HANDLE fusProc=nullptr,fusJob=nullptr;
   wstring fusStatus=L"Ready";
@@ -593,6 +607,44 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     return L" --minutes "+std::to_wstring(fusMinutes)+L" --cpu "+std::to_wstring(fusCpu)
       +L" --gpu "+std::to_wstring(fusGpu)+L" --gpu-cycle "+(fusGpu?L"1":L"0");
   }
+  static std::filesystem::path fusionTrainTargetsPath() {
+    const auto exe=Deuterium::executable();
+    if(exe.empty()) return {};
+    return std::filesystem::path(exe).parent_path()/L"fusion-train-targets.txt";
+  }
+  void loadFusionTrainTargets() {
+    fusTrainTargets={{true,true,true}};
+    std::ifstream in(fusionTrainTargetsPath());
+    std::string line; bool any=false;
+    while(std::getline(in,line)) {
+      const bool on=!line.empty() && line.back()=='1';
+      if(line.rfind("tritium=",0)==0) { fusTrainTargets[0]=on; any=true; }
+      else if(line.rfind("deuterium=",0)==0) { fusTrainTargets[1]=on; any=true; }
+      else if(line.rfind("xenon=",0)==0) { fusTrainTargets[2]=on; any=true; }
+    }
+    if(any && !fusTrainTargets[0] && !fusTrainTargets[1] && !fusTrainTargets[2]) fusTrainTargets[0]=true;
+  }
+  void saveFusionTrainTargets() const {
+    const auto path=fusionTrainTargetsPath();
+    if(path.empty()) return;
+    std::ofstream out(path,std::ios::trunc);
+    if(!out) return;
+    out << "tritium=" << (fusTrainTargets[0]?1:0) << "\n"
+        << "deuterium=" << (fusTrainTargets[1]?1:0) << "\n"
+        << "xenon=" << (fusTrainTargets[2]?1:0) << "\n";
+  }
+  static bool fusionEngineOrSubEnginePresent() {
+    const auto exe=Deuterium::executable();
+    if(exe.empty()) return false;
+    if(!fusionEngineFor(exe).empty()) return true;
+    std::error_code ec;
+    const auto dir=std::filesystem::path(exe).parent_path();
+    for(const auto& m : Subsystems::catalog) {
+      if(std::string(m.id)=="fusion") continue;
+      if(std::filesystem::is_regular_file(dir/(std::wstring(m.name)+L".exe"),ec)) return true;
+    }
+    return false;
+  }
   void paintFusionSettings(HDC dc,int w,int h) {
     const bool compact=h<500;
     const int content=std::min(w-48,780),x=(w-content)/2;
@@ -655,8 +707,15 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     const int durationHeight=compact?72:96;
     slider(2,A_FUS_TIME,x,durationY,content,durationHeight,L"Session duration",L" min",L"Training time limit");
 
-    const int buttonsY=durationY+durationHeight+gap;
-    button(x+content-218,buttonsY,112,fusRunning?L"Pause":L"Start",A_FUS_START,true,attached);
+    const int targetsY=durationY+durationHeight+gap;
+    text(dc,small,P.text,x,targetsY+4,122,30,L"Train targets");
+    const int targetWidth=std::clamp((content-122-16)/3,76,150);
+    const wchar_t* targetLabels[3]={L"Tritium",L"Deuterium",L"Xenon"};
+    const int targetActions[3]={A_FUS_TRI,A_FUS_DEUT,A_FUS_XEN};
+    for(int i=0;i<3;++i)
+      button(x+122+i*(targetWidth+8),targetsY,targetWidth,targetLabels[i],targetActions[i],fusTrainTargets[i],!fusRunning);
+    const int buttonsY=targetsY+44;
+    button(x+content-218,buttonsY,112,fusRunning?L"Pause":L"Start",A_FUS_START,true,true);
     button(x+content-94,buttonsY,94,L"Stop",A_FUS_STOP,false,fusRunning);
     wstring status=fusStatus==L"Ready"?L"":fusStatus;
     if(fusRunning) {
@@ -910,9 +969,8 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     RegCloseKey(key);
   }
   void startFusion() {
-    if(!attached || fusRunning) return;
+    if(fusRunning) return;
     preferHighPerformanceGpu();
-    if(!Deuterium::attached(module)) {attached=false;navigate(Home);return;}
     const auto exe=Deuterium::executable();
     const auto dir=std::filesystem::path(exe).parent_path();
     const auto script=dir/L"tools"/L"fusion_worker.mjs";
@@ -1171,6 +1229,16 @@ struct BudgetTrack { int action=0,left=0,right=0; };
         else startFusion();
         break;
       case A_FUS_STOP: if(fusRunning) stopFusion(L"Stopped");break;
+      case A_FUS_TRI: case A_FUS_DEUT: case A_FUS_XEN: {
+        if(fusRunning) break;
+        const int i=action==A_FUS_TRI?0:action==A_FUS_DEUT?1:2;
+        bool anyOther=false;
+        for(int j=0;j<3;++j) if(j!=i && fusTrainTargets[j]) anyOther=true;
+        if(fusTrainTargets[i] && !anyOther) break;
+        fusTrainTargets[i]=!fusTrainTargets[i];
+        saveFusionTrainTargets();
+        invalidate(); break;
+      }
       case A_MIN: ShowWindow(win,SW_MINIMIZE); break;
       case A_MAX: ShowWindow(win,IsZoomed(win)?SW_RESTORE:SW_MAXIMIZE); break;
       case A_CLOSE: PostMessageW(win,WM_CLOSE,0,0); break;
@@ -1205,6 +1273,7 @@ struct BudgetTrack { int action=0,left=0,right=0; };
     schedule();
     Deuterium::migrateLegacyConnection(module);
     attached=Deuterium::attached(module);
+    if(isFusion()) { attached=true; loadFusionTrainTargets(); }
     if (!module) {
       if (auto root=_wgetenv(L"LOCALAPPDATA"))
         progressFile=std::filesystem::path(root)/L"Tritium"/L"deuterium-level-v1.txt";
