@@ -10,7 +10,7 @@
 #endif
 #include <thread>
 
-const std::string engineVersion = "0.1.88"; // Tritium version (baseline: Obsidian 16.0)
+const std::string engineVersion = "0.1.89"; // Tritium version (baseline: Obsidian 16.0)
 
 using Key = uint64_t;
 using Bitboard = uint64_t;
