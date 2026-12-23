@@ -5,6 +5,7 @@
 #include "position.h"
 #include "types.h"
 
+#include <atomic>
 #include <condition_variable>
 #include <vector>
 
@@ -56,12 +57,12 @@ namespace Search {
     std::mutex mutex;
     std::condition_variable cv;
 
-    volatile bool searching = false;
-    volatile bool exitThread = false;
+    std::atomic<bool> searching{false};
+    std::atomic<bool> exitThread{false};
 
-    volatile int completeDepth;
-    volatile uint64_t nodesSearched;
-    volatile uint64_t tbHits;
+    std::atomic<int> completeDepth{0};
+    std::atomic<uint64_t> nodesSearched{0};
+    std::atomic<uint64_t> tbHits{0};
 
     // Published by the controller before waking the worker.
     bool useModularEval = false;

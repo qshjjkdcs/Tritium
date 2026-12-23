@@ -41,14 +41,14 @@ namespace Threads {
   uint64_t totalNodes() {
     uint64_t result = 0;
     for (int i = 0; i < searchThreads.size(); i++)
-      result += searchThreads[i]->nodesSearched;
+      result += searchThreads[i]->nodesSearched.load(std::memory_order_relaxed);
     return result;
   }
 
   uint64_t totalTbHits() {
     uint64_t result = 0;
     for (int i = 0; i < searchThreads.size(); i++)
-      result += searchThreads[i]->tbHits;
+      result += searchThreads[i]->tbHits.load(std::memory_order_relaxed);
     return result;
   }
 
@@ -56,7 +56,7 @@ namespace Threads {
     for (int i = !waitMain; i < searchThreads.size(); i++) {
       Search::Thread* st = searchThreads[i];
       std::unique_lock lock(st->mutex);
-      st->cv.wait(lock, [&] { return !st->searching; });
+      st->cv.wait(lock, [&] { return !st->searching.load(); });
     }
   }
 

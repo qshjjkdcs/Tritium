@@ -355,7 +355,7 @@ namespace Search {
 
   void Thread::playMove(Position& pos, Move move, SearchInfo* ss) {
 
-    nodesSearched++;
+    nodesSearched.fetch_add(1, std::memory_order_relaxed);
 
     const bool isCap = pos.capturedType(move) != NO_PIECE_TYPE;
     ss->contHistory = contHistory[isCap][pieceTo(pos, move)];
@@ -785,7 +785,7 @@ namespace Search {
 
     if (tbResult != TB_RESULT_FAILED) {
 
-      tbHits++;
+      tbHits.fetch_add(1, std::memory_order_relaxed);
       Score tbScore;
       TT::Flag tbBound;
 
@@ -1007,7 +1007,7 @@ namespace Search {
 
       int history = isQuiet ? getQuietHistory(pos, move, ss) : getCapHistory(pos, move);
 
-      int oldNodesSearched = nodesSearched;
+      int oldNodesSearched = int(nodesSearched.load(std::memory_order_relaxed));
 
       if ( !IsRoot
         && bestScore > SCORE_TB_LOSS_IN_MAX_PLY
@@ -1133,7 +1133,7 @@ namespace Search {
 
       if (IsRoot) {
         RootMove& rm = rootMoves[rootMoves.indexOf(move)];
-        rm.nodes += nodesSearched - oldNodesSearched;
+        rm.nodes += nodesSearched.load(std::memory_order_relaxed) - oldNodesSearched;
 
         if (seenMoves == 1 || score > alpha) {
           rm.score = score;
@@ -1467,7 +1467,7 @@ namespace Search {
 
       if (elapsed >= 0 && settings.standardTimeLimit() && rootDepth >= 4) {
         int bmNodes = rootMoves[0].nodes;
-        double notBestNodes = 1.0 - (bmNodes / double(nodesSearched));
+        double notBestNodes = 1.0 - (bmNodes / double(nodesSearched.load(std::memory_order_relaxed)));
         double nodesFactor     = (tm1/100.0) + notBestNodes * (tm0/100.0);
 
         double stabilityFactor = (tm2/100.0) - searchStability * (tm3/100.0);
@@ -1593,9 +1593,9 @@ namespace Search {
   void Thread::idleLoop() {
     while (true) {
       std::unique_lock lock(mutex);
-      cv.wait(lock, [&] { return searching; });
+      cv.wait(lock, [&] { return searching.load(); });
 
-      if (exitThread)
+      if (exitThread.load())
           return;
 
    // searching = true; (already done by the UCI thread)
