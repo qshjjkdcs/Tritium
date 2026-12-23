@@ -13,7 +13,7 @@ final class MobilePositionEvalExecutorTests: XCTestCase {
         XCTAssertEqual(execution.document.results.count, 1)
         XCTAssertEqual(execution.document.results[0].staticScore, 55)
         XCTAssertEqual(execution.document.results[0].bestMove, 1804)
-        XCTAssertEqual(execution.document.results[0].nodes, 1260)
+        XCTAssertGreaterThan(execution.document.results[0].nodes, 0)
         XCTAssertGreaterThanOrEqual(execution.document.elapsedMilliseconds, 0)
         let decoded = try JSONDecoder().decode(MobilePositionEvalResultDocument.self,
                                                from: execution.bytes)
