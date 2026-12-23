@@ -51,7 +51,7 @@ engine branch is compiled. Physical device builds need Apple signing; not config
 - runs the Swift resource-policy tests (standalone `swiftc` harness),
 - runs a cross-compiled arm64 core smoke under qemu on an Ubuntu job.
 
-Verified: SwiftUI + TritiumCore arm64 Simulator build; **29 Simulator tests passing**
+Verified: SwiftUI + TritiumCore arm64 Simulator build; **30 Simulator tests passing**
 (engine, position-eval runner, session reducer, coordinator client, verified payload
 loader, depth-aware executor/task runner, AppModel network flow, and coordinator-backed
 BackgroundTasks path); arm64 C ABI qemu smoke. System thermal/LowPowerMode/battery/network
@@ -67,8 +67,9 @@ gating is wired into the simulator-tested AppModel/BackgroundTasks code.
   and a coordinator URL are set, it runs one coordinator lease in the background;
   otherwise it runs the bounded local position-eval demo. iOS controls timing and
   device testing of actual scheduling is still required.
-- No Keychain credential persistence, task-manifest signature verification, deployed TLS
-  coordinator, production result ingestion, or physical-device testing yet.
+- Worker credentials are stored per-coordinator in Keychain after first unlock and reused;
+  a 401 triggers one fresh registration retry. No task-manifest signature verification,
+  deployed TLS coordinator, production result ingestion, or physical-device testing yet.
 - No physical-device thermal/battery testing, TestFlight, or App Store submission.
 - Experimental ML/GPU work not started (opt-in only after validation).
 
