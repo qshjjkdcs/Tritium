@@ -84,8 +84,12 @@ final class AppModelTests: XCTestCase {
         let defaults = UserDefaults(suiteName: suite)!
         defaults.removePersistentDomain(forName: suite)
         defer { defaults.removePersistentDomain(forName: suite) }
+        let goodState = MobileResourceState(thermalState: "nominal",
+            batteryLevelPct: 100, batteryState: "charging",
+            memoryPressure: "normal", network: "wifi")
         let model = AppModel(settingsStore: VolunteerSettingsStore(defaults: defaults),
-                             networkSession: session)
+                             networkSession: session,
+                             resourceStateProvider: { goodState })
         model.consentGranted = true
         model.networkConsentGranted = true
         model.coordinatorURLString = "https://coordinator.example"
@@ -129,5 +133,19 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(result["status"] as? String, "ok")
         XCTAssertEqual(result["taskId"] as? String, "task-model-1")
         XCTAssertNotNil(body["resultBytesBase64"] as? String)
+    }
+
+    @MainActor
+    func testNetworkTaskRespectsLowPowerMode() async {
+        let model = AppModel(resourceStateProvider: {
+            MobileResourceState(lowPowerMode: true, batteryState: "charging", network: "wifi")
+        })
+        model.consentGranted = true
+        model.networkConsentGranted = true
+        model.coordinatorURLString = "https://coordinator.example"
+        await model.runOneCoordinatorTask()
+        XCTAssertEqual(model.networkStatusText, "Paused: low-power-mode")
+        XCTAssertFalse(model.isNetworkRunning)
+        XCTAssertNil(model.lastNetworkTaskId)
     }
 }

@@ -34,10 +34,9 @@ enum SystemResourceStateProvider {
         @unknown default: state.batteryState = "unplugged"
         }
         // iOS has no public memory-pressure query compatible with this target;
-        // keep normal until a tested provider is added. No local network is used
-        // by the preview task, so its network gate is intentionally not applied.
+        // keep normal until a tested provider is added.
         state.memoryPressure = "normal"
-        state.network = "wifi"
+        state.network = NetworkStateProvider.shared.currentState()
         return state
     }
 }

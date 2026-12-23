@@ -23,11 +23,16 @@ final class AppModel: ObservableObject {
     static let sampleFen = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
     private let settingsStore: VolunteerSettingsStore
     private let networkSession: URLSession
+    private let resourceStateProvider: @MainActor () -> MobileResourceState
 
     init(settingsStore: VolunteerSettingsStore = VolunteerSettingsStore(),
-         networkSession: URLSession = .shared) {
+         networkSession: URLSession = .shared,
+         resourceStateProvider: @escaping @MainActor () -> MobileResourceState = {
+             SystemResourceStateProvider.current()
+         }) {
         self.settingsStore = settingsStore
         self.networkSession = networkSession
+        self.resourceStateProvider = resourceStateProvider
         let saved = settingsStore.load()
         self.consentGranted = saved.consentGranted
         self.profile = saved.profile
@@ -49,8 +54,10 @@ final class AppModel: ObservableObject {
         guard consentGranted else { return }
         let preferences = MobileResourcePreferences(consent: true, wifiOnly: false,
             allowCellular: true, chargeOnly: chargeOnly)
+        var state = resourceStateProvider()
+        state.network = "wifi" // the standalone demo never uses the network
         let decision = mobileResourceDecision(profile: profile,
-            state: SystemResourceStateProvider.current(), prefs: preferences)
+            state: state, prefs: preferences)
         guard decision.run else {
             statusText = "Paused: \(decision.reason ?? "resource limit")"
             return
@@ -89,6 +96,14 @@ final class AppModel: ObservableObject {
             return
         }
         guard !isNetworkRunning else { return }
+        let preferences = MobileResourcePreferences(consent: true, wifiOnly: wifiOnly,
+            allowCellular: cellularAllowed, chargeOnly: chargeOnly)
+        let decision = mobileResourceDecision(profile: profile,
+            state: resourceStateProvider(), prefs: preferences)
+        guard decision.run else {
+            networkStatusText = "Paused: \(decision.reason ?? "resource limit")"
+            return
+        }
         let text = coordinatorURLString.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let url = URL(string: text), !text.isEmpty else {
             networkStatusText = "Enter a valid coordinator URL."

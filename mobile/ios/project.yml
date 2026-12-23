@@ -84,6 +84,8 @@ targets:
       - path: TritiumFusionMobile/Engine/MobilePositionEvalTaskRunner.swift
       - path: TritiumFusionMobile/Engine/SessionState.swift
       - path: TritiumFusionMobile/Engine/SystemResourceStateProvider.swift
+      - path: TritiumFusionMobile/Engine/NetworkStateProvider.swift
+      - path: TritiumFusionMobile/Engine/BackgroundTaskController.swift
       - path: TritiumFusionMobile/AppModel.swift
       - path: TritiumFusionMobile/Models/ContributionProfile.swift
       - path: TritiumFusionMobile/Models/MobileAPIClient.swift
