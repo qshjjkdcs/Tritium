@@ -666,12 +666,17 @@ std::ostream& operator<<(std::ostream& stream, Position& pos) {
 
 bool Position::seeGe(Move m, int threshold) const {
 
-  if (move_type(m) != MT_NORMAL)
+  const MoveType mt = move_type(m);
+  if (mt != MT_NORMAL && mt != MT_EN_PASSANT)
     return true;
 
   Square from = move_from(m), to = move_to(m);
+  const bool enPassant = mt == MT_EN_PASSANT;
+  const Square capturedSquare = enPassant
+      ? Square(to + (sideToMove == WHITE ? -8 : 8))
+      : to;
 
-  int swap = PIECE_VALUE[board[to]] - threshold;
+  int swap = (enPassant ? PIECE_VALUE[PAWN] : PIECE_VALUE[board[to]]) - threshold;
   if (swap < 0)
     return false;
 
@@ -679,7 +684,7 @@ bool Position::seeGe(Move m, int threshold) const {
   if (swap <= 0)
     return true;
 
-  Bitboard occupied = pieces() ^ from ^ to;
+  Bitboard occupied = pieces() ^ from ^ capturedSquare;
   Color stm = sideToMove;
   Bitboard attackers = attackersTo(to, occupied);
   Bitboard stmAttackers, bb;

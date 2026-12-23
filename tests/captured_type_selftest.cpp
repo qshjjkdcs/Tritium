@@ -35,6 +35,24 @@ static bool check(const char* fen, const char* text, bool expectEnPassant) {
   return true;
 }
 
+static bool checkSee(const char* fen, const char* text, int threshold, bool expected) {
+  Position pos;
+  pos.setToFen(fen);
+  std::string uci = text;
+  Move move = UCI::stringToMove(pos, uci);
+  if (move == MOVE_NONE) {
+    std::printf("FAIL %s: not a legal SEE move\n", text);
+    return false;
+  }
+  const bool got = pos.seeGe(move, threshold);
+  if (got != expected) {
+    std::printf("FAIL SEE %s threshold %d: got %d\n", text, threshold, int(got));
+    return false;
+  }
+  std::printf("ok SEE %s threshold %d: %d\n", text, threshold, int(got));
+  return true;
+}
+
 int main() {
   Zobrist::init();
   Bitboards::init();
@@ -58,6 +76,11 @@ int main() {
       std::printf("ok en-passant capture weighted as top prior\n");
     }
   }
+  if (!ok) return 1;
+  // A free en-passant pawn is worth capturing at +50; a rook defending d6
+  // after the capture makes that exchange bad at the same threshold.
+  ok &= checkSee("4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 3", "e5d6", 50, true);
+  ok &= checkSee("3rk3/8/8/3pP3/8/8/8/4K3 w - d6 0 3", "e5d6", 50, false);
   if (!ok) return 1;
   std::printf("captured_type_selftest: OK\n");
   return 0;
