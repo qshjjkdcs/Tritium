@@ -87,6 +87,12 @@ namespace Search {
 
   int lmrTable[MAX_PLY][MAX_MOVES];
 
+  inline int lmrValue(int depth, int moves) {
+    // Singular extensions can increase depth beyond the table; the move
+    // generator can also reach the top of its fixed list. Keep lookups bounded.
+    return lmrTable[std::clamp(depth, 0, MAX_PLY - 1)][std::clamp(moves, 0, MAX_MOVES - 1)];
+  }
+
   Settings::Settings() {
     time[WHITE] = time[BLACK] = inc[WHITE] = inc[BLACK] = movetime = 0;
     movestogo = 0;
@@ -1013,7 +1019,7 @@ namespace Search {
         && bestScore > SCORE_TB_LOSS_IN_MAX_PLY
         && pos.hasNonPawns(pos.sideToMove))
       {
-        int lmrRed = lmrTable[depth][seenMoves] + !improving - history / EarlyLmrHistoryDiv;
+        int lmrRed = lmrValue(depth, seenMoves) + !improving - history / EarlyLmrHistoryDiv;
         int lmrDepth = std::max(0, depth - lmrRed);
 
         // SEE (Static Exchange Evalution) pruning
@@ -1087,7 +1093,7 @@ namespace Search {
 
       if (depth >= 2 && seenMoves > 1 + 2 * IsRoot) {
 
-        int R = lmrTable[depth][seenMoves];
+        int R = lmrValue(depth, seenMoves);
 
         R -= history / (isQuiet ? LmrQuietHistoryDiv : LmrCapHistoryDiv);
 
