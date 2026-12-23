@@ -79,24 +79,24 @@ namespace Search {
 
   private:
 
-    int64_t optimumTime, maxTime;
-    uint32_t maxTimeCounter;
+    int64_t optimumTime = 0, maxTime = 0;
+    uint32_t maxTimeCounter = 0;
 
-    int rootDepth;
+    int rootDepth = 0;
 
     int ply = 0;
 
-    int keyStackHead;
+    int keyStackHead = 0;
     Key keyStack[100 + MAX_PLY];
 
-    int accumStackHead;
+    int accumStackHead = 0;
     NNUE::Accumulator accumStack[MAX_PLY];
 
     SearchInfo searchStack[MAX_PLY + SsOffset];
 
     RootMoveList rootMoves;
     int finishedLines = 0;
-    int pvIdx;
+    int pvIdx = 0;
 
     MainHistory mainHistory;
     PawnHistory pawnHistory;

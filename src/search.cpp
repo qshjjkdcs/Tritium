@@ -98,6 +98,7 @@ namespace Search {
     movestogo = 0;
     depth = MAX_PLY-4; // no depth limit by default
     nodes = 0;
+    startTime = 0;
   }
 
   Move moveFromTbProbeRoot(unsigned tbResult) {
