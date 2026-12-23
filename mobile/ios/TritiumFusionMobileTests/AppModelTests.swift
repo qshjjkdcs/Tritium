@@ -62,6 +62,7 @@ final class AppModelTests: XCTestCase {
         first.chargeOnly = true
         first.networkConsentGranted = true
         first.coordinatorURLString = "https://coordinator.example"
+        first.taskSigningPublicKeyBase64 = "cGlubmVkLXB1YmxpYy1rZXk"
         let restored = AppModel(settingsStore: store)
         XCTAssertTrue(restored.consentGranted)
         XCTAssertEqual(restored.profile, .balanced)
@@ -70,6 +71,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertTrue(restored.chargeOnly)
         XCTAssertTrue(restored.networkConsentGranted)
         XCTAssertEqual(restored.coordinatorURLString, "https://coordinator.example")
+        XCTAssertEqual(restored.taskSigningPublicKeyBase64, "cGlubmVkLXB1YmxpYy1rZXk")
     }
 
     @MainActor
@@ -90,6 +92,7 @@ final class AppModelTests: XCTestCase {
         XCTAssertEqual(decoded.profile, .balanced)
         XCTAssertFalse(decoded.networkConsentGranted)
         XCTAssertEqual(decoded.coordinatorURLString, "")
+        XCTAssertEqual(decoded.taskSigningPublicKeyBase64, "")
     }
 
     @MainActor

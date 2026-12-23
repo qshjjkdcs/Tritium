@@ -103,7 +103,8 @@ final class BackgroundTaskController {
             guard let url = URL(string: saved.coordinatorURLString
                 .trimmingCharacters(in: .whitespacesAndNewlines)) else { return false }
             do {
-                let client = try MobileAPIClient(baseURL: url, session: networkSession)
+                let client = try MobileAPIClient(baseURL: url, session: networkSession,
+                    taskSigningPublicKeyBase64: saved.taskSigningPublicKeyBase64)
                 let deviceKey = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
                 let appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
                     as? String) ?? "0"

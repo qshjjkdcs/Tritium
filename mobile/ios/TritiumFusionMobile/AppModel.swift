@@ -12,6 +12,7 @@ final class AppModel: ObservableObject {
     @Published var chargeOnly = false { didSet { persist() } }
     @Published var networkConsentGranted = false { didSet { persist() } }
     @Published var coordinatorURLString = "" { didSet { persist() } }
+    @Published var taskSigningPublicKeyBase64 = "" { didSet { persist() } }
     @Published var statusText = "Not contributing"
     @Published var lastEvaluation: Int32?
     @Published var lastEvaluatedCount = 0
@@ -46,13 +47,15 @@ final class AppModel: ObservableObject {
         self.chargeOnly = saved.chargeOnly
         self.networkConsentGranted = saved.networkConsentGranted
         self.coordinatorURLString = saved.coordinatorURLString
+        self.taskSigningPublicKeyBase64 = saved.taskSigningPublicKeyBase64
     }
 
     private func persist() {
         settingsStore.save(VolunteerSettings(consentGranted: consentGranted, profile: profile,
             wifiOnly: wifiOnly, cellularAllowed: cellularAllowed, chargeOnly: chargeOnly,
             networkConsentGranted: networkConsentGranted,
-            coordinatorURLString: coordinatorURLString))
+            coordinatorURLString: coordinatorURLString,
+            taskSigningPublicKeyBase64: taskSigningPublicKeyBase64))
     }
 
     func start() {
@@ -119,7 +122,8 @@ final class AppModel: ObservableObject {
         networkStatusText = "Connecting..."
         defer { isNetworkRunning = false }
         do {
-            let client = try MobileAPIClient(baseURL: url, session: networkSession)
+            let client = try MobileAPIClient(baseURL: url, session: networkSession,
+                taskSigningPublicKeyBase64: taskSigningPublicKeyBase64)
             let deviceKey = UIDevice.current.identifierForVendor?.uuidString ?? UUID().uuidString
             let appVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString")
                 as? String) ?? "0"

@@ -8,16 +8,17 @@ struct VolunteerSettings: Codable, Equatable {
     var chargeOnly = false
     var networkConsentGranted = false
     var coordinatorURLString = ""
+    var taskSigningPublicKeyBase64 = ""
 
     enum CodingKeys: String, CodingKey {
         case consentGranted, profile, wifiOnly, cellularAllowed, chargeOnly
-        case networkConsentGranted, coordinatorURLString
+        case networkConsentGranted, coordinatorURLString, taskSigningPublicKeyBase64
     }
 
     init(consentGranted: Bool = false, profile: ContributionProfile = .eco,
          wifiOnly: Bool = true, cellularAllowed: Bool = false,
          chargeOnly: Bool = false, networkConsentGranted: Bool = false,
-         coordinatorURLString: String = "") {
+         coordinatorURLString: String = "", taskSigningPublicKeyBase64: String = "") {
         self.consentGranted = consentGranted
         self.profile = profile
         self.wifiOnly = wifiOnly
@@ -25,6 +26,7 @@ struct VolunteerSettings: Codable, Equatable {
         self.chargeOnly = chargeOnly
         self.networkConsentGranted = networkConsentGranted
         self.coordinatorURLString = coordinatorURLString
+        self.taskSigningPublicKeyBase64 = taskSigningPublicKeyBase64
     }
 
     init(from decoder: Decoder) throws {
@@ -36,6 +38,8 @@ struct VolunteerSettings: Codable, Equatable {
         chargeOnly = try values.decodeIfPresent(Bool.self, forKey: .chargeOnly) ?? false
         networkConsentGranted = try values.decodeIfPresent(Bool.self, forKey: .networkConsentGranted) ?? false
         coordinatorURLString = try values.decodeIfPresent(String.self, forKey: .coordinatorURLString) ?? ""
+        taskSigningPublicKeyBase64 = try values.decodeIfPresent(String.self,
+            forKey: .taskSigningPublicKeyBase64) ?? ""
     }
 }
 

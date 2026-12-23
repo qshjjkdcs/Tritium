@@ -33,6 +33,10 @@ struct SettingsView: View {
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .keyboardType(.URL)
+                    TextField("Task signing key (base64url, optional)",
+                              text: $model.taskSigningPublicKeyBase64)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                     Text("No coordinator is configured by default. Nothing is sent unless you enable network consent and press Run one coordinator task.")
                         .font(.footnote).foregroundStyle(.secondary)
                 }
