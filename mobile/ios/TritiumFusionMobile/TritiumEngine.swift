@@ -22,4 +22,8 @@ enum TritiumEngine {
         }
         return SearchResult(nodes: nodes, bestMove: best)
     }
+
+    static func resetSearchState() {
+        tritium_mobile_reset_search_state()
+    }
 }

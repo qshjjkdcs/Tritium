@@ -19,6 +19,9 @@ int32_t tritium_mobile_evaluate_fen(const char* fen);
 int tritium_mobile_search_fen(const char* fen, int depth,
                               uint64_t* out_nodes, int32_t* out_best_move);
 
+// Clear transposition-table state so independent searches/tests start cold.
+void tritium_mobile_reset_search_state(void);
+
 #ifdef __cplusplus
 }
 #endif

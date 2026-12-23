@@ -56,3 +56,7 @@ extern "C" int tritium_mobile_search_fen(const char* fen, int depth,
   if (out_best_move) *out_best_move = best;
   return 1;
 }
+
+extern "C" void tritium_mobile_reset_search_state(void) {
+  if (initialized) TT::clear();
+}

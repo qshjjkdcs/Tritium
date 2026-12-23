@@ -6,6 +6,8 @@ final class MobilePositionEvalExecutorTests: XCTestCase {
     func testExecutesStartPositionAtDepth4() throws {
         let work = MobilePositionEvalWork(schema: MobilePositionEvalWork.expectedSchema,
                                           positions: [startFEN], depth: 4)
+        XCTAssertTrue(TritiumEngine.initialize())
+        TritiumEngine.resetSearchState()
         let execution = try MobilePositionEvalExecutor().run(taskId: "task-exec-1", work: work)
         XCTAssertEqual(execution.document.schema, "fusion.mobile.position-eval.result.v1")
         XCTAssertEqual(execution.document.taskId, "task-exec-1")

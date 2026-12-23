@@ -6,6 +6,7 @@ final class TritiumEngineTests: XCTestCase {
     func testStartPositionEvalAndDepth4() {
         XCTAssertTrue(TritiumEngine.initialize())
         XCTAssertEqual(TritiumEngine.evaluate(fen: startFen), 55)
+        TritiumEngine.resetSearchState()
         guard let result = TritiumEngine.search(fen: startFen, depth: 4) else {
             XCTFail("depth-4 search failed")
             return
