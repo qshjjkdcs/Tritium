@@ -1,0 +1,61 @@
+# Search Campaign SC-20261228-02 — QsStalemateFast non-inferiority
+
+Status: pre-registered before outcome collection
+Date: 2026-12-28
+Baseline/candidate source commit: `53f1791` on
+`research/search-development-2026-12-28` (parent `e58fe21`)
+
+## Identity
+
+- Candidate option: `QsStalemateFast=1` vs default `0` in
+  `Tritium-tuning.exe`.
+- Candidate engine SHA-256:
+  `186FCF2485C09F8B08FF8B1AFB0EFE03E06BC64B50ABA64FE5A8A19E08B055F0`
+  (33,628,672 bytes, local WinLibs avx2 nopgo-style build).
+- Default net `net89perm.bin` SHA-256:
+  `B7ABA52339040FD65F66B18E8E84A079F8BAD19746A1633A65818CCFEC358B8F`.
+- Pinned options: Threads 1, Hash 64, MultiPV 1, HumanLike false, Contempt 0,
+  ModularEval false, Move Overhead 10, plus candidate-side `QsStalemateFast=1`.
+
+## Hypothesis and pre-registered claim
+
+The original `QsStalemate=1` full legal-move check fixed horizon stalemate
+accuracy but its 256-pair SC-20261228-01 result (Elo -8.82, 95% interval
+-19.02 to +1.36) missed the pre-registered -15 Elo lower-bound gate.
+
+`QsStalemateFast` is a materially cheaper candidate: when qsearch has found no
+legal generated move, it first tests king moves, then enumerates only quiet
+moves (`ADD_QUIETS`) because legal captures/checks were already counted by
+`foundLegalMoves`. This is a new candidate and requires a new pre-registered
+test.
+
+**Pre-registered gate:** paired-bootstrap 95% Elo interval lower bound
+**> -15 Elo** over a fixed **256-pair**, fresh-seed **307** match at 500 ms +
+5 ms, max 120 plies, paired colour-reversed openings from
+`BENCHMARKS/clock_pilot/openings.json`. `minPairs=maxPairs=256`; do not stop
+early for a favourable look. SPRT parameters remain the normal `0→5 Elo`,
+`alpha=beta=0.05`, `pseudocount=0.1`; the SPRT label is diagnostic only because
+256 pairs has low power for +5 Elo. The pre-registered acceptance statistic is
+the paired-bootstrap interval.
+
+## Preconditions (checked before outcomes)
+
+- Build passed for normal + tuning executables; native test target passed;
+  UCI conformance 23/23; core gate passed.
+- KQK precondition on FEN `8/8/8/8/8/8/2Q5/k2K4 w - - 0 1`, depth 1, MultiPV 40:
+  `c2b3` is cp32 by default and cp0 with `QsStalemateFast=1`.
+- Default and candidate bench node count: 3,629,540 (unchanged).
+- 4 interleaved bench NPS samples: default median 1,286,844; fast median
+  1,282,325 (ratio ~0.996; expected noise, no claimed speedup).
+
+## Decision rule
+
+- Pass for review toward default-enabling only if correctness/stability gates
+  pass, no unexplained time-loss asymmetry, and the paired 95% lower bound
+  > -15 Elo.
+- Otherwise do not enable. Do not alter the margin or seed after seeing data.
+  A pass is non-inferiority evidence, not a strength-gain claim.
+
+## Outcome
+
+To be filled after the fixed 256 pairs and review.
