@@ -89,7 +89,7 @@ export class UciEngine {
       this.waiters.push(entry);
     });
   }
-  async init() {
+  async init(onOptionResponse) {
     this.send('uci');
     await this.waitFor(l => l === 'uciok');
     for (const [name, value] of Object.entries(this.options)) {
@@ -97,7 +97,10 @@ export class UciEngine {
       this.send('setoption name ' + name + ' value ' + value);
     }
     this.send('isready');
-    await this.waitFor(l => l === 'readyok');
+    await this.waitFor(line => {
+      onOptionResponse?.(line);
+      return line === 'readyok';
+    });
   }
   async newGame() {
     this.send('ucinewgame');

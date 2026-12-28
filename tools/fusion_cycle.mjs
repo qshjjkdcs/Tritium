@@ -9,7 +9,7 @@
 //   --state-dir <fusion-runs/nnue> [--depth 5] [--epochs 1] [--lr 0.001]
 //   [--val-games 8] [--val-movetime 30] [--val-max-plies 100] [--seed 1] [--no-validate]
 //   [--status <live-status.json>]
-import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmdirSync, writeFileSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
@@ -131,13 +131,27 @@ try {
   const newLabelled = [];
   if (inputRows.length) {
     const input = join(outdir, 'new-run-input.jsonl');
-    const output = join(outdir, 'new-run-labelled.jsonl');
+    // A previous cycle may have stopped after labeling but before merging.
+    // Keep its diagnostic output separate from this batch.
+    const scratch = mkdtempSync(join(outdir, 'labels-'));
+    const output = join(scratch, 'labelled.jsonl');
     writeFileSync(input, inputRows.map(r => JSON.stringify(r)).join('\n') + '\n');
     const r = spawnSync(process.execPath, [join(here, 'fusion_label_search.mjs'), '--dataset', input,
       '--out', output, '--depth', String(depth), '--limit', String(inputRows.length),
       '--engine', engine, '--eval-file', net], { encoding: 'utf8' });
     if (r.status !== 0) throw new Error('label search failed: ' + (r.stderr || r.error || r.status));
-    newLabelled.push(...readJsonl(output));
+    if (!existsSync(output)) writeFileSync(output, '');
+    const batch = readJsonl(output);
+    const submitted = new Set(inputRows.map(row => row.fen));
+    const engineSha = sha256(engine);
+    for (const row of batch) {
+      if (!submitted.delete(row.fen) || row.labelDepth !== depth ||
+          row.labelNetSha256 !== netSha || row.labelEngineSha256 !== engineSha ||
+          !Number.isSafeInteger(row.searchCp)) throw new Error('label batch provenance mismatch');
+    }
+    renameSync(output, join(outdir, 'new-run-labelled.jsonl'));
+    rmdirSync(scratch);
+    newLabelled.push(...batch);
   }
   emit({ stage: 'merging-store', newLabelledRows: newLabelled.length });
   let newRows = 0, newTrain = 0, duplicates = 0;
@@ -145,7 +159,6 @@ try {
     const key = canonical(row.fen);
     if (seen.has(key)) { duplicates++; continue; }
     seen.add(key);
-    row.labelDepth = depth; row.labelNetSha256 = netSha;
     store.push(row); newRows++; if (row.split === 'train') newTrain++;
   }
   const writeJsonl = (path, rows) => { const tmp = path + '.' + process.pid + '.tmp'; writeFileSync(tmp, rows.map(r => JSON.stringify(r)).join('\n') + (rows.length ? '\n' : '')); renameSync(tmp, path); };
