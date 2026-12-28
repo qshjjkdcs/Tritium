@@ -70,4 +70,22 @@ interval). Correctness preconditions and stability gates must also pass.
 
 ## Outcome
 
-To be filled after the fixed 256 pairs and correctness checks complete.
+Completed fixed 256-pair match (512 games), seed 211, 500 ms + 5 ms, max 120
+plies, 450.5 s.
+
+- Counts `[1,34,198,23,0]`; score 0.4873046875; descriptive Elo **-8.82**;
+  paired-bootstrap 95% interval **-19.02 to +1.36**; no time-loss games.
+- The pre-registered lower-bound gate was **> -15 Elo**. Observed lower bound
+  -19.02 fails the gate. **Decision: do not enable QsStalemate; default stays 0.**
+- Correctness precondition: depth 1, MultiPV 40, FEN
+  `8/8/8/8/8/8/2Q5/k2K4 w - - 0 1` — `c2b3` default cp32 -> candidate cp0.
+  Bench node count stayed 3,629,540. UCI conformance 23/23 and core gate passed.
+- Note on the SPRT label: the wide (`elo0=-100, elo1=100`) boundaries did not
+  suppress the printed sequential decision at fixed sample size; the record
+  nonetheless contains the full pre-registered 256 pairs because
+  `minPairs=maxPairs`. The pre-registered gate was the paired-bootstrap interval,
+  not the SPRT decision label. LLR -60.79/accept-h0 is not a meaningful extremal
+  Elo claim about the candidate.
+- A non-inferiority result would not have proven a strength gain; this run
+  neither proves benefit nor establishes small-regression safety at a tighter
+  margin. No default changed and no follow-up seed shopping is planned.

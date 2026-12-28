@@ -153,3 +153,17 @@ prerequisite for spending more match compute on search candidates.
 
 Then select one P1 candidate with a pre-registered budget. No default change
 without independent correctness, stability, and extended statistical gates.
+
+Status after first execution:
+
+- M-SR1 simulation/template landed in `c38bb72`. Key result: the 0→5 Elo SPRT
+  is essentially unresolved at 50–512 pairs (with +5 true Elo, 0/5000 accepted
+  at 512 pairs in the simulation model); +20 Elo resolves near 2,000 pairs.
+- Campaign `SC-20261228-01` pre-registered and completed a fixed 256-pair
+  clocked non-inferiority test of `QsStalemate=1`. Correctness precondition and
+  bench stayed valid, but 95% Elo interval was -19.02 to +1.36, below the
+  pre-registered -15 lower-bound gate. **Candidate not enabled; default remains
+  0.** See `docs/SC-20261228-01-QsStalemate-noninferiority.md`.
+- Methodological correction: wide SPRT boundaries do not prevent a printed
+  boundary label at fixed n; use `minPairs=maxPairs` for fixed-sample gates and
+  use the pre-registered interval gate, not the final SPRT label.
