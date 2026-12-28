@@ -187,3 +187,17 @@ working architecture or add speculative features without statistical evidence.
 - Conclusion: **inconclusive / no adoption**. The normal build was not changed
   functionally apart from carrying the disabled parameter. Full native tests
   and the core gate passed after the change.
+
+### Qsearch stalemate correctness fix (round 7)
+
+- Reproduced with KQK FEN `8/8/8/8/8/8/2Q5/k2K4 w - - 0 1`: `c2b3` stalemates
+  Black, but depth-1 MultiPV incorrectly scored it `cp 32` instead of draw.
+- Cause: the qsearch terminal block only returned checkmate and otherwise
+  returned the static evaluation when no legal move existed, missing stalemate.
+- Fix: when qsearch has no legal move, return mate for checkmate and
+  `SCORE_DRAW` for stalemate. Added a core-gate regression that requires the
+  stalemating root move to be reported with `score cp 0`.
+- This is a correctness fix, not a claimed strength gain. Correcting stale leaf
+  scores changes the search tree: bench nodes moved from 3,629,540 to
+  **3,912,077**. Full native tests, UCI conformance 23/23, core gate, timing
+  stress 18 runs and UCI fuzz all pass after the fix.

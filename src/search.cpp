@@ -676,8 +676,8 @@ namespace Search {
 
     }
 
-    if (pos.checkers && !foundLegalMoves)
-      return ply - SCORE_MATE;
+    if (!foundLegalMoves)
+      return pos.checkers ? ply - SCORE_MATE : SCORE_DRAW;
 
     if (bestScore >= beta && abs(bestScore) < SCORE_TB_WIN_IN_MAX_PLY)
       bestScore = (bestScore + beta) / 2;
