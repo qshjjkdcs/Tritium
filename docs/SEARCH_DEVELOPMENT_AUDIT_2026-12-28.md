@@ -245,6 +245,20 @@ working architecture or add speculative features without statistical evidence.
   Future tuning needs more iterations/pairs or lower-noise time controls before
   any candidate can be considered for adoption.
 
+### Searchable experiment index (round 16)
+
+- Added `tools/search_experiments.mjs` to scan directory trees for saved SPRT
+  and SPSA JSON records and emit compact, sortable summaries (engine hashes,
+  options, opening set, pair counts, pentanomial score, Elo/LLR/CI, decision,
+  SPSA parameters/iterations).
+- Usage:
+  `node tools/search_experiments.mjs scan --dir <path> [--kind sprt|spsa] [--decision ...] [--json]`.
+- Added `tests/search_experiments.test.mjs` (recursive scan, filtering,
+  summary fields, ignoring unrelated/corrupt JSON) and wired it into CI.
+- Current records are still generated outside this repo by default; point the
+  index at their directory. Tested manually against the saved SPSA pilot and
+  QsStalemate screen files.
+
 ### Explicit insufficient-material draws (round 11)
 
 - Added `Position::isInsufficientMaterial()`: K vs K, K vs K+B, K vs K+N and
