@@ -76,6 +76,7 @@ namespace Search {
   DEFINE_PARAM_S(SBetaMargin, 64, 6);
   DEFINE_PARAM_S(TripleExtMargin, 121, 20);
   DEFINE_PARAM_S(DoubleExtMargin, 13, 1);
+  DEFINE_PARAM_B(CheckExt, 0, 0, 3);
 
   DEFINE_PARAM_S(LmrQuietHistoryDiv, 9621, 860);
   DEFINE_PARAM_B(LmrCapHistoryDiv, 5693, 660, 12293);
@@ -1104,6 +1105,9 @@ namespace Search {
 
       Position newPos = pos;
       playMove(newPos, move, ss);
+
+      if (extension == 0 && newPos.checkers)
+        extension = CheckExt;
 
       int newDepth = depth + extension - 1;
 

@@ -172,3 +172,18 @@ working architecture or add speculative features without statistical evidence.
 - Conclusion: **inconclusive / no adoption**. The initial positive 4-pair
   impression reversed with more data, confirming why short screens must not
   become defaults.
+
+### Check extension candidate (round 6)
+
+- Added bounded tuning parameter `CheckExt` (`[0,3]`, default `0`) and an
+  optional check extension after a move gives check when no singular extension
+  is already applied. Normal builds compile with the default zero and retain
+  exactly the same bench node count (3,629,540); tuning builds expose the
+  parameter.
+- Screening run: default `CheckExt=0` vs candidate `CheckExt=1`, 16 pairs,
+  movetime 30 ms, seed 17, `clock_pilot` openings, Threads 1, Hash 64.
+- Counts `[2,3,7,3,1]`; score 0.46875; descriptive Elo -21.7 (paired bootstrap
+  95% interval -112.3 to +65.9); generalized SPRT LLR -0.055 -> continue.
+- Conclusion: **inconclusive / no adoption**. The normal build was not changed
+  functionally apart from carrying the disabled parameter. Full native tests
+  and the core gate passed after the change.
