@@ -423,3 +423,6 @@ working architecture or add speculative features without statistical evidence.
   charging and index propagation.
 - Smoke: 1-pair clocked match at 1000 ms + 10 ms, max 20 plies completed both
   games as ply-limit draws; legacy SPRT record resumed with identical pin.
+- Forced clock flag check: 1-pair match at 1 ms base, 0 increment recorded
+  `time-loss` for both games (11 and 9 plies), confirming the clock-aware result
+  path.
