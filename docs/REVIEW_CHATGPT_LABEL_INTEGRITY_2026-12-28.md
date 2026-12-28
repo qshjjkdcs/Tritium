@@ -2,7 +2,8 @@
 
 ChatGPT's isolated commit `6ea0c99` on `review/label-integrity` was reviewed
 and cherry-picked onto the current search-development head as **`f7e6e5c`**.
-ChatGPT's authorship was preserved. No C++ engine change is part of this patch.
+The original author/date metadata was preserved (the shared repository identity
+is `qshjjkdcs`). No C++ engine change is part of this patch.
 
 ## What it changes
 
