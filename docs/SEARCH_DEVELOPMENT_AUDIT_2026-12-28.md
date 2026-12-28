@@ -517,3 +517,13 @@ working architecture or add speculative features without statistical evidence.
   roughly same NPS. Sixteen-pair movetime-30 screen: counts `[0,4,8,4,0]`,
   score 0.500, Elo 0.0, LLR -0.012 -> continue, 95% interval -65.9 to +65.9.
   Inconclusive; not adopted, default remains 0.
+
+### NMP SPSA pilot and independent screen (round 107)
+
+- 3 iterations x 4 pairs/arm, movetime 30 ms, names `NmpBase,NmpEvalDiv`;
+  proposed `NmpBase=4, NmpEvalDiv=150` (default eval divisor 147).
+- Independent seed-137 screen: 16 pairs Elo +21.7, LLR 0.093; 32 pairs Elo
+  +21.7, LLR 0.176; then 64 pairs counts `[1,18,27,17,1]`, score 0.496094,
+  Elo -2.7, LLR -0.081 -> continue, 95% interval -38.2 to +32.7.
+- No adoption and no default change; the mid-screen positive signal again
+  collapsed when the sample was extended.
