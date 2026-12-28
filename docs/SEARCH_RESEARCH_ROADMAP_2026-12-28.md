@@ -172,3 +172,4 @@ Status after first execution:
   pre-registered -15 Elo non-inferiority gate. Default-on enablement and
   KQK core-gate regression landed in `f1a909d` (research branch only).
   This is non-inferiority/correctness evidence, not a claimed Elo gain.
+- Review PR: https://github.com/qshjjkdcs/Tritium/pull/104 (against `develop`).
