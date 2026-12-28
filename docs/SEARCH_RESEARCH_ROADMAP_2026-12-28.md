@@ -173,3 +173,7 @@ Status after first execution:
   KQK core-gate regression landed in `f1a909d` (research branch only).
   This is non-inferiority/correctness evidence, not a claimed Elo gain.
 - Review PR: https://github.com/qshjjkdcs/Tritium/pull/104 (against `develop`).
+- Clock-mode game records now include `elapsedMs` and per-side `remainingMs`
+  (including time-loss games), so future search-efficiency claims can be checked
+  against actual time usage. Smoke-tested with a 1-pair clocked search_sprt
+  match and the 12 relevant unit tests.
