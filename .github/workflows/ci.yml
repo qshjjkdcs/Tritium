@@ -125,6 +125,11 @@ jobs:
       - name: Foundation M17-M23 tests
         run: node --test tests/foundation_m17_m23.test.mjs
 
+      - name: Fusion label-integrity tests
+        env:
+          TRITIUM_TEST_ENGINE: ./Tritium
+        run: node --test tests/fusion_label_integrity.test.mjs
+
       - name: Tritium 200 baseline engine test
         run: node --test tests/baseline200.test.mjs
 
