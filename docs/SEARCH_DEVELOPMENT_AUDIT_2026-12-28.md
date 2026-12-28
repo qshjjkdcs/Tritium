@@ -442,3 +442,11 @@ working architecture or add speculative features without statistical evidence.
   change.
 - Lesson: intermediate positive looks at 16/32/64 pairs are not evidence;
   report the full pre-planned extension.
+
+### Clock-mode compatibility fix for SPSA (round 81)
+
+- The new clock-mode predicates treated missing `clockBase` as a clock run,
+  because direct `runSearchSprt` callers like SPSA omit it rather than passing
+  null. Changed the checks to nullish (`clockBase != null`).
+- Verified a real one-iteration SPSA smoke (`LmrBase`, 1 pair, movetime 30 ms):
+  completed and proposed 97, with search-statistics tests passing.
