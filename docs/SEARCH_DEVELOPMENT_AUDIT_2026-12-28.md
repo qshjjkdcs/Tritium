@@ -201,3 +201,18 @@ working architecture or add speculative features without statistical evidence.
   scores changes the search tree: bench nodes moved from 3,629,540 to
   **3,912,077**. Full native tests, UCI conformance 23/23, core gate, timing
   stress 18 runs and UCI fuzz all pass after the fix.
+
+### Qsearch-fix validation against v0.1.89 (round 8)
+
+- Extracted the released v0.1.89 `Tritium.exe` blob from tag `v0.1.89` and
+  verified its SHA-256 matched the published digest
+  (`B2DD6219...FE64EA`).
+- Paired SPRT screen: released v0.1.89 baseline vs current qsearch-stalemate-fix
+  build, 16 pairs, movetime 30 ms, seed 17, `clock_pilot` openings, Threads 1,
+  Hash 64. Counts `[1,5,7,2,1]`, score 0.453125; descriptive Elo -32.7 with
+  paired-bootstrap 95% interval -112.3 to +54.7; generalized SPRT LLR -0.096 ->
+  continue.
+- Conclusion: **inconclusive**, not a strength claim. The correctness fix is
+  retained because it repairs a demonstrated wrong stalemate leaf score.
+- Differential perft after the fix: 150/150 random positions at depth 2,
+  seed 114.
