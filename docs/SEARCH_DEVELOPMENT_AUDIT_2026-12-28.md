@@ -460,3 +460,11 @@ working architecture or add speculative features without statistical evidence.
 - Smoke: one clocked SPSA iteration (`LmrBase`, 1 pair, 500 ms + 5 ms, max 120
   plies) completed with plus/minus both 0.500 and proposal unchanged at 94.
   SPSA unit tests pass 3/3.
+
+### Clocked SPSA time-management pilot (round 84)
+
+- 3 iterations x 4 pairs/arm, 500 ms + 5 ms, max 120 plies, names `tm0,tm1`;
+  proposals progressed tm0 200/63 -> 198/64 -> 197/64 -> 196/65.
+- Independent seed-137 screen of `tm0=196, tm1=65`: 16 pairs, counts
+  `[0,2,11,3,0]`, score 0.515625, Elo +10.9, LLR 0.059 -> continue, no time
+  losses. Inconclusive; no adoption or default change.
