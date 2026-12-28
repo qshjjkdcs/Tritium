@@ -223,8 +223,11 @@ Move MovePicker::nextMove(bool skipQuiets) {
   {
   if (fullQuietChecks)
     getFullQuietChecks(pos, &quiets);
-  else
+  else {
     getQuietChecks(pos, &quiets);
+    if (discoveredQuietChecks)
+      getDiscoveredQuietChecks(pos, &quiets);
+  }
     ++stage;
     goto select;
   }

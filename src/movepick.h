@@ -46,6 +46,7 @@ public:
 
   bool genQuietChecks = false;
   bool fullQuietChecks = false;
+  bool discoveredQuietChecks = false;
 
 private:
   SearchType searchType;

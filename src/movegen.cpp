@@ -254,3 +254,28 @@ void getFullQuietChecks(const Position& pos, MoveList* moveList) {
       moveList->add(move);
   }
 }
+
+void getDiscoveredQuietChecks(const Position& pos, MoveList* moveList) {
+  if (pos.checkers)
+    return;
+  const Bitboard blockers = pos.blockersForKing[~pos.sideToMove] & pos.pieces(pos.sideToMove);
+  if (!blockers)
+    return;
+  MoveList candidates;
+  getStageMoves(pos, ADD_QUIETS, &candidates);
+  for (int i = 0; i < candidates.size(); i++) {
+    const Move move = candidates[i].move;
+    if (!(blockers & squareBB(move_from(move))) || !pos.isLegal(move))
+      continue;
+    Position next = pos;
+    DirtyPieces dirty;
+    next.doMove(move, dirty);
+    if (!next.checkers)
+      continue;
+    bool duplicate = false;
+    for (int j = 0; j < moveList->size(); ++j)
+      duplicate |= (*moveList)[j].move == move;
+    if (!duplicate)
+      moveList->add(move);
+  }
+}

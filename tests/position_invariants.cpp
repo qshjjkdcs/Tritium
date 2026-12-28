@@ -123,6 +123,22 @@ int main() {
       std::printf("FAIL: discovered quiet check missing from full generator\n");
       return 1;
     }
+    MoveList combined;
+    getQuietChecks(pos, &combined);
+    getDiscoveredQuietChecks(pos, &combined);
+    bool combinedHas = false;
+    for (int i = 0; i < combined.size(); ++i) {
+      combinedHas |= combined[i].move == discovered;
+      for (int j = i + 1; j < combined.size(); ++j)
+        if (combined[i].move == combined[j].move) {
+          std::printf("FAIL: discovered quiet-check append produced duplicate move\n");
+          return 1;
+        }
+    }
+    if (!combinedHas) {
+      std::printf("FAIL: discovered-only quiet-check append missed the check\n");
+      return 1;
+    }
     std::printf("full quiet-check discovered check: OK\n");
   }
 

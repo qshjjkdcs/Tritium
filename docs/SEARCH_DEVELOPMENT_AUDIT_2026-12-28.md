@@ -503,3 +503,17 @@ working architecture or add speculative features without statistical evidence.
   Sixteen-pair movetime-30 screen: counts `[1,5,7,3,0]`, score 0.4375,
   descriptive Elo -43.7 (bootstrap 95% interval -112.3 to +21.7), LLR -0.162 ->
   continue. Not adopted; default remains 0.
+
+### QsDiscoveredChecks candidate (round 101)
+
+- Added default-off `QsDiscoveredChecks` (0..1) and
+  `getDiscoveredQuietChecks`: starts from the direct quiet-check list, then
+  appends legal quiet checks from enemy-king blocker squares (deduplicated).
+  This targets the missing discovered checks at lower cost than brute
+  `QsFullChecks`.
+- The invariant selftest additionally verifies the discovered-only append finds
+  the Nc5 discovered rook check and does not create duplicate moves.
+- Bench with `QsDiscoveredChecks=1`: 3,877,701 nodes vs 3,629,540 (+6.8%),
+  roughly same NPS. Sixteen-pair movetime-30 screen: counts `[0,4,8,4,0]`,
+  score 0.500, Elo 0.0, LLR -0.012 -> continue, 95% interval -65.9 to +65.9.
+  Inconclusive; not adopted, default remains 0.

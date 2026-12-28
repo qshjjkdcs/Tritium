@@ -79,6 +79,7 @@ namespace Search {
   DEFINE_PARAM_B(CheckExt, 0, 0, 3);
   DEFINE_PARAM_B(QsStalemate, 0, 0, 1);
   DEFINE_PARAM_B(QsFullChecks, 0, 0, 1);
+  DEFINE_PARAM_B(QsDiscoveredChecks, 0, 0, 1);
 
   DEFINE_PARAM_S(LmrQuietHistoryDiv, 9621, 860);
   DEFINE_PARAM_B(LmrCapHistoryDiv, 5693, 660, 12293);
@@ -628,6 +629,7 @@ namespace Search {
 
     movePicker.genQuietChecks = (depth == 0);
     movePicker.fullQuietChecks = QsFullChecks;
+    movePicker.discoveredQuietChecks = QsDiscoveredChecks;
 
     bool foundLegalMoves = false;
 
