@@ -300,3 +300,25 @@ working architecture or add speculative features without statistical evidence.
   nets. After the flawed stalemate change was reverted, bench nodes are
   **3,629,540**; native tests, UCI conformance 23/23, core gate, timing stress
   and normal/tuning builds pass.
+
+## Current open backlog (as of round 26)
+
+- **No default search-strength candidate is validated yet.** All parameter
+  candidates screened so far (LmrBase 100, CheckExt=1, SPSA LMR values,
+  QsStalemate=1) are inconclusive or slightly negative. Do not adopt from
+  bench-node changes.
+- **qsearch horizon stalemate** remains a known limitation of the default
+  search. `QsStalemate=1` is a default-off, correctness-first full legal check;
+  32 pairs were inconclusive. A cheaper per-node legality test and a
+  longer-control non-inferiority sample are needed before enabling by default.
+- **CheckExt=1** is also default-off / inconclusive; no default change.
+- **Tuning needs more statistical power.** The 16-pair screens have ~±55-110
+  Elo intervals; use larger pair counts, lower-noise time controls and
+  independent opening seeds before adopting any parameter.
+- **Next implementation candidates:** move-ordering/history interactions and
+  aspiration/LMR parameter sensitivity with a higher-sample SPRT funnel; cheap
+  legal-move-existence check for qsearch stalemate; then a candidate/lineage
+  registry for source-level search experiments.
+- The SPSA pilot and search experiment index are infrastructure only; no
+  evidence they improve strength. The public release remains v0.1.89 over a
+  later develop branch with the correctness and tooling commits.
