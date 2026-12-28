@@ -180,3 +180,8 @@ Status after first execution:
 - Added `tools/campaign_gate.mjs`: evaluates fixed pair count, paired-bootstrap
   lower Elo bound, and optional zero-time-loss requirement from a saved SPRT
   record. Verified it reproduces SC-02 `pass: true`; test wired into CI.
+- Efficiency probe (not adopted): batching the top-of-node
+  `Threads::isSearchStopped()` atomic check to every 64 nodes (same mask as
+  node-limit checks; mid-loop stop checks unchanged). Separate candidate branch:
+  10 interleaved bench runs gave median 1,290,736 vs 1,292,343 NPS, ratio
+  **0.9988** — no gain. Candidate discarded; defaults unaffected.
