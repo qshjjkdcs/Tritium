@@ -52,7 +52,7 @@ namespace Search {
 
   DEFINE_PARAM_S(NmpBase, 4, 1);
   DEFINE_PARAM_B(NmpDepthDiv, 3, 1, 21);
-  DEFINE_PARAM_S(NmpEvalDiv, 147, 20);
+  DEFINE_PARAM_B(NmpEvalDiv, 147, 20, 347);
   DEFINE_PARAM_S(NmpEvalDivMin, 4, 1);
   DEFINE_PARAM_S(NmpA, 22, 5);
   DEFINE_PARAM_S(NmpB, 208, 30);
@@ -67,7 +67,7 @@ namespace Search {
   DEFINE_PARAM_S(PvsQuietSeeMargin, -21, 10);
   DEFINE_PARAM_S(PvsCapSeeMargin, -96, 10);
 
-  DEFINE_PARAM_S(EarlyLmrHistoryDiv, 3516, 360);
+  DEFINE_PARAM_B(EarlyLmrHistoryDiv, 3516, 360, 7116);
 
   DEFINE_PARAM_S(FpBase, 159, 26);
   DEFINE_PARAM_S(FpMaxDepth, 10, 1);
@@ -78,7 +78,7 @@ namespace Search {
   DEFINE_PARAM_S(DoubleExtMargin, 13, 1);
 
   DEFINE_PARAM_S(LmrQuietHistoryDiv, 9621, 860);
-  DEFINE_PARAM_S(LmrCapHistoryDiv, 5693, 660);
+  DEFINE_PARAM_B(LmrCapHistoryDiv, 5693, 660, 12293);
   DEFINE_PARAM_S(ZwsDeeperMargin, 43, 4);
   DEFINE_PARAM_S(ZwsShallowerMargin, 11, 4);
 

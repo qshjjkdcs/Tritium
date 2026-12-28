@@ -133,3 +133,14 @@ working architecture or add speculative features without statistical evidence.
 - This is inconclusive screening evidence only: **no parameter change is
   adopted and no strength claim is made**. More pairs would be required, and
   then independent validation.
+
+### Tuning safety bounds (round 3)
+
+- Tightened bounds for three tuning parameters used as divisors:
+  `NmpEvalDiv` now `[20,347]` (was `[-53,347]`), `EarlyLmrHistoryDiv` now
+  `[360,7116]` (was `[-84,7116]`), and `LmrCapHistoryDiv` now `[660,12293]`
+  (was `[-907,12293]`). Defaults and normal-build code are unchanged.
+- The tuning build's `tune` export now reports positive lower bounds for every
+  divisor parameter, preventing division-by-zero/negative-divisor candidates
+  during SPSA. Rebuilt normal and tuning executables; UCI conformance 23/23 on
+  the normal build; full native tests and bench pass (3,629,540 nodes).
