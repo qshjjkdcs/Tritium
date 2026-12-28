@@ -401,3 +401,11 @@ working architecture or add speculative features without statistical evidence.
   pairs/movetime 30 ms/seed 17: counts `[0,6,7,3,0]`, score 0.453125,
   descriptive Elo -32.7 (bootstrap interval -88.7 to +32.7), SPRT LLR -0.158 ->
   continue. No adoption and no default change.
+
+### PGO build check (round 67)
+
+- Built the Makefile `make build=avx2` PGO executable and interleaved-benchmarked
+  it against the saved nopgo executable: 4 pairs ratio 0.9534, then 8 pairs
+  ratio 0.9449 (PGO slower). Restored the nopgo binary.
+- No PGO switch adopted; PGO likely needs a representative search profile and
+  should be re-evaluated on match time rather than bench NPS alone.
