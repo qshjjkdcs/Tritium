@@ -78,7 +78,7 @@ namespace Search {
   DEFINE_PARAM_S(DoubleExtMargin, 13, 1);
   DEFINE_PARAM_B(CheckExt, 0, 0, 3);
   DEFINE_PARAM_B(QsStalemate, 0, 0, 1);
-  DEFINE_PARAM_B(QsStalemateFast, 0, 0, 1);
+  DEFINE_PARAM_B(QsStalemateFast, 1, 0, 1);
   DEFINE_PARAM_B(QsFullChecks, 0, 0, 1);
   DEFINE_PARAM_B(QsDiscoveredChecks, 0, 0, 1);
 

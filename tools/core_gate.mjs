@@ -93,6 +93,18 @@ try {
   assert(!stoppedSearch.some(line => / score mate 0( |$)/.test(line)),
     'uninitialized RootMove score leaked as mate 0');
   send('setoption name MultiPV value 1');
+  // Default-on QsStalemateFast must score the c2b3 stalemate leaf as a draw.
+  // MultiPV exposes the move because it is not the best root move.
+  send('setoption name MultiPV value 40');
+  send('position fen 8/8/8/8/8/8/2Q5/k2K4 w - - 0 1');
+  send('go depth 1');
+  const stalemateSearch = await until(/^bestmove /);
+  const stalemateInfo = stalemateSearch.find(line =>
+    /^info depth 1 /.test(line) && / pv c2b3(?:\s|$)/.test(line));
+  assert(stalemateInfo, 'missing depth-1 evaluation for c2b3 stalemate leaf');
+  assert(/ score cp 0 /.test(stalemateInfo),
+    'qs stalemate leaf was not scored as draw: ' + stalemateInfo);
+  send('setoption name MultiPV value 1');
   // A zero-depth perft counts the root. Invalid limits must never start a search.
   send('go perft 0');
   assert.equal((await until(/^nodes: |^bestmove |^info depth /)).at(-1), 'nodes: 1');
