@@ -160,3 +160,15 @@ working architecture or add speculative features without statistical evidence.
   default 94. This tiny/noisy run is **not tuning evidence**; do not adopt it.
 - Added SPSA unit tests (row parsing, bounded perturbations, gradient direction)
   and wired them into CI. No release/version tag created.
+
+### LmrBase follow-up after the safety rebuild (round 5)
+
+- The prior 4-pair record could not be resumed against the rebuilt tuning
+  executable: the engine SHA-256 pin rejected it, as designed.
+- Fresh 16-pair screen on the current tuning executable: default `LmrBase=94`
+  vs candidate `LmrBase=100`, movetime 30 ms, seed 17, Threads 1, Hash 64.
+- Pair counts `[0,5,7,4,0]`, score 0.484375; descriptive Elo -10.9, paired
+  bootstrap 95% interval -77.2 to +54.7; generalized SPRT LLR -0.057 -> continue.
+- Conclusion: **inconclusive / no adoption**. The initial positive 4-pair
+  impression reversed with more data, confirming why short screens must not
+  become defaults.
