@@ -25,6 +25,18 @@ jobs:
       - name: Verify binary exists
         run: test -x ./Tritium
 
+      - name: Tuning build smoke test
+        run: |
+          make -j2 tuning build=avx2
+          test -x ./Tritium-tuning
+          normal="$(printf 'uci\nquit\n' | ./Tritium)"
+          if printf '%s\n' "$normal" | grep -q '^option name LmrBase '; then
+            echo 'normal build unexpectedly exposes tuning options'; exit 1
+          fi
+          tuned="$(printf 'uci\ntune\nquit\n' | ./Tritium-tuning)"
+          printf '%s\n' "$tuned" | grep -Eq '^option name LmrBase type spin default 94 min -6 max 194$'
+          printf '%s\n' "$tuned" | grep -Fq 'LmrBase, int, 94,'
+
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

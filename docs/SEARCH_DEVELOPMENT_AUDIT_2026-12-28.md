@@ -358,3 +358,11 @@ working architecture or add speculative features without statistical evidence.
 - Round 41 added `--compare <engine>`: runs current and comparison executables
   in alternating order and reports median NPS ratio. A 3-pair current-vs-v0.1.89
   sample gave ratio 0.9768 (current 657,168 vs 672,759 NPS) — no speed claim.
+
+### Tuning-build CI guard (round 42)
+
+- Added a build-and-test CI step that runs `make -j2 tuning build=avx2`, checks
+  the normal binary does not expose `LmrBase`, and verifies the tuning binary's
+  `uci` option line and `tune` SPSA row for `LmrBase`.
+- This closes the gap that allowed tuning-only compile errors to go unnoticed:
+  normal builds compile only `constexpr int` parameter definitions.
