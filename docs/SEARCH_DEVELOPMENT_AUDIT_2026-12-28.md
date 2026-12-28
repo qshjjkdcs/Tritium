@@ -391,3 +391,13 @@ working architecture or add speculative features without statistical evidence.
   Elo -54.7, paired-bootstrap 95% interval -112.3 to 0, SPRT LLR -0.284 ->
   continue. No adoption; the lower bench node count did not translate into a
   positive screen.
+
+### Aspiration-delta bench screen (round 59)
+
+- Tuning-build bench nodes by `AspWindowStartDelta`: 5→3,540,551; 8→3,606,351;
+  10 default→3,629,540; 12→3,961,955; 14→3,476,622; 18→3,601,721;
+  22→3,454,611.
+- Screened the best plausible low value, `AspWindowStartDelta=5`, with 16
+  pairs/movetime 30 ms/seed 17: counts `[0,6,7,3,0]`, score 0.453125,
+  descriptive Elo -32.7 (bootstrap interval -88.7 to +32.7), SPRT LLR -0.158 ->
+  continue. No adoption and no default change.
