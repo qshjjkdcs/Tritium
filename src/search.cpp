@@ -533,15 +533,14 @@ namespace Search {
   Score Thread::qsearch(Position& pos, Score alpha, Score beta, int depth, SearchInfo* ss) {
 
     ++maxTimeCounter;
-    if ( this == Threads::mainThread()
-      && (maxTimeCounter & 4095) == 0
-      && Threads::budgetElapsed() >= maxTime)
+    if (this == Threads::mainThread()) {
+      if ((maxTimeCounter & 4095) == 0 && Threads::budgetElapsed() >= maxTime)
         Threads::stopSearch();
-    if ( this == Threads::mainThread()
-      && (maxTimeCounter & 63) == 0
-      && Threads::getSearchSettings().nodes
-      && Threads::totalNodes() >= Threads::getSearchSettings().nodes)
+      if ((maxTimeCounter & 63) == 0
+        && Threads::getSearchSettings().nodes
+        && Threads::totalNodes() >= Threads::getSearchSettings().nodes)
         Threads::stopSearch();
+    }
 
     if (Threads::isSearchStopped())
       return SCORE_DRAW;
@@ -739,15 +738,14 @@ namespace Search {
 
     // Check time
     ++maxTimeCounter;
-    if ( this == Threads::mainThread()
-      && (maxTimeCounter & 4095) == 0
-      && Threads::budgetElapsed() >= maxTime)
+    if (this == Threads::mainThread()) {
+      if ((maxTimeCounter & 4095) == 0 && Threads::budgetElapsed() >= maxTime)
         Threads::stopSearch();
-    if ( this == Threads::mainThread()
-      && (maxTimeCounter & 63) == 0
-      && Threads::getSearchSettings().nodes
-      && Threads::totalNodes() >= Threads::getSearchSettings().nodes)
+      if ((maxTimeCounter & 63) == 0
+        && Threads::getSearchSettings().nodes
+        && Threads::totalNodes() >= Threads::getSearchSettings().nodes)
         Threads::stopSearch();
+    }
 
     if (Threads::isSearchStopped())
       return SCORE_DRAW;

@@ -336,3 +336,12 @@ working architecture or add speculative features without statistical evidence.
 - Added a core-gate regression: high-MultiPV go-infinite + stop must return no
   `score mate 0` lines. Full native tests, UCI conformance 23/23, core gate and
   bench (3,629,540 nodes) pass.
+
+### Limit-check hot-path simplification (round 34)
+
+- Consolidated the duplicated `Threads::mainThread()` checks in negamax and
+  qsearch into one main-thread guard per node; time and node-limit conditions
+  are unchanged. This is a code/hot-path simplification, not a claimed speedup.
+- Full native tests, UCI conformance 23/23, core gate and both normal/tuning
+  builds pass; bench nodes remain 3,629,540. NPS readings remain too noisy to
+  claim a throughput change.
