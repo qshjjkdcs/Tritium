@@ -430,3 +430,15 @@ working architecture or add speculative features without statistical evidence.
   plies, 13.6 s; counts `[0,1,7,0,0]`, score 0.46875, descriptive Elo -21.7,
   LLR -0.137 -> continue. No time losses; finishes were ply-limit, repetition
   and one checkmate. This is ordinary equal-engine noise.
+
+### Time-management clock screen: tm1=80 (round 79)
+
+- 500 ms + 5 ms, max 120 plies, tuning build, default vs `tm1=80`, 16 pairs
+  showed a small positive signal: Elo +10.9, LLR 0.059, no time losses.
+- Same pinned screen extended: 32 pairs Elo +16.3, LLR 0.240; 64 pairs Elo
+  +13.6, LLR 0.347; 128 pairs counts `[1,11,103,12,1]`, score 0.501953,
+  Elo +1.4, LLR -0.098, bootstrap 95% interval -13.6 to +16.3. No time-loss
+  games. The signal collapsed with sample size; no adoption and no default
+  change.
+- Lesson: intermediate positive looks at 16/32/64 pairs are not evidence;
+  report the full pre-planned extension.
