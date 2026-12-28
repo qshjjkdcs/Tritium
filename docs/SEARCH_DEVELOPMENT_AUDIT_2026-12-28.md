@@ -345,3 +345,13 @@ working architecture or add speculative features without statistical evidence.
 - Full native tests, UCI conformance 23/23, core gate and both normal/tuning
   builds pass; bench nodes remain 3,629,540. NPS readings remain too noisy to
   claim a throughput change.
+
+### Repeated benchmark runner (round 38)
+
+- Added `tools/bench_repeat.mjs`: runs `engine bench` N times, parses the final
+  `nodes nps` line, and reports median/min/max NPS and node-count consistency
+  plus host metadata. Supports `--runs`, `--engine`, `--json`.
+- Added parser/summary tests and wired them into CI.
+- First 3-run sample on current engine: all **3,629,540 nodes**;
+  NPS median 975,945 (min 787,831, max 1,006,248) — still noisy, but the runner
+  makes repeated measurements explicit instead of cherry-picking one.
