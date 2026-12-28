@@ -368,3 +368,12 @@ working architecture or add speculative features without statistical evidence.
   `uci` option line and `tune` SPSA row for `LmrBase`.
 - This closes the gap that allowed tuning-only compile errors to go unnoticed:
   normal builds compile only `constexpr int` parameter definitions.
+
+### TT prefetch ordering cleanup (round 50)
+
+- Moved the three `TT::prefetch(pos.keyAfter(move))` calls in qsearch, ProbCut
+  and the main move loop to after legality checks (and root-visit filtering),
+  avoiding prefetches for pseudo-legal moves that are immediately discarded.
+- No search semantics change; full native tests, UCI conformance 23/23, core
+  gate, normal/tuning builds pass, bench remains 3,629,540 nodes. NPS remains
+  too variable across runs to claim a speed gain.
