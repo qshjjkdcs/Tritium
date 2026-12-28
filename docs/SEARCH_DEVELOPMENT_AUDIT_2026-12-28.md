@@ -144,3 +144,19 @@ working architecture or add speculative features without statistical evidence.
   divisor parameter, preventing division-by-zero/negative-divisor candidates
   during SPSA. Rebuilt normal and tuning executables; UCI conformance 23/23 on
   the normal build; full native tests and bench pass (3,629,540 nodes).
+
+### Deterministic SPSA driver (round 4)
+
+- Added `tools/spsa_search.mjs` over the tuning build. Default curated names:
+  `LmrBase,LmrDiv,AspWindowStartDelta,QsFpMargin` (override with `--names`).
+- Normalizes each parameter to `[-1,1]`, uses deterministic common random
+  perturbations, evaluates the two perturbed candidates through paired
+  `search_sprt` matches, alternates arm order, shifts the opening block per
+  iteration, and checkpoints the state plus both full match records.
+- This is a **proposal generator**, not an automatic default changer. The final
+  candidate must still pass independent paired SPRT and full correctness gates.
+- One-iteration pipeline smoke only: `LmrBase` with 1 pair per arm at movetime
+  30, candidate scores 0.25 vs 0.50, gradient 1.25, proposed value 97 from
+  default 94. This tiny/noisy run is **not tuning evidence**; do not adopt it.
+- Added SPSA unit tests (row parsing, bounded perturbations, gradient direction)
+  and wired them into CI. No release/version tag created.
