@@ -72,16 +72,6 @@ try {
   const pv = await until(/^bestmove /);
   assert(pv.some(line => /^info depth 3 .*multipv 2 /.test(line)), 'Invalid input changed MultiPV');
   send('setoption name MultiPV value 1');
-  // A quiet root move that stalemates the opponent must be scored as a draw,
-  // including when the leaf is reached through qsearch at depth 1.
-  send('setoption name MultiPV value 30');
-  send('position fen 8/8/8/8/8/8/2Q5/k2K4 w - - 0 1');
-  send('go depth 1');
-  const stalemateSearch = await until(/^bestmove /);
-  const stalematingMove = stalemateSearch.find(line => / pv c2b3( |$)/.test(line));
-  assert(stalematingMove, 'stalemating root move missing from MultiPV output');
-  assert.match(stalematingMove, / score cp 0 /, 'stalemate leaf was not scored as draw');
-  send('setoption name MultiPV value 1');
   // A zero-depth perft counts the root. Invalid limits must never start a search.
   send('go perft 0');
   assert.equal((await until(/^nodes: |^bestmove |^info depth /)).at(-1), 'nodes: 1');

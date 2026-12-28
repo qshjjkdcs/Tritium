@@ -188,34 +188,26 @@ working architecture or add speculative features without statistical evidence.
   functionally apart from carrying the disabled parameter. Full native tests
   and the core gate passed after the change.
 
-### Qsearch stalemate correctness fix (round 7)
+### Qsearch stalemate attempt (rounds 7-8) — REVERTED
 
-- Reproduced with KQK FEN `8/8/8/8/8/8/2Q5/k2K4 w - - 0 1`: `c2b3` stalemates
-  Black, but depth-1 MultiPV incorrectly scored it `cp 32` instead of draw.
-- Cause: the qsearch terminal block only returned checkmate and otherwise
-  returned the static evaluation when no legal move existed, missing stalemate.
-- Fix: when qsearch has no legal move, return mate for checkmate and
-  `SCORE_DRAW` for stalemate. Added a core-gate regression that requires the
-  stalemating root move to be reported with `score cp 0`.
-- This is a correctness fix, not a claimed strength gain. Correcting stale leaf
-  scores changes the search tree: bench nodes moved from 3,629,540 to
-  **3,912,077**. Full native tests, UCI conformance 23/23, core gate, timing
-  stress 18 runs and UCI fuzz all pass after the fix.
-
-### Qsearch-fix validation against v0.1.89 (round 8)
-
-- Extracted the released v0.1.89 `Tritium.exe` blob from tag `v0.1.89` and
-  verified its SHA-256 matched the published digest
-  (`B2DD6219...FE64EA`).
-- Paired SPRT screen: released v0.1.89 baseline vs current qsearch-stalemate-fix
-  build, 16 pairs, movetime 30 ms, seed 17, `clock_pilot` openings, Threads 1,
-  Hash 64. Counts `[1,5,7,2,1]`, score 0.453125; descriptive Elo -32.7 with
-  paired-bootstrap 95% interval -112.3 to +54.7; generalized SPRT LLR -0.096 ->
-  continue.
-- Conclusion: **inconclusive**, not a strength claim. The correctness fix is
-  retained because it repairs a demonstrated wrong stalemate leaf score.
-- Differential perft after the fix: 150/150 random positions at depth 2,
-  seed 114.
+- Observed KQK FEN `8/8/8/8/8/8/2Q5/k2K4 w - - 0 1`: `c2b3` stalemates Black,
+  but depth-1 MultiPV scored it `cp 32` instead of draw. The qsearch terminal
+  only distinguished checkmate; a quiet frontier stalemate fell through to static
+  evaluation.
+- An initial fix returned draw whenever `!foundLegalMoves`, and was briefly
+  committed plus a core-gate regression. **It was wrong**: `foundLegalMoves`
+  only counts qsearch-generated captures/checks, not all legal moves. Ordinary
+  quiet leaves (with legal quiet moves but no captures/checks) were mis-scored as
+  draws. Startpos depth-3 score collapsed from cp 55 to cp 0 and bench nodes
+  jumped to 3,912,077.
+- The source change and its regression were reverted after this was caught.
+  Startpos depth-3 cp 55 and bench **3,629,540** were restored. Full native
+  tests, UCI conformance 23/23 and core gate pass.
+- The 16-pair comparison against v0.1.89 was run on the broken build and is
+  **invalid evidence for strength**; it is not used to judge the fix.
+- Proper qsearch stalemate detection needs a full legal-move-existence check
+  only when qsearch found no generated move, and requires a performance and
+  strength screen before adoption. This remains an open, carefully scoped issue.
 
 ### Explicit insufficient-material draws (round 11)
 
@@ -229,6 +221,6 @@ working architecture or add speculative features without statistical evidence.
   `tests/position_invariants.cpp`.
 - Existing 120-position sample of dead positions had already returned cp0 from
   the current NNUE; this change makes the rule explicit and robust for future
-  nets. Bench nodes remain **3,912,077** (unchanged from the stalemate-fix
-  build); native tests, UCI conformance 23/23, core gate, timing stress and
-  normal/tuning builds pass.
+  nets. After the flawed stalemate change was reverted, bench nodes are
+  **3,629,540**; native tests, UCI conformance 23/23, core gate, timing stress
+  and normal/tuning builds pass.
