@@ -386,3 +386,8 @@ working architecture or add speculative features without statistical evidence.
 - Higher values reduce bench nodes, but **node count is not playing strength**.
   The prior independent LmrBase=100 SPRT screen was not positive, so no value
   was adopted. This is only a cheap screening observation.
+- Round 57 preliminary SPRT screen of `LmrBase=120` vs default: 16 pairs,
+  movetime 30 ms, seed 17, counts `[0,7,7,2,0]`, score 0.421875, descriptive
+  Elo -54.7, paired-bootstrap 95% interval -112.3 to 0, SPRT LLR -0.284 ->
+  continue. No adoption; the lower bench node count did not translate into a
+  positive screen.
