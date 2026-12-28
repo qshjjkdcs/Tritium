@@ -1498,7 +1498,8 @@ namespace Search {
 
       if (std::string(UCI::Options["Minimal"]) != "true")
         for (int i = 0; i < multiPV; i++)
-          printInfo(completeDepth, i+1, rootMoves[i].score, getPvString(rootMoves[i]));
+          if (rootMoves[i].score > -SCORE_INFINITE && rootMoves[i].score < SCORE_INFINITE)
+            printInfo(completeDepth, i+1, rootMoves[i].score, getPvString(rootMoves[i]));
 
       const int64_t elapsed = Threads::budgetElapsed();
       if (elapsed >= maxTime)
@@ -1593,7 +1594,10 @@ namespace Search {
 
     if (!naturalExit || bestThread != this || std::string(UCI::Options["Minimal"]) == "true")
         for (int i = 0; i < multiPV; i++)
-          printInfo(bestThread->completeDepth, i+1, bestThread->rootMoves[i].score, getPvString(bestThread->rootMoves[i]));
+          if (bestThread->rootMoves[i].score > -SCORE_INFINITE
+            && bestThread->rootMoves[i].score < SCORE_INFINITE)
+            printInfo(bestThread->completeDepth, i+1, bestThread->rootMoves[i].score,
+                      getPvString(bestThread->rootMoves[i]));
 
     if (!settings.ponder && naturalExit && fullDepth && bestThread == this && !tbBestMove && completeDepth == settings.depth
         && Threads::searchThreads.size() == 1 && !settings.nodes && !settings.movetime

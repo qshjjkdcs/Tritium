@@ -135,7 +135,11 @@ struct RootMoveList {
   }
 
   inline void add(Move move) {
-    moves[head++].move = move;
+    RootMove& rm = moves[head++];
+    rm.move = move;
+    rm.score = -SCORE_INFINITE;
+    rm.nodes = 0;
+    rm.pvLength = 0;
   }
 
   inline int indexOf(Move move) const {

@@ -322,3 +322,17 @@ working architecture or add speculative features without statistical evidence.
 - The SPSA pilot and search experiment index are infrastructure only; no
   evidence they improve strength. The public release remains v0.1.89 over a
   later develop branch with the correctness and tooling commits.
+
+### RootMove initialization and partial-MultiPV output (round 29)
+
+- Reproduced: MultiPV 20 on Kiwipete with `go infinite` followed by immediate
+  `stop` printed bogus `score mate 0` lines for not-yet-scored root moves.
+  `RootMoveList::add` only initialized `move`; score and pvLength were
+  uninitialized. The stop path prints every MultiPV line using those fields.
+- Fix in `src/move.h`: each added root move now starts with
+  `score = -SCORE_INFINITE`, `nodes = 0`, `pvLength = 0`.
+- The two MultiPV print loops now skip ±SCORE_INFINITE sentinel scores, so an
+  interrupted search cannot print fabricated mate lines.
+- Added a core-gate regression: high-MultiPV go-infinite + stop must return no
+  `score mate 0` lines. Full native tests, UCI conformance 23/23, core gate and
+  bench (3,629,540 nodes) pass.

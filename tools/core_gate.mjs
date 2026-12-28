@@ -82,6 +82,17 @@ try {
   const materialScore = / score cp (-?\d+) /.exec(materialInfo);
   assert(materialScore && Number(materialScore[1]) > 100,
     'material-advantage search score unexpectedly collapsed: ' + materialInfo);
+  // Interrupting a high-MultiPV search before every PV has a score must not
+  // print uninitialized RootMove scores as bogus "mate 0" lines.
+  send('setoption name MultiPV value 20');
+  send('position fen r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1');
+  send('go infinite');
+  await new Promise(resolve => setTimeout(resolve, 0));
+  send('stop');
+  const stoppedSearch = await until(/^bestmove /);
+  assert(!stoppedSearch.some(line => / score mate 0( |$)/.test(line)),
+    'uninitialized RootMove score leaked as mate 0');
+  send('setoption name MultiPV value 1');
   // A zero-depth perft counts the root. Invalid limits must never start a search.
   send('go perft 0');
   assert.equal((await until(/^nodes: |^bestmove |^info depth /)).at(-1), 'nodes: 1');
