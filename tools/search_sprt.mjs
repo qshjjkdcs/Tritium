@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import os from 'node:os';
-import { playGame } from './uci_match.mjs';
+import { playGame, playGameClock } from './uci_match.mjs';
 import { openingFor } from './match_rules.mjs';
 import { candidatePoints } from './promotion_gate.mjs';
 import { sprtPentanomial } from './bench_stats.mjs';
@@ -26,6 +26,7 @@ const defaults = {
   threads: 1, hash: 64, overhead: 10,
   elo0: 0, elo1: 5, alpha: 0.05, beta: 0.05, pseudocount: 0.1,
   evalA: null, evalB: null, out: null, optionA: [], optionB: [],
+  clockBase: null, clockInc: 0,
 };
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
@@ -60,6 +61,8 @@ function parseArgs(argv) {
       case '--option-a': a.optionA.push(value); break;
       case '--option-b': a.optionB.push(value); break;
       case '--out': a.out = value; break;
+      case '--clock-base': a.clockBase = Number(value); break;
+      case '--clock-inc': a.clockInc = Number(value); break;
       default: throw new Error('unknown option ' + key);
     }
   }
@@ -83,6 +86,10 @@ function validateArgs(a) {
   for (const [key, min] of [['movetime', 1], ['maxPlies', 1], ['seed', 0],
     ['maxPairs', 1], ['minPairs', 0], ['threads', 1], ['hash', 1], ['overhead', 0]]) {
     if (!Number.isSafeInteger(a[key]) || a[key] < min) throw new Error('invalid --' + key);
+  }
+  if (a.clockBase !== null) {
+    if (!Number.isSafeInteger(a.clockBase) || a.clockBase < 1) throw new Error('invalid --clock-base');
+    if (!Number.isSafeInteger(a.clockInc) || a.clockInc < 0) throw new Error('invalid --clock-inc');
   }
   if (a.minPairs > a.maxPairs) throw new Error('--min-pairs cannot exceed --max-pairs');
   if (!(Number.isFinite(a.elo0) && Number.isFinite(a.elo1) && a.elo0 < a.elo1))
@@ -149,6 +156,8 @@ export async function runSearchSprt(args, log = console.log) {
     optionsA, optionsB, movetime: a.movetime, maxPlies: a.maxPlies, seed: a.seed,
     openings: sha256(JSON.stringify(openings)), sprt: sprtConfig,
   };
+  if (a.clockBase !== null)
+    pinSource.clock = { baseMs: a.clockBase, incMs: a.clockInc };
   const pin = sha256(JSON.stringify(pinSource));
   const config = {
     schema: SCHEMA, baseline: engineA, candidate: engineB, evalA, evalB,
@@ -158,6 +167,8 @@ export async function runSearchSprt(args, log = console.log) {
     host: { platform: process.platform, arch: process.arch, cpus: os.cpus().length,
       cpu: os.cpus()[0]?.model ?? null, memoryBytes: os.totalmem(), node: process.version },
   };
+  if (a.clockBase !== null)
+    config.clock = { baseMs: a.clockBase, incMs: a.clockInc };
 
   let state;
   if (existsSync(a.out)) {
@@ -177,10 +188,13 @@ export async function runSearchSprt(args, log = console.log) {
     && (summary.decision === 'continue' || state.pairs.length < a.minPairs); p++) {
     const opening = openingFor(openings, 2 * p, a.seed);
     const firstAWhite = p % 2 === 0;
-    const game1 = await playGame(a.baseline, a.candidate, opening, a.movetime, firstAWhite,
-      a.maxPlies, optionsA, optionsB);
-    const game2 = await playGame(a.baseline, a.candidate, opening, a.movetime, !firstAWhite,
-      a.maxPlies, optionsA, optionsB);
+    const play = (aIsWhite) => a.clockBase !== null
+      ? playGameClock(a.baseline, a.candidate, opening,
+          { baseMs: a.clockBase, incMs: a.clockInc }, aIsWhite, a.maxPlies, optionsA, optionsB)
+      : playGame(a.baseline, a.candidate, opening, a.movetime, aIsWhite,
+          a.maxPlies, optionsA, optionsB);
+    const game1 = await play(firstAWhite);
+    const game2 = await play(!firstAWhite);
     const games = [
       { aIsWhite: firstAWhite, ...game1 },
       { aIsWhite: !firstAWhite, ...game2 },
@@ -205,7 +219,7 @@ export async function runSearchSprt(args, log = console.log) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('usage: node tools/search_sprt.mjs --baseline exe --candidate exe --out file.json [--openings file] [--movetime ms] [--max-pairs n] [--threads n] [--hash mb] [--elo0 a] [--elo1 b] [--option-a NAME=VALUE] [--option-b NAME=VALUE]');
+    console.log('usage: node tools/search_sprt.mjs --baseline exe --candidate exe --out file.json [--openings file] [--movetime ms | --clock-base ms --clock-inc ms] [--max-pairs n] [--threads n] [--hash mb] [--elo0 a] [--elo1 b] [--option-a NAME=VALUE] [--option-b NAME=VALUE]');
     return;
   }
   validateArgs(args);

@@ -409,3 +409,17 @@ working architecture or add speculative features without statistical evidence.
   ratio 0.9449 (PGO slower). Restored the nopgo binary.
 - No PGO switch adopted; PGO likely needs a representative search profile and
   should be re-evaluated on match time rather than bench NPS alone.
+
+### Clock-mode paired SPRT support (round 76)
+
+- Added `chargeClock` + `UciEngine.bestMoveClock` + `playGameClock` in
+  `tools/uci_match.mjs`. Clocks charge actual elapsed wall time per move; an
+  expired side is recorded as a `time-loss` result before receiving increment.
+- `tools/search_sprt.mjs` now accepts `--clock-base MS --clock-inc MS` as an
+  alternative to fixed movetime. The mode is included in the checkpoint pin
+  only when used, so legacy movetime records resume unchanged (verified with
+  the saved LmrBase=120 record).
+- Experiment-index summaries expose `clock` metadata; unit tests cover clock
+  charging and index propagation.
+- Smoke: 1-pair clocked match at 1000 ms + 10 ms, max 20 plies completed both
+  games as ply-limit draws; legacy SPRT record resumed with identical pin.

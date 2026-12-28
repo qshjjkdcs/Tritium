@@ -14,6 +14,14 @@ import { spawn } from 'node:child_process';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
+// Apply the time spent thinking to the side to move. An expired clock is a
+// loss before the move's increment is awarded.
+export function chargeClock(remainingMs, elapsedMs, incrementMs) {
+  const left = remainingMs - Math.max(0, elapsedMs);
+  if (left <= 0) return { remainingMs: 0, flagged: true };
+  return { remainingMs: left + Math.max(0, incrementMs), flagged: false };
+}
+
 function parseArgs(argv) {
     const a = { engineA: './Tritium.exe', engineB: null, games: 2, movetime: 100, seed: 1,
               openings: null, maxPlies: 300, out: null, evalA: null, evalB: null };
@@ -114,6 +122,14 @@ export class UciEngine {
     const parts = line.split(/\s+/);
     return parts[1] || '(none)';
   }
+  async bestMoveClock(positionCmd, { wtime, btime, winc = 0, binc = 0 }) {
+    this.send('position ' + positionCmd);
+    this.send(`go wtime ${wtime} btime ${btime} winc ${winc} binc ${binc}`);
+    const timeout = Math.max(20000, Math.max(wtime, btime) + Math.max(winc, binc) + 60000);
+    const line = await this.waitFor(l => /^bestmove\s/.test(l), timeout);
+    const parts = line.split(/\s+/);
+    return parts[1] || '(none)';
+  }
   quit() {
     try { this.send('quit'); } catch {}
     setTimeout(() => { try { this.child.kill(); } catch {} }, 1000).unref();
@@ -131,6 +147,44 @@ export async function playGame(engineAPath, engineBPath, opening, movetime, aIsW
 
     return await playLine(opening, maxPlies, (turn, position) =>
       (turn === 'w' ? white : black).bestMove(position, movetime));
+  } finally {
+    white.quit();
+    black.quit();
+  }
+}
+
+export async function playGameClock(engineAPath, engineBPath, opening, clock, aIsWhite, maxPlies,
+                                    optionsA = {}, optionsB = {}) {
+  if (!clock || !Number.isFinite(clock.baseMs) || !Number.isFinite(clock.incMs)
+      || clock.baseMs <= 0 || clock.incMs < 0)
+    throw new Error('invalid clock');
+  const white = new UciEngine(aIsWhite ? engineAPath : engineBPath, { options: aIsWhite ? optionsA : optionsB });
+  const black = new UciEngine(aIsWhite ? engineBPath : engineAPath, { options: aIsWhite ? optionsB : optionsA });
+  const remaining = { w: Math.floor(clock.baseMs), b: Math.floor(clock.baseMs) };
+  const increment = Math.floor(clock.incMs);
+  try {
+    await white.init();
+    await black.init();
+    await white.newGame();
+    await black.newGame();
+    try {
+      return await playLine(opening, maxPlies, async (turn, position) => {
+        const started = Date.now();
+        const move = await (turn === 'w' ? white : black).bestMoveClock(position,
+          { wtime: remaining.w, btime: remaining.b, winc: increment, binc: increment });
+        const charge = chargeClock(remaining[turn], Date.now() - started, increment);
+        if (charge.flagged) {
+          const moves = position.includes(' moves ') ? position.split(' moves ')[1].split(' ') : [];
+          throw { timeLoss: turn, moves, plies: moves.length };
+        }
+        remaining[turn] = charge.remainingMs;
+        return move;
+      });
+    } catch (error) {
+      if (!error || !error.timeLoss) throw error;
+      return { result: error.timeLoss === 'w' ? '0-1' : '1-0', reason: 'time-loss',
+        plies: error.plies, moves: error.moves };
+    }
   } finally {
     white.quit();
     black.quit();

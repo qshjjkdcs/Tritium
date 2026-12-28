@@ -16,6 +16,7 @@ function compactSides(config) {
     candidate: config?.candidate?.sha256 ?? null,
     optionsA: config?.optionsA ?? {}, optionsB: config?.optionsB ?? {},
     movetime: config?.movetime ?? null, maxPlies: config?.maxPlies ?? null,
+    clock: config?.clock ?? null,
     seed: config?.seed ?? null,
     openings: config?.openings ? { count: config.openings.count, sha256: config.openings.sha256 } : null,
     sprt: config?.sprt ?? null,

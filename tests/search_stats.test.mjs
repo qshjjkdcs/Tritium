@@ -5,8 +5,16 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pentanomial, sprtPentanomial, expectedScore } from '../tools/bench_stats.mjs';
 import { loadOpenings, parseOverrides, summarizeSearchSprt } from '../tools/search_sprt.mjs';
+import { chargeClock } from '../tools/uci_match.mjs';
 
 const fromCounts = counts => counts.flatMap((n, bucket) => Array(n).fill(bucket / 2));
+
+test('clock charging deducts elapsed time and awards increment only after a completed move', () => {
+  assert.deepEqual(chargeClock(1000, 250, 50), { remainingMs: 800, flagged: false });
+  assert.deepEqual(chargeClock(1000, 1000, 50), { remainingMs: 0, flagged: true });
+  assert.deepEqual(chargeClock(1000, 1200, 50), { remainingMs: 0, flagged: true });
+  assert.deepEqual(chargeClock(1000, -100, 0), { remainingMs: 1000, flagged: false });
+});
 
 test('pentanomial summary preserves paired outcomes', () => {
   const counts = [20, 180, 600, 180, 20];

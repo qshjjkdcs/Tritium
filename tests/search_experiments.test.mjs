@@ -32,6 +32,9 @@ test('experiment index summarizes SPRT and SPSA records', () => {
   assert.equal(s.decision, 'continue');
   assert.deepEqual(s.elo95, [-50, 50]);
   assert.equal(s.optionsB.LmrBase, 100);
+  assert.equal(s.clock, null);
+  const clocked = summarizeRecord({ ...sprt, config: { ...config, clock: { baseMs: 1000, incMs: 10 } } });
+  assert.deepEqual(clocked.clock, { baseMs: 1000, incMs: 10 });
   const p = summarizeRecord(spsa, 'b.json');
   assert.equal(p.kind, 'spsa');
   assert.equal(p.iterations, 1);
