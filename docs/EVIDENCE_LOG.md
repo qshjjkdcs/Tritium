@@ -194,3 +194,13 @@ passed 23/23. The GUI donation and M16 gate suites passed 14 tests and
 the Fusion control, auxiliary training and mobile suites passed 32 tests.
 This targeted review leaves the wider Fusion and mobile implementation,
 thread stress, sanitizer runs and search speed unverified. No Elo estimate.
+
+### 2026-12-28 · M2 follow-up on PR #103
+
+Develop remained at 78abe96. Extended the differential gate to compare all
+six FEN fields with chess.js in addition to legal replies. The tracked
+Tritium.exe retained d6 for the pinned e5 pawn. The AVX2 build from
+393caff passed twice with 114 positions, 3088 branches and 91284 leaves,
+including four double pushes through UCI. Draw-policy tests passed, as
+did all 14 GUI donation and M16 gate tests. CI, sanitizer and performance
+verification remain outstanding. No new DeepSeek commits or escalations.
