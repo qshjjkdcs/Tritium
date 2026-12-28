@@ -259,6 +259,15 @@ working architecture or add speculative features without statistical evidence.
   index at their directory. Tested manually against the saved SPSA pilot and
   QsStalemate screen files.
 
+### Quiet-leaf regression guard (round 17)
+
+- Added a core-gate depth-3 score check on the clear material-advantage FEN
+  `4k3/8/8/8/8/8/8/3QK3 w - - 0 1`, requiring a cp score above 100. This guards
+  the class of regression where quiet qsearch leaves were incorrectly treated
+  as draws and search evaluations collapsed to cp 0.
+- Current engine reports cp 589 for that position at depth 3; core gate passes
+  all 110 positions. No engine default change and no release tag.
+
 ### Explicit insufficient-material draws (round 11)
 
 - Added `Position::isInsufficientMaterial()`: K vs K, K vs K+B, K vs K+N and

@@ -72,6 +72,16 @@ try {
   const pv = await until(/^bestmove /);
   assert(pv.some(line => /^info depth 3 .*multipv 2 /.test(line)), 'Invalid input changed MultiPV');
   send('setoption name MultiPV value 1');
+  // Guard against quiet qsearch leaves collapsing to cp0/draw in a clearly
+  // material-advantaged position (regression class caught in the search work).
+  send('position fen 4k3/8/8/8/8/8/8/3QK3 w - - 0 1');
+  send('go depth 3');
+  const materialSearch = await until(/^bestmove /);
+  const materialInfo = materialSearch.findLast(line => /^info depth 3 /.test(line));
+  assert(materialInfo, 'missing depth-3 score for material-advantage position');
+  const materialScore = / score cp (-?\d+) /.exec(materialInfo);
+  assert(materialScore && Number(materialScore[1]) > 100,
+    'material-advantage search score unexpectedly collapsed: ' + materialInfo);
   // A zero-depth perft counts the root. Invalid limits must never start a search.
   send('go perft 0');
   assert.equal((await until(/^nodes: |^bestmove |^info depth /)).at(-1), 'nodes: 1');
