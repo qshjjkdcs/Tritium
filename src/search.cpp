@@ -78,6 +78,7 @@ namespace Search {
   DEFINE_PARAM_S(DoubleExtMargin, 13, 1);
   DEFINE_PARAM_B(CheckExt, 0, 0, 3);
   DEFINE_PARAM_B(QsStalemate, 0, 0, 1);
+  DEFINE_PARAM_B(QsStalemateFast, 0, 0, 1);
   DEFINE_PARAM_B(QsFullChecks, 0, 0, 1);
   DEFINE_PARAM_B(QsDiscoveredChecks, 0, 0, 1);
 
@@ -695,6 +696,32 @@ namespace Search {
           hasLegalMove = true;
           break;
         }
+      if (!hasLegalMove)
+        return SCORE_DRAW;
+    }
+
+    if (QsStalemateFast && !QsStalemate && !foundLegalMoves && !pos.checkers) {
+      // Legal captures and checks were already counted by foundLegalMoves.
+      // Try the king first, then enumerate only quiet moves for other pieces.
+      const Square king = pos.kingSquare(pos.sideToMove);
+      Bitboard kingMoves = getKingAttacks(king) & ~pos.pieces(pos.sideToMove);
+      bool hasLegalMove = false;
+      while (kingMoves) {
+        const Square to = popLsb(kingMoves);
+        if (pos.isLegal(createMove(king, to, MT_NORMAL))) {
+          hasLegalMove = true;
+          break;
+        }
+      }
+      if (!hasLegalMove) {
+        MoveList quietMoves;
+        getStageMoves(pos, ADD_QUIETS, &quietMoves);
+        for (int i = 0; i < quietMoves.size(); ++i)
+          if (pos.isLegal(quietMoves[i].move)) {
+            hasLegalMove = true;
+            break;
+          }
+      }
       if (!hasLegalMove)
         return SCORE_DRAW;
     }
