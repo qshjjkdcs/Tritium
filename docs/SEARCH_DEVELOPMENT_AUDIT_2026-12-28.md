@@ -479,3 +479,13 @@ working architecture or add speculative features without statistical evidence.
   unrelated JSON). It never edits defaults or auto-promotes; `accepted` must be
   set explicitly after independent validation.
 - Added 2 tests and wired them into CI; CLI create/list smoke verified.
+
+### Quiet-check generation audit (round 94)
+
+- `getQuietChecks` generates only direct checks from the moved piece's attack
+  mask; it does not generate discovered checks from moving a blocker off a
+  friendly slider line, nor quiet king/blocker discovered checks.
+- This is a known-completeness limitation rather than a correctness bug: normal
+  search still generates legal moves. A full quiet-check generator or an
+  optional `QsFullChecks` candidate would need its own correctness and SPRT
+  gates; no default change was made.
