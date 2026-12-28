@@ -79,6 +79,10 @@ export function parseOverrides(values) {
   return out;
 }
 
+export function isClockMode(args) {
+  return args.clockBase != null;
+}
+
 function validateArgs(a) {
   if (a.help) return;
   if (!a.baseline || !a.candidate) throw new Error('--baseline and --candidate are required');
@@ -87,7 +91,7 @@ function validateArgs(a) {
     ['maxPairs', 1], ['minPairs', 0], ['threads', 1], ['hash', 1], ['overhead', 0]]) {
     if (!Number.isSafeInteger(a[key]) || a[key] < min) throw new Error('invalid --' + key);
   }
-  if (a.clockBase != null) {
+  if (isClockMode(a)) {
     if (!Number.isSafeInteger(a.clockBase) || a.clockBase < 1) throw new Error('invalid --clock-base');
     if (!Number.isSafeInteger(a.clockInc) || a.clockInc < 0) throw new Error('invalid --clock-inc');
   }
@@ -156,7 +160,7 @@ export async function runSearchSprt(args, log = console.log) {
     optionsA, optionsB, movetime: a.movetime, maxPlies: a.maxPlies, seed: a.seed,
     openings: sha256(JSON.stringify(openings)), sprt: sprtConfig,
   };
-  if (a.clockBase != null)
+  if (isClockMode(a))
     pinSource.clock = { baseMs: a.clockBase, incMs: a.clockInc };
   const pin = sha256(JSON.stringify(pinSource));
   const config = {
@@ -167,7 +171,7 @@ export async function runSearchSprt(args, log = console.log) {
     host: { platform: process.platform, arch: process.arch, cpus: os.cpus().length,
       cpu: os.cpus()[0]?.model ?? null, memoryBytes: os.totalmem(), node: process.version },
   };
-  if (a.clockBase != null)
+  if (isClockMode(a))
     config.clock = { baseMs: a.clockBase, incMs: a.clockInc };
 
   let state;
@@ -188,7 +192,7 @@ export async function runSearchSprt(args, log = console.log) {
     && (summary.decision === 'continue' || state.pairs.length < a.minPairs); p++) {
     const opening = openingFor(openings, 2 * p, a.seed);
     const firstAWhite = p % 2 === 0;
-    const play = (aIsWhite) => a.clockBase != null
+    const play = (aIsWhite) => isClockMode(a)
       ? playGameClock(a.baseline, a.candidate, opening,
           { baseMs: a.clockBase, incMs: a.clockInc }, aIsWhite, a.maxPlies, optionsA, optionsB)
       : playGame(a.baseline, a.candidate, opening, a.movetime, aIsWhite,
