@@ -275,6 +275,16 @@ working architecture or add speculative features without statistical evidence.
 - Current engine reports cp 589 for that position at depth 3; core gate passes
   all 110 positions. No engine default change and no release tag.
 
+### SPRT self-calibration (round 23)
+
+- Same-engine match: identical `Tritium.exe` as baseline and candidate, 16 pairs,
+  movetime 30 ms, seed 17, opening set. Counts `[0,5,8,3,0]`, score 0.46875,
+  descriptive Elo -21.7 (bootstrap 95% interval -77.2 to +32.7), LLR -0.118 ->
+  continue. This is ordinary noise around equal strength, not a strength claim.
+- Notably it reproduced the 16-pair QsStalemate screen distribution exactly,
+  showing that candidate path was not materially differentiated at this small
+  sample and that 16-pair screens have wide confidence intervals.
+
 ### Explicit insufficient-material draws (round 11)
 
 - Added `Position::isInsufficientMaterial()`: K vs K, K vs K+B, K vs K+N and
