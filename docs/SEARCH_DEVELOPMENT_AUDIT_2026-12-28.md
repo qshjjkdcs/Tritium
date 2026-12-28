@@ -225,6 +225,13 @@ working architecture or add speculative features without statistical evidence.
   short times, so any future adoption needs longer-control validation.
 - Normal build: full native tests and core gate pass; UCI conformance 23/23;
   bench unchanged at 3,629,540 nodes.
+- Round 19 extension to 32 pairs: counts `[0,9,16,7,0]`, score 0.484375,
+  descriptive Elo -10.9, paired-bootstrap 95% interval -54.7 to +32.7,
+  SPRT LLR -0.135 -> continue. Enabling `QsStalemate=1` through UCI produced
+  the same benchmark node count (3,629,540); the extra full check is rarely
+  reached in the bench tree. Still inconclusive and default off; a
+  non-inferiority-sized sample at longer controls would be needed before
+  enabling it.
 
 ### SPSA pilot and independent validation (round 15)
 
