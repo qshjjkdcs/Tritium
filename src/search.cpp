@@ -77,6 +77,7 @@ namespace Search {
   DEFINE_PARAM_S(TripleExtMargin, 121, 20);
   DEFINE_PARAM_S(DoubleExtMargin, 13, 1);
   DEFINE_PARAM_B(CheckExt, 0, 0, 3);
+  DEFINE_PARAM_B(QsStalemate, 0, 0, 1);
 
   DEFINE_PARAM_S(LmrQuietHistoryDiv, 9621, 860);
   DEFINE_PARAM_B(LmrCapHistoryDiv, 5693, 660, 12293);
@@ -681,6 +682,19 @@ namespace Search {
     // Detecting stalemate at the horizon requires a full legal-move check.
     if (pos.checkers && !foundLegalMoves)
       return ply - SCORE_MATE;
+
+    if (QsStalemate && !foundLegalMoves && !pos.checkers) {
+      MoveList allMoves;
+      getStageMoves(pos, ADD_ALL_MOVES, &allMoves);
+      bool hasLegalMove = false;
+      for (int i = 0; i < allMoves.size(); i++)
+        if (pos.isLegal(allMoves[i].move)) {
+          hasLegalMove = true;
+          break;
+        }
+      if (!hasLegalMove)
+        return SCORE_DRAW;
+    }
 
     if (bestScore >= beta && abs(bestScore) < SCORE_TB_WIN_IN_MAX_PLY)
       bestScore = (bestScore + beta) / 2;

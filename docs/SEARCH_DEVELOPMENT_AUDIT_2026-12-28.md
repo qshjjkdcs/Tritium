@@ -209,6 +209,23 @@ working architecture or add speculative features without statistical evidence.
   only when qsearch found no generated move, and requires a performance and
   strength screen before adoption. This remains an open, carefully scoped issue.
 
+### Safe default-off QsStalemate option (round 14)
+
+- Added bounded tuning parameter `QsStalemate` (`[0,1]`, default 0). When enabled
+  and qsearch exhausted its generated moves without finding a legal move, it
+  generates all pseudo-legal moves and tests legality to distinguish true
+  stalemate; default builds compile the check out and are unchanged.
+- Verified on the KQK position: default `c2b3` MultiPV score remains cp32;
+  with `QsStalemate=1` it is **cp0**.
+- 16-pair screen, `QsStalemate=1` vs default, movetime 30 ms, seed 17:
+  counts `[0,5,8,3,0]`, score 0.46875, descriptive Elo -21.7 (bootstrap 95%
+  interval -77.2 to +32.7), SPRT LLR -0.118 -> continue.
+- **Inconclusive; option remains default off and is not adopted.** The cost of
+  full legal-move checking at the horizon may offset the correctness benefit at
+  short times, so any future adoption needs longer-control validation.
+- Normal build: full native tests and core gate pass; UCI conformance 23/23;
+  bench unchanged at 3,629,540 nodes.
+
 ### Explicit insufficient-material draws (round 11)
 
 - Added `Position::isInsufficientMaterial()`: K vs K, K vs K+B, K vs K+N and
