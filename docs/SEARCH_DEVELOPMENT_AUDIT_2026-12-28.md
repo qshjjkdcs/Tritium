@@ -426,3 +426,7 @@ working architecture or add speculative features without statistical evidence.
 - Forced clock flag check: 1-pair match at 1 ms base, 0 increment recorded
   `time-loss` for both games (11 and 9 plies), confirming the clock-aware result
   path.
+- Round 78 same-engine clock calibration: 8 pairs at 500 ms + 5 ms, max 120
+  plies, 13.6 s; counts `[0,1,7,0,0]`, score 0.46875, descriptive Elo -21.7,
+  LLR -0.137 -> continue. No time losses; finishes were ply-limit, repetition
+  and one checkmate. This is ordinary equal-engine noise.
