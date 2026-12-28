@@ -527,3 +527,13 @@ working architecture or add speculative features without statistical evidence.
   Elo -2.7, LLR -0.081 -> continue, 95% interval -38.2 to +32.7.
 - No adoption and no default change; the mid-screen positive signal again
   collapsed when the sample was extended.
+
+### Clocked tm0/tm1 candidate validation (round 112)
+
+- Attempting to resume the earlier seed-137 clocked screen was correctly refused:
+  the tuning executable hash changed after adding the quiet-check candidates,
+  so the checkpoint pin no longer matched.
+- Fresh 64-pair screen with the current tuning binary (500 ms + 5 ms, max 120
+  plies, seed 137): counts `[0,10,45,7,2]`, score 0.503906, Elo +2.7,
+  LLR 0.005 -> continue, 95% interval -21.7 to +29.9, no time-loss games.
+- The 16-pair positive signal did not hold; no adoption and no default change.
