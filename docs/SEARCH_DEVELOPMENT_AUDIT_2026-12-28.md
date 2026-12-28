@@ -468,3 +468,14 @@ working architecture or add speculative features without statistical evidence.
 - Independent seed-137 screen of `tm0=196, tm1=65`: 16 pairs, counts
   `[0,2,11,3,0]`, score 0.515625, Elo +10.9, LLR 0.059 -> continue, no time
   losses. Inconclusive; no adoption or default change.
+
+### Candidate lineage ledger (round 91)
+
+- Added `tools/search_candidates.mjs` (`tritium-search-candidate-v1`) to record
+  a hypothesis, change, parent ref, optional branch, notes and status, and to
+  attach saved SPRT/SPSA evaluations (pin, decision, pairs, counts, score, Elo,
+  LLR, interval).
+- CLI: `new`, `attach`, `status`, `list --dir` (recursive scan, ignores
+  unrelated JSON). It never edits defaults or auto-promotes; `accepted` must be
+  set explicitly after independent validation.
+- Added 2 tests and wired them into CI; CLI create/list smoke verified.
