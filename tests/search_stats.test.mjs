@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pentanomial, sprtPentanomial, expectedScore } from '../tools/bench_stats.mjs';
-import { loadOpenings, summarizeSearchSprt } from '../tools/search_sprt.mjs';
+import { loadOpenings, parseOverrides, summarizeSearchSprt } from '../tools/search_sprt.mjs';
 
 const fromCounts = counts => counts.flatMap((n, bucket) => Array(n).fill(bucket / 2));
 
@@ -79,4 +79,11 @@ test('paired summary scores the candidate (engine B) and keeps pair correlation'
   assert.equal(summary.pairs, 2);
   assert.equal(summary.score, 0.5);
   assert.equal(summary.decision, 'continue');
+});
+
+test('tuning parameter overrides are parsed per engine option', () => {
+  assert.deepEqual(parseOverrides(['LmrBase=105', 'AspWindowStartDelta=15']),
+    { LmrBase: '105', AspWindowStartDelta: '15' });
+  assert.throws(() => parseOverrides(['missing-equals']), /NAME=VALUE/);
+  assert.throws(() => parseOverrides(['=value']), /NAME=VALUE/);
 });

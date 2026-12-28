@@ -119,3 +119,17 @@ working architecture or add speculative features without statistical evidence.
   UCI build still lists no tuning parameters, passes 23/23 UCI checks and retains
   the same bench node count. Tuning build also passes 23/23 UCI checks; full
   native tests pass.
+
+### First real screening match (round 2)
+
+- `search_sprt.mjs` now accepts repeated `--option-a NAME=VALUE` /
+  `--option-b NAME=VALUE` overrides and includes them in the experiment pin.
+- Screening run: `Tritium-tuning.exe` default vs the same binary with candidate
+  `LmrBase=100` (default 94), `movetime=30`, 4 colour-reversed pairs from
+  `BENCHMARKS/clock_pilot/openings.json`, seed 17, Threads 1, Hash 64.
+- Pair scores for the candidate were `[0.5, 1.5, 0.5, 0.5]`, counts
+  `[0,0,3,1,0]`, score 0.5625. Descriptive Elo 43.7 with paired-bootstrap 95%
+  interval 0 to 137; generalized SPRT LLR +0.061 -> `continue`.
+- This is inconclusive screening evidence only: **no parameter change is
+  adopted and no strength claim is made**. More pairs would be required, and
+  then independent validation.

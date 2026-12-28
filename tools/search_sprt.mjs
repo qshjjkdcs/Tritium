@@ -25,14 +25,14 @@ const defaults = {
   movetime: 50, maxPlies: 300, seed: 17, maxPairs: 50, minPairs: 4,
   threads: 1, hash: 64, overhead: 10,
   elo0: 0, elo1: 5, alpha: 0.05, beta: 0.05, pseudocount: 0.1,
-  evalA: null, evalB: null, out: null,
+  evalA: null, evalB: null, out: null, optionA: [], optionB: [],
 };
 
 const sha256 = data => createHash('sha256').update(data).digest('hex');
 const readJson = path => JSON.parse(readFileSync(path, 'utf8'));
 
 function parseArgs(argv) {
-  const a = { ...defaults };
+  const a = { ...defaults, optionA: [], optionB: [] };
   for (let i = 0; i < argv.length; i++) {
     const key = argv[i];
     if (key === '--help') { a.help = true; continue; }
@@ -57,11 +57,23 @@ function parseArgs(argv) {
       case '--pseudocount': a.pseudocount = Number(value); break;
       case '--eval-a': a.evalA = value; break;
       case '--eval-b': a.evalB = value; break;
+      case '--option-a': a.optionA.push(value); break;
+      case '--option-b': a.optionB.push(value); break;
       case '--out': a.out = value; break;
       default: throw new Error('unknown option ' + key);
     }
   }
   return a;
+}
+
+export function parseOverrides(values) {
+  const out = {};
+  for (const text of values) {
+    const split = text.indexOf('=');
+    if (split <= 0 || split === text.length - 1) throw new Error('expected option NAME=VALUE: ' + text);
+    out[text.slice(0, split).trim()] = text.slice(split + 1).trim();
+  }
+  return out;
 }
 
 function validateArgs(a) {
@@ -126,8 +138,8 @@ export async function runSearchSprt(args, log = console.log) {
     Threads: a.threads, Hash: a.hash, MultiPV: 1, HumanLike: false, Contempt: 0,
     ModularEval: false, 'Move Overhead': a.overhead,
   };
-  const optionsA = { ...optionsBase };
-  const optionsB = { ...optionsBase };
+  const optionsA = { ...optionsBase, ...parseOverrides(a.optionA) };
+  const optionsB = { ...optionsBase, ...parseOverrides(a.optionB) };
   if (evalA) optionsA.EvalFile = evalA.path;
   if (evalB) optionsB.EvalFile = evalB.path;
   const sprtConfig = { elo0: a.elo0, elo1: a.elo1, alpha: a.alpha, beta: a.beta, pseudocount: a.pseudocount };
@@ -193,7 +205,7 @@ export async function runSearchSprt(args, log = console.log) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('usage: node tools/search_sprt.mjs --baseline exe --candidate exe --out file.json [--openings file] [--movetime ms] [--max-pairs n] [--threads n] [--hash mb] [--elo0 a] [--elo1 b]');
+    console.log('usage: node tools/search_sprt.mjs --baseline exe --candidate exe --out file.json [--openings file] [--movetime ms] [--max-pairs n] [--threads n] [--hash mb] [--elo0 a] [--elo1 b] [--option-a NAME=VALUE] [--option-b NAME=VALUE]');
     return;
   }
   validateArgs(args);
