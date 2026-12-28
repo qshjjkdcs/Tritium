@@ -84,3 +84,6 @@ plies, 443.1 s.
   (uses deterministic positions; exits non-zero on any mismatch).
 - Extended equivalence run: `--count 300 --depth 4` matched **300/300** positions
   on exact bestmove, score and node count (4.1 s).
+- Gate check is automated and reproducible:
+  `node tools/campaign_gate.mjs --record <sprt.json> --expected-pairs 256 --min-lower-95 -15 --require-zero-time-loss`
+  returns `pass: true` for the SC-02 record.

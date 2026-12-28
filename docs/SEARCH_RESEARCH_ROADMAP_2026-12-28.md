@@ -177,3 +177,6 @@ Status after first execution:
   (including time-loss games), so future search-efficiency claims can be checked
   against actual time usage. Smoke-tested with a 1-pair clocked search_sprt
   match and the 12 relevant unit tests.
+- Added `tools/campaign_gate.mjs`: evaluates fixed pair count, paired-bootstrap
+  lower Elo bound, and optional zero-time-loss requirement from a saved SPRT
+  record. Verified it reproduces SC-02 `pass: true`; test wired into CI.
