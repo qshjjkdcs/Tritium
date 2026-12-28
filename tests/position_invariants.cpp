@@ -93,6 +93,39 @@ int main() {
   }
   std::printf("insufficient material cases: OK\n");
 
+  {
+    // Moving the knight off e4 discovers a rook check on e8; the knight on c5
+    // does not itself attack e8, so direct quiet-check generation misses it.
+    Position pos;
+    pos.setToFen("4k3/8/8/8/4N3/8/8/K3R3 w - - 0 1");
+    MoveList direct, full;
+    getQuietChecks(pos, &direct);
+    getFullQuietChecks(pos, &full);
+    const Move discovered = createMove(SQ_E4, SQ_C5, MT_NORMAL);
+    bool directHas = false, fullHas = false;
+    for (int i = 0; i < direct.size(); ++i)
+      directHas |= direct[i].move == discovered;
+    for (int i = 0; i < full.size(); ++i) {
+      fullHas |= full[i].move == discovered;
+      if (!pos.isLegal(full[i].move)) {
+        std::printf("FAIL: full quiet-check generator returned illegal move\n");
+        return 1;
+      }
+      Position next = pos;
+      DirtyPieces dirty;
+      next.doMove(full[i].move, dirty);
+      if (!next.checkers) {
+        std::printf("FAIL: full quiet-check generator returned non-check\n");
+        return 1;
+      }
+    }
+    if (directHas || !fullHas) {
+      std::printf("FAIL: discovered quiet check missing from full generator\n");
+      return 1;
+    }
+    std::printf("full quiet-check discovered check: OK\n");
+  }
+
   const char* fens[] = {
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",

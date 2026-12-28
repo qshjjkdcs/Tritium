@@ -489,3 +489,17 @@ working architecture or add speculative features without statistical evidence.
   search still generates legal moves. A full quiet-check generator or an
   optional `QsFullChecks` candidate would need its own correctness and SPRT
   gates; no default change was made.
+
+### QsFullChecks candidate (round 95)
+
+- Added default-off `QsFullChecks` (0..1) plus `getFullQuietChecks`: generates
+  all legal quiet moves and keeps those that give check, covering discovered
+  checks and quiet promotions/castling checks missed by the direct generator.
+- `tests/position_invariants.cpp` now proves the discovered-rook-check example
+  (`4k3/8/8/8/4N3/8/8/K3R3 w - - 0 1`, Nc5) is absent from the direct list but
+  present in the full list, and validates every full-list move is legal and
+  gives check.
+- Bench with `QsFullChecks=1`: 4,059,888 nodes vs 3,629,540 (+11.9%), slower.
+  Sixteen-pair movetime-30 screen: counts `[1,5,7,3,0]`, score 0.4375,
+  descriptive Elo -43.7 (bootstrap 95% interval -112.3 to +21.7), LLR -0.162 ->
+  continue. Not adopted; default remains 0.

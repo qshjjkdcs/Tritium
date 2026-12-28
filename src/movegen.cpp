@@ -239,3 +239,18 @@ void getQuietChecks(const Position& pos, MoveList* moveList) {
     addNormalMovesToList(from, attacks, moveList);
   }
 }
+
+void getFullQuietChecks(const Position& pos, MoveList* moveList) {
+  MoveList candidates;
+  getStageMoves(pos, ADD_ALL_MOVES, &candidates);
+  for (int i = 0; i < candidates.size(); i++) {
+    const Move move = candidates[i].move;
+    if (!pos.isQuiet(move) || !pos.isLegal(move))
+      continue;
+    Position next = pos;
+    DirtyPieces dirty;
+    next.doMove(move, dirty);
+    if (next.checkers)
+      moveList->add(move);
+  }
+}

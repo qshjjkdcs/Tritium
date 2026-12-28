@@ -221,6 +221,9 @@ Move MovePicker::nextMove(bool skipQuiets) {
   }
   case QS_GEN_QUIET_CHECKS:
   {
+  if (fullQuietChecks)
+    getFullQuietChecks(pos, &quiets);
+  else
     getQuietChecks(pos, &quiets);
     ++stage;
     goto select;
