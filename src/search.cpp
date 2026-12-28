@@ -676,6 +676,9 @@ namespace Search {
 
     }
 
+    // foundLegalMoves only counts qsearch-generated captures/check evasions.
+    // Do not infer stalemate from it: legal quiet moves may still exist.
+    // Detecting stalemate at the horizon requires a full legal-move check.
     if (pos.checkers && !foundLegalMoves)
       return ply - SCORE_MATE;
 
