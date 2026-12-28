@@ -355,3 +355,6 @@ working architecture or add speculative features without statistical evidence.
 - First 3-run sample on current engine: all **3,629,540 nodes**;
   NPS median 975,945 (min 787,831, max 1,006,248) — still noisy, but the runner
   makes repeated measurements explicit instead of cherry-picking one.
+- Round 41 added `--compare <engine>`: runs current and comparison executables
+  in alternating order and reports median NPS ratio. A 3-pair current-vs-v0.1.89
+  sample gave ratio 0.9768 (current 657,168 vs 672,759 NPS) — no speed claim.
