@@ -79,3 +79,6 @@ plies, 443.1 s.
   depth 4, compared the default `QsStalemateFast=1` against the old full
   legal-check path (`QsStalemate=1`). Best move, score and node count matched
   **80/80**. No differences were found.
+- The cross-check is now re-runnable:
+  `node tools/qs_stalemate_crosscheck.mjs --engine ./Tritium-tuning.exe --count 80 --depth 4`
+  (uses deterministic positions; exits non-zero on any mismatch).
