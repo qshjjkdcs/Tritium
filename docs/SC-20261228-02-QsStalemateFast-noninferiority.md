@@ -58,4 +58,20 @@ the paired-bootstrap interval.
 
 ## Outcome
 
-To be filled after the fixed 256 pairs and review.
+Completed fixed 256-pair match (512 games), seed 307, 500 ms + 5 ms, max 120
+plies, 443.1 s.
+
+- Counts `[2,23,210,21,0]`; score 0.494140625; descriptive Elo **-4.07**;
+  paired-bootstrap 95% interval **-13.58 to +5.43**; SPRT LLR -1.351 ->
+  continue (diagnostic only); no time-loss games.
+- **Pre-registered non-inferiority gate passed:** 95% lower bound -13.58 is
+  greater than the predeclared -15 Elo margin. This is non-inferiority
+  evidence, not a strength-gain claim.
+- Correctness/stability preconditions passed: KQK stalemate `c2b3` cp32 -> cp0;
+  bench nodes unchanged at 3,629,540; UCI conformance 23/23; core gate passed.
+- **Decision: enable QsStalemateFast by default on the research branch, subject
+  to a final default-on build/test pass and a core-gate regression.** This
+  does not establish safety at a tighter than -15 Elo margin.
+- Default-on enablement and the core-gate KQK stalemate regression landed in
+  `f1a909d`. Final default-on build: native tests pass, UCI conformance 23/23,
+  core gate 110/3,060/91,005 with new stalemate check, bench 3,629,540 nodes.

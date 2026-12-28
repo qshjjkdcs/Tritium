@@ -167,3 +167,8 @@ Status after first execution:
 - Methodological correction: wide SPRT boundaries do not prevent a printed
   boundary label at fixed n; use `minPairs=maxPairs` for fixed-sample gates and
   use the pre-registered interval gate, not the final SPRT label.
+- SC-20261228-02 then tested a cheaper `QsStalemateFast` implementation: 256
+  fresh-seed pairs gave Elo -4.07, 95% interval -13.58 to +5.43, passing the
+  pre-registered -15 Elo non-inferiority gate. Default-on enablement and
+  KQK core-gate regression landed in `f1a909d` (research branch only).
+  This is non-inferiority/correctness evidence, not a claimed Elo gain.
