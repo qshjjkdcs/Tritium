@@ -12,7 +12,7 @@ import { existsSync, mkdirSync, readFileSync, renameSync, statSync, writeFileSyn
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import os from 'node:os';
-import { runSearchSprt, loadOpenings } from './search_sprt.mjs';
+import { runSearchSprt, loadOpenings, isClockMode } from './search_sprt.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SCHEMA = 'tritium-spsa-v1';
@@ -24,6 +24,7 @@ const defaults = {
   iterations: 5, pairs: 4, movetime: 30, maxPlies: 300, seed: 17,
   threads: 1, hash: 64, overhead: 10,
   c0: 0.1, cPower: 0.101, a0: 0.1, aPower: 0.602, stability: 10,
+  clockBase: null, clockInc: 0,
 };
 
 const sha256 = text => createHash('sha256').update(text).digest('hex');
@@ -48,6 +49,8 @@ function parseArgs(argv) {
       case '--threads': a.threads = Number(value); break;
       case '--hash': a.hash = Number(value); break;
       case '--overhead': a.overhead = Number(value); break;
+      case '--clock-base': a.clockBase = Number(value); break;
+      case '--clock-inc': a.clockInc = Number(value); break;
       case '--c0': a.c0 = Number(value); break;
       case '--c-power': a.cPower = Number(value); break;
       case '--a0': a.a0 = Number(value); break;
@@ -67,6 +70,9 @@ function validateArgs(a) {
     || !intAtLeast(a.maxPlies, 1) || !intAtLeast(a.seed, 0) || !intAtLeast(a.threads, 1)
     || !intAtLeast(a.hash, 1) || !intAtLeast(a.overhead, 0))
     throw new Error('invalid integer setting');
+  if (isClockMode(a)
+    && (!intAtLeast(a.clockBase, 1) || !intAtLeast(a.clockInc, 0)))
+    throw new Error('invalid clock setting');
   if (!(Number.isFinite(a.c0) && a.c0 > 0 && Number.isFinite(a.cPower) && a.cPower >= 0
     && Number.isFinite(a.a0) && a.a0 >= 0 && Number.isFinite(a.aPower) && a.aPower >= 0
     && Number.isFinite(a.stability) && a.stability >= 0))
@@ -162,6 +168,8 @@ export async function runSpsa(args, log = console.log) {
     host: { platform: process.platform, arch: process.arch, cpus: os.cpus().length,
       cpu: os.cpus()[0]?.model ?? null, memoryBytes: os.totalmem(), node: process.version },
   };
+  if (isClockMode(args))
+    config.clock = { baseMs: args.clockBase, incMs: args.clockInc };
   const signature = sha256(JSON.stringify({ ...config, host: undefined }));
   let state;
   if (existsSync(args.out)) {
@@ -193,6 +201,7 @@ export async function runSpsa(args, log = console.log) {
       const matchArgs = {
         baseline: args.exe, candidate: args.exe, openings: args.openings,
         movetime: args.movetime, maxPlies: args.maxPlies, seed: iterationSeed,
+        clockBase: args.clockBase, clockInc: args.clockInc,
         maxPairs: args.pairs, minPairs: args.pairs, threads: args.threads, hash: args.hash,
         overhead: args.overhead, elo0: -1.5, elo1: 1.5, alpha: 0.05, beta: 0.05, pseudocount: 0.1,
         evalA: null, evalB: null, out: matchOut,
@@ -223,7 +232,7 @@ export async function runSpsa(args, log = console.log) {
 async function main() {
   const args = parseArgs(process.argv.slice(2));
   if (args.help) {
-    console.log('usage: node tools/spsa_search.mjs --exe Tritium-tuning.exe --out state.json [--iterations n] [--pairs n] [--names a,b,c] [--movetime ms]');
+    console.log('usage: node tools/spsa_search.mjs --exe Tritium-tuning.exe --out state.json [--iterations n] [--pairs n] [--names a,b,c] [--movetime ms | --clock-base ms --clock-inc ms]');
     return;
   }
   validateArgs(args);

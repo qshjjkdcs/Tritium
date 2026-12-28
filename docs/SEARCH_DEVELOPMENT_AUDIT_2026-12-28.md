@@ -450,3 +450,13 @@ working architecture or add speculative features without statistical evidence.
   null. Changed the checks to nullish (`clockBase != null`).
 - Verified a real one-iteration SPSA smoke (`LmrBase`, 1 pair, movetime 30 ms):
   completed and proposed 97, with search-statistics tests passing.
+
+### SPSA clock-mode support (round 83)
+
+- Added optional `--clock-base` / `--clock-inc` to `spsa_search.mjs`, passed
+  through each arm's `runSearchSprt` call and included in the SPSA config
+  signature only when used. Existing movetime SPSA states keep their signature
+  and resumed successfully.
+- Smoke: one clocked SPSA iteration (`LmrBase`, 1 pair, 500 ms + 5 ms, max 120
+  plies) completed with plus/minus both 0.500 and proposal unchanged at 94.
+  SPSA unit tests pass 3/3.
