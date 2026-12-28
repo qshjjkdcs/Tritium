@@ -12,7 +12,7 @@ jobs:
         with:
           node-version: 22
       - run: npm ci --prefix tools --ignore-scripts
-      - run: node --test tests/pgn_to_holdout.test.mjs tests/uci_match.test.mjs tests/engine_gate.test.mjs tests/paired_clock.test.mjs tests/pilot_replay.test.mjs tests/search_stats.test.mjs tests/spsa_search.test.mjs tests/search_experiments.test.mjs tests/bench_repeat.test.mjs tests/search_candidates.test.mjs
+      - run: node --test tests/pgn_to_holdout.test.mjs tests/uci_match.test.mjs tests/engine_gate.test.mjs tests/paired_clock.test.mjs tests/pilot_replay.test.mjs tests/search_stats.test.mjs tests/spsa_search.test.mjs tests/search_experiments.test.mjs tests/bench_repeat.test.mjs tests/search_candidates.test.mjs tests/sprt_calibration.test.mjs
 
   build-and-test:
     runs-on: ubuntu-latest

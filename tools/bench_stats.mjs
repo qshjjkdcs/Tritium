@@ -53,14 +53,21 @@ export function pentanomial(pairScores) {
 // (Van den Bergh / Fishtest-style approximation). A small per-bucket prior
 // keeps the variance positive and the LLR finite for tiny or one-sided samples.
 // This is a sequential screening test; it is not a standalone release gate.
-export function sprtPentanomial(pairScores,
+export function sprtPentanomialFromCounts(counts,
   { elo0 = 0, elo1 = 5, alpha = 0.05, beta = 0.05, pseudocount = 0.1 } = {}) {
+  if (!Array.isArray(counts) || counts.length !== 5
+      || counts.some(count => !Number.isSafeInteger(count) || count < 0))
+    throw new RangeError('expected five non-negative safe-integer pair counts');
   if (!(Number.isFinite(elo0) && Number.isFinite(elo1) && elo0 < elo1))
     throw new RangeError('expected finite elo0 < elo1');
   for (const p of [alpha, beta]) if (!(p > 0 && p < 0.5)) throw new RangeError('alpha/beta must be in (0, 0.5)');
   if (!(Number.isFinite(pseudocount) && pseudocount >= 0)) throw new RangeError('invalid pseudocount');
 
-  const summary = pentanomial(pairScores);
+  const pairs = counts.reduce((sum, count) => sum + count, 0);
+  const totalPoints = counts.reduce((sum, count, i) => sum + count * i / 2, 0);
+  const score = pairs ? totalPoints / (2 * pairs) : null;
+  const summary = { counts: [...counts], pairs, games: 2 * pairs, score,
+    elo: score === null ? null : eloFromScore(score) };
   const weighted = summary.counts.map(count => count + pseudocount);
   const total = weighted.reduce((sum, count) => sum + count, 0);
   const mean = weighted.reduce((sum, count, i) => sum + count * i / 4, 0) / total;
@@ -75,4 +82,9 @@ export function sprtPentanomial(pairScores,
     elo0, elo1, alpha, beta,
     decision: llr >= upper ? 'accept-h1' : llr <= lower ? 'accept-h0' : 'continue',
   };
+}
+
+export function sprtPentanomial(pairScores,
+  options = {}) {
+  return sprtPentanomialFromCounts(pentanomial(pairScores).counts, options);
 }
