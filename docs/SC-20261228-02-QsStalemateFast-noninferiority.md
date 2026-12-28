@@ -75,3 +75,7 @@ plies, 443.1 s.
 - Default-on enablement and the core-gate KQK stalemate regression landed in
   `f1a909d`. Final default-on build: native tests pass, UCI conformance 23/23,
   core gate 110/3,060/91,005 with new stalemate check, bench 3,629,540 nodes.
+- Post-enable independent cross-check: 80 deterministic random legal positions,
+  depth 4, compared the default `QsStalemateFast=1` against the old full
+  legal-check path (`QsStalemate=1`). Best move, score and node count matched
+  **80/80**. No differences were found.
