@@ -165,6 +165,7 @@ struct alignas(32) Position {
   }
 
   bool is50mrDraw() const;
+  bool isInsufficientMaterial() const;
 
   bool isPseudoLegal(Move move) const;
 

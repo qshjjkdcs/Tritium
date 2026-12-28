@@ -216,3 +216,19 @@ working architecture or add speculative features without statistical evidence.
   retained because it repairs a demonstrated wrong stalemate leaf score.
 - Differential perft after the fix: 150/150 random positions at depth 2,
   seed 114.
+
+### Explicit insufficient-material draws (round 11)
+
+- Added `Position::isInsufficientMaterial()`: K vs K, K vs K+B, K vs K+N and
+  king-plus-bishops-only positions where every bishop is on one square color are
+  dead positions. Pawns/rooks/queens, two knights, K+B vs K+N and mixed-color
+  bishop positions are not marked dead.
+- Search and qsearch now return `SCORE_DRAW` for these positions instead of
+  relying on the NNUE happening to evaluate near zero.
+- Added 10 direct selftest cases (including negative cases) to
+  `tests/position_invariants.cpp`.
+- Existing 120-position sample of dead positions had already returned cp0 from
+  the current NNUE; this change makes the rule explicit and robust for future
+  nets. Bench nodes remain **3,912,077** (unchanged from the stalemate-fix
+  build); native tests, UCI conformance 23/23, core gate, timing stress and
+  normal/tuning builds pass.

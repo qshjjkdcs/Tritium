@@ -127,6 +127,35 @@ bool Position::is50mrDraw() const {
   return false;
 }
 
+bool Position::isInsufficientMaterial() const {
+  if (pieces(PAWN) || pieces(ROOK) || pieces(QUEEN))
+    return false;
+
+  const int count = BitCount(pieces());
+  if (count == 2) // K vs K
+    return true;
+  if (count == 3) // K vs K+B or K+N
+    return true;
+  if (pieces(KNIGHT)) // two knights vs bare king can still mate with help
+    return false;
+
+  const Bitboard bishops = pieces(BISHOP);
+  if (BitCount(bishops) + 2 != count)
+    return false;
+
+  // Only kings and bishops remain. If every bishop is confined to one square
+  // color, no checkmate position can exist.
+  const Square first = getLsb(bishops);
+  const int color = (fileOf(first) + rankOf(first)) & 1;
+  Bitboard rest = bishops;
+  while (rest) {
+    const Square sq = popLsb(rest);
+    if (((fileOf(sq) + rankOf(sq)) & 1) != color)
+      return false;
+  }
+  return true;
+}
+
 
 bool Position::isPseudoLegal(Move move) const {
   if (move == MOVE_NONE)

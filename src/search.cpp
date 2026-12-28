@@ -553,7 +553,7 @@ namespace Search {
     }
 
     // Detect draw
-    if (isRepetition(pos, ply) || pos.is50mrDraw())
+    if (isRepetition(pos, ply) || pos.is50mrDraw() || pos.isInsufficientMaterial())
       return SCORE_DRAW;
 
     // Quit if we are close to reaching max ply
@@ -751,7 +751,7 @@ namespace Search {
     }
 
     // Detect draw
-    if (!IsRoot && (isRepetition(pos, ply) || pos.is50mrDraw()))
+    if (!IsRoot && (isRepetition(pos, ply) || pos.is50mrDraw() || pos.isInsufficientMaterial()))
       return SCORE_DRAW;
 
     // Quit if we are close to reaching max ply

@@ -71,6 +71,28 @@ int main() {
   Bitboards::init();
   positionInit();
 
+  const struct { const char* fen; bool dead; } materialCases[] = {
+    {"7k/8/8/8/8/8/8/4K3 w - - 0 1", true},
+    {"7k/8/8/8/8/8/8/4KB2 w - - 0 1", true},
+    {"7k/8/8/8/8/8/8/4KN2 w - - 0 1", true},
+    {"7k/8/8/8/8/8/8/4KNN1 w - - 0 1", false},
+    {"2b4k/8/8/8/8/8/8/1B2K3 w - - 0 1", true},
+    {"2b4k/8/8/8/8/8/8/2B1K3 w - - 0 1", false},
+    {"2n4k/8/8/8/8/8/8/2B1K3 w - - 0 1", false},
+    {"7k/8/8/8/8/8/8/1BB1K3 w - - 0 1", false},
+    {"7k/8/8/8/8/8/P7/4K3 w - - 0 1", false},
+    {"7k/8/8/8/8/8/8/4KR2 w - - 0 1", false},
+  };
+  for (const auto& materialCase : materialCases) {
+    Position pos;
+    pos.setToFen(materialCase.fen);
+    if (pos.isInsufficientMaterial() != materialCase.dead) {
+      std::printf("FAIL: insufficient-material mismatch %s\n", materialCase.fen);
+      return 1;
+    }
+  }
+  std::printf("insufficient material cases: OK\n");
+
   const char* fens[] = {
     "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
     "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
@@ -102,4 +124,3 @@ int main() {
   std::printf("position_invariants: OK\n");
   return 0;
 }
-
