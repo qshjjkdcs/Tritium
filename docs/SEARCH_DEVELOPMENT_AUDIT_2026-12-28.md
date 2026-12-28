@@ -104,3 +104,18 @@ working architecture or add speculative features without statistical evidence.
 - `tools/uci_match.mjs`: export existing `playGame` for reuse; no behaviour change.
 - `tests/search_stats.test.mjs`: pentanomial/SPRT unit tests.
 - CI match-rules job runs the new statistics test.
+
+### Tuning build follow-up (round 1)
+
+- `make tuning build=avx2` now produces a separate `Tritium-tuning` executable.
+  It compiles with `-DDO_TUNING` directly from sources, so normal `.o` files and
+  the release `Tritium.exe` are not polluted.
+- Fixed two tuning-only template errors in `src/search.cpp` (explicit int
+  conversions for `std::clamp` and `std::max`).
+- Fixed `src/tuning.cpp` to report each parameter's real `min`/`max` in UCI
+  option lines instead of hard-coded placeholder bounds.
+- Verified: tuning UCI lists mutable parameters, `setoption name LmrBase value
+  120` changes its reported value, and `tune` emits SPSA input rows. A normal
+  UCI build still lists no tuning parameters, passes 23/23 UCI checks and retains
+  the same bench node count. Tuning build also passes 23/23 UCI checks; full
+  native tests pass.

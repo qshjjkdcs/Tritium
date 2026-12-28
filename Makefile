@@ -1,7 +1,9 @@
 ifeq ($(OS),Windows_NT)
 	EXE := Tritium.exe
+	TUNING_EXE := Tritium-tuning.exe
 else
 	EXE := Tritium
+	TUNING_EXE := Tritium-tuning
 endif
 
 DEFAULT_NET = net89perm.bin
@@ -96,6 +98,12 @@ endif
 nopgo: download-net $(OBJS)
 	g++ $(FLAGS) $(OBJS) -o $(EXE) $(DESKTOP_LIBS)
 
+# Separate executable for runtime search-parameter tuning (SPSA / experiments).
+# It compiles all sources directly so tuning flags cannot contaminate normal .o
+# files or the release executable.
+tuning: download-net $(FILES)
+	g++ $(FLAGS) -DDO_TUNING $(FILES) -o $(TUNING_EXE) $(DESKTOP_LIBS)
+
 TESTOBJS = $(filter-out src/main.o src/native_gui.o src/deuterium_gui.o,$(OBJS))
 
 ifeq ($(OS),Windows_NT)
@@ -179,7 +187,7 @@ test: download-net $(TESTOBJS) tests/evaluator_selftest.cpp tests/position_invar
 clean:
 	rm -f $(OBJS) $(OBJS:.o=.d)
 	
-.PHONY: download-net
+.PHONY: download-net tuning
 src/nnue.o: | download-net
 
 download-net:

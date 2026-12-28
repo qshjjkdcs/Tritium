@@ -23,7 +23,8 @@ std::string paramsToUci() {
   for (int i = 0; i < tuningParams.size(); i++) {
     EngineParam* p = tuningParams.at(i);
 
-    ss << "option name " << p->name << " type spin default " << p->value << " min -999999999 max 999999999\n";
+    ss << "option name " << p->name << " type spin default " << p->value
+       << " min " << p->min << " max " << p->max << "\n";
   }
 
   return ss.str();
