@@ -82,3 +82,5 @@ plies, 443.1 s.
 - The cross-check is now re-runnable:
   `node tools/qs_stalemate_crosscheck.mjs --engine ./Tritium-tuning.exe --count 80 --depth 4`
   (uses deterministic positions; exits non-zero on any mismatch).
+- Extended equivalence run: `--count 300 --depth 4` matched **300/300** positions
+  on exact bestmove, score and node count (4.1 s).
