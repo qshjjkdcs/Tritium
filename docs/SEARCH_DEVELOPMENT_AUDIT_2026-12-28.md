@@ -226,6 +226,25 @@ working architecture or add speculative features without statistical evidence.
 - Normal build: full native tests and core gate pass; UCI conformance 23/23;
   bench unchanged at 3,629,540 nodes.
 
+### SPSA pilot and independent validation (round 15)
+
+- Real 3-iteration SPSA pilot using `tools/spsa_search.mjs`, tuning
+  `LmrBase,LmrDiv` on `Tritium-tuning.exe`, 4 pairs per arm, movetime 30 ms.
+  Pilot cost about 147 s.
+  - iter 1: plus 0.4375, minus 0.5000, gradient (0.3125, -0.3125)
+    -> `LmrBase=95, LmrDiv=312`.
+  - iter 2: plus 0.4375, minus 0.6250, gradient (1.005, -1.005)
+    -> `LmrBase=97, LmrDiv=305`.
+  - iter 3: plus/minus both 0.4375, gradient (0,0) -> unchanged.
+- Proposed candidate `LmrBase=97, LmrDiv=305` was independently screened with
+  `search_sprt.mjs` using a new seed (137), 16 pairs, movetime 30 ms, 50-opening
+  clock_pilot set. Counts `[0,6,7,2,1]`, score 0.46875, descriptive Elo -21.7,
+  paired-bootstrap 95% interval -88.7 to +54.7, SPRT LLR -0.081 -> continue.
+- **No default change and no strength claim.** The SPSA pilot is small/noisy and
+  its proposed candidate did not show a positive signal on independent openings.
+  Future tuning needs more iterations/pairs or lower-noise time controls before
+  any candidate can be considered for adoption.
+
 ### Explicit insufficient-material draws (round 11)
 
 - Added `Position::isInsufficientMaterial()`: K vs K, K vs K+B, K vs K+N and
