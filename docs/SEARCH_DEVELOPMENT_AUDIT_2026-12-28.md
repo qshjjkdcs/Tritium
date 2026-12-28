@@ -377,3 +377,12 @@ working architecture or add speculative features without statistical evidence.
 - No search semantics change; full native tests, UCI conformance 23/23, core
   gate, normal/tuning builds pass, bench remains 3,629,540 nodes. NPS remains
   too variable across runs to claim a speed gain.
+
+### LmrBase bench screen (round 55)
+
+- Tuning-build bench nodes by `LmrBase`: 78→3,917,953; 86→3,914,268;
+  90→3,644,572; 94 default→3,629,540; 98→3,559,069; 102→3,394,025;
+  110→3,579,553; 120→3,080,348.
+- Higher values reduce bench nodes, but **node count is not playing strength**.
+  The prior independent LmrBase=100 SPRT screen was not positive, so no value
+  was adopted. This is only a cheap screening observation.
