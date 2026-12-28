@@ -300,6 +300,8 @@ working architecture or add speculative features without statistical evidence.
   nets. After the flawed stalemate change was reverted, bench nodes are
   **3,629,540**; native tests, UCI conformance 23/23, core gate, timing stress
   and normal/tuning builds pass.
+- Round 44 extended differential perft to **200/200 positions at depth 3**
+  (seed 99), in addition to earlier depth-2/depth-3 samples.
 
 ## Current open backlog (as of round 26)
 
