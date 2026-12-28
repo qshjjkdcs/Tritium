@@ -1,0 +1,106 @@
+# Search development audit and prioritised plan — 2026-12-28
+
+Mission: improve playing strength per unit of computation, starting from the
+existing Obsidian-derived alpha-beta search and NNUE evaluation. Do not replace
+working architecture or add speculative features without statistical evidence.
+
+## What exists
+
+- Core search in `src/search.cpp`: iterative deepening, aspiration windows, PVS,
+  transposition table, move ordering (history, capture/continuation history,
+  killers, counter-moves, SEE), null-move pruning, LMR, late-move pruning,
+  futility/reverse-futility/razoring, ProbCut, singular extensions and
+  quiescence search.
+- NNUE incremental evaluation, correction history, score adjustments, thread
+  state and Syzygy hooks are already integrated.
+- Correctness/performance gates: `make test`, `tools/core_gate.mjs`,
+  `tools/differential_perft.mjs`, `tools/uci_conformance.mjs`,
+  `tools/timing_stress.mjs`, `tools/fuzz_uci.mjs`, sanitizer CI.
+- Match tools: `tools/uci_match.mjs` (movetime, paired openings, WDL/Elo),
+  `tools/match_rules.mjs` (legal replay), `tools/paired_clock.mjs` /
+  `tools/paired_score.mjs` (paired-clock campaign + paired bootstrap),
+  `tools/engine_gate.mjs` (fixed-sample three-arm gate) and
+  `tools/bench_stats.mjs` (Elo, trinomial SPRT).
+- Tuning: compile-time `DO_TUNING` in `src/tuning.h`, UCI `tune` SPSA export,
+  and parameter bounds in `src/search.cpp`. There is no automated tuning driver
+  and tuning is off in normal builds.
+- Fusion: self-play/training/validation workers exist. Current local evidence
+  shows 93 cycles / 5,194 games with no promotion, so training infrastructure
+  is not yet the first blocker for search research.
+
+## Gaps found
+
+1. There was no paired-game sequential test for search candidates. The existing
+   `uci_match` CLI always runs a fixed game count and prints descriptive Elo.
+2. No persistent search-experiment record captured engine hashes, options,
+   opening set, pair outcomes and stopping decision together.
+3. Search defaults have not been validated by statistically meaningful matches.
+   Bench node count and NPS are diagnostics, not strength evidence.
+4. The SPSA export exists, but a normal build cannot accept runtime parameter
+   overrides, so tuning is not yet reproducible through the normal UCI binary.
+5. No search-evolution candidate database or isolated candidate evaluation
+   workflow exists. Do not build that until matches/repeatability are reliable.
+6. NNUE and Fusion work is larger in scope than needed for the first search
+   experiments. Keep it parallel and compatible, but do not let it delay
+   conventional search gains.
+
+## Priority plan
+
+### Immediate: statistical match layer (this change)
+
+- Add pentanomial pair summaries plus generalized paired SPRT to
+  `tools/bench_stats.mjs` (Van den Bergh / Fishtest-style mean/variance
+  approximation, small prior to keep tiny samples finite).
+- Add `tools/search_sprt.mjs`: baseline vs candidate, colour-reversed opening
+  pairs, fixed Threads/Hash/MultiPV/overhead, engine/eval SHA-256 pins,
+  checkpoint/resume, and a complete experiment JSON record. Paired bootstrap CI
+  included when at least two pairs exist.
+- Keep acceptance decisions as **screening only**; a default change still needs
+  tactical correctness, timing/UCI gates and independent long-control matches.
+
+### Next: reproducible baseline and first conventional experiments
+
+1. Record v0.1.89-vs-itself and candidate baselines with `search_sprt.mjs`
+   (short movetime first, then longer paired clocks).
+2. Use short paired SPRT screens for targeted, low-risk search changes, then
+   retest accepted candidates with independent openings, longer controls, and
+   possibly more threads. Do not tune on one opening set only.
+3. Candidate areas in order of expected value/risk:
+   - move ordering/history interactions and aspiration/LMR parameters;
+   - verification of pruning margins on tactical suites before accepting;
+   - evaluation/correction-history integration only after search screening.
+4. Build a searchable experiment database only from the runner's JSON records.
+   Every record should carry parent, hypothesis, source/version pins, config,
+   outcome, confidence interval, cost and decision.
+
+### Then: automated tuning and evolution
+
+- Add a normal-build runtime parameter override for only the whitelisted,
+  bounded search parameters, behind an explicit tuning build/flag.
+- Implement SPSA (bounded, deterministic seeds, independent holdout validation)
+  before any more complex optimizer.
+- Add mutation/recombination lineage tracking and isolated candidate branches
+  after SPRT screening is trustworthy.
+
+### Separately / later
+
+- Continue NNUE/training work where it does not conflict with the above.
+- Explore MCTS/hybrid search only after alpha-beta baseline and evaluation
+  harness are solid and have a stable rollback path.
+
+## Compatibility constraints
+
+- Preserve existing UCI options and Fusion worker expectations; keep `develop`
+  compatible with the v0.1.89 engine and validators.
+- Version only programs that actually changed. A Fusion-only change must not
+  produce a new Tritium tag/release.
+- Every change must run the existing correctness gates plus any new focused
+  tests.
+
+## Implemented in this change
+
+- `tools/bench_stats.mjs`: `expectedScore`, `pentanomial`, `sprtPentanomial`.
+- `tools/search_sprt.mjs`: checkpointable paired SPRT runner (new).
+- `tools/uci_match.mjs`: export existing `playGame` for reuse; no behaviour change.
+- `tests/search_stats.test.mjs`: pentanomial/SPRT unit tests.
+- CI match-rules job runs the new statistics test.

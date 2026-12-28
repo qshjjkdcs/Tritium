@@ -117,7 +117,7 @@ export class UciEngine {
   }
 }
 
-async function playGame(engineAPath, engineBPath, opening, movetime, aIsWhite, maxPlies, optionsA = {}, optionsB = {}) {
+export async function playGame(engineAPath, engineBPath, opening, movetime, aIsWhite, maxPlies, optionsA = {}, optionsB = {}) {
   const white = new UciEngine(aIsWhite ? engineAPath : engineBPath, { options: aIsWhite ? optionsA : optionsB });
   const black = new UciEngine(aIsWhite ? engineBPath : engineAPath, { options: aIsWhite ? optionsB : optionsA });
   try {
