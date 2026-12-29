@@ -19,15 +19,15 @@ static bool run(const fs::path& exe,const wchar_t* command) {
 }
 
 int main(int argc,char** argv) {
-  auto xenon=Subsystems::find("xenon"),boron=Subsystems::find("boron");
-  assert(xenon && boron);
+  auto subject=Subsystems::find("boron"),other=Subsystems::find("argon");
+  assert(subject && other);
   if (argc==2) {
     std::string action=argv[1];
-    if (action=="attach") return !Deuterium::save(true,xenon);
-    if (action=="detach") return !Deuterium::save(false,xenon);
-    if (action=="connected") return !(Deuterium::attached(xenon) && !Deuterium::attached(boron));
-    if (action=="disconnected") return Deuterium::attached(xenon);
-    if (action=="migrate") {Deuterium::migrateLegacyConnection(xenon);return !Deuterium::attached(xenon);}
+    if (action=="attach") return !Deuterium::save(true,subject);
+    if (action=="detach") return !Deuterium::save(false,subject);
+    if (action=="connected") return !(Deuterium::attached(subject) && !Deuterium::attached(other));
+    if (action=="disconnected") return Deuterium::attached(subject);
+    if (action=="migrate") {Deuterium::migrateLegacyConnection(subject);return !Deuterium::attached(subject);}
     return 2;
   }
   const auto root=fs::path(Deuterium::executable()).parent_path()/L"connection-fixture";
@@ -46,17 +46,17 @@ int main(int argc,char** argv) {
   assert(run(main,L"detach"));
   assert(run(plugin,L"disconnected"));
   // An old local attachment must not resurrect a globally detached plugin.
-  auto legacy=plugin.parent_path()/L"tritium-plugin-xenon.txt";
+  auto legacy=plugin.parent_path()/L"tritium-plugin-boron.txt";
   std::ofstream(legacy)<<"attached";
   assert(run(plugin,L"disconnected"));
   assert(run(plugin,L"attach"));
   assert(run(main,L"connected"));
   // Migrate an existing legacy connection when the shared record is absent.
-  fs::remove(Deuterium::connectionFile(xenon));
+  fs::remove(Deuterium::connectionFile(subject));
   assert(run(plugin,L"migrate"));
   assert(run(main,L"connected"));
   // An unrecognized shared record must fail closed and remain untouched.
-  auto path=Deuterium::connectionFile(xenon);
+  auto path=Deuterium::connectionFile(subject);
   std::ofstream(path)<<"unrelated";
   assert(run(main,L"disconnected"));
   assert(!run(plugin,L"attach"));

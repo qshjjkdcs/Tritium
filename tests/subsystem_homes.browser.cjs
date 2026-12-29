@@ -10,7 +10,7 @@ const {pathToFileURL}=require('node:url');
 const expected={
   protium:/8902 nodes/, helium:/e7e5 leads among 20 replies/,
   beryllium:/White score: [1-9]\d+/, boron:/\d+ threads?.*\d+ MB hash/,
-  argon:/deviation: [1-9]\d+/, fusion:/Tritium Fusion trainer shell/, xenon:/Normal mode ready/
+  argon:/deviation: [1-9]\d+/, fusion:/Tritium Fusion trainer shell/
 };
 
 test('all seven offline homes use the shared navigation and work without a network',async t=>{
@@ -26,7 +26,7 @@ test('all seven offline homes use the shared navigation and work without a netwo
     p.on('request',r=>{if(/^https?:/.test(r.url()))errors.push(r.url())});
     p.setDefaultTimeout(4000);
     await p.goto(pathToFileURL(join(dir,'index.html')).href);
-    assert.equal(await p.locator('nav a').count(),8);
+    assert.equal(await p.locator('nav a').count(),7);
     for(const id of Object.keys(expected)){
       await p.locator('a[href="'+id+'.html"]').click();
       assert.equal(await p.locator('h1').innerText(),id==="fusion"?"TRITIUM FUSION":id.toUpperCase());
@@ -35,15 +35,6 @@ test('all seven offline homes use the shared navigation and work without a netwo
         pluginBand((i%6+.5)/6,(Math.floor(i/6)+.5)/6,0).toFixed(5)).join(','));
       assert.ok(!patterns.has(samples),id+' duplicates another pattern');
       patterns.add(samples);
-      if(id==='xenon'){
-        assert.equal(await p.locator('h1').evaluate(el=>getComputedStyle(el).color),'rgb(255, 90, 90)');
-        assert.equal(await p.locator('canvas').evaluate(el=>el.getContext('2d').fillStyle),'#ff5a5a');
-        const changed=await p.evaluate(()=>{
-          ringPose(0);const first=xenonRings[0].getAttribute('d');
-          ringPose(.8);return first!==xenonRings[0].getAttribute('d');
-        });
-        assert.ok(changed);
-      }
       assert.ok(await p.locator('.logo').evaluate(el=>el.tagName==='IMG'?el.naturalWidth>0:el.getBoundingClientRect().width>0));
       assert.ok(await p.evaluate(()=>document.body.scrollWidth<=innerWidth));
       assert.equal(await p.locator('nav a').count(),1);

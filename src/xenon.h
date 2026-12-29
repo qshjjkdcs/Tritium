@@ -1,16 +1,11 @@
 #pragma once
 
-// Xenon - optional competitive performance-enhancement sub-engine.
-// Phase 1 foundation only: operating-mode state, an attachment gate and
-// compliance helpers. No strength claim is made for these helpers.
+// Xenon - internal adaptive computational-boost controller for the main engine.
+// Operating-mode state, authorization and compliance helpers. No strength
+// claim is made for these helpers.
 
 #include <cctype>
 #include <string>
-
-#ifdef _WIN32
-#include "subsystems.h"
-#include "deuterium_link.h"
-#endif
 
 namespace Xenon {
 
@@ -44,17 +39,11 @@ namespace Xenon {
 
   inline Mode mode() { return currentMode; }
 
-  // A boost is authorised only when Xenon is attached in the desktop plugin
-  // state (or the equivalent marker file) AND an explicit non-Normal mode is
-  // selected. Normal mode never changes anything.
+  // Xenon is part of the main engine. An explicit non-Normal UCI mode is the
+  // only authorization; no separate subsystem attachment or marker is needed.
+  // Normal mode never changes anything.
   inline bool boostAuthorized() {
-#ifdef _WIN32
-    if (currentMode == Mode::Normal) return false;
-    const Subsystems::Module* m = Subsystems::find("xenon");
-    return m && Deuterium::attached(m);
-#else
-    return false;
-#endif
+    return currentMode != Mode::Normal;
   }
 
   // Live-game analysis: watches the engine's own evaluation magnitude

@@ -1,5 +1,9 @@
 # Release asset naming (owner, 2026-12-21)
 
+> **2026-12-30 update:** Xenon is now integrated into the main Tritium engine.
+> Do not create `Xenon-<version>.exe` or separate `Xenon.exe` assets for future
+> releases. The Xenon names below are historical examples from older releases.
+
 From v0.1.46 onward, every release publishes **version-suffixed copies** of the
 executables alongside the plain names:
 

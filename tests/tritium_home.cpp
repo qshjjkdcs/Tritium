@@ -50,8 +50,7 @@ int main(int argc,char** argv) {
         }
         assert(drawn);
         const auto module=id?&Subsystems::catalog[id-1]:nullptr;
-        if (module && std::string_view(module->id)=="xenon") assert(colored && red);
-        else if (module && std::string_view(module->id)=="fusion") assert(colored && green);
+        if (module && std::string_view(module->id)=="fusion") assert(colored && green);
         else assert(!colored);
       }
     }
@@ -70,13 +69,13 @@ int main(int argc,char** argv) {
     assert(render()==first);
     assert(ui.attachedFaceIds().empty());
     // The icon contents come only from the validated attachment registry.
-    auto xenon=Subsystems::find("xenon");
-    assert(xenon && Deuterium::save(true,xenon));
+    auto plugin=Subsystems::find("helium");
+    assert(plugin && Deuterium::save(true,plugin));
     ui.refreshPlugins();
-    const size_t xenonId=size_t(xenon-Subsystems::catalog)+1;
-    assert((ui.attachedFaceIds()==std::vector<size_t>{xenonId}));
+    const size_t pluginId=size_t(plugin-Subsystems::catalog)+1;
+    assert((ui.attachedFaceIds()==std::vector<size_t>{pluginId}));
     assert(render()!=first);
-    assert(Deuterium::save(false,xenon));
+    assert(Deuterium::save(false,plugin));
     ui.refreshPlugins();
     assert(ui.attachedFaceIds().empty() && render()==first);
     assert(Deuterium::save(true));
@@ -124,16 +123,16 @@ int main(int argc,char** argv) {
       std::fwrite(&header,sizeof(header),1,f);std::fwrite(&bi,sizeof(bi),1,f);
       std::fwrite(pixels,1,n,f);std::fclose(f);
     }
-    assert(Deuterium::save(false,xenon));
+    assert(Deuterium::save(false,plugin));
     ui.refreshPlugins();
     assert(ui.attachedFaceIds().size()==ids.size()-1);
     auto remaining=ui.attachedFaceIds();
-    assert(std::find(remaining.begin(),remaining.end(),xenonId)==remaining.end());
+    assert(std::find(remaining.begin(),remaining.end(),pluginId)==remaining.end());
     assert(Deuterium::save(false));
     for(auto& module:Subsystems::catalog) assert(Deuterium::save(false,&module));
     ui.refreshPlugins();
     assert(ui.attachedFaceIds().empty() && render()==first);
-    auto shared=Deuterium::connectionFile(xenon);
+    auto shared=Deuterium::connectionFile(plugin);
     std::ofstream(shared)<<"unrelated";
     ui.refreshPlugins();
     assert(ui.attachedFaceIds().empty() && render()==first);
@@ -198,8 +197,8 @@ int main(int argc,char** argv) {
         if (hit.action==A_DEUTERIUM) order.push_back(-1);
         if (hit.action==A_MODULE) order.push_back(hit.param);
       }
-      // Fusion (catalog id 5) is omitted; Xenon (id 6) remains a plugin.
-      assert((order==std::vector<long>{-1,3,4,0,1,2,6}));
+      // Fusion (catalog id 5) is omitted; the remaining plugins are listed.
+      assert((order==std::vector<long>{-1,3,4,0,1,2}));
       if (argc>2 && w==1200) {
         auto name=std::string(argv[2])+(dark?"-plugins-dark.bmp":"-plugins-light.bmp");
         int n=ui.pixelWidth*ui.pixelHeight*4;

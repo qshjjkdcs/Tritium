@@ -1,0 +1,36 @@
+#include "../src/xenon.h"
+
+#include <cassert>
+#include <iostream>
+
+int main() {
+  using namespace Xenon;
+  newGame();
+  setMode("Normal");
+  assert(mode() == Mode::Normal);
+  assert(!boostAuthorized());
+  assert(setMode("Boost"));
+  assert(mode() == Mode::Boost);
+  assert(boostAuthorized());
+  assert(setMode("Maximum"));
+  assert(boostAuthorized());
+  assert(!setMode("invalid"));
+  assert(mode() == Mode::Maximum);
+
+  Compliance restricted;
+  assert(permitted(Mode::Normal, restricted));
+  assert(!permitted(Mode::Boost, restricted));
+  assert(!permitted(Mode::Maximum, restricted));
+  restricted.allowBoost = true;
+  assert(permitted(Mode::Boost, restricted));
+  assert(!permitted(Mode::Maximum, restricted));
+  restricted.allowMaximum = true;
+  assert(permitted(Mode::Maximum, restricted));
+  assert(clampThreads(16, restricted) == 1);
+  assert(clampHash(1024, restricted) == 64);
+
+  setMode("Normal");
+  assert(!boostAuthorized());
+  std::cout << "xenon core selftest: OK\n";
+  return 0;
+}
