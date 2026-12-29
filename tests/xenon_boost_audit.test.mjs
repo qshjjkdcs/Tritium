@@ -32,4 +32,12 @@ test('boost audit classifies redundant, effective, and overrun decisions', () =>
   assert.deepEqual(s.byDepth['4'], { decisions: 1, boosts: 1, effective: 1 });
   assert.deepEqual(s.byDepth['5'], { decisions: 2, boosts: 1, effective: 0 });
   assert.deepEqual(s.byDepth['6'], { decisions: 2, boosts: 2, effective: 1 });
+  assert.deepEqual(s.byReason.close, { boosts: 3, redundant: 0, effective: 2, overrun: 1 });
+  assert.deepEqual(s.byReason.swing, { boosts: 1, redundant: 1, effective: 0, overrun: 0 });
+  assert.equal(s.thresholdStops, 2);
+  assert.equal(s.stopsWithActiveBoost, 1);
+  assert.equal(s.unboostedStops, 1);
+  assert.equal(s.memory4WouldContinue, 1);
+  assert.equal(s.memory4WouldStillStop, 0);
+  assert.equal(s.endedOtherwise, 2);
 });

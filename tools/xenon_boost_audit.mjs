@@ -135,6 +135,9 @@ export function summarizeSearches(searches) {
     searchesWithEffectiveBoost: 0, effectiveBoostsWithNextDepth: 0,
     decisions: 0, boosts: 0, swingBoosts: 0, closeBoosts: 0,
     redundantBoosts: 0, effectiveBoosts: 0, overrunBoosts: 0,
+    byReason: {}, thresholdStops: 0, stopsWithActiveBoost: 0,
+    unboostedStops: 0, memory4WouldContinue: 0, memory4WouldStillStop: 0,
+    memory8WouldContinue: 0, memory8WouldStillStop: 0, endedOtherwise: 0,
     byDepth: {},
   };
   const rawByDepth = {};
@@ -153,16 +156,34 @@ export function summarizeSearches(searches) {
         depth.boosts++;
         if (d.reason === 'swing') summary.swingBoosts++;
         if (d.reason === 'close') summary.closeBoosts++;
-        if (d.elapsedMs <= d.baseMs) summary.redundantBoosts++;
+        const reason = summary.byReason[d.reason] ??= { boosts: 0, redundant: 0, effective: 0, overrun: 0 };
+        reason.boosts++;
+        if (d.elapsedMs <= d.baseMs) { summary.redundantBoosts++; reason.redundant++; }
         else if (d.elapsedMs <= d.thresholdMs) {
           summary.effectiveBoosts++;
+          reason.effective++;
           depth.effective++;
           effective = true;
           if (i + 1 < group.length) summary.effectiveBoostsWithNextDepth++;
-        } else summary.overrunBoosts++;
+        } else { summary.overrunBoosts++; reason.overrun++; }
       }
     }
     if (effective) summary.searchesWithEffectiveBoost++;
+    const last = group[group.length - 1];
+    const thresholdStop = last.elapsedMs > (last.boost ? last.thresholdMs : last.baseMs);
+    if (!thresholdStop) { summary.endedOtherwise++; continue; }
+    summary.thresholdStops++;
+    if (last.boost) {
+      summary.stopsWithActiveBoost++;
+      continue;
+    }
+    summary.unboostedStops++;
+    for (const window of [4, 8]) {
+      const recent = group.slice(0, -1).some(d => d.boost && last.depth - d.depth <= window);
+      if (!recent) continue;
+      if (last.elapsedMs <= last.baseMs * 1.5 + 1e-9) summary[`memory${window}WouldContinue`]++;
+      else summary[`memory${window}WouldStillStop`]++;
+    }
   }
   summary.deep = { decisions: 0, boosts: 0, effective: 0 };
   for (const [depth, counts] of Object.entries(rawByDepth)) {

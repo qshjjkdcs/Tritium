@@ -332,3 +332,63 @@ Normal:
   critical positions, under a per-move or per-game extra-time cap.
 - Keep Normal as the default and require a pre-registered match with a positive
   result before changing it.
+
+## Extended boost audit and Maximum comparison (2026-12-30)
+
+The audit tool now reports outcomes per trigger reason and estimates whether a
+short criticality memory would change later stop decisions. Self-play traces
+vary between reruns because wall-clock time management changes trajectories;
+the figures below are diagnostic magnitudes, not fixed constants.
+
+Boost sample (10 pairs, seed 433, 500+5 ms, max 120 plies):
+
+- 2,257 searches, 12,354 decisions, 1,522 boosts.
+- 1,020 redundant (67.0%), 201 effective (13.2%), 301 overrun (19.8%).
+- Close reason: 1,311 boosts (881 redundant, 173 effective, 257 overrun).
+  Swing reason: 211 boosts (139 redundant, 28 effective, 44 overrun).
+- Of 1,943 unboosted threshold stops, a 4-depth criticality memory would let
+  115 continue under the 1.5x threshold while 223 would still stop; an 8-depth
+  memory gives 119 / 225. In total 2,244 searches stopped at the time threshold;
+  13 ended otherwise.
+- This confirms the main limiter: early signals are mostly redundant and by the
+  stop decision the signal is often absent.
+
+Maximum sample (same self-play setup, mode Maximum, 2x threshold):
+
+- 2,063 searches, 11,590 decisions, 1,571 boosts; 1,018 redundant (64.8%),
+  298 effective (19.0%), 255 overrun (16.2%).
+- 258 searches (12.5%) had at least one effective boost versus 190/2,257
+  (8.4%) in the Boost sample. The runs followed different trajectories; this
+  is a descriptive comparison of mechanism activity, not a strength result.
+- Maximum converts more boosts into useful extensions, but about 65% of boosts
+  are still redundant.
+
+## Fresh validation openings and campaign analysis
+
+The clock_pilot README states that its 50 openings were selected using the old
+engine, may favour old, do not guarantee statistical independence, and should
+be retired from confirmatory use. All Xenon strength screens so far used that
+pilot book and are therefore exploratory.
+
+- New book: `BENCHMARKS/xenon_validation_2026-12-30/openings.json`, 1,000 unique
+  roots from 106 families, SHA-256
+  `34205bbfb7d0b128933472a135b466fc285fb41b17d37915ff0882959dd6539b`.
+  Source: pinned CC0 Lichess chess-openings commit
+  `48a8c0e733facfdc9a3723fe882e51ec28014074`; salt
+  `2026-12-30-xenon-validation-v1`; pilot roots excluded. Public release
+  `Tritium-0.1.89.exe` (depth 8, |cp| <= 45) was used as an independent
+  balance judge: 1,718 evaluated, 718 rejected, 1,000 selected. Details are in
+  that folder's README and `metadata.json`.
+- Derivation tool: `tools/xenon_validation_openings.mjs`.
+- Campaign analysis: `tools/xenon_campaign_analysis.mjs` validates fixed-sample
+  search_sprt shards (seed distinctness, consistent pins, opening schedule,
+  fixed sample, time losses), pools their pairs, and reports the standard
+  paired bootstrap plus an opening-cluster bootstrap with the same deterministic
+  RNG seed (1927). Tests cover the book and synthetic shards.
+- Validation rules: per `docs/SPRT_CALIBRATION_AUDIT_2026-12-28.md`, a 0 -> 5
+  Elo SPRT at 50-512 pairs is essentially unresolved. Earlier Xenon "continue"
+  results are unresolved for realistic effects, not evidence of no effect.
+- The pre-registered confirmatory test is
+  `docs/SC-20261230-03-Xenon-Maximum-superiority.md`: fresh book, 8,000 fixed
+  pairs (8 seeds x 1,000), pooled paired-bootstrap lower 95% > 0 plus
+  opening-cluster lower 95% > 0, zero time losses, and no early stopping.
