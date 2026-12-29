@@ -7,6 +7,7 @@
 
 #include <cassert>
 #include <charconv>
+#include <iostream>
 #include <ostream>
 #include <sstream>
 
@@ -31,7 +32,17 @@ bool parseInteger(const string& text, int& result) {
 int contemptValue = 0;
 
 void xenonModeChanged(const Option& o) {
-  Xenon::setMode(std::string(o));
+  const std::string requested = std::string(o);
+  if (!Xenon::setMode(requested)) return;
+  if (!Xenon::complianceEnforced || Xenon::mode() == Xenon::Mode::Normal) return;
+  if (Xenon::permitted(Xenon::mode(), Xenon::complianceLimits)) {
+    std::cout << "info string Xenon compliance: mode " << requested << " permitted" << std::endl;
+    return;
+  }
+  Xenon::setMode("Normal");
+  Options["Xenon Mode"].setCurrentValue("Normal");
+  std::cout << "info string Xenon compliance: mode " << requested
+            << " not permitted; using Normal" << std::endl;
 }
 
 void clearHashClicked(const Option&)   {
@@ -39,14 +50,66 @@ void clearHashClicked(const Option&)   {
 }
 
 void hashChanged(const Option& o) {
-   TT::resize(size_t(o));
+  const int requested = int(o);
+  const long long capped = Xenon::complianceEnforced
+      ? Xenon::clampHash(requested, Xenon::complianceLimits) : requested;
+  if (capped != requested) {
+    Options["Hash"].setCurrentValue(std::to_string(capped));
+    std::cout << "info string Xenon compliance: Hash clamped from " << requested
+              << " to " << capped << " MB" << std::endl;
+  }
+  TT::resize(size_t(capped));
 }
 
 void threadsChanged(const Option& o) {
-  int count = int(o);
+  const int requested = int(o);
+  const int count = Xenon::complianceEnforced
+      ? Xenon::clampThreads(requested, Xenon::complianceLimits) : requested;
+  if (count != requested) {
+    Options["Threads"].setCurrentValue(std::to_string(count));
+    std::cout << "info string Xenon compliance: Threads clamped from " << requested
+              << " to " << count << std::endl;
+  }
   Threads::setThreadCount(count);
   //NNUE::loadWeights(count > 32); // CCC and TCEC
 }
+
+void refreshXenonCompliance(bool announce) {
+  Xenon::complianceEnforced = std::string(Options["Xenon Compliance"]) == "Tournament";
+  Xenon::complianceLimits.maxThreads = int(Options["Xenon Max Threads"]);
+  Xenon::complianceLimits.maxHashMB = int(Options["Xenon Max Hash"]);
+  Xenon::complianceLimits.allowBoost = std::string(Options["Xenon Allow Boost"]) == "true";
+  Xenon::complianceLimits.allowMaximum = std::string(Options["Xenon Allow Maximum"]) == "true";
+
+  if (!Xenon::complianceEnforced) {
+    if (announce) std::cout << "info string Xenon compliance Off" << std::endl;
+    return;
+  }
+
+  if (Xenon::mode() != Xenon::Mode::Normal
+      && !Xenon::permitted(Xenon::mode(), Xenon::complianceLimits)) {
+    const std::string previous = Xenon::modeName(Xenon::mode());
+    Xenon::setMode("Normal");
+    Options["Xenon Mode"].setCurrentValue("Normal");
+    std::cout << "info string Xenon compliance: mode " << previous
+              << " not permitted; using Normal" << std::endl;
+  }
+
+  if (int(Options["Threads"]) > Xenon::complianceLimits.maxThreads)
+    threadsChanged(Options["Threads"]);
+  if (int(Options["Hash"]) > Xenon::complianceLimits.maxHashMB)
+    hashChanged(Options["Hash"]);
+
+  std::cout << "info string Xenon compliance Tournament: threads<="
+            << Xenon::complianceLimits.maxThreads
+            << " hash<=" << Xenon::complianceLimits.maxHashMB << "MB boost="
+            << (Xenon::complianceLimits.allowBoost ? "yes" : "no")
+            << " maximum=" << (Xenon::complianceLimits.allowMaximum ? "yes" : "no")
+            << std::endl;
+}
+
+void xenonComplianceChanged(const Option&) { refreshXenonCompliance(true); }
+void xenonComplianceLimitsChanged(const Option&) { refreshXenonCompliance(false); }
 
 void evalFileChanged(const Option& o) {
   const std::string path = o;
@@ -138,6 +201,11 @@ void init() {
   Options["MultiPV"]           = Option(1, 1, MAX_MOVES);
   Options["UCI_Opponent"]      = Option("", refreshContempt);
   Options["Xenon Mode"]         = Option("Normal Boost Maximum", "Normal", xenonModeChanged);
+  Options["Xenon Compliance"]   = Option("Off Tournament", "Off", xenonComplianceChanged);
+  Options["Xenon Max Threads"]  = Option(1, 1, 1024, xenonComplianceLimitsChanged);
+  Options["Xenon Max Hash"]     = Option(64, 1, MaxHashMB, xenonComplianceLimitsChanged);
+  Options["Xenon Allow Boost"]  = Option(false, xenonComplianceLimitsChanged);
+  Options["Xenon Allow Maximum"] = Option(false, xenonComplianceLimitsChanged);
 }
 
 

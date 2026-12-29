@@ -1,8 +1,8 @@
 #pragma once
 
 // Xenon - internal adaptive computational-boost controller for the main engine.
-// Operating-mode state, authorization and compliance helpers. No strength
-// claim is made for these helpers.
+// Operating modes, authorization, adaptive-burst state and tournament
+// compliance limits. No strength claim is made for these helpers.
 
 #include <cctype>
 #include <string>
@@ -39,45 +39,18 @@ namespace Xenon {
 
   inline Mode mode() { return currentMode; }
 
-  // Xenon is part of the main engine. An explicit non-Normal UCI mode is the
-  // only authorization; no separate subsystem attachment or marker is needed.
-  // Normal mode never changes anything.
-  inline bool boostAuthorized() {
-    return currentMode != Mode::Normal;
-  }
-
-  // Live-game analysis: watches the engine's own evaluation magnitude
-  // (side-to-move perspective) and search stability, and decides whether a
-  // performance burst is worth spending. Normal / unattached is always a no-op.
-  inline int liveLastEval = 0;
-  inline bool liveHaveEval = false;
-  inline int liveSwing = 0;
-  inline int liveMoves = 0;
-  inline void newGame() { liveLastEval = 0; liveHaveEval = false; liveSwing = 0; liveMoves = 0; }
-  inline bool burstDecision(int score, int stability, int depth) {
-    if (!boostAuthorized()) return false;
-    const int mag = score < 0 ? -score : score;
-    if (liveHaveEval) {
-      const int delta = score - liveLastEval;
-      liveSwing = delta < 0 ? -delta : delta;
-    }
-    liveLastEval = score;
-    liveHaveEval = true;
-    ++liveMoves;
-    if (depth < 3) return false;              // too early; avoid noising every search
-    if (liveSwing >= 70) return true;          // evaluation swung sharply
-    if (mag <= 60 && stability <= 1) return true; // close game, recently unstable
-    return false;
-  }
-
   // Organizer-imposed limits. Any capability the profile does not explicitly
-  // allow is disabled (ambiguous rules default to off).
+  // allow is disabled (ambiguous rules default to off). These values are inert
+  // unless an organizer enables the profile through the UCI compliance option.
   struct Compliance {
     int maxThreads = 1;
     long long maxHashMB = 64;
     bool allowBoost = false;
     bool allowMaximum = false;
   };
+
+  inline bool complianceEnforced = false;
+  inline Compliance complianceLimits{};
 
   inline bool permitted(Mode m, const Compliance& c) {
     if (m == Mode::Normal) return true;
@@ -93,6 +66,40 @@ namespace Xenon {
   inline long long clampHash(long long requested, const Compliance& c) {
     if (requested < 1) requested = 1;
     return requested > c.maxHashMB ? c.maxHashMB : requested;
+  }
+
+  // Xenon is part of the main engine. An explicit non-Normal UCI mode is the
+  // only authorization; no subsystem attachment or marker is needed. Normal
+  // mode never changes anything, and an active organizer profile can disable
+  // non-Normal modes even if they were previously selected.
+  inline bool boostAuthorized() {
+    return currentMode != Mode::Normal
+        && (!complianceEnforced || permitted(currentMode, complianceLimits));
+  }
+
+  // Live-game analysis: watches the engine's own evaluation magnitude
+  // (side-to-move perspective) and search stability, and decides whether a
+  // performance burst is worth spending. Normal is always a no-op.
+  inline int liveLastEval = 0;
+  inline bool liveHaveEval = false;
+  inline int liveSwing = 0;
+  inline int liveMoves = 0;
+  inline void newSearch() { liveLastEval = 0; liveHaveEval = false; liveSwing = 0; liveMoves = 0; }
+  inline void newGame() { newSearch(); }
+  inline bool burstDecision(int score, int stability, int depth) {
+    if (!boostAuthorized()) return false;
+    const int mag = score < 0 ? -score : score;
+    if (liveHaveEval) {
+      const int delta = score - liveLastEval;
+      liveSwing = delta < 0 ? -delta : delta;
+    }
+    liveLastEval = score;
+    liveHaveEval = true;
+    ++liveMoves;
+    if (depth < 4) return false;              // time manager only calls this from depth 4
+    if (liveSwing >= 70) return true;          // evaluation swung sharply
+    if (mag <= 60 && stability <= 1) return true; // close game, recently unstable
+    return false;
   }
 
 } // namespace Xenon

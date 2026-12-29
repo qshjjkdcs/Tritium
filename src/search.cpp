@@ -1347,6 +1347,12 @@ namespace Search {
 
     const Settings& settings = Threads::getSearchSettings();
 
+    // Xenon's live evaluation is side-to-move relative. Reset it at the start
+    // of every search so a new move is never compared with the previous move's
+    // score (which is from the opponent's perspective and looks like a swing).
+    if (this == Threads::mainThread())
+      Xenon::newSearch();
+
     Position rootPos = settings.position;
 
     accumStackHead = 0;

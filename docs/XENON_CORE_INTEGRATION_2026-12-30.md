@@ -57,7 +57,8 @@ retained internally and in that UCI option.
 - Rebuild the Xenon controller from the prompt's adaptive/boost priorities
   without assuming the old burst gate behaviour.
 - Add explicit tournament compliance enforcement using the existing Compliance
-  helpers (currently helpers only, not wired to UCI mode selection).
+  helpers (currently helpers only, not wired to UCI mode selection) —
+  implemented in the Tournament compliance profile section below.
 - Validate any non-Normal default change with a pre-registered matched-game test.
 - Remove/update residual historical Xenon docs and unused GUI identity strings
   only in a separate reviewed cleanup; no visual redesign is part of this patch.
@@ -86,7 +87,8 @@ is true at the start of almost every search (depth 1), so Boost was effectively
 active on ordinary moves rather than only critical moments. v2 keeps the signed
 evaluation state but changes the decision:
 
-- No boost before root depth 3.
+- The detector guard was depth < 3, but the time manager only calls it from
+  rootDepth 4, so the earliest possible boost was depth 4.
 - At depth >= 3, boost when either the signed evaluation swing since the
   previous iteration is >= 70 cp, or the position is close (|score| <= 60 cp)
   and the best move changed at the last iteration (stability <= 1).
@@ -110,10 +112,23 @@ evaluation state but changes the decision:
   cost, not a per-arm attribution.
 - Exploratory only: the interval spans zero and no gain is claimed. Normal
   remains the default.
+- Note added after the seed-421 run: this screen predates the cross-search
+  evaluation-perspective fix described below. It is exploratory evidence about
+  the uncorrected policy, not about the corrected policy.
 
 ## Pre-registered confirmation: Boost vs Normal (seed 421)
 
 This section was committed before any seed-421 games were played.
+
+**Status: STOPPED at 76 pairs, not used for an efficacy decision.** While the
+run was in progress, code inspection found that Xenon's live evaluation
+history persisted across moves while root scores are side-to-move relative.
+The first detector call of each new search could therefore compare the new
+side's score with the opponent's evaluation from the previous move and report
+roughly double the evaluation as a "swing". The run was cancelled immediately
+(partial counts `[0,9,52,15,0]`, LLR +0.437 -> continue, archived as
+`tritium_xenon_confirm_seed421_stopped.json`). Seed 421 is not reused for the
+corrected policy.
 
 - Frozen candidate: v2 policy at commit `5592746`; binary `Tritium.exe`
   sha256 `971e5be3f5d64de36fd75273cd2dcdbeba4942b900f9af738119f8e1260fb08a`,
@@ -138,3 +153,70 @@ This section was committed before any seed-421 games were played.
 - Secondary efficiency readout (descriptive): total and mean `elapsedMs`,
   termination-reason mix and time-loss count. No per-arm node telemetry exists
   in this runner.
+
+## Cross-search evaluation-perspective defect and fix
+
+- `Search::Thread::startSearch()` calls the detector only inside the time
+  manager at `rootDepth >= 4`. `Xenon::liveLastEval` was reset only by
+  `Xenon::newGame()` (UCI `ucinewgame`), not at the start of a search.
+- Root scores are reported from the side-to-move perspective. After a move the
+  side to move flips, so the first detector call of the new search compared
+  the new side's depth-4 score with the previous mover's evaluation. A normal
+  +/-40 cp evaluation would look like an 80 cp swing and trigger Boost at
+  depth 4 even in a stable position. This affected both earlier screens.
+- Fix: added `Xenon::newSearch()`, which clears the live evaluation history and
+  swing; `Xenon::newGame()` now calls it, and the main search thread calls it
+  once at the start of every search. The detector depth guard is now 4 to match
+  its actual call site.
+- Corrected effective policy: at root depth 4, boost only when the position is
+  close (|score| <= 60 cp) and the best move just changed (stability <= 1).
+  From depth 5 onward, boost when either the within-search evaluation swing is
+  >= 70 cp or the close-and-recently-unstable condition holds. Boost still
+  multiplies the optimum-time threshold by 1.5 (Boost) or 2.0 (Maximum), always
+  bounded by maxTime.
+- The core self-test now checks that a new search ignores the previous side's
+  evaluation while a genuine swing inside one search still triggers. The
+  seed-409 screen and the stopped seed-421 run must not be cited as evidence
+  for this corrected policy; fresh seeding is required.
+
+## Tournament compliance profile (default Off)
+
+The existing `Xenon::Compliance` helpers are now enforced at the UCI boundary.
+All new options default to off/unrestricted so ordinary play and the
+pre-registered match above are unchanged.
+
+| Option | Type | Default | Purpose |
+| --- | --- | --- | --- |
+| `Xenon Compliance` | combo `Off` / `Tournament` | `Off` | Enables the organizer profile |
+| `Xenon Max Threads` | spin 1..1024 | 1 | Thread cap while the profile is active |
+| `Xenon Max Hash` | spin 1..33554432 | 64 | Hash cap (MB) while the profile is active |
+| `Xenon Allow Boost` | check | `false` | Whether Boost may be selected |
+| `Xenon Allow Maximum` | check | `false` | Whether Maximum may be selected |
+
+When `Xenon Compliance=Tournament`:
+
+- Selecting Boost or Maximum without the matching allow option is refused; the
+  effective mode is reset to Normal and the engine logs
+  `info string Xenon compliance: mode <mode> not permitted; using Normal`.
+  Selecting an allowed non-Normal mode logs `mode <mode> permitted`.
+- Threads and Hash are clamped to the profile caps when the profile is enabled
+  and on later `setoption` calls. The UCI option's current value is updated to
+  the effective value and the clamp is logged. Lowering a cap never restores a
+  previously higher request automatically.
+- Enabling the profile, or changing any profile limit while it is active,
+  logs the active manifest:
+  `info string Xenon compliance Tournament: threads<=N hash<=NMB boost=yes|no maximum=yes|no`.
+  Disabling it logs `info string Xenon compliance Off`.
+- `Xenon::boostAuthorized()` also checks `permitted()` as defense in depth, so
+  a search cannot boost under an active profile that disallows the mode.
+
+The default profile values are 1 thread, 64 MB, no Boost and no Maximum (the
+defaults of `Xenon::Compliance`). Scope limit: this iteration enforces only
+mode permissions and Thread/Hash caps. It does not yet control tablebases,
+opening books, pondering, opponent persistence, learning, or external
+communication; those require separate enforcement before the profile can be
+described as complete tournament compliance.
+
+Tests: `tests/xenon_core_selftest.cpp` covers authorization under an active
+profile, and `tests/xenon_compliance.test.mjs` covers the UCI default-off
+behavior, the ordered refusal/clamp audit messages and re-enabling a mode.
