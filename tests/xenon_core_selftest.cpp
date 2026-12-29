@@ -35,11 +35,21 @@ int main() {
   // A signed evaluation swing must be detected even when |score| is unchanged.
   newGame();
   setMode("Boost");
-  assert(!burstDecision(100, 5));
-  assert(burstDecision(-100, 5));
-  assert(!burstDecision(-100, 5));
+  assert(!burstDecision(100, 5, 1));
+  assert(!burstDecision(100, 5, 2));
+  assert(burstDecision(-100, 5, 3));
+  assert(!burstDecision(-100, 5, 4));
   newGame();
-  assert(!burstDecision(-1, 5));
+  assert(!burstDecision(-1, 5, 4));
+  newGame();
+  assert(!burstDecision(100, 5, 1));
+  assert(!burstDecision(100, 5, 2));
+  assert(!burstDecision(100, 0, 3)); // instability alone is not enough
+  assert(!burstDecision(100, 2, 4)); // sustained stability is not instability
+  newGame();
+  assert(!burstDecision(20, 5, 1));
+  assert(!burstDecision(20, 5, 2));
+  assert(burstDecision(20, 0, 3));   // close and unstable after depth 3
 
   setMode("Normal");
   std::cout << "xenon core selftest: OK\n";

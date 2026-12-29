@@ -54,7 +54,7 @@ namespace Xenon {
   inline int liveSwing = 0;
   inline int liveMoves = 0;
   inline void newGame() { liveLastEval = 0; liveHaveEval = false; liveSwing = 0; liveMoves = 0; }
-  inline bool burstDecision(int score, int stability) {
+  inline bool burstDecision(int score, int stability, int depth) {
     if (!boostAuthorized()) return false;
     const int mag = score < 0 ? -score : score;
     if (liveHaveEval) {
@@ -64,9 +64,9 @@ namespace Xenon {
     liveLastEval = score;
     liveHaveEval = true;
     ++liveMoves;
-    if (stability <= 1) return true;          // best move just changed (unstable search)
+    if (depth < 3) return false;              // too early; avoid noising every search
     if (liveSwing >= 70) return true;          // evaluation swung sharply
-    if (mag <= 60 && stability <= 2) return true; // close game, still unstable
+    if (mag <= 60 && stability <= 1) return true; // close game, recently unstable
     return false;
   }
 
