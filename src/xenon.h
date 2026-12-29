@@ -49,15 +49,20 @@ namespace Xenon {
   // Live-game analysis: watches the engine's own evaluation magnitude
   // (side-to-move perspective) and search stability, and decides whether a
   // performance burst is worth spending. Normal / unattached is always a no-op.
-  inline int liveLastEval = -1;
+  inline int liveLastEval = 0;
+  inline bool liveHaveEval = false;
   inline int liveSwing = 0;
   inline int liveMoves = 0;
-  inline void newGame() { liveLastEval = -1; liveSwing = 0; liveMoves = 0; }
+  inline void newGame() { liveLastEval = 0; liveHaveEval = false; liveSwing = 0; liveMoves = 0; }
   inline bool burstDecision(int score, int stability) {
     if (!boostAuthorized()) return false;
     const int mag = score < 0 ? -score : score;
-    if (liveLastEval >= 0) liveSwing = mag >= liveLastEval ? mag - liveLastEval : liveLastEval - mag;
-    liveLastEval = mag;
+    if (liveHaveEval) {
+      const int delta = score - liveLastEval;
+      liveSwing = delta < 0 ? -delta : delta;
+    }
+    liveLastEval = score;
+    liveHaveEval = true;
     ++liveMoves;
     if (stability <= 1) return true;          // best move just changed (unstable search)
     if (liveSwing >= 70) return true;          // evaluation swung sharply

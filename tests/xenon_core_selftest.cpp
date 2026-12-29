@@ -31,6 +31,17 @@ int main() {
 
   setMode("Normal");
   assert(!boostAuthorized());
+
+  // A signed evaluation swing must be detected even when |score| is unchanged.
+  newGame();
+  setMode("Boost");
+  assert(!burstDecision(100, 5));
+  assert(burstDecision(-100, 5));
+  assert(!burstDecision(-100, 5));
+  newGame();
+  assert(!burstDecision(-1, 5));
+
+  setMode("Normal");
   std::cout << "xenon core selftest: OK\n";
   return 0;
 }

@@ -23,6 +23,10 @@ retained internally and in that UCI option.
   subsystem-home browser expectations no longer include Xenon.
 - Added `tests/xenon_core_selftest.cpp` covering mode parsing, authorization
   without attachment, invalid mode rejection and compliance clamps.
+- Fixed the criticality detector's evaluation-swing calculation: it compared
+  changes in `abs(score)` and therefore missed a +100 -> -100 reversal. It now
+  tracks signed evaluation deltas with an explicit first-observation flag.
+  Added a self-test for that reversal.
 
 ## Release and compatibility policy
 
@@ -44,6 +48,7 @@ retained internally and in that UCI option.
 - Xenon mode settings tests: 3/3 pass; Xenon game replay: 7/7 pass.
 - Cross-folder plugin connection test: compile and run pass (using boron/argon).
 - Xenon core self-test: compile and run pass.
+- Xenon core self-test after the signed-swing fix: pass.
 - Offline subsystem-home browser test expectations updated; not run locally
   because the Playwright/Edge dependency was not installed in this worktree.
 
