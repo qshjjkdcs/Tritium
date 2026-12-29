@@ -87,3 +87,20 @@ plies, 443.1 s.
 - Gate check is automated and reproducible:
   `node tools/campaign_gate.mjs --record <sprt.json> --expected-pairs 256 --min-lower-95 -15 --require-zero-time-loss`
   returns `pass: true` for the SC-02 record.
+
+### Independent record check, 2026-12-29
+
+The original checker accepted 256 empty game arrays with a cached
+interval. Recomputing from complete colour-reversed games rejects that
+fixture. The actual SC-02 JSON (SHA-256
+BAADC04452022D1448172FBABDC610750BAEBC71A6DF08FD9F14F7C2E25B7A88)
+passed the revised checker. A separate replay with playLine verified all
+512 results, reasons and ply counts at the 120-ply cap. The opening hash
+and seed-307 schedule matched. The 256 pairs reuse 50 openings. As an
+exploratory sensitivity check, resampling all pairs of each opening
+together (50 draws with replacement per replicate in first-seen order,
+paired_clock.rng(), 10000 replicates, pooled score converted to Elo,
+sorted indices 249 and 9749) gave [-13.69, +5.49]. The registered pair
+interval remains [-13.58, +5.43]. Neither establishes a strength gain.
+The gate checks reported outcomes. Legal replay and original wall-clock
+measurement remain separate checks.

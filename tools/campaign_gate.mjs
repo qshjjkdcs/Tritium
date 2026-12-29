@@ -4,6 +4,8 @@
 import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
+import { summarizeSearchSprt } from './search_sprt.mjs';
+
 const SPRT_SCHEMA = 'tritium-search-sprt-v1';
 
 export function evaluateCampaignGate(record, {
@@ -17,17 +19,30 @@ export function evaluateCampaignGate(record, {
   if (!Array.isArray(elo95) || elo95.length !== 2 || elo95.some(x => !Number.isFinite(x)))
     throw new Error('record has no finite paired-bootstrap Elo interval');
   const pairs = record.pairs.length;
+  if (pairs < 2) throw new Error('at least two pairs required');
+  const observed = summarizeSearchSprt(record.pairs, record.config?.sprt);
+  const actual = observed.bootstrap.elo95;
+  if (observed.bootstrap.degenerate || actual.some((x, i) => !Number.isFinite(x) || x !== elo95[i]))
+    throw new Error('degenerate or inconsistent paired-bootstrap interval');
   let timeLoss = 0;
-  for (const pair of record.pairs) {
-    for (const game of pair.games ?? [])
+  for (const [i, pair] of record.pairs.entries()) {
+    if (pair.index !== i || pair.games[0].aIsWhite !== (i % 2 === 0)
+        || typeof pair.opening !== 'string' || !pair.opening.trim())
+      throw new Error('invalid scheduled pair ' + i);
+    for (const game of pair.games) {
+      const draw = game.result === '1/2-1/2';
+      const allowed = draw ? ['stalemate', 'material', 'repetition', 'fifty-move', 'ply-limit']
+                           : ['checkmate', 'time-loss'];
+      if (!allowed.includes(game.reason)) throw new Error('invalid game reason at pair ' + i);
       if (game.reason === 'time-loss') timeLoss++;
+    }
   }
   const lower95 = elo95[0], upper95 = elo95[1];
   const pairCountOk = expectedPairs === null || pairs === expectedPairs;
   const lowerOk = lower95 > minLower95;
   const timeOk = !requireZeroTimeLoss || timeLoss === 0;
   return {
-    pairs, expectedPairs, pairCountOk, elo: record.summary.elo ?? null,
+    pairs, expectedPairs, pairCountOk, elo: observed.elo,
     lower95, upper95, minLower95, lowerOk, timeLoss, requireZeroTimeLoss,
     timeOk, pass: pairCountOk && lowerOk && timeOk,
   };
