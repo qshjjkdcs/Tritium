@@ -179,6 +179,30 @@ corrected policy.
   seed-409 screen and the stopped seed-421 run must not be cited as evidence
   for this corrected policy; fresh seeding is required.
 
+## Exploratory corrected-policy screen (seed 433)
+
+After the cross-search reset (commit `5c5812b`, rebuilt `Tritium.exe` sha256
+`d1f72b7f...`), 128 fixed pairs, seed 433, 500 ms + 5 ms, max 120 plies,
+clock_pilot openings, `Xenon Mode=Boost` vs Normal with the same binary:
+
+- Counts `[0,17,99,11,1]`, score 0.4921875, descriptive Elo -5.43,
+  paired-bootstrap 95% interval -20.38 to +9.50, SPRT LLR -0.655 -> continue;
+  no time-loss games. Total elapsed 210.7 s across 256 games (mean 823.0 ms).
+- Same-schedule diagnostic baseline: `Xenon Mode=Normal` on both arms, seed
+  433, same 128 pairs. Counts `[0,16,99,12,1]`, Elo -2.71 (same-engine
+  asymmetry/noise, not an opponent result), LLR -0.430, no time losses, total
+  elapsed 212.9 s (mean 831.5 ms).
+- The Boost arm therefore used essentially the same total time as Normal at
+  this sample size (-1.0%); no efficiency gain or extra-time burden is
+  detected. The playing-strength point estimate is slightly negative and the
+  interval spans zero.
+- This is an exploratory screen, not confirmation. The corrected policy does
+  not show a plausible positive signal, so the long pre-registered
+  confirmation was not launched. The seed-421 pre-registration is superseded
+  and must not be resumed. Normal remains the default; Boost and Maximum remain
+  experimental. Further work needs trigger/time telemetry and a redesigned
+  allocation policy before spending more match compute.
+
 ## Tournament compliance profile (default Off)
 
 The existing `Xenon::Compliance` helpers are now enforced at the UCI boundary.
