@@ -104,6 +104,23 @@ test('disagreement between depths is not a diagnosis', async () => {
   assert.equal(report.lessons.length, 0);
 });
 
+test('coach analysis reuses the shared cache when a cache root is supplied', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-coach-cache-'));
+  try {
+    let calls = 0;
+    const search = async (_, __, d) => {
+      calls++;
+      return [d-1,d].flatMap(n => [info(1, n === d ? 101 : 575, 'e2e4'), info(2, 0, 'f2f3')]
+        .map(l => l.replace('depth 5','depth ' + n))).concat('bestmove e2e4');
+    };
+    const engine = { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218, search };
+    await analyze(engine, replay('1. f3 0-1'), 'w', 5, empty, false, { cacheRoot: root });
+    assert.equal(calls, 2);
+    await analyze(engine, replay('1. f3 0-1'), 'w', 5, empty, false, { cacheRoot: root });
+    assert.equal(calls, 2);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('mate evidence works independently of a numeric cp score', async () => {
   const { report } = await analyze(fake, replay(fool), 'w', 5, empty);
   assert.equal(report.lessons[0].kind, 'allows-mate');

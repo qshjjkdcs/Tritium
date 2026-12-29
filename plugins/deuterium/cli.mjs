@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util';
 import { practice } from './practice.mjs';
 import { connect } from './engine.mjs';
 import { analyze, replay } from './coach.mjs';
+import { defaultAnalysisCacheRoot } from './analysis-cache.mjs';
 import { estimate, topics, profilePath, readProfile, update } from './model.mjs';
 
 const { values: args, positionals } = parseArgs({
@@ -70,7 +71,8 @@ async function main() {
   try {
     if (command === 'check') return console.log(engine.name + ' ready');
     const profile = path ? await readProfile(path) : { games: [] };
-    const { report, game } = await analyze(engine, moves, args.side, Number(args.depth ?? 6), profile, args.full);
+    const { report, game } = await analyze(engine, moves, args.side, Number(args.depth ?? 6), profile, args.full,
+      { cacheRoot: defaultAnalysisCacheRoot() });
     report.storage = path ? (await update(path, game) ? 'saved' : 'duplicate') : 'off';
     if (args.html) await writeFile(args.html, practice(report), { flag:'wx', mode:0o600 });
     console.log(JSON.stringify(report, null, 2));
