@@ -14,6 +14,7 @@ import { analyze, summarize, replay, matingStudy } from './coach.mjs';
 import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, parseEngineVersion,
   engineIdentity, createAnalysisRequest, validateAnalysisRequest, analysisRequestKey,
   analysisFingerprint, createAnalysisRecord, validateAnalysisRecord } from './analysis.mjs';
+import { searchWithAnalysisCache, readCachedAnalysis, analysisCachePath } from './analysis-cache.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -27,6 +28,8 @@ test('analysis contract carries engine identity, request settings and provenance
   assert.equal(parseEngineVersion('fixture'), null);
   const engine = { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218 };
   assert.deepEqual(engineIdentity(engine), { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218 });
+  assert.deepEqual(engineIdentity({ ...engine, binarySha256: 'a'.repeat(64) }),
+    { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218, binarySha256: 'a'.repeat(64) });
   const request = createAnalysisRequest({ position: 'startpos moves e2e4', depth: 8,
     multipv: 4, perspective: 'white' });
   assert.equal(request.schema, ANALYSIS_REQUEST_SCHEMA);
@@ -49,6 +52,26 @@ test('analysis contract carries engine identity, request settings and provenance
   assert.equal(record.analyzedAt, '2026-12-29T00:00:00Z');
   assert.equal(validateAnalysisRecord(record), record);
   assert.throws(() => validateAnalysisRecord({ ...record, schema: 'old' }));
+});
+
+test('shared analysis cache reuses exact engine/request evidence without re-querying', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-cache-'));
+  try {
+    let calls = 0;
+    const engine = { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      search: async () => { calls++; return ['info depth 8 multipv 1 score cp 12 pv e2e4', 'bestmove e2e4']; } };
+    const request = createAnalysisRequest({ position: 'startpos', depth: 8, multipv: 1 });
+    const first = await searchWithAnalysisCache(engine, request, { root });
+    const second = await searchWithAnalysisCache(engine, request, { root });
+    assert.equal(calls, 1);
+    assert.deepEqual(second, first);
+    assert.equal(first.bestMove, 'e2e4');
+    assert.equal(analysisCachePath(engine, request, root).endsWith('.json'), true);
+    assert.deepEqual(await readCachedAnalysis(engine, request, { root }), first);
+    const other = createAnalysisRequest({ position: 'startpos', depth: 9, multipv: 1 });
+    await searchWithAnalysisCache(engine, other, { root });
+    assert.equal(calls, 2);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('reject incomplete, illegal, custom starts and inconsistent results', () => {

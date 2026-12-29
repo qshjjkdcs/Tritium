@@ -55,6 +55,8 @@ Added `plugins/deuterium/analysis.mjs`:
 Updated:
 
 - `engine.mjs` now exposes parsed engine version and MultiPV limit;
+- `connect` also records the executable SHA-256, so cached analyses cannot be
+  shared across different engine builds with the same version string;
 - `coach.mjs` report carries engine identity plus request/result contract
   versions;
 - `package.json` includes the new module in packed files;
@@ -64,6 +66,13 @@ Updated:
 Validation: `node --test test.mjs` from `plugins/deuterium`: 20 tests total,
 18 passed, 2 skipped (engine-dependent environment gates). No visual design,
 asset or layout changes were made.
+
+Follow-up slice: added `analysis-cache.mjs` with a local per-engine/request
+fingerprint cache, atomic private writes and cache-reuse tests. The test total
+is 21 with 19 passing and 2 environment skips. The cache wrapper is not yet
+wired into `coach.analyze`; that wiring should wait until the engine identity
+(name/version/MultiPV limit/binary SHA-256) and request contract are recorded in
+game analysis provenance.
 
 ## Phased migration
 

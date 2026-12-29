@@ -17,8 +17,11 @@ export function engineIdentity(engine) {
     throw new Error('Engine identity requires a name');
   const version = typeof engine.version === 'string' && engine.version.trim()
     ? engine.version.trim() : parseEngineVersion(engine.name);
-  return { name: engine.name.trim(), version: version ?? null,
+  const identity = { name: engine.name.trim(), version: version ?? null,
     multiPvLimit: Number.isSafeInteger(engine.multiPvLimit) ? engine.multiPvLimit : null };
+  if (typeof engine.binarySha256 === 'string' && /^[a-f0-9]{64}$/.test(engine.binarySha256))
+    identity.binarySha256 = engine.binarySha256;
+  return identity;
 }
 
 export function createAnalysisRequest({ position, depth, multipv = 1,

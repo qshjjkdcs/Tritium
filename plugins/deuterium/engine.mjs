@@ -1,12 +1,15 @@
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
 import { Chess } from 'chess.js';
 import { parseEngineVersion } from './analysis.mjs';
 
 // Single serialized request per engine. Only trusted local executable paths.
 export async function connect(path, timeout = 15000) {
-  const child = spawn(resolve(path), [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
+  const executable = resolve(path);
+  const child = spawn(executable, [], { stdio: ['pipe', 'pipe', 'ignore'], windowsHide: true });
   const lines = createInterface({ input: child.stdout });
   let pending, failure;
   function fail(error) {
@@ -43,10 +46,12 @@ export async function connect(path, timeout = 15000) {
     const limit = Number(hello.find(l => l.startsWith('option name MultiPV '))?.match(/max (\d+)/)?.[1]);
     if (!name || !(limit >= 2)) throw new Error('Tritium with MultiPV required');
     await request(['isready'], 'readyok');
+    const binarySha256 = createHash('sha256').update(readFileSync(executable)).digest('hex');
     return {
       name,
       version: parseEngineVersion(name),
       multiPvLimit: limit,
+      binarySha256,
       async search(position, count, depth) {
         if (count > limit) throw new Error('Insufficient MultiPV capacity');
         await request(['ucinewgame', 'setoption name MultiPV value ' + count, 'isready'], 'readyok');
