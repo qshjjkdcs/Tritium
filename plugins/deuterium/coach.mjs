@@ -2,6 +2,7 @@ import { Chess } from 'chess.js';
 import { createHash } from 'node:crypto';
 import { compare } from './engine.mjs';
 import { topics, estimate } from './model.mjs';
+import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, engineIdentity } from './analysis.mjs';
 
 export function replay(pgn) {
   if (!/(?:^|\s)(?:1-0|0-1|1\/2-1\/2)\s*$/.test(pgn) || pgn.length > 500000)
@@ -150,7 +151,11 @@ export async function analyze(engine, moves, side, depth, profile, full = false)
     records.push(finding);
   }
   const { evidence, counts, lessons } = summarize(records, history, full);
-  const report = { schema: 1, engine: engine.name, depth, side, plies: moves.length,
+  const identity = typeof engine.name === 'string' && engine.name.trim()
+    ? engineIdentity(engine) : { version: null };
+  const report = { schema: 1, engine: engine.name, engineVersion: identity.version,
+    analysisRequest: ANALYSIS_REQUEST_SCHEMA, analysisResult: ANALYSIS_RESULT_SCHEMA,
+    depth, side, plies: moves.length,
     decisions: records.length, counts, lessons };
   const success = records.find(r => r.kind === 'success' && r.topic === 'finish')
     ?? records.find(r => r.kind === 'success' && r.cpLoss === 0 && r.earlierCpLoss === 0);

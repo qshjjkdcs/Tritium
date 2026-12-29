@@ -1,0 +1,95 @@
+# Deuterium architecture migration — 2026-12-29
+
+Status: Phase 1 started
+Baseline: `origin/develop` `a745573` (after PR #104)
+Worktree: `tritium-deuterium-architecture`
+
+## Audit
+
+Deuterium is currently a standalone Node plugin under `plugins/deuterium`:
+
+- `engine.mjs`: serialized UCI adapter (`connect`) and MultiPV score/variation
+  comparison (`compare`);
+- `coach.mjs`: strict completed-PGN replay, shallow/deep mate and score
+  decisions, summarisation and optional profile update;
+- `model.mjs`: opt-in local profile schema 1, five topic observations, Beta
+  smoothing, drill history validation and atomic writes;
+- `curriculum.mjs`, `practice.mjs`, `positions.mjs`: 30 tactical starting
+  positions, spaced review scheduling, static practice pages and downloadable
+  result handling;
+- `cli.mjs`, `practice.html`: review, drill, record, inspect, export/delete
+  commands and the current static review/practice page.
+
+No separate Tritium Insights, Advanced Game Review, Desktop Companion,
+move-explanation or unified-coach source exists on `origin/develop` to
+physically move. The current human-facing functionality already lives in
+Deuterium. Future human-facing functionality must be added there rather than
+to the engine.
+
+Verified engine side: Tritium is a high-performance alpha-beta/NNUE engine with
+UCI/MultiPV analysis interfaces and no dependency on Deuterium. That
+must stay true.
+
+## Ownership boundary
+
+| Area | Owner |
+| --- | --- |
+| NNUE evaluation, alpha-beta/search, time management, search experiments, MCTS/hybrid | Tritium |
+| Distributed training/search workloads, resource scheduling | Tritium Fusion |
+| Game review, move explanation, Insights, puzzles, lessons, spaced training, adaptive opponents, player profile | Deuterium |
+| Screen capture, chessboard recognition, desktop companion, local game library | Deuterium |
+| Shared engine communication | Versioned Tritium analysis contract consumed by Deuterium |
+
+## First code slice (this worktree)
+
+Added `plugins/deuterium/analysis.mjs`:
+
+- `deuterium-analysis-request-v1`: position command, depth, MultiPV and
+  perspective;
+- `deuterium-analysis-result-v1`: engine name/version/MultiPV limit, request,
+  UCI lines, best move and optional timestamp;
+- `engineIdentity`, `parseEngineVersion`, `analysisRequestKey` and
+  `analysisFingerprint` for provenance/cache identity;
+- strict validation for request/result records and MultiPV capacity.
+
+Updated:
+
+- `engine.mjs` now exposes parsed engine version and MultiPV limit;
+- `coach.mjs` report carries engine identity plus request/result contract
+  versions;
+- `package.json` includes the new module in packed files;
+- `test.mjs` covers metadata, validation, cache/fingerprint keys and rejection
+  paths.
+
+Validation: `node --test test.mjs` from `plugins/deuterium`: 20 tests total,
+18 passed, 2 skipped (engine-dependent environment gates). No visual design,
+asset or layout changes were made.
+
+## Phased migration
+
+1. **Foundations (in progress):** versioned analysis contract; engine
+   provenance; shared cache key; preserve existing CLI/profile behavior.
+2. **Analytical foundation:** route coach/review through the shared request
+   contract, add persistent analysis cache and game database metadata; retain
+   existing strict PGN validation and engine comparisons.
+3. **Player intelligence:** unify existing schema-1 game/drill observations
+   into a versioned shared player model with migrations; no statistics without
+   sample-size/uncertainty fields.
+4. **Game review and explanations:** extend the existing review report with
+   multi-pass/critical-position analysis and verified explanation evidence.
+   Keep original PGN immutable; mark uncertain reconstructions.
+5. **Insights/puzzles/training:** aggregate shared analytical records, generate
+   verified exercises and schedule them; reuse one analysis cache.
+6. **Desktop companion:** add later as opt-in capture and recognition modules
+   under Deuterium; no visual design or pet assets in this phase.
+
+## Immediate next actions
+
+- Route the existing coach's repeated `engine.search` calls through
+  `createAnalysisRequest`/`createAnalysisRecord` and add a small local analysis
+  cache keyed by `analysisFingerprint`.
+- Extend game record provenance with engine version/analysis contract so
+  historical reanalysis can distinguish player improvement from engine-version
+  change.
+- Keep the engine and Fusion trees untouched; validate Tritium builds and
+  benchmark performance after each Deuterium change.

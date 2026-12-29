@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { resolve } from 'node:path';
 import { Chess } from 'chess.js';
+import { parseEngineVersion } from './analysis.mjs';
 
 // Single serialized request per engine. Only trusted local executable paths.
 export async function connect(path, timeout = 15000) {
@@ -44,6 +45,8 @@ export async function connect(path, timeout = 15000) {
     await request(['isready'], 'readyok');
     return {
       name,
+      version: parseEngineVersion(name),
+      multiPvLimit: limit,
       async search(position, count, depth) {
         if (count > limit) throw new Error('Insufficient MultiPV capacity');
         await request(['ucinewgame', 'setoption name MultiPV value ' + count, 'isready'], 'readyok');

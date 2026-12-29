@@ -12,6 +12,7 @@
   },
   "files": [
     "cli.mjs",
+    "analysis.mjs",
     "coach.mjs",
     "engine.mjs",
     "model.mjs",

@@ -11,6 +11,9 @@ import { practice } from './practice.mjs';
 import { connect, compare } from './engine.mjs';
 import { estimate, validate, profilePath } from './model.mjs';
 import { analyze, summarize, replay, matingStudy } from './coach.mjs';
+import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, parseEngineVersion,
+  engineIdentity, createAnalysisRequest, validateAnalysisRequest, analysisRequestKey,
+  analysisFingerprint, createAnalysisRecord, validateAnalysisRecord } from './analysis.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -18,6 +21,35 @@ const fake = { name: 'fixture', search: async () => [] };
 const engine = process.env.TRITIUM;
 const flags = { skip: !engine };
 const info = (rank, cp, pv) => 'info depth 5 multipv ' + rank + ' score cp ' + cp + ' nodes 100 pv ' + pv;
+
+test('analysis contract carries engine identity, request settings and provenance', () => {
+  assert.equal(parseEngineVersion('Tritium 0.1.89'), '0.1.89');
+  assert.equal(parseEngineVersion('fixture'), null);
+  const engine = { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218 };
+  assert.deepEqual(engineIdentity(engine), { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218 });
+  const request = createAnalysisRequest({ position: 'startpos moves e2e4', depth: 8,
+    multipv: 4, perspective: 'white' });
+  assert.equal(request.schema, ANALYSIS_REQUEST_SCHEMA);
+  assert.deepEqual(validateAnalysisRequest(request), request);
+  assert.equal(analysisRequestKey(request).length, 64);
+  assert.equal(analysisFingerprint(engine, request).length, 64);
+  assert.notEqual(analysisRequestKey(request),
+    analysisRequestKey(createAnalysisRequest({ position: 'startpos', depth: 8, multipv: 4 })));
+  for (const bad of [
+    { position: '', depth: 8 }, { position: 'startpos', depth: 0 },
+    { position: 'startpos', depth: 8, multipv: 0 }, { position: 'startpos', depth: 8, perspective: 'red' }])
+    assert.throws(() => createAnalysisRequest(bad));
+  assert.throws(() => validateAnalysisRequest({ ...request, schema: 'wrong' }));
+  assert.throws(() => createAnalysisRecord(engine, createAnalysisRequest({
+    position: 'startpos', depth: 8, multipv: 400 }), []), /MultiPV/);
+  const record = createAnalysisRecord(engine, request,
+    ['info depth 8 multipv 1 score cp 12 pv e2e4', 'bestmove e2e4'], { analyzedAt: '2026-12-29T00:00:00Z' });
+  assert.equal(record.schema, ANALYSIS_RESULT_SCHEMA);
+  assert.equal(record.bestMove, 'e2e4');
+  assert.equal(record.analyzedAt, '2026-12-29T00:00:00Z');
+  assert.equal(validateAnalysisRecord(record), record);
+  assert.throws(() => validateAnalysisRecord({ ...record, schema: 'old' }));
+});
 
 test('reject incomplete, illegal, custom starts and inconsistent results', () => {
   for (const bad of ['1. e4 *', '1. e5 1-0', fool.replace('0-1','1-0'), '[Result "1-0"]\n\n' + fool,
