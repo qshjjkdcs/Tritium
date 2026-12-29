@@ -4,7 +4,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { pentanomial, sprtPentanomial, expectedScore } from '../tools/bench_stats.mjs';
-import { loadOpenings, parseOverrides, summarizeSearchSprt, isClockMode } from '../tools/search_sprt.mjs';
+import { loadOpenings, parseOverrides, validateSchedule, summarizeSearchSprt, isClockMode } from '../tools/search_sprt.mjs';
 import { chargeClock } from '../tools/uci_match.mjs';
 
 const fromCounts = counts => counts.flatMap((n, bucket) => Array(n).fill(bucket / 2));
@@ -100,4 +100,27 @@ test('tuning parameter overrides are parsed per engine option', () => {
     { LmrBase: '105', AspWindowStartDelta: '15' });
   assert.throws(() => parseOverrides(['missing-equals']), /NAME=VALUE/);
   assert.throws(() => parseOverrides(['=value']), /NAME=VALUE/);
+});
+
+test('SPRT rejects malformed pairs before scoring the candidate', () => {
+  const white = { aIsWhite: true, result: '0-1' };
+  const black = { aIsWhite: false, result: '1-0' };
+  for (const games of [[], [white], [white, white], [white, black, black],
+                       [white, { result: '1-0' }], [{ ...white, aIsWhite: 1 }, black]]) {
+    assert.throws(() => summarizeSearchSprt([{ games }], {}), /colour-reversed/);
+  }
+});
+
+test('checkpoint must follow the pinned opening order and alternating first colour', () => {
+  const openings = ['startpos', 'startpos moves e2e4'];
+  const pairs = openings.map((_, index) => ({
+    index, opening: openings[1 - index],
+    games: [{ aIsWhite: !index }, { aIsWhite: !!index }],
+  }));
+  validateSchedule(pairs, openings, 2, 2);
+  assert.throws(() => validateSchedule(pairs, openings, 2, 1), /pair count/);
+  for (const bad of [pairs[0], { ...pairs[1], opening: openings[1] },
+                     { ...pairs[1], games: pairs[0].games }]) {
+    assert.throws(() => validateSchedule([pairs[0], bad], openings, 2, 2), /mismatch/);
+  }
 });

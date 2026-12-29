@@ -167,8 +167,9 @@ export async function playGameClock(engineAPath, engineBPath, opening, clock, aI
     await black.init();
     await white.newGame();
     await black.newGame();
+    const gameStarted = Date.now();
     try {
-      return await playLine(opening, maxPlies, async (turn, position) => {
+      const game = await playLine(opening, maxPlies, async (turn, position) => {
         const started = Date.now();
         const move = await (turn === 'w' ? white : black).bestMoveClock(position,
           { wtime: remaining.w, btime: remaining.b, winc: increment, binc: increment });
@@ -180,10 +181,14 @@ export async function playGameClock(engineAPath, engineBPath, opening, clock, aI
         remaining[turn] = charge.remainingMs;
         return move;
       });
+      return { ...game, elapsedMs: Date.now() - gameStarted,
+        remainingMs: { w: remaining.w, b: remaining.b } };
     } catch (error) {
       if (!error || !error.timeLoss) throw error;
+      remaining[error.timeLoss] = 0;
       return { result: error.timeLoss === 'w' ? '0-1' : '1-0', reason: 'time-loss',
-        plies: error.plies, moves: error.moves };
+        plies: error.plies, moves: error.moves,
+        elapsedMs: Date.now() - gameStarted, remainingMs: { w: remaining.w, b: remaining.b } };
     }
   } finally {
     white.quit();
