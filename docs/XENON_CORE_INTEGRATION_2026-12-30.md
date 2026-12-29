@@ -78,3 +78,63 @@ mixed-clock screen compared `Xenon Mode=Boost` against Normal with the same
 - Do not increase sample size blindly to chase a positive result. The next work
   should redesign the criticality/boost policy or validate a new pre-registered
   hypothesis instead.
+
+## Criticality policy v2 (commit `5592746`)
+
+The first core screen showed the old trigger was too eager: `stability <= 1`
+is true at the start of almost every search (depth 1), so Boost was effectively
+active on ordinary moves rather than only critical moments. v2 keeps the signed
+evaluation state but changes the decision:
+
+- No boost before root depth 3.
+- At depth >= 3, boost when either the signed evaluation swing since the
+  previous iteration is >= 70 cp, or the position is close (|score| <= 60 cp)
+  and the best move changed at the last iteration (stability <= 1).
+- Removed the unconditional `stability <= 1` trigger. Instability alone is no
+  longer enough.
+- Boost still multiplies the optimum-time threshold by 1.5 (Boost) or 2.0
+  (Maximum), bounded by `maxTime`.
+
+### Exploratory v2 Boost screen (2026-12-30, seed 409)
+
+- Same rebuilt `Tritium.exe` (sha256 `971e5be3...`), `Xenon Mode=Boost` vs
+  Normal, 128 fixed pairs, seed 409, 500 ms + 5 ms, max 120 plies,
+  clock_pilot openings.
+- Counts `[0,18,91,17,2]`, score 0.505859375, descriptive Elo +4.07,
+  paired-bootstrap 95% interval -13.58 to +21.74, SPRT LLR +0.097 ->
+  continue; no time-loss games.
+- Efficiency readout: 209.5 s elapsed across 256 games, mean 818.3 ms/game
+  (median 885 ms); terminations: 140 ply-limit, 66 repetition, 41 checkmate,
+  8 material, 1 stalemate. The runner records game elapsed time, not node
+  counts, and both arms play in each game, so this is a descriptive whole-match
+  cost, not a per-arm attribution.
+- Exploratory only: the interval spans zero and no gain is claimed. Normal
+  remains the default.
+
+## Pre-registered confirmation: Boost vs Normal (seed 421)
+
+This section was committed before any seed-421 games were played.
+
+- Frozen candidate: v2 policy at commit `5592746`; binary `Tritium.exe`
+  sha256 `971e5be3f5d64de36fd75273cd2dcdbeba4942b900f9af738119f8e1260fb08a`,
+  copied to a separate stable path for the run.
+- Arms: baseline = same binary with default `Xenon Mode=Normal`; candidate =
+  same binary with `Xenon Mode=Boost`. All other options identical.
+- Protocol: `tools/search_sprt.mjs`, `BENCHMARKS/clock_pilot/openings.json`,
+  500 ms + 5 ms, max 120 plies, seed 421, min-pairs 128, max-pairs 2000,
+  Threads 1, Hash 64, MultiPV 1, HumanLike false, Contempt 0, ModularEval
+  false, Move Overhead 10.
+- SPRT: elo0 = 0, elo1 = 5, alpha = beta = 0.05, pseudocount = 0.1. The tool
+  stops at LLR >= +2.944 (accept H1) or LLR <= -2.944 (accept H0) once at
+  least 128 pairs are complete, or at 2000 pairs.
+- Interpretation fixed in advance: accept-H1 is evidence for a playing-strength
+  gain of roughly 5 Elo for this exact configuration (a screening-test result,
+  not a release gate on its own); accept-H0 means the test did not establish a
+  gain, so Boost is not promoted; reaching 2000 pairs without a decision is
+  inconclusive and Normal stays the default. No extension beyond 2000 pairs
+  without a new pre-registration and fresh seed.
+- The test has limited power for effects between 0 and 5 Elo by 2000 pairs; an
+  inconclusive result is not evidence of no effect.
+- Secondary efficiency readout (descriptive): total and mean `elapsedMs`,
+  termination-reason mix and time-loss count. No per-arm node telemetry exists
+  in this runner.
