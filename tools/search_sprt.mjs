@@ -132,9 +132,26 @@ function writeAtomic(path, value) {
 }
 
 export function summarizeSearchSprt(pairs, sprtConfig) {
-  const pairScores = pairs.map(pair => candidatePoints(pair.games[0]) + candidatePoints(pair.games[1]));
+  const pairScores = pairs.map((pair, i) => {
+    const games = pair?.games;
+    if (!Array.isArray(games) || games.length !== 2 ||
+        typeof games[0]?.aIsWhite !== 'boolean' || games[1]?.aIsWhite !== !games[0].aIsWhite)
+      throw new Error('expected two colour-reversed games at pair ' + i);
+    return candidatePoints(games[0]) + candidatePoints(games[1]);
+  });
   const sprt = sprtPentanomial(pairScores, sprtConfig);
   return { ...sprt, bootstrap: pairs.length >= 2 ? bootstrap(pairScores) : null };
+}
+
+// The experiment pin covers the schedule inputs, not the recorded pairs.
+export function validateSchedule(pairs, openings, seed, maxPairs) {
+  if (!Array.isArray(pairs) || pairs.length > maxPairs)
+    throw new Error('invalid checkpoint pair count');
+  for (const [i, pair] of pairs.entries()) {
+    if (pair?.index !== i || pair.opening !== openingFor(openings, 2 * i, seed)
+        || pair.games?.[0]?.aIsWhite !== (i % 2 === 0))
+      throw new Error('checkpoint schedule mismatch at pair ' + i);
+  }
 }
 
 export async function runSearchSprt(args, log = console.log) {
@@ -179,7 +196,7 @@ export async function runSearchSprt(args, log = console.log) {
     state = readJson(a.out);
     if (state.schema !== SCHEMA || state.pin !== pin)
       throw new Error('existing --out does not match this experiment pin; choose a new file');
-    if (!Array.isArray(state.pairs)) throw new Error('invalid checkpoint pairs');
+    validateSchedule(state.pairs, openings, a.seed, a.maxPairs);
   } else {
     state = { schema: SCHEMA, pin, createdAt: new Date().toISOString(), config, pairs: [] };
   }
