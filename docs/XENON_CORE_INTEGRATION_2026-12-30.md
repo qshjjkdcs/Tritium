@@ -61,3 +61,20 @@ retained internally and in that UCI option.
 - Validate any non-Normal default change with a pre-registered matched-game test.
 - Remove/update residual historical Xenon docs and unused GUI identity strings
   only in a separate reviewed cleanup; no visual redesign is part of this patch.
+
+## Exploratory core Boost screen (2026-12-30)
+
+After integrating the core path and fixing signed evaluation swings, a
+mixed-clock screen compared `Xenon Mode=Boost` against Normal with the same
+`Tritium.exe` (branch head `46e0842`, rebuilt), 128 fixed pairs, seed 401,
+500 ms + 5 ms, max 120 plies, standard clock_pilot openings.
+
+- Counts `[1,15,105,7,0]`, score 0.48046875, descriptive Elo -13.58,
+  paired-bootstrap 95% interval -27.20 to 0.00, SPRT LLR -1.665 -> continue;
+  no time-loss games.
+- This was a small exploratory screen, not a pre-registered confirmation test.
+  It is directionally negative and consistent with the older negative burst
+  pilot. Do **not** promote Boost; Normal remains the default.
+- Do not increase sample size blindly to chase a positive result. The next work
+  should redesign the criticality/boost policy or validate a new pre-registered
+  hypothesis instead.
