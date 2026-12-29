@@ -181,6 +181,10 @@ corrected policy.
 
 ## Exploratory corrected-policy screen (seed 433)
 
+Note: this screen predates the centipawn-unit correction below. Its threshold
+comparisons used raw engine units (about 25/29 UCI cp), not the documented
+70/60 cp policy. It is exploratory evidence only about that earlier version.
+
 After the cross-search reset (commit `5c5812b`, rebuilt `Tritium.exe` sha256
 `d1f72b7f...`), 128 fixed pairs, seed 433, 500 ms + 5 ms, max 120 plies,
 clock_pilot openings, `Xenon Mode=Boost` vs Normal with the same binary:
@@ -244,3 +248,87 @@ described as complete tournament compliance.
 Tests: `tests/xenon_core_selftest.cpp` covers authorization under an active
 profile, and `tests/xenon_compliance.test.mjs` covers the UCI default-off
 behavior, the ordered refusal/clamp audit messages and re-enabling a mode.
+
+## Centipawn-unit correction (2026-12-30)
+
+The engine's internal root `Score` uses 240 units per pawn; UCI centipawns are
+`100 * score / 240`. The v2 trigger compared raw engine units against 70 and
+60, so the documented thresholds were actually about 29 and 25 UCI cp. The
+detector now converts magnitudes with `Xenon::toCpMagnitude()` before comparing:
+
+- an evaluation swing >= 70 UCI cp (168 raw units) triggers;
+- |score| <= 60 UCI cp and stability <= 1 triggers.
+
+Self-tests cover the 69/70 cp swing boundary and the 60/61 cp close boundary.
+All screens before this correction (seeds 401, 409, the stopped 421 partial,
+and 433) used the raw-unit comparison and must not be cited as tests of the
+documented 70/60 cp policy. Normal remains the default; its bench tree is
+unchanged (3,629,540 nodes).
+
+## Decision trace and boost audit
+
+`Xenon Trace` (check option, default `false`) emits one line per time-manager
+decision at root depth 4+ while a non-Normal mode is authorized and a clock
+time limit is active:
+
+`info string xenon decision depth=7 score_cp=42 stability=0 swing_cp=70 boost=1 reason=swing elapsed_ms=6 base_ms=10.25 threshold_ms=15.38 max_ms=390 mode=Boost`
+
+- `elapsed_ms` is the measured budget time; `base_ms` is the unboosted
+  threshold; `threshold_ms` is the threshold after the Xenon multiplier;
+  `max_ms` is the hard cap. When `boost=0`, the two thresholds are equal.
+- `score_cp` and `swing_cp` are UCI centipawns. `reason` is `swing`, `close` or
+  `none`.
+- Trace is off by default and does not change search decisions. When enabled it
+  adds stdout lines per completed depth, so use it for diagnostics, not timed
+  matches.
+
+`tools/xenon_boost_audit.mjs` plays self-play with the trace enabled and counts:
+
+- redundant boost: `elapsed_ms <= base_ms`, so the search would continue anyway;
+- effective boost: `base_ms < elapsed_ms <= threshold_ms`, so the boost prevents
+  a stop at that depth;
+- overrun boost: `elapsed_ms > threshold_ms`, so the search stops despite the
+  boost.
+
+It also records effective boosts followed by another completed depth. This is a
+diagnostic, not a strength test.
+
+### Audit: seed 433, 10 pairs (20 self-play games), 500+5 ms, max 120 plies
+
+- 1,952 searches (all reached depth 4), 12,400 decisions, 1,598 boosts:
+  1,426 from the close signal and 172 from the swing signal.
+- 1,115 redundant (69.8%), 204 effective (12.8%), 279 overrun (17.5%).
+- 656 searches (33.6%) had at least one boost; 186 (9.5%) had at least one
+  effective boost. All 204 effective boosts were followed by another completed
+  depth.
+- Effective boosts by depth: depth 5: 1; 6: 9; 7: 49; 8: 68; 9: 54; 10: 21;
+  11: 2. No boost occurred beyond depth 13. The 1,332 decisions at depths
+  above 24 were ordinary deep-search iterations, not boosts.
+- Reading: early close/unstable signals are usually redundant; the boost only
+  changes the stop decision when a signal is still present as the unboosted
+  threshold is crossed, which happened in about one in ten searches.
+
+## Exploratory unit-corrected screen (seed 439)
+
+128 fixed pairs with the rebuilt binary (sha256 `e44c35e9...`), seed 439,
+500 ms + 5 ms, max 120 plies, clock_pilot openings, `Xenon Mode=Boost` vs
+Normal:
+
+- Counts `[0,19,90,18,1]`, score 0.501953125, descriptive Elo +1.36,
+  paired-bootstrap 95% interval -14.94 to +19.02, SPRT LLR -0.074 -> continue;
+  no time-loss games. Total elapsed 214.5 s across 256 games.
+- Exploratory only; the interval spans zero and no gain is claimed. This is the
+  first strength screen of the centipawn-corrected policy.
+- The audit explains why a large effect is unlikely: only about 13% of boost
+  decisions change the stop decision, and about 9.5% of searches receive a
+  decision-changing boost. A future gain must be validated with a larger
+  pre-registered sample; the policy should be redesigned to act at the actual
+  stop decision rather than relying mostly on redundant early boosts.
+
+## Next policy direction
+
+- Use the trace/audit to design a stop-proximity-aware burst: carry a critical
+  signal into the stop decision, or budget at least one extra iteration on
+  critical positions, under a per-move or per-game extra-time cap.
+- Keep Normal as the default and require a pre-registered match with a positive
+  result before changing it.

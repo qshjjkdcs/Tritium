@@ -45,6 +45,10 @@ void xenonModeChanged(const Option& o) {
             << " not permitted; using Normal" << std::endl;
 }
 
+void xenonTraceChanged(const Option& o) {
+  Xenon::traceEnabled = std::string(o) == "true";
+}
+
 void clearHashClicked(const Option&)   {
    TT::clear();
 }
@@ -201,6 +205,7 @@ void init() {
   Options["MultiPV"]           = Option(1, 1, MAX_MOVES);
   Options["UCI_Opponent"]      = Option("", refreshContempt);
   Options["Xenon Mode"]         = Option("Normal Boost Maximum", "Normal", xenonModeChanged);
+  Options["Xenon Trace"]        = Option(false, xenonTraceChanged);
   Options["Xenon Compliance"]   = Option("Off Tournament", "Off", xenonComplianceChanged);
   Options["Xenon Max Threads"]  = Option(1, 1, 1024, xenonComplianceLimitsChanged);
   Options["Xenon Max Hash"]     = Option(64, 1, MaxHashMB, xenonComplianceLimitsChanged);

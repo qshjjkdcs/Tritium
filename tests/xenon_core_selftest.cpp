@@ -16,6 +16,8 @@ int main() {
   assert(boostAuthorized());
   assert(!setMode("invalid"));
   assert(mode() == Mode::Maximum);
+  assert(toCpMagnitude(240) == 100 && toCpMagnitude(-240) == 100);
+  assert(toCpMagnitude(168) == 70 && toCpMagnitude(167) == 69);
 
   Compliance restricted;
   assert(permitted(Mode::Normal, restricted));
@@ -63,10 +65,10 @@ int main() {
   newGame();
   assert(!burstDecision(-1, 5, 4));
   newGame();
-  assert(!burstDecision(100, 5, 1));
-  assert(!burstDecision(100, 5, 2));
-  assert(!burstDecision(100, 0, 4)); // instability alone is not enough
-  assert(!burstDecision(100, 2, 4)); // sustained stability is not instability
+  assert(!burstDecision(200, 5, 1));
+  assert(!burstDecision(200, 5, 2));
+  assert(!burstDecision(200, 0, 4)); // 83 cp: instability alone is not enough
+  assert(!burstDecision(200, 2, 4)); // sustained stability is not instability
   newGame();
   assert(!burstDecision(20, 5, 1));
   assert(!burstDecision(20, 5, 2));
@@ -84,6 +86,19 @@ int main() {
   assert(burstDecision(-100, 5, 5)); // genuine within-search swing
   newSearch();
   assert(burstDecision(20, 0, 4));   // close and recently unstable at depth 4
+
+  // Thresholds are UCI centipawns, not raw engine units (240 per pawn).
+  newSearch();
+  assert(!burstDecision(0, 5, 4));
+  assert(!burstDecision(167, 5, 5)); // 69 cp swing, stable: no boost
+  newSearch();
+  assert(!burstDecision(0, 5, 4));
+  assert(burstDecision(168, 5, 5));  // 70 cp swing: boost
+  newSearch();
+  assert(!burstDecision(147, 0, 4)); // 61 cp and unstable: not close enough
+  assert(!burstDecision(147, 0, 5)); // still stable, no swing
+  newSearch();
+  assert(burstDecision(144, 0, 4));  // 60 cp and unstable: close enough
 
   setMode("Normal");
   std::cout << "xenon core selftest: OK\n";

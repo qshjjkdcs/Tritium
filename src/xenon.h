@@ -12,6 +12,7 @@ namespace Xenon {
   enum class Mode { Normal = 0, Boost = 1, Maximum = 2 };
 
   inline Mode currentMode = Mode::Normal;
+  inline bool traceEnabled = false;
 
   inline const char* modeName(Mode m) {
     switch (m) {
@@ -38,6 +39,14 @@ namespace Xenon {
   }
 
   inline Mode mode() { return currentMode; }
+
+  // Root scores are engine units (240 per pawn). UCI centipawns are
+  // 100 * score / 240. Burst thresholds are defined in UCI centipawns, so
+  // convert the magnitude before comparing.
+  inline int toCpMagnitude(int score) {
+    const long long magnitude = score < 0 ? -static_cast<long long>(score) : score;
+    return int(magnitude * 100 / 240);
+  }
 
   // Organizer-imposed limits. Any capability the profile does not explicitly
   // allow is disabled (ambiguous rules default to off). These values are inert
@@ -88,7 +97,7 @@ namespace Xenon {
   inline void newGame() { newSearch(); }
   inline bool burstDecision(int score, int stability, int depth) {
     if (!boostAuthorized()) return false;
-    const int mag = score < 0 ? -score : score;
+    const int evalCp = toCpMagnitude(score);
     if (liveHaveEval) {
       const int delta = score - liveLastEval;
       liveSwing = delta < 0 ? -delta : delta;
@@ -97,8 +106,8 @@ namespace Xenon {
     liveHaveEval = true;
     ++liveMoves;
     if (depth < 4) return false;              // time manager only calls this from depth 4
-    if (liveSwing >= 70) return true;          // evaluation swung sharply
-    if (mag <= 60 && stability <= 1) return true; // close game, recently unstable
+    if (toCpMagnitude(liveSwing) >= 70) return true;       // >= 70 UCI cp swing
+    if (evalCp <= 60 && stability <= 1) return true;        // <= 60 UCI cp and unstable
     return false;
   }
 

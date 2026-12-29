@@ -23,6 +23,14 @@
 
 namespace Search {
 
+  std::string xenonTraceMs(double value) {
+    std::ostringstream out;
+    out.setf(std::ios::fixed);
+    out.precision(2);
+    out << value;
+    return out.str();
+  }
+
   DEFINE_PARAM_S(QsFpMargin, 156, 14);
 
   DEFINE_PARAM_S(LmrBase, 94, 10);
@@ -1561,14 +1569,39 @@ namespace Search {
 
         double scoreFactor = std::clamp(scoreLoss, lol0 / 100.0, lol1 / 100.0);
 
+        bool xenonTriggered = false;
+        if (Xenon::boostAuthorized())
+          xenonTriggered = Xenon::burstDecision(score, searchStability, rootDepth);
+
         double xenonBurst = 1.0;
-        if (Xenon::boostAuthorized() && Xenon::burstDecision(score, searchStability, rootDepth)) {
+        if (xenonTriggered) {
           // Live-game analysis says this is a critical moment after depth 3
           // (sharp evaluation swing, or a close unstable game): allow a bounded
           // extra slice of the optimum budget. maxTime still cuts the search above.
           xenonBurst = Xenon::mode() == Xenon::Mode::Boost ? 1.5 : 2.0;
         }
-        if (elapsed > stabilityFactor * nodesFactor * scoreFactor * optimumTime * xenonBurst)
+        const double baseThreshold = stabilityFactor * nodesFactor * scoreFactor * optimumTime;
+        const double threshold = baseThreshold * xenonBurst;
+
+        if (Xenon::traceEnabled && Xenon::boostAuthorized()) {
+          const bool swingTriggered =
+              xenonTriggered && Xenon::toCpMagnitude(Xenon::liveSwing) >= 70;
+          std::cout << "info string xenon decision"
+                    << " depth=" << rootDepth
+                    << " score_cp=" << UCI::normalizeToCp(score)
+                    << " stability=" << searchStability
+                    << " swing_cp=" << Xenon::toCpMagnitude(Xenon::liveSwing)
+                    << " boost=" << (xenonTriggered ? 1 : 0)
+                    << " reason=" << (xenonTriggered ? (swingTriggered ? "swing" : "close") : "none")
+                    << " elapsed_ms=" << elapsed
+                    << " base_ms=" << xenonTraceMs(baseThreshold)
+                    << " threshold_ms=" << xenonTraceMs(threshold)
+                    << " max_ms=" << maxTime
+                    << " mode=" << Xenon::modeName(Xenon::mode())
+                    << std::endl;
+        }
+
+        if (elapsed > threshold)
           goto bestMoveDecided;
       }
 
