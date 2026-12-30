@@ -5,6 +5,11 @@ the next separate slices. The comprehensive Deuterium directive of 2026-12-30
 supersedes earlier ownership assignments; the desktop companion belongs to
 Deuterium and Tritium remains independent.
 
+Follow-up: the authorised capture slice later landed under
+`plugins/deuterium/desktop` and is recorded in
+`docs/DEUTERIUM_CAPTURE_2026-12-30.md`. The table below describes the original
+presentation-only overlay slice, not the current capture capability.
+
 ## What this slice delivers
 
 Under `plugins/deuterium`:

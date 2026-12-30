@@ -1,24 +1,27 @@
-# Deuterium desktop-companion overlay — first slice
+# Deuterium desktop companion — overlay and authorised capture
 
-This is the first working slice of the Deuterium desktop companion: a native
-Windows overlay window that can display a replaceable PNG asset, or a neutral
-placeholder while the owner has not supplied final art.
+This is the Windows native companion under Deuterium. It currently provides a
+transparent, always-on-top placeholder/custom-asset overlay and explicit,
+local-only capture of a user-selected screen rectangle.
 
-**Current scope:** presentation only. The overlay does not capture the screen,
-recognise a chessboard, record moves, reconstruct a game, produce PGN or show
-analysis. Those are the next slices.
+**Current scope:** presentation and capture only. It does not recognise a
+chessboard or pieces, validate moves, reconstruct a game, produce PGN, verify
+completion, unlock Game Review or provide analysis/advice. The recording is raw
+local evidence for later recognition work. Capture records are labelled
+`analysis: "not-run"` and are never sent to an engine automatically.
 
 ## Build
 
-The source is `overlay.cpp`. Use a Windows MinGW-w64 `g++` with the GDI+ import
-library (the WinLibs toolchain used for this project qualifies):
+Sources: `overlay.cpp` (window, selector, controls) and `capture.cpp` (session
+storage, deduplication and manifests). Use a Windows MinGW-w64 `g++` with the
+GDI+ import library (the WinLibs toolchain used for this project qualifies):
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
 ```
 
-The script writes `deuterium-overlay.exe` beside the source by default. You can
-pass a compiler or output path explicitly:
+The script writes `deuterium-overlay.exe` beside the sources by default. Pass a
+compiler or output path explicitly when needed:
 
 ```powershell
 .\build.ps1 -Compiler 'C:\path\to\mingw64\bin\g++.exe' -Output .\deuterium-overlay.exe
@@ -26,56 +29,160 @@ pass a compiler or output path explicitly:
 
 ## Use
 
-Enable the companion in Deuterium's private settings. Settings are stored in
-`~/.deuterium/v1/companion.json`; the companion is off by default.
+Settings are stored in `~/.deuterium/v1/companion.json` and the companion is off
+by default.
 
 ```powershell
-node cli.mjs companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0]
-node cli.mjs companion status
+node cli.mjs companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0] [--capture-interval-ms 250..10000]
+node cli.mjs companion select-region
 node cli.mjs companion run
+node cli.mjs companion captures
+node cli.mjs companion delete-capture ID --confirm
+node cli.mjs companion clear-region
 node cli.mjs companion disable
 ```
 
-- `--asset` accepts a PNG/JPEG/BMP image that GDI+ can decode. Without it, a
-  neutral, clearly labelled placeholder is drawn at runtime.
-- `--monitor` is a 1-based display index, ordered by virtual-screen position.
-  If no `--x`/`--y` are given the overlay starts at the bottom-right of that
-  monitor's work area. Explicit coordinates take precedence and are clamped to
-  the virtual desktop.
-- `--opacity` and `--scale` change the whole overlay's alpha and size.
-- The overlay is always-on-top and has no taskbar button. Left-drag moves it;
-  right-click opens an **Exit overlay** menu. Transparent pixels pass mouse
-  input through to applications beneath them.
-- `companion` with no action is `companion status`. `companion run` requires the
-  saved enabled flag. The CLI does not start the overlay while disabled.
+1. Enable the companion with explicit settings. Enabling never starts
+   recording and never auto-starts at login.
+2. Run `companion select-region`. A dimmed selector covers the current virtual
+   desktop. Drag around the chessboard area; Esc or right-click cancels. The
+   selected physical-pixel rectangle is saved only after a successful drag.
+   If the overlay was already open, restart it so it receives the new rectangle.
+3. Run `companion run`. The companion is always-on-top and has no taskbar
+   button. It displays owner-supplied art through `--asset`, or a neutral
+   runtime placeholder while owner art is pending.
+4. **Left-click** the visible companion to start capture. A red **REC
+   mm:ss** badge is drawn on the overlay and its window title includes
+   `recording`. **Left-click again** to stop immediately. The right-click menu
+   also offers **Start capture** when idle, **Stop capture** while recording,
+   **Exit overlay**, and **Open captures folder** when not recording. Close/
+   Alt+F4 and session shutdown also finalize an active recording.
+5. Left-drag moves the overlay when not clicking. While recording, a move that
+   would intersect the capture rectangle is refused. Starting capture is also
+   refused if the overlay currently overlaps the rectangle. This keeps the
+   companion (and its REC badge) out of its own capture.
+6. Use `companion captures` to list local sessions and
+   `companion delete-capture ID --confirm` to remove one. Without `--confirm`
+   deletion is refused.
 
-Example:
+Capture sampling pauses while the right-click menu is open so the menu cannot
+appear in frames. Opening the captures folder is hidden while recording;
+stop first if you need it.
 
-```powershell
-node cli.mjs companion enable --opacity 0.9
-node cli.mjs companion run
-```
+Without a selected region, Start capture is disabled in the menu and a click
+explains how to select one. Capture settings apply when the overlay process
+starts; changing the asset, interval, rectangle or position requires restarting
+that process.
 
-`companion run` returns after the native process starts. The overlay is not
-auto-started at login and does not run a background service.
+`--asset` accepts a PNG/JPEG/BMP image that GDI+ can decode. `--monitor` is a
+1-based display index ordered by virtual-screen position. If `--x`/`--y` are
+omitted, placement uses that monitor's work area; explicit coordinates take
+precedence and are clamped to the virtual desktop. Transparent pixels pass
+mouse input through to applications beneath them.
+
+## Capture data and cost
+
+Capture storage is `~/.deuterium/v1/companion-captures/<session-id>/`:
+
+- `session.json` — `deuterium-capture-session-v1`, session status
+  (`recording`, `complete` or `failed`), timestamps, physical-pixel rectangle,
+  interval, changed-frame count, sample count, source and
+  `analysis: "not-run"`.
+- `frames.jsonl` — one line per sample, including samples whose pixels were
+  unchanged. Unchanged samples have `"file": null`; this preserves evidence that
+  capture was still active without writing duplicate PNGs.
+- `frame-NNNNNN.png` — one PNG for each sample whose 32-bit pixel data differed
+  from the immediately preceding sample.
+
+The default interval is 1,000 ms and can be configured from 250 to 10,000 ms.
+Regions must be 32×32 to 16,384×16,384 pixels and at most 32,000,000 pixels.
+Only samples at the configured interval are kept; this is not video. Keeping
+the rectangle on the board and leaving notifications/clocks out of it reduces
+capture noise and private content. Capture is a GDI desktop copy, so anything
+another window places over the rectangle is included.
+
+`session.json`, frame logs and PNGs are ordinary per-user files. They are not
+encrypted. Storage is bounded by your chosen rectangle, interval and recording
+duration; there is no artificial daily limit and no automatic retention policy.
+Delete sessions you no longer need. A recording that crashes or is killed
+leaves a `recording` manifest that `companion captures` shows as incomplete;
+its PNGs are still present. A failed finalization is shown in the overlay.
+
+No capture frame is analysed, uploaded or used to update the player profile.
+No engine file is read by this code and there is no network access. Review
+remains separate and locked until completion verification exists. Raw capture
+export is not implemented yet; the local files can be copied explicitly.
 
 ## Privacy and fair play
 
-- No screen capture or analysis occurs in this slice, so no positions, moves or
-  personal information are recorded by the overlay.
-- The overlay never contacts a network, reads engine files or merges with the
-  player profile.
-- Disabling the companion only stops future launches; an already-open overlay
-  is closed with its right-click menu.
+- Capture requires a running, explicitly enabled companion and a left-click or
+  menu action for every session. It never records automatically at launch.
+- Recording state is visible through the REC badge, the window title and the
+  right-click Stop control. Clicking the companion stops it immediately.
+- The companion refuses to overlap the selected region while recording, so it
+  cannot contaminate frames with an opaque asset or its recording indicator.
+- Data is local and per-user. No external service, language-model API, engine
+  analysis, training upload or global model contribution is involved.
+- Use the companion only where the platform or event permits screen capture
+  and companion software. If recording is prohibited, use a completed-game PGN
+  import instead once that path exists. This is a recording tool, not a way to
+  bypass anti-cheat or obtain active-game advice.
+- The owner retains final creative control. The runtime placeholder is not a
+  proposed pet design; no final appearance, colours, personality, animation or
+  identity is implemented.
 
 ## Validation
 
-`node --test test.mjs` from `plugins/deuterium` runs the companion settings,
-launch-argument and CLI tests. On Windows it also runs the native renderer
-self-test (`deuterium-overlay.exe --self-test OUT.png`) with both the built-in
-placeholder and a custom PNG asset, without opening a window or capturing the
-screen. A visible-window smoke run (`--smoke-ms 1200`) was also checked manually.
+From `plugins/deuterium`:
 
-The owner retains final creative control. The built-in placeholder is not a
-proposed pet design, and no final appearance, colours, personality, animation
-or identity is implemented here.
+```powershell
+node --test test.mjs
+```
+
+The suite covers settings schema v1→v2 migration, strict capture-region and
+session-manifest validation, launch arguments, a native synthetic capture
+self-test (deduplication, PNG signatures, frame log and manifest), session
+listing, confirmed deletion, and the existing Deuterium tests. On this branch:
+32 tests, 30 passed, 2 pre-existing environment skips.
+
+Manual/UI validation performed for this slice:
+
+- MinGW-w64 GCC 16.2.0 build: exit 0.
+- Native renderer self-test with placeholder and custom PNG: pass.
+- Region selector on a DPI-aware 2880×1800 display at 200% scaling using window
+  messages: a drag at physical (120,140)→(440,380) wrote
+  `{"x":120,"y":140,"width":320,"height":240}`; Escape closed with code 1 and
+  wrote no file.
+- Real companion window with a synthetic topmost test window at
+  (800,400,320,240): left-click toggled the title into/out of `recording`; eight
+  samples produced seven changed PNGs; the manifest validated through the Node
+  API; WM_CLOSE exited 0.
+- Isolated end-to-end CLI flow: enable → select-region → run → click start/stop
+  → captures → refused deletion without `--confirm` → confirmed deletion →
+  clear-region → disable; all exit codes and data checks passed.
+- Final rebuilt binary UI check: a second Deuterium overlay displayed an opaque
+  generated 320×240 target at (800,400). Left-click on the capture companion
+  entered/left `recording`, six samples produced one intentionally unchanged
+  PNG, the captured center pixel was exactly RGB 240,200,60 from that target,
+  and the session validated through the Node API.
+- No real user companion settings or capture directory were created by these
+  tests. No Tritium engine or Fusion source was changed and no engine benchmark
+  was rerun for this companion-only slice.
+
+Limits of that evidence: the UI checks ran on one DPI-scaled display, not a
+multi-monitor rig, and used synthetic content rather than a chess platform.
+Capture/selector coordinates are physical pixels and use the virtual desktop,
+but multi-monitor arrangements remain to be tested explicitly. The synthetic
+self-test validates storage mechanics, not chess recognition.
+
+## Next slices
+
+1. Recognise the board and pieces from captured frames, with confidence and
+   explicit uncertainty, while preserving the no-advice-during-play boundary.
+2. Validate legal moves and reconstruct a completed game, then generate and
+   verify PGN and reliable completion evidence.
+3. Connect only verified completed games to Deuterium's shared analysis
+   contract/cache and review, with historical provenance.
+4. Add capture import/export and richer in-app controls in the unified
+   Deuterium interface. Replace the placeholder with owner-supplied assets when
+   provided.

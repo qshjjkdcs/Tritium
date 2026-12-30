@@ -1,6 +1,6 @@
 # Deuterium architecture migration — 2026-12-29
 
-Status: Phase 1 started
+Status: analysis foundations plus desktop companion overlay and authorised local capture slices landed
 Baseline: `origin/develop` `a745573` (after PR #104)
 Worktree: `tritium-deuterium-architecture`
 
@@ -96,14 +96,23 @@ game analysis provenance.
      enable/status/run/disable commands. Capture, board recognition, game
      reconstruction and review gating are still ahead. See
      `docs/DEUTERIUM_OVERLAY_2026-12-30.md`.
+   - **2026-12-30 (later):** authorised capture landed — physical-pixel region
+     selector, left-click/menu start and stop, visible REC state, overlap guard,
+     deduplicated local PNG samples with a frame log and session manifest,
+     schema v2 settings with v1 migration, and CLI listing/confirmed deletion.
+     Recognition, reconstruction, PGN, completion verification and review
+     gating remain ahead. See `docs/DEUTERIUM_CAPTURE_2026-12-30.md`.
 
 ## Immediate next actions
 
-- Route the existing coach's repeated `engine.search` calls through
-  `createAnalysisRequest`/`createAnalysisRecord` and add a small local analysis
-  cache keyed by `analysisFingerprint`.
-- Extend game record provenance with engine version/analysis contract so
-  historical reanalysis can distinguish player improvement from engine-version
-  change.
-- Keep the engine and Fusion trees untouched; validate Tritium builds and
-  benchmark performance after each Deuterium change.
+- Build board-square/piece recognition from captured frames with confidence
+  and explicit uncertainty; keep recording separate from analysis and give no
+  active-game advice.
+- Validate legal moves and reconstruct completed games, then add provenance-
+  carrying PGN and reliable completion evidence before unlocking review.
+- Reuse the shared analysis contract/cache and extend game record provenance
+  once verification exists, so historical reanalysis can separate player
+  change from engine-version change.
+- Continue the unified local player model, Insights and training slices without
+  changing Tritium search or Tritium Fusion. Validate Tritium builds and
+  benchmark performance only when engine code changes.

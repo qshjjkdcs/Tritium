@@ -34,29 +34,46 @@ Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same
 Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
 No engine modifications or public npm publishing are required.
 
-## Desktop companion overlay (Windows, first slice)
+## Desktop companion overlay and local capture (Windows)
 
-An opt-in, always-on-top placeholder/custom-asset overlay is now available:
+An opt-in, always-on-top placeholder/custom-asset overlay can record an
+explicitly selected screen region for later chess-board recognition:
 
 ~~~powershell
-deuterium companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0]
+deuterium companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0] [--capture-interval-ms 250..10000]
+deuterium companion select-region
 deuterium companion status
 deuterium companion run
+deuterium companion captures
+deuterium companion delete-capture ID --confirm
+deuterium companion clear-region
 deuterium companion disable
 ~~~
 
 The companion is disabled by default. Its settings file is
-`~/.deuterium/v1/companion.json`. The overlay is always-on-top and has no
-taskbar button: left-drag moves it and right-click opens **Exit overlay**.
+`~/.deuterium/v1/companion.json` (schema v2; existing v1 settings are migrated
+when read). The overlay is always-on-top and has no taskbar button. Left-click
+starts capture and another left-click stops it; left-drag moves the overlay;
+right-click opens capture and **Exit overlay** controls.
 Without an asset it shows a neutral, clearly labelled placeholder; owner-
 supplied art can replace it with `--asset`.
 
-This slice does **not** capture the screen, recognise a chessboard, record
-games, generate PGN or show analysis. It has no network access and does not
-read engine files. A right-click menu is the current close control; there is
-no automatic start at login. See [desktop/README.md](desktop/README.md) for the
-native build and limitations. Final pet appearance and animation remain under
-the owner's control.
+`select-region` opens a dimmed drag selector over the physical virtual desktop;
+Escape or right-click cancels. Capture begins only on a later explicit click,
+shows a red **REC** badge and a `recording` window title, and writes local
+PNG samples plus a frame log and manifest under
+`~/.deuterium/v1/companion-captures/`. Unchanged samples are logged without
+duplicate PNGs. The overlay refuses to overlap the capture rectangle so its
+asset/indicator cannot appear in frames. `captures` lists sessions;
+`delete-capture` requires `--confirm`.
+
+This slice still does **not** recognise a chessboard or pieces, validate moves,
+reconstruct a game, generate PGN, verify completion, unlock review or show
+analysis/explanations. It has no network access and reads no engine files.
+There is no automatic start at login. See
+[desktop/README.md](desktop/README.md) for exact file formats, build steps,
+validation and limits. Final pet appearance and animation remain under the
+owner's control.
 
 ## Tactical practice and spaced review
 
@@ -124,6 +141,13 @@ separately. HTML creation refuses overwrites. A failed HTML write can follow a
 successful profile update. Replaying that game skips duplicate evidence.
 If a crash leaves a lock, verify no writer is active before removing that alias's
 .lock file. Invalid profiles fail closed.
+
+Companion captures are also private, unencrypted local files. Raw screen PNGs
+can reveal more than a chessboard; keep the selected rectangle tight and use
+`companion captures` / `companion delete-capture ID --confirm` to inspect and
+remove them. Recording never uploads frames, reads an engine or contributes to
+global training. Uninstalling the plugin leaves captures intact; delete them
+separately. See [desktop/README.md](desktop/README.md).
 
 ## Interface and limits
 

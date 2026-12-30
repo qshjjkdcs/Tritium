@@ -3,7 +3,7 @@ import { plan, progress, record, solves, state } from './curriculum.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -17,7 +17,10 @@ import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, parseEngineVersion,
   analysisFingerprint, createAnalysisRecord, validateAnalysisRecord } from './analysis.mjs';
 import { searchWithAnalysisCache, readCachedAnalysis, analysisCachePath } from './analysis-cache.mjs';
 import { defaultCompanionSettings, validateCompanionSettings, readCompanionSettings,
-  writeCompanionSettings, companionLaunchArgs, companionOverlayPath, launchCompanion } from './companion.mjs';
+  writeCompanionSettings, companionLaunchArgs, companionOverlayPath, launchCompanion,
+  COMPANION_SETTINGS_SCHEMA, LEGACY_COMPANION_SETTINGS_SCHEMA, CAPTURE_REGION_SCHEMA,
+  validateCaptureRegion, validateCaptureSession, listCaptureSessions, deleteCaptureSession,
+  readCaptureRegionFile } from './companion.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -359,6 +362,30 @@ test('profiles with core-only drill evidence stay valid after web drills were ad
   assert.doesNotThrow(() => validate({ schema: 1, games: [], drills: [{ id: web.id, day: 1, result: 'pass' }] }));
 });
 
+function writeCaptureFixture(root, id, overrides = {}) {
+  const startedAtUtc = overrides.startedAtUtc ?? '2026-12-30T12:00:00.000Z';
+  const manifest = {
+    schema: 'deuterium-capture-session-v1',
+    id,
+    status: 'complete',
+    startedAtUtc,
+    endedAtUtc: new Date(Date.parse(startedAtUtc) + 5000).toISOString(),
+    region: { x: 100, y: 120, width: 640, height: 480 },
+    intervalMs: 1000,
+    frameCount: 0,
+    sampleCount: 0,
+    framesFile: 'frames.jsonl',
+    source: 'local-screen-region',
+    analysis: 'not-run',
+    failure: null,
+    ...overrides,
+  };
+  const directory = join(root, id);
+  mkdirSync(directory, { recursive: true });
+  writeFileSync(join(directory, 'session.json'), JSON.stringify(manifest, null, 2) + '\n');
+  return { directory, manifest };
+}
+
 test('companion settings are opt-in, private and round-trip through an atomic file', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'deuterium-companion-'));
   try {
@@ -366,28 +393,127 @@ test('companion settings are opt-in, private and round-trip through an atomic fi
     const defaults = defaultCompanionSettings();
     assert.deepEqual(await readCompanionSettings(path), defaults);
     const settings = { ...defaults, enabled: true, asset: join(dir, 'pet.png'), monitor: 2,
-      x: -40, y: 120, opacity: 0.85, scale: 1.5 };
+      x: -40, y: 120, opacity: 0.85, scale: 1.5,
+      captureRect: { x: -1920, y: 120, width: 640, height: 480 }, captureIntervalMs: 750 };
     assert.equal(validateCompanionSettings(settings), settings);
     await writeCompanionSettings(settings, path);
     assert.deepEqual(await readCompanionSettings(path), settings);
-    assert.match(readFileSync(path, 'utf8'), /deuterium-companion-settings-v1/);
+    assert.match(readFileSync(path, 'utf8'), /deuterium-companion-settings-v2/);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
-test('companion validation rejects malformed settings and launch arguments', async () => {
+test('legacy companion settings migrate forward without enabling capture', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-companion-legacy-'));
+  try {
+    const path = join(dir, 'companion.json');
+    const legacy = { schema: LEGACY_COMPANION_SETTINGS_SCHEMA, enabled: true, asset: null,
+      monitor: 2, x: null, y: null, opacity: 0.8, scale: 1.25 };
+    writeFileSync(path, JSON.stringify(legacy));
+    const migrated = await readCompanionSettings(path);
+    assert.deepEqual(migrated, { ...legacy, schema: COMPANION_SETTINGS_SCHEMA,
+      captureRect: null, captureIntervalMs: 1000 });
+    assert.throws(() => validateCompanionSettings(legacy));
+    writeFileSync(path, JSON.stringify({ ...legacy, extra: true }));
+    await assert.rejects(() => readCompanionSettings(path), /Unsupported companion settings/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('companion validation rejects malformed settings, regions and launch arguments', async () => {
   const defaults = defaultCompanionSettings();
   for (const bad of [
     { ...defaults, schema: 'old' }, { ...defaults, enabled: 'yes' },
     { ...defaults, asset: '' }, { ...defaults, monitor: 0 }, { ...defaults, monitor: 1.5 },
     { ...defaults, x: 1.5 }, { ...defaults, opacity: 1.1 }, { ...defaults, scale: 0.05 },
+    { ...defaults, captureIntervalMs: 249 }, { ...defaults, captureIntervalMs: 10001 },
+    { ...defaults, captureIntervalMs: 1000.5 },
+    { ...defaults, captureRect: { x: 0, y: 0, width: 31, height: 100 } },
+    { ...defaults, captureRect: { x: 0, y: 0, width: 100, height: 31 } },
+    { ...defaults, captureRect: { x: 0, y: 0, width: 16385, height: 32 } },
+    { ...defaults, captureRect: { x: 0, y: 0, width: 100, height: 100, extra: 1 } },
+    { ...defaults, captureRect: { x: 0.5, y: 0, width: 100, height: 100 } },
     { ...defaults, extra: true }, (({ x, ...rest }) => rest)(defaults),
   ]) assert.throws(() => validateCompanionSettings(bad));
+  assert.throws(() => validateCaptureRegion({ x: 0, y: 0, width: 32, height: 32, color: 'red' }));
+  assert.throws(() => validateCaptureRegion({ x: 1000001, y: 0, width: 32, height: 32 }));
   const settings = { ...defaults, enabled: true, asset: 'pet.png', monitor: 2, x: -40, y: 120,
-    opacity: 0.85, scale: 1.5 };
-  assert.deepEqual(companionLaunchArgs(settings), ['--asset', 'pet.png', '--monitor', '2',
-    '--x', '-40', '--y', '120', '--opacity', '0.85', '--scale', '1.5']);
-  assert.deepEqual(companionLaunchArgs(defaults), ['--opacity', '1']);
+    opacity: 0.85, scale: 1.5, captureRect: { x: 10, y: 20, width: 640, height: 480 },
+    captureIntervalMs: 500 };
+  assert.deepEqual(companionLaunchArgs(settings, { captureRoot: 'C:\\captures' }),
+    ['--asset', 'pet.png', '--monitor', '2', '--x', '-40', '--y', '120',
+      '--opacity', '0.85', '--scale', '1.5', '--capture-root', 'C:\\captures',
+      '--capture-interval-ms', '500', '--capture-rect', '10,20,640,480']);
+  assert.deepEqual(companionLaunchArgs(defaults, { captureRoot: 'C:\\captures' }),
+    ['--opacity', '1', '--capture-root', 'C:\\captures', '--capture-interval-ms', '1000']);
   await assert.rejects(() => launchCompanion(defaults), /disabled/);
+});
+
+test('capture region files use a strict local contract without copying pixels',
+  async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'deuterium-region-'));
+    try {
+      const path = join(dir, 'region.json');
+      const region = { x: -20, y: 30, width: 64, height: 48 };
+      writeFileSync(path, JSON.stringify({ schema: CAPTURE_REGION_SCHEMA, ...region }));
+      assert.deepEqual(await readCaptureRegionFile(path), region);
+      writeFileSync(path, JSON.stringify({ schema: CAPTURE_REGION_SCHEMA, ...region, extra: 1 }));
+      await assert.rejects(() => readCaptureRegionFile(path), /Unsupported capture region/);
+      writeFileSync(path, JSON.stringify({ schema: CAPTURE_REGION_SCHEMA,
+        x: 0, y: 0, width: 16, height: 16 }));
+      await assert.rejects(() => readCaptureRegionFile(path), /at least/);
+      rmSync(path);
+      await assert.rejects(() => readCaptureRegionFile(path), /not created/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+test('capture session manifests reject incomplete or inconsistent evidence', () => {
+  const base = {
+    schema: 'deuterium-capture-session-v1',
+    id: 'capture-20261230T120000Z-a1b2c3d4',
+    status: 'complete',
+    startedAtUtc: '2026-12-30T12:00:00.000Z',
+    endedAtUtc: '2026-12-30T12:00:05.000Z',
+    region: { x: 100, y: 120, width: 640, height: 480 },
+    intervalMs: 1000,
+    frameCount: 1,
+    sampleCount: 2,
+    framesFile: 'frames.jsonl',
+    source: 'local-screen-region',
+    analysis: 'not-run',
+    failure: null,
+  };
+  assert.equal(validateCaptureSession(base), base);
+  assert.equal(validateCaptureSession({ ...base, status: 'recording', endedAtUtc: null }).status,
+    'recording');
+  for (const bad of [
+    { ...base, schema: 'old' }, { ...base, id: '../escape' },
+    { ...base, status: 'unknown' }, { ...base, startedAtUtc: 'yesterday' },
+    { ...base, endedAtUtc: '2026-12-30T11:59:59.999Z' },
+    { ...base, intervalMs: 100 }, { ...base, frameCount: 3 },
+    { ...base, framesFile: '../frames.jsonl' }, { ...base, source: 'network' },
+    { ...base, analysis: 'done' }, { ...base, failure: 'unexpected' },
+    { ...base, status: 'failed' },
+    { ...base, status: 'failed', failure: ' ' },
+    { ...base, status: 'recording' },
+    { ...base, extra: true },
+  ]) assert.throws(() => validateCaptureSession(bad));
+});
+
+test('capture sessions are listed newest-first and deleted only by exact confirmed id', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-captures-'));
+  try {
+    const newer = 'capture-20261230T130000Z-a1b2c3d4';
+    const older = 'capture-20261230T120000Z-d4c3b2a1';
+    writeCaptureFixture(root, older, { startedAtUtc: '2026-12-30T12:00:00.000Z' });
+    writeCaptureFixture(root, newer, { startedAtUtc: '2026-12-30T13:00:00.000Z' });
+    mkdirSync(join(root, 'not-a-capture'));
+    const sessions = await listCaptureSessions({ root });
+    assert.deepEqual(sessions.map(s => s.id), [newer, older]);
+    await assert.rejects(() => deleteCaptureSession('../' + newer, { root }), /Invalid capture session id/);
+    assert.deepEqual(await deleteCaptureSession(newer, { root }), { id: newer, deleted: true });
+    assert.equal(existsSync(join(root, newer)), false);
+    assert.equal(existsSync(join(root, older)), true);
+    assert.deepEqual((await listCaptureSessions({ root })).map(s => s.id), [older]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('companion CLI defaults off, saves enable options and refuses disabled run', () => {
@@ -401,12 +527,15 @@ test('companion CLI defaults off, saves enable options and refuses disabled run'
     assert.equal(status.status, 0, status.stderr);
     const initial = JSON.parse(status.stdout);
     assert.equal(initial.enabled, false);
-    assert.equal(initial.schema, 'deuterium-companion-settings-v1');
+    assert.equal(initial.schema, COMPANION_SETTINGS_SCHEMA);
+    assert.equal(initial.captureRect, null);
+    assert.equal(initial.captureIntervalMs, 1000);
+    assert.ok(initial.captureRoot.endsWith(join('.deuterium', 'v1', 'companion-captures')));
     const refused = run('run');
     assert.notEqual(refused.status, 0);
     assert.match(refused.stderr, /disabled/);
     const enabled = run('enable', '--x', '12', '--y', '34', '--monitor', '1',
-      '--opacity', '0.85', '--scale', '1.5');
+      '--opacity', '0.85', '--scale', '1.5', '--capture-interval-ms', '500');
     assert.equal(enabled.status, 0, enabled.stderr);
     const saved = JSON.parse(enabled.stdout);
     assert.equal(saved.enabled, true);
@@ -415,9 +544,34 @@ test('companion CLI defaults off, saves enable options and refuses disabled run'
     assert.equal(saved.monitor, 1);
     assert.equal(saved.opacity, 0.85);
     assert.equal(saved.scale, 1.5);
+    assert.equal(saved.captureIntervalMs, 500);
     const disabled = run('disable');
     assert.equal(disabled.status, 0, disabled.stderr);
     assert.equal(JSON.parse(disabled.stdout).enabled, false);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('companion CLI lists captures and requires --confirm before deletion', () => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-companion-cli-captures-'));
+  try {
+    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+    const env = { ...process.env, USERPROFILE: home, HOME: home };
+    const run = (...args) => spawnSync(process.execPath, [cli, 'companion', ...args],
+      { encoding: 'utf8', timeout: 30000, env });
+    const root = join(home, '.deuterium', 'v1', 'companion-captures');
+    const id = 'capture-20261230T140000Z-a1b2c3d4';
+    writeCaptureFixture(root, id);
+    const listed = run('captures');
+    assert.equal(listed.status, 0, listed.stderr);
+    assert.deepEqual(JSON.parse(listed.stdout).map(s => s.id), [id]);
+    const refused = run('delete-capture', id);
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /requires --confirm/);
+    assert.equal(existsSync(join(root, id)), true);
+    const deleted = run('delete-capture', id, '--confirm');
+    assert.equal(deleted.status, 0, deleted.stderr);
+    assert.deepEqual(JSON.parse(deleted.stdout), { id, deleted: true });
+    assert.equal(existsSync(join(root, id)), false);
   } finally { rmSync(home, { recursive: true, force: true }); }
 });
 
@@ -442,5 +596,35 @@ test('companion overlay renders placeholder and custom assets without opening a 
         { encoding: 'utf8', timeout: 30000 });
       assert.notEqual(result.status, 0);
       assert.equal(existsSync(missing), false);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+
+test('native capture self-test produces valid deduplicated local session evidence',
+  { skip: process.platform !== 'win32' || !existsSync(companionOverlayPath()) }, async () => {
+    const dir = mkdtempSync(join(tmpdir(), 'deuterium-capture-native-'));
+    try {
+      const root = join(dir, 'captures');
+      const result = spawnSync(companionOverlayPath(), ['--capture-self-test', root],
+        { encoding: 'utf8', timeout: 30000 });
+      assert.equal(result.status, 0, result.stderr);
+      const sessions = await listCaptureSessions({ root });
+      assert.equal(sessions.length, 1);
+      const session = sessions[0];
+      assert.equal(validateCaptureSession(session), session);
+      assert.equal(session.status, 'complete');
+      assert.equal(session.source, 'synthetic-self-test');
+      assert.equal(session.analysis, 'not-run');
+      assert.equal(session.frameCount, 2);
+      assert.equal(session.sampleCount, 4);
+      assert.deepEqual(session.region, { x: 0, y: 0, width: 96, height: 64 });
+      const sessionDir = join(root, session.id);
+      const lines = readFileSync(join(sessionDir, 'frames.jsonl'), 'utf8').trim().split(/\r?\n/).map(JSON.parse);
+      assert.equal(lines.length, 4);
+      assert.deepEqual(lines.map(line => line.sample), [1, 2, 3, 4]);
+      assert.deepEqual(lines.map(line => line.file), ['frame-000001.png', null, 'frame-000002.png', null]);
+      const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      for (const name of ['frame-000001.png', 'frame-000002.png'])
+        assert.ok(readFileSync(join(sessionDir, name)).subarray(0, 8).equals(pngMagic));
+      assert.equal(existsSync(join(sessionDir, 'frame-000003.png')), false);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });

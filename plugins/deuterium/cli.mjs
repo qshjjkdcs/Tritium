@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 import { plan, progress, record, today } from './curriculum.mjs';
-import { readFile, stat, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, stat, unlink, writeFile } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { practice } from './practice.mjs';
 import { connect } from './engine.mjs';
@@ -10,7 +11,9 @@ import { analyze, replay } from './coach.mjs';
 import { defaultAnalysisCacheRoot } from './analysis-cache.mjs';
 import { estimate, topics, profilePath, readProfile, update } from './model.mjs';
 import { companionSettingsPath, companionOverlayPath, readCompanionSettings,
-  writeCompanionSettings, validateCompanionSettings, launchCompanion } from './companion.mjs';
+  writeCompanionSettings, validateCompanionSettings, launchCompanion,
+  companionCaptureRoot, listCaptureSessions, deleteCaptureSession, readCaptureRegionFile,
+  runCompanionRegionSelector } from './companion.mjs';
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,
@@ -18,7 +21,7 @@ const { values: args, positionals } = parseArgs({
     profile: { type: 'string' }, consent: { type: 'boolean' }, full: { type: 'boolean' },
     confirm: { type: 'boolean' }, help: { type: 'boolean' },
     asset: { type: 'string' }, monitor: { type: 'string' }, x: { type: 'string' }, y: { type: 'string' },
-    opacity: { type: 'string' }, scale: { type: 'string' } }
+    opacity: { type: 'string' }, scale: { type: 'string' }, 'capture-interval-ms': { type: 'string' } }
 });
 const [command, file] = positionals;
 const usage = [
@@ -30,10 +33,14 @@ const usage = [
   'deuterium inspect --profile ALIAS',
   'deuterium export --profile ALIAS',
   'deuterium delete --profile ALIAS --confirm',
-  'deuterium companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0]',
+  'deuterium companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0] [--capture-interval-ms 250..10000]',
   'deuterium companion disable',
   'deuterium companion status',
-  'deuterium companion run'
+  'deuterium companion run',
+  'deuterium companion select-region',
+  'deuterium companion clear-region',
+  'deuterium companion captures',
+  'deuterium companion delete-capture ID --confirm'
 ].join('\n');
 
 function integerOption(value, name, minimum = null) {
@@ -51,9 +58,18 @@ function numberOption(value, name, minimum, maximum) {
   return parsed;
 }
 
-async function companionCommand(action, args) {
+async function companionCommand(tokens, args) {
+  const [action = 'status', value, ...extra] = tokens;
   const settingsPath = companionSettingsPath();
-  if (!['enable','disable','status','run'].includes(action)) throw new Error(usage);
+  if (!['enable','disable','status','run','select-region','clear-region','captures',
+        'delete-capture'].includes(action) || extra.length > 0) throw new Error(usage);
+  if (action !== 'delete-capture' && value !== undefined) throw new Error(usage);
+  if (action === 'captures') return console.log(JSON.stringify(await listCaptureSessions(), null, 2));
+  if (action === 'delete-capture') {
+    if (value === undefined) throw new Error('Specify a capture session id');
+    if (!args.confirm) throw new Error('Capture deletion requires --confirm');
+    return console.log(JSON.stringify(await deleteCaptureSession(value), null, 2));
+  }
   const settings = await readCompanionSettings(settingsPath);
   if (action === 'enable') {
     settings.enabled = true;
@@ -68,6 +84,8 @@ async function companionCommand(action, args) {
     if (args.y !== undefined) settings.y = integerOption(args.y, '--y');
     if (args.opacity !== undefined) settings.opacity = numberOption(args.opacity, '--opacity', 0.2, 1);
     if (args.scale !== undefined) settings.scale = numberOption(args.scale, '--scale', 0.1, 4);
+    if (args['capture-interval-ms'] !== undefined)
+      settings.captureIntervalMs = integerOption(args['capture-interval-ms'], '--capture-interval-ms');
     validateCompanionSettings(settings);
     await writeCompanionSettings(settings, settingsPath);
     return console.log(JSON.stringify({ ...settings, settingsPath }, null, 2));
@@ -80,16 +98,37 @@ async function companionCommand(action, args) {
   if (action === 'status') {
     const overlayPath = companionOverlayPath();
     return console.log(JSON.stringify({
-      ...settings, settingsPath, overlayPath, overlayBuilt: existsSync(overlayPath)
+      ...settings, settingsPath, overlayPath, overlayBuilt: existsSync(overlayPath),
+      captureRoot: companionCaptureRoot()
     }, null, 2));
   }
+  if (action === 'select-region') {
+    const directory = dirname(settingsPath);
+    await mkdir(directory, { recursive: true, mode: 0o700 });
+    const temporary = join(directory, 'region-' + randomUUID() + '.json');
+    try {
+      await runCompanionRegionSelector(temporary);
+      settings.captureRect = await readCaptureRegionFile(temporary);
+      validateCompanionSettings(settings);
+      await writeCompanionSettings(settings, settingsPath);
+      return console.log(JSON.stringify({ ...settings, settingsPath }, null, 2));
+    } finally {
+      await unlink(temporary).catch(() => {});
+    }
+  }
+  if (action === 'clear-region') {
+    settings.captureRect = null;
+    await writeCompanionSettings(settings, settingsPath);
+    return console.log(JSON.stringify({ ...settings, settingsPath }, null, 2));
+  }
   const launched = await launchCompanion(settings);
-  return console.log(JSON.stringify({ started: true, pid: launched.pid, overlayPath: launched.overlayPath }));
+  return console.log(JSON.stringify({ started: true, pid: launched.pid, overlayPath: launched.overlayPath,
+    captureRoot: companionCaptureRoot() }));
 }
 
 async function main() {
   if (args.help || !command) return console.log(usage);
-  if (command === 'companion') return companionCommand(file ?? 'status', args);
+  if (command === 'companion') return companionCommand(positionals.slice(1), args);
   const path = args.profile === undefined ? null : profilePath(args.profile);
   if (['review','drill','record'].includes(command) && (!!path !== !!args.consent))
     throw new Error('Personalization requires both --profile and --consent');
