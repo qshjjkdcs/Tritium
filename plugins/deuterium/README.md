@@ -34,6 +34,97 @@ Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same
 Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
 No engine modifications or public npm publishing are required.
 
+## Desktop companion overlay, capture, recognition, reconstruction and review (Windows)
+
+An opt-in, always-on-top placeholder/custom-asset overlay can record an
+explicitly selected screen region for later chess-board recognition:
+
+~~~powershell
+deuterium companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0] [--capture-interval-ms 250..10000]
+deuterium companion select-region
+deuterium companion status
+deuterium companion run
+deuterium companion captures
+deuterium companion recognize SESSION_ID [--orientation auto|w|b]
+deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]
+deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]
+deuterium companion delete-capture ID --confirm
+deuterium companion clear-region
+deuterium companion disable
+~~~
+
+The companion is disabled by default. Its settings file is
+`~/.deuterium/v1/companion.json` (schema v2; existing v1 settings are migrated
+when read). The overlay is always-on-top and has no taskbar button. Left-click
+starts capture and another left-click stops it; left-drag moves the overlay;
+right-click opens capture and **Exit overlay** controls.
+Without an asset it shows a neutral, clearly labelled placeholder; owner-
+supplied art can replace it with `--asset`.
+
+`select-region` opens a dimmed drag selector over the physical virtual desktop;
+Escape or right-click cancels. Capture begins only on a later explicit click,
+shows a red **REC** badge and a `recording` window title, and writes local
+PNG samples plus a frame log and manifest under
+`~/.deuterium/v1/companion-captures/`. Unchanged samples are logged without
+duplicate PNGs. The overlay refuses to overlap the capture rectangle so its
+asset/indicator cannot appear in frames. `captures` lists sessions;
+`delete-capture` requires `--confirm`.
+
+`recognize` runs only on a **completed** capture session (it refuses a
+`recording` manifest). It detects an axis-aligned 8×8 digital board, learns the
+board palette and piece appearance from a first frame that must show the
+standard starting position, and writes piece-placement results to the session's
+`derived/` directory. It reports placements only: side-to-move, castling and
+en-passant rights are not inferred. Automatic orientation uses a
+lighter/darker-piece heuristic; pass `--orientation w` (White at bottom) or
+`--orientation b` when that is ambiguous. This is not legal-move validation,
+game reconstruction, PGN, completion verification or Game Review, and does not
+trigger engine analysis. The first recognizer is validated on synthetic boards,
+not on real platform captures; see the
+[recognition slice record](../../docs/DEUTERIUM_RECOGNITION_2026-12-30.md).
+
+`reconstruct` consumes that cached recognition result for the same completed
+session (without re-running recognition). It requires every saved frame to be
+recognized and every distinct consecutive placement to be reachable by exactly
+one legal move. It writes versioned JSON and PGN under the session's `derived/`
+directory. Completion is verified only by an automatic terminal board:
+checkmate, stalemate or an insufficient-material dead position. Verified PGNs
+carry the real result and are accepted by the existing `review` replay parser;
+unverified/unfinished reconstructions use a `*` result, set
+`reviewEligible: false`, and remain review-locked. `--pgn NEW.pgn` copies the
+PGN and refuses overwrite. Resignation, timeout/flag, agreed draws and claimable
+draws are not inferred. Reconstruction does not call Tritium or open Game
+Review; see the
+[reconstruction slice record](../../docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md).
+
+`review` refuses any game whose reconstruction does not independently prove an
+automatic terminal. The CLI checks that gate before connecting the engine. It
+then reuses the existing Tritium coach and shared analysis cache, writes
+versioned review JSON and HTML under `derived/`, and records engine
+name/version, MultiPV limit, binary SHA-256 when available, requested depth and
+side, analysis-contract versions, capture/recognizer/reconstructor identities,
+completion evidence, PGN and its SHA-256. Re-running the same configuration
+reuses cache and the same review identity; a different engine identity, depth,
+side or full setting produces a separate review file rather than overwriting
+the earlier analysis. `--html NEW.html` copies the page without overwrite.
+With both `--profile` and `--consent`, the existing player-evidence record may
+be updated. The self-contained page now provides complete-game playback for the
+reconstructed sequence: First/Previous/Play/Next/Last controls, arrow-key
+stepping, a clickable move list with analysis tags, critical-position
+navigation, an expandable board and the existing lesson practice. It still has
+no evaluation graph, accuracy estimate, opening identifier, complete variation
+explorer or wider unified interface. See the
+[review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
+
+Capture, recognition and reconstruction do not run an engine and use no network.
+`companion review` is the explicit, completion-gated exception: it launches
+local trusted Tritium only after the terminal gate. These slices still do not
+provide move-explanation modes, insights, training or a unified interface.
+There is no automatic start at login. See
+[desktop/README.md](desktop/README.md) for exact file formats, build steps,
+validation and limits. Final pet appearance and animation remain under the
+owner's control.
+
 ## Tactical practice and spaced review
 
 No engine or PGN is required to open the practice bank. Generate a standalone
@@ -101,12 +192,41 @@ successful profile update. Replaying that game skips duplicate evidence.
 If a crash leaves a lock, verify no writer is active before removing that alias's
 .lock file. Invalid profiles fail closed.
 
+Companion captures are also private, unencrypted local files. Raw screen PNGs
+can reveal more than a chessboard; keep the selected rectangle tight and use
+`companion captures` / `companion delete-capture ID --confirm` to inspect and
+remove them. Recording never uploads frames, reads an engine or contributes to
+global training. Uninstalling the plugin leaves captures intact; delete them
+separately. See [desktop/README.md](desktop/README.md).
+
+Recognition and reconstruction add derived files under each session's
+`derived/` directory: piece placements, inferred legal moves, PGN and completion
+evidence. They are local, unencrypted personal data and are removed with the
+capture session. A PGN copied elsewhere with `companion reconstruct --pgn` is a
+separate file that must be managed or deleted by the user. None of these files
+is uploaded to Tritium training, Fusion or an external service by this code.
+
+Capture review reports and HTML also stay under the session's `derived/`
+directory and contain engine lines, PGN, move positions and provenance. They are
+private local files and are removed with the capture session. Sharing or
+copying the HTML/JSON exposes game moves and engine assessments. Profile
+evidence is written only when both `--profile` and `--consent` are supplied;
+engine analysis caches are local and contain UCI outputs, not raw screenshots.
+
 ## Interface and limits
 
 Review prints JSON schema 1 with engine, starting depth, side, coverage counts,
-ranked lessons and optional reinforcement. --full includes all assessed records
-and unshortened lines. Depth defaults to 6 and accepts 4 through 10. All legal
-root moves are searched together after ucinewgame with actual move history.
+ranked lessons and optional reinforcement. Reports also include `engineIdentity`
+(name, version, MultiPV limit and executable SHA-256 when available); capture
+reviews add a `reviewId`, capture/recognition/reconstruction provenance,
+completion evidence and the reviewed PGN hash. For ordinary PGN reviews,
+`--full` includes all assessed records. Capture reviews always include them
+(`analysis.decisionRecords: true`) so their pages can mark every assessed move;
+`--full` still expands the lesson summary and unshortened lines there. The HTML
+strips the top-level records from embedded browser data and embeds the derived
+`captureGame` positions and marks instead. Depth defaults to 6 and accepts 4
+through 10. All legal root moves are searched together after ucinewgame with
+actual move history.
 Scores are mover-relative UCI cp. Both adjacent depths must prefer the same
 move by at least 100 cp for a score-based lesson. Loss differences above 150 cp
 trigger one deeper check up to depth 10. Unsupported or unstable comparisons

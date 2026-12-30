@@ -2,6 +2,8 @@ import { Chess } from 'chess.js';
 import { createHash } from 'node:crypto';
 import { compare } from './engine.mjs';
 import { topics, estimate } from './model.mjs';
+import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, createAnalysisRequest, engineIdentity } from './analysis.mjs';
+import { searchWithAnalysisCache } from './analysis-cache.mjs';
 
 export function replay(pgn) {
   if (!/(?:^|\s)(?:1-0|0-1|1\/2-1\/2)\s*$/.test(pgn) || pgn.length > 500000)
@@ -117,7 +119,8 @@ export function summarize(records, history, full) {
   return { evidence, counts, lessons };
 }
 
-export async function analyze(engine, moves, side, depth, profile, full = false) {
+export async function analyze(engine, moves, side, depth, profile, full = false,
+  { cacheRoot = null, includeRecords = false } = {}) {
   if (!['w','b'].includes(side) || !Number.isInteger(depth) || depth < 4 || depth > 10)
     throw new Error('Expected side w/b and depth 4 to 10');
   const lan = moves.map(m => m.lan);
@@ -135,7 +138,10 @@ export async function analyze(engine, moves, side, depth, profile, full = false)
     }
     const position = i ? 'startpos moves ' + lan.slice(0, i).join(' ') : 'startpos';
     const inspect = async d => {
-      const lines = await engine.search(position, options.length, d);
+      const request = createAnalysisRequest({ position, depth: d, multipv: options.length });
+      const lines = cacheRoot
+        ? (await searchWithAnalysisCache(engine, request, { root: cacheRoot })).uciLines
+        : await engine.search(request.position, request.multipv, request.depth);
       const get = n => compare(lines, m.before, m.lan, n, n === d);
       return { ...decision(m, i, before, new Chess(m.after), options, get(d - 1), get(d)), depth: d };
     };
@@ -150,12 +156,16 @@ export async function analyze(engine, moves, side, depth, profile, full = false)
     records.push(finding);
   }
   const { evidence, counts, lessons } = summarize(records, history, full);
-  const report = { schema: 1, engine: engine.name, depth, side, plies: moves.length,
+  const identity = typeof engine.name === 'string' && engine.name.trim()
+    ? engineIdentity(engine) : { version: null };
+  const report = { schema: 1, engine: engine.name, engineVersion: identity.version, engineIdentity: identity,
+    analysisRequest: ANALYSIS_REQUEST_SCHEMA, analysisResult: ANALYSIS_RESULT_SCHEMA,
+    depth, side, plies: moves.length,
     decisions: records.length, counts, lessons };
   const success = records.find(r => r.kind === 'success' && r.topic === 'finish')
     ?? records.find(r => r.kind === 'success' && r.cpLoss === 0 && r.earlierCpLoss === 0);
   if (success) report.reinforce = { ply: success.ply, played: success.played,
     reason: success.reason ?? 'Your move tied the top score at both depths.' };
-  if (full) report.records = records;
+  if (full || includeRecords) report.records = records;
   return { report, game: { id, evidence } };
 }
