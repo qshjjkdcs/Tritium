@@ -422,3 +422,27 @@ The current adaptive threshold heuristic is therefore rejected for promotion.
 Any future Xenon controller needs a new mechanism and a new pre-registered
 test on fresh data. The earlier Boost screens remain exploratory and
 unresolved; none of this establishes a gain.
+
+### Post-hoc clock-use diagnostic (not pre-registered)
+
+`tools/xenon_campaign_time_audit.mjs` reconstructs each engine's charged clock
+from the archived `remainingMs`, timed move counts, the 500 ms base and +5 ms
+increment. There were no time-loss games. Report:
+`BENCHMARKS/xenon_campaign_20261230_maximum/time_usage_posthoc.json`.
+
+- Normal used 6,570,799 ms and Maximum used 6,755,674 ms in total: +184,875 ms,
+  or +11.55 ms per game (+2.8%); the mean pair difference was +23.11 ms
+  (descriptive 95% interval 22.28 to 23.94 ms). Maximum used more time in
+  5,841 of 8,000 pairs; timed move counts were almost identical (850,665 vs
+  850,544).
+- Extra relative time was associated with worse results. Quartiles of pair time
+  difference (Maximum minus Normal) gave mean pair points of 1.1455, 1.01875,
+  0.93275 and 0.8175 from least to most extra time (1 point is even). Maximum
+  used a mean 368.17 ms in games it won (Normal 385.30 ms), 432.85 ms in draws
+  (Normal 420.92 ms) and 391.92 ms in games it lost (Normal 359.67 ms).
+- This is descriptive and cannot alone prove that extra time caused the losses
+  (hard positions can trigger both time spending and bad results). It is
+  consistent with the randomized negative result and argues against simply
+  increasing the boost multiplier again. A future mechanism should be
+  budget-aware (for example time-neutral reallocation or an explicit reserve)
+  and be validated on new fresh data.

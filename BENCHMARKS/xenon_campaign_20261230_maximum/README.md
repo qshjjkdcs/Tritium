@@ -39,11 +39,45 @@ condition did not hold. Normal remains the default and Maximum must not be
 promoted on the current evidence. This says nothing by itself about other time
 controls, thread/hash settings, or future redesigned controllers.
 
+## Post-hoc clock-use diagnostic (not pre-registered)
+
+`tools/xenon_campaign_time_audit.mjs` reconstructs charged clock time for each
+engine from `remainingMs`, the number of timed moves, the 500 ms base and the
++5 ms increment. Opening moves are untimed and there were no time-loss games.
+The report is in `time_usage_posthoc.json`.
+
+- Normal used 6,570,799 ms and Maximum used 6,755,674 ms in total:
+  **+184,875 ms**, or **+11.55 ms per game** (+2.8%). Per pair the mean
+  (Maximum minus Normal) difference was **+23.11 ms** (descriptive 95% interval
+  22.28 to 23.94 ms); Maximum used more time in 5,841 of 8,000 pairs.
+- Extra relative time was associated with worse results, not better ones.
+  Quartiles of pair time difference (Maximum minus Normal) gave:
+
+  | Quartile | Mean pair time difference | Mean Maximum points per pair |
+  |---|---:|---:|
+  | 1 | -25.75 ms | 1.1455 |
+  | 2 | +11.98 ms | 1.01875 |
+  | 3 | +36.25 ms | 0.93275 |
+  | 4 | +69.96 ms | 0.8175 |
+
+  Pair points range 0-2, with 1 even. The gradient is monotonic: the more
+  relative time Maximum used, the worse its pair score.
+- By game result, Maximum used a mean 368.17 ms in games it won (Normal 385.30),
+  432.85 ms in draws (Normal 420.92), and 391.92 ms in games it lost (Normal
+  359.67). These are per-game means and are descriptive.
+
+This post-hoc association cannot by itself establish causality: difficult
+positions can both trigger the boost and lead to losses. It is consistent with
+the randomized negative result, however, and argues against simply increasing
+the boost multiplier. It was not a pre-registered endpoint and supports no
+independent significance claim.
+
 ## Files
 
 - `summary.json`: the pre-registered analysis report. SHA-256
   `118566c8ee9db41e8bc41839167d3f89151b1b4df96fa168123242451cc09b73`.
   It records the file SHA-256 of every shard.
+- `time_usage_posthoc.json`: the post-hoc clock-use report.
 - `maximum-shard-701.json` ... `maximum-shard-751.json`: raw
   `tritium-search-sprt-v1` records, each 1,000 pairs with movement and clock
   data and the original pin/config.

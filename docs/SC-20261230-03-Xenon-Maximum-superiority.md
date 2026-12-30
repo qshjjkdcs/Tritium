@@ -154,6 +154,14 @@ or stopping rule.
   performance readout is only total game elapsed time and time losses. The
   result does not establish behaviour at other time controls or for future
   redesigned controllers.
+- **Post-hoc clock-use diagnostic (not pre-registered):** reconstructing charged
+  time from `remainingMs` shows Maximum used 6,755,674 ms vs Normal 6,570,799 ms
+  (+11.55 ms per game; +23.11 ms per pair). More relative time was associated
+  with worse pair results (lowest time-difference quartile score 1.1455,
+  highest 0.8175) and Maximum used less time than Normal in games it won but
+  more in games it lost. This is descriptive, cannot establish causality on
+  its own, and is not part of the pre-registered decision. Report:
+  `BENCHMARKS/xenon_campaign_20261230_maximum/time_usage_posthoc.json`.
 - **Next action:** reject this adaptive threshold policy for promotion and
   investigate why extra time on these critical positions hurts. Raw shard
   records and the analysis report are archived in
