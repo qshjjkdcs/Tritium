@@ -7,8 +7,10 @@ Deuterium and Tritium remains independent.
 
 Follow-up: the authorised capture slice later landed under
 `plugins/deuterium/desktop` and is recorded in
-`docs/DEUTERIUM_CAPTURE_2026-12-30.md`. The table below describes the original
-presentation-only overlay slice, not the current capture capability.
+`docs/DEUTERIUM_CAPTURE_2026-12-30.md`. Post-capture recognition later landed
+and is recorded in `docs/DEUTERIUM_RECOGNITION_2026-12-30.md`. The table below
+describes the original presentation-only overlay slice, not the current
+capture/recognition capability.
 
 ## What this slice delivers
 

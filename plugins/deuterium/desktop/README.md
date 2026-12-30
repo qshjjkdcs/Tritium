@@ -4,11 +4,15 @@ This is the Windows native companion under Deuterium. It currently provides a
 transparent, always-on-top placeholder/custom-asset overlay and explicit,
 local-only capture of a user-selected screen rectangle.
 
-**Current scope:** presentation and capture only. It does not recognise a
-chessboard or pieces, validate moves, reconstruct a game, produce PGN, verify
-completion, unlock Game Review or provide analysis/advice. The recording is raw
-local evidence for later recognition work. Capture records are labelled
-`analysis: "not-run"` and are never sent to an engine automatically.
+**Current scope:** this native helper handles presentation and capture only.
+The separate local Node recognizer (`../recognition.mjs`) classifies a
+completed capture through `companion recognize`. It learns the board from an
+initial-position frame and reports piece placements with explicit uncertainty;
+it does not validate legal moves, reconstruct a game, produce PGN, verify
+completion, unlock Game Review or provide analysis/advice. Recognition never
+runs inside the native overlay or while a capture is still recording. Capture
+records are labelled `analysis: "not-run"` and are never sent to an engine
+automatically.
 
 ## Build
 
@@ -37,6 +41,7 @@ node cli.mjs companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opac
 node cli.mjs companion select-region
 node cli.mjs companion run
 node cli.mjs companion captures
+node cli.mjs companion recognize SESSION_ID [--orientation auto|w|b]
 node cli.mjs companion delete-capture ID --confirm
 node cli.mjs companion clear-region
 node cli.mjs companion disable
@@ -64,6 +69,13 @@ node cli.mjs companion disable
 6. Use `companion captures` to list local sessions and
    `companion delete-capture ID --confirm` to remove one. Without `--confirm`
    deletion is refused.
+7. After stopping, run `companion recognize SESSION_ID`. The first saved frame
+   must show the standard starting position; the recognizer learns the theme
+   from that frame and writes `derived/recognition-deuterium-recognizer-v1.json`
+   inside the session. It emits piece placement only and marks frames with
+   uncertain squares separately. See the
+   [recognition slice record](../../../docs/DEUTERIUM_RECOGNITION_2026-12-30.md)
+   for scope and limits.
 
 Capture sampling pauses while the right-click menu is open so the menu cannot
 appear in frames. Opening the captures folder is hidden while recording;
@@ -108,10 +120,12 @@ Delete sessions you no longer need. A recording that crashes or is killed
 leaves a `recording` manifest that `companion captures` shows as incomplete;
 its PNGs are still present. A failed finalization is shown in the overlay.
 
-No capture frame is analysed, uploaded or used to update the player profile.
-No engine file is read by this code and there is no network access. Review
-remains separate and locked until completion verification exists. Raw capture
-export is not implemented yet; the local files can be copied explicitly.
+Capture itself performs no analysis and no frame is uploaded or used to update
+the player profile. Recognition is a separate, explicitly invoked, local
+post-capture operation that refuses an active `recording` manifest. No engine
+file is read by this code and there is no network access. Review remains
+separate and locked until completion verification exists. Raw capture export is
+not implemented yet; the local files can be copied explicitly.
 
 ## Privacy and fair play
 
@@ -142,8 +156,9 @@ node --test test.mjs
 The suite covers settings schema v1→v2 migration, strict capture-region and
 session-manifest validation, launch arguments, a native synthetic capture
 self-test (deduplication, PNG signatures, frame log and manifest), session
-listing, confirmed deletion, and the existing Deuterium tests. On this branch:
-32 tests, 30 passed, 2 pre-existing environment skips.
+listing, confirmed deletion, PNG safety, conservative board/piece recognition
+on synthetic boards, and the existing Deuterium tests. On this branch:
+39 tests, 37 passed, 2 pre-existing environment skips.
 
 Manual/UI validation performed for this slice:
 
@@ -165,6 +180,11 @@ Manual/UI validation performed for this slice:
   entered/left `recording`, six samples produced one intentionally unchanged
   PNG, the captured center pixel was exactly RGB 240,200,60 from that target,
   and the session validated through the Node API.
+- Capture-to-recognition integration check: a second Deuterium overlay displayed
+  a synthetic 576×576 starting-position board; the companion captured the
+  desktop session and the recognizer found the 56 px board at image (64,64),
+  mapped it to screen origin (864,464), inferred White at bottom and recovered
+  the exact initial placement.
 - No real user companion settings or capture directory were created by these
   tests. No Tritium engine or Fusion source was changed and no engine benchmark
   was rerun for this companion-only slice.
@@ -172,13 +192,15 @@ Manual/UI validation performed for this slice:
 Limits of that evidence: the UI checks ran on one DPI-scaled display, not a
 multi-monitor rig, and used synthetic content rather than a chess platform.
 Capture/selector coordinates are physical pixels and use the virtual desktop,
-but multi-monitor arrangements remain to be tested explicitly. The synthetic
-self-test validates storage mechanics, not chess recognition.
+but multi-monitor arrangements remain to be tested explicitly. The native
+self-test validates storage mechanics only; recognition tests use synthetic
+boards and are not real-platform accuracy measurements.
 
 ## Next slices
 
-1. Recognise the board and pieces from captured frames, with confidence and
-   explicit uncertainty, while preserving the no-advice-during-play boundary.
+1. Extend recognition beyond synthetic fixtures and initial-position
+   recordings to additional real themes, imported images and mid-game
+   calibration, preserving explicit uncertainty.
 2. Validate legal moves and reconstruct a completed game, then generate and
    verify PGN and reliable completion evidence.
 3. Connect only verified completed games to Deuterium's shared analysis

@@ -1,6 +1,6 @@
 # Deuterium architecture migration — 2026-12-29
 
-Status: analysis foundations plus desktop companion overlay and authorised local capture slices landed
+Status: analysis foundations plus overlay, capture and initial post-capture recognition slices landed
 Baseline: `origin/develop` `a745573` (after PR #104)
 Worktree: `tritium-deuterium-architecture`
 
@@ -102,11 +102,19 @@ game analysis provenance.
      schema v2 settings with v1 migration, and CLI listing/confirmed deletion.
      Recognition, reconstruction, PGN, completion verification and review
      gating remain ahead. See `docs/DEUTERIUM_CAPTURE_2026-12-30.md`.
+   - **2026-12-30 (later):** post-capture recognition landed — dependency-free
+     PNG codec, axis-aligned board detection, initial-position calibration,
+     template-based piece placement with explicit uncertainty, and a strict
+     `companion recognize` path for completed sessions only. Synthetic
+     validation only; game reconstruction, legal validation, PGN, completion
+     verification and review gating remain ahead. See
+     `docs/DEUTERIUM_RECOGNITION_2026-12-30.md`.
 
 ## Immediate next actions
 
-- Build board-square/piece recognition from captured frames with confidence
-  and explicit uncertainty; keep recording separate from analysis and give no
+- Extend the initial post-capture recognizer to real/imported themes and
+  mid-game calibration, with explicit uncertainty and measured accuracy on
+  licensed screenshots; keep recording separate from analysis and give no
   active-game advice.
 - Validate legal moves and reconstruct completed games, then add provenance-
   carrying PGN and reliable completion evidence before unlocking review.

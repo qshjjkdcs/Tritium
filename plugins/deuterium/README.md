@@ -45,6 +45,7 @@ deuterium companion select-region
 deuterium companion status
 deuterium companion run
 deuterium companion captures
+deuterium companion recognize SESSION_ID [--orientation auto|w|b]
 deuterium companion delete-capture ID --confirm
 deuterium companion clear-region
 deuterium companion disable
@@ -67,10 +68,23 @@ duplicate PNGs. The overlay refuses to overlap the capture rectangle so its
 asset/indicator cannot appear in frames. `captures` lists sessions;
 `delete-capture` requires `--confirm`.
 
-This slice still does **not** recognise a chessboard or pieces, validate moves,
-reconstruct a game, generate PGN, verify completion, unlock review or show
-analysis/explanations. It has no network access and reads no engine files.
-There is no automatic start at login. See
+`recognize` runs only on a **completed** capture session (it refuses a
+`recording` manifest). It detects an axis-aligned 8×8 digital board, learns the
+board palette and piece appearance from a first frame that must show the
+standard starting position, and writes piece-placement results to the session's
+`derived/` directory. It reports placements only: side-to-move, castling and
+en-passant rights are not inferred. Automatic orientation uses a
+lighter/darker-piece heuristic; pass `--orientation w` (White at bottom) or
+`--orientation b` when that is ambiguous. This is not legal-move validation,
+game reconstruction, PGN, completion verification or Game Review, and does not
+trigger engine analysis. The first recognizer is validated on synthetic boards,
+not on real platform captures; see the
+[recognition slice record](../../docs/DEUTERIUM_RECOGNITION_2026-12-30.md).
+
+This slice still does **not** validate legal moves, reconstruct a game,
+generate PGN, verify completion, unlock review or show analysis/explanations.
+It has no network access and reads no engine files. There is no automatic start
+at login. See
 [desktop/README.md](desktop/README.md) for exact file formats, build steps,
 validation and limits. Final pet appearance and animation remain under the
 owner's control.

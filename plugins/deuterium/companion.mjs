@@ -296,10 +296,7 @@ export function validateCaptureSession(value) {
 }
 
 export async function readCaptureSession(id, { root = companionCaptureRoot() } = {}) {
-  if (typeof id !== 'string' || !CAPTURE_ID.test(id)) throw new Error('Invalid capture session id');
-  const rootPath = resolve(root);
-  const directory = join(rootPath, id);
-  if (dirname(directory) !== rootPath) throw new Error('Invalid capture session path');
+  const directory = captureSessionPath(id, { root });
   const directoryInfo = await lstat(directory);
   if (!directoryInfo.isDirectory() || directoryInfo.isSymbolicLink())
     throw new Error('Capture session is not a regular directory: ' + id);
@@ -313,6 +310,14 @@ export async function readCaptureSession(id, { root = companionCaptureRoot() } =
   validateCaptureSession(parsed);
   if (parsed.id !== id) throw new Error('Capture session id does not match its directory');
   return parsed;
+}
+
+export function captureSessionPath(id, { root = companionCaptureRoot() } = {}) {
+  if (typeof id !== 'string' || !CAPTURE_ID.test(id)) throw new Error('Invalid capture session id');
+  const rootPath = resolve(root);
+  const directory = join(rootPath, id);
+  if (dirname(directory) !== rootPath) throw new Error('Invalid capture session path');
+  return directory;
 }
 
 export async function listCaptureSessions({ root = companionCaptureRoot() } = {}) {
@@ -332,10 +337,7 @@ export async function listCaptureSessions({ root = companionCaptureRoot() } = {}
 }
 
 export async function deleteCaptureSession(id, { root = companionCaptureRoot() } = {}) {
-  if (typeof id !== 'string' || !CAPTURE_ID.test(id)) throw new Error('Invalid capture session id');
-  const rootPath = resolve(root);
-  const directory = join(rootPath, id);
-  if (dirname(directory) !== rootPath) throw new Error('Invalid capture session path');
+  const directory = captureSessionPath(id, { root });
   const info = await lstat(directory);
   if (!info.isDirectory() || info.isSymbolicLink())
     throw new Error('Capture session is not a removable regular directory: ' + id);

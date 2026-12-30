@@ -1,14 +1,19 @@
 # Deuterium desktop companion — authorised local capture slice (2026-12-30)
 
-Status: overlay presentation plus explicit, local-only screen-region capture
-and session storage are implemented under Deuterium. Board/piece recognition,
-legal-move validation, reconstruction, PGN, completion verification and review
-unlocking are **not** implemented yet. No active-game advice exists.
+Status at this slice: overlay presentation plus explicit, local-only
+screen-region capture and session storage are implemented under Deuterium.
+Board/piece recognition, legal-move validation, reconstruction, PGN,
+completion verification and review unlocking were **not** implemented yet. No
+active-game advice exists.
 
 This is the second slice under the 2026-12-30 Deuterium directive. The first
 slice (native overlay, private settings and launcher) is recorded in
 `docs/DEUTERIUM_OVERLAY_2026-12-30.md`. Tritium and Tritium Fusion sources were
 not modified.
+
+Follow-up: the post-capture recognition slice later landed and is recorded in
+`docs/DEUTERIUM_RECOGNITION_2026-12-30.md`. This document remains the record
+of capture scope and validation.
 
 ## What landed
 

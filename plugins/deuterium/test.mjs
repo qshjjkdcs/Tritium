@@ -21,6 +21,10 @@ import { defaultCompanionSettings, validateCompanionSettings, readCompanionSetti
   COMPANION_SETTINGS_SCHEMA, LEGACY_COMPANION_SETTINGS_SCHEMA, CAPTURE_REGION_SCHEMA,
   validateCaptureRegion, validateCaptureSession, listCaptureSessions, deleteCaptureSession,
   readCaptureRegionFile } from './companion.mjs';
+import { encodePngRgba, decodePngRgba } from './png.mjs';
+import { renderBoardPng } from './test-board-renderer.mjs';
+import { detectBoard, recognizeCaptureSession, RECOGNITION_SCHEMA,
+  RECOGNIZER_VERSION } from './recognition.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -625,6 +629,310 @@ test('native capture self-test produces valid deduplicated local session evidenc
       const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
       for (const name of ['frame-000001.png', 'frame-000002.png'])
         assert.ok(readFileSync(join(sessionDir, name)).subarray(0, 8).equals(pngMagic));
+      const decoded = decodePngRgba(readFileSync(join(sessionDir, 'frame-000001.png')));
+      assert.equal(decoded.width, 96);
+      assert.equal(decoded.height, 64);
+      assert.equal(decoded.data.length, 96 * 64 * 4);
       assert.equal(existsSync(join(sessionDir, 'frame-000003.png')), false);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+
+function renderGameFrames(moves, options) {
+  const game = new Chess();
+  const frames = [renderBoardPng(game, options)];
+  const placements = [game.fen().split(' ')[0]];
+  for (const move of moves) {
+    game.move(move);
+    frames.push(renderBoardPng(game, options));
+    placements.push(game.fen().split(' ')[0]);
+  }
+  return { frames, placements };
+}
+
+function writeRecognitionSession(root, id, entries, options = {}) {
+  const first = entries.find(entry => entry !== null);
+  if (!first) throw new Error('Recognition fixture needs at least one PNG');
+  const width = first.readUInt32BE(16);
+  const height = first.readUInt32BE(20);
+  const directory = join(root, id);
+  mkdirSync(directory, { recursive: true });
+  const startedAtUtc = options.startedAtUtc ?? '2026-12-30T19:00:00.000Z';
+  const startMs = Date.parse(startedAtUtc);
+  const intervalMs = options.intervalMs ?? 1000;
+  const lines = [];
+  let saved = 0;
+  for (let i = 0; i < entries.length; i++) {
+    let file = null;
+    if (entries[i] !== null) {
+      saved++;
+      file = 'frame-' + String(saved).padStart(6, '0') + '.png';
+      writeFileSync(join(directory, file), entries[i]);
+    }
+    lines.push(JSON.stringify({
+      sample: i + 1, file, offsetMs: i * intervalMs,
+      atUtc: new Date(startMs + i * intervalMs).toISOString(),
+    }));
+  }
+  writeFileSync(join(directory, 'frames.jsonl'), lines.join('\n') + '\n');
+  const status = options.status ?? 'complete';
+  const manifest = {
+    schema: 'deuterium-capture-session-v1',
+    id,
+    status,
+    startedAtUtc,
+    endedAtUtc: status === 'recording'
+      ? null : new Date(startMs + entries.length * intervalMs + 5000).toISOString(),
+    region: {
+      x: options.regionX ?? 0, y: options.regionY ?? 0, width, height,
+    },
+    intervalMs,
+    frameCount: saved,
+    sampleCount: entries.length,
+    framesFile: 'frames.jsonl',
+    source: 'local-screen-region',
+    analysis: 'not-run',
+    failure: null,
+  };
+  writeFileSync(join(directory, 'session.json'), JSON.stringify(manifest, null, 2) + '\n');
+  return { directory, manifest };
+}
+
+function recognitionArtifactPath(directory) {
+  return join(directory, 'derived', 'recognition-' + RECOGNIZER_VERSION + '.json');
+}
+
+test('PNG codec round-trips all scanline filters and rejects unsafe input', () => {
+  const width = 9, height = 7;
+  const rgba = Buffer.alloc(width * height * 4);
+  for (let i = 0; i < width * height; i++) {
+    rgba[i * 4] = (i * 17) % 256; rgba[i * 4 + 1] = (i * 29) % 256;
+    rgba[i * 4 + 2] = (i * 43) % 256; rgba[i * 4 + 3] = 128 + (i % 128);
+  }
+  for (let filterType = 0; filterType <= 4; filterType++) {
+    const png = encodePngRgba(width, height, rgba, { filterType });
+    const decoded = decodePngRgba(png);
+    assert.equal(decoded.width, width);
+    assert.equal(decoded.height, height);
+    assert.ok(decoded.data.equals(rgba));
+  }
+  const png = encodePngRgba(width, height, rgba);
+  assert.throws(() => decodePngRgba(Buffer.from('not a png')), /Invalid PNG signature/);
+  assert.throws(() => decodePngRgba(png.subarray(0, 20)), /Truncated PNG/);
+  const trailing = Buffer.concat([png, Buffer.from([0])]);
+  assert.throws(() => decodePngRgba(trailing), /after IEND/);
+  const corrupt = Buffer.from(png);
+  corrupt[corrupt.length - 1] ^= 1;
+  assert.throws(() => decodePngRgba(corrupt), /CRC mismatch/);
+});
+
+test('board detection recovers geometry across themes, sizes, margins and grid styles', () => {
+  const game = new Chess();
+  const cases = [
+    { orientation: 'w', style: 'classic', theme: 'brown', squareSize: 56, marginX: 64, marginY: 64, gridLines: true },
+    { orientation: 'b', style: 'classic', theme: 'brown', squareSize: 56, marginX: 64, marginY: 64, gridLines: true },
+    { orientation: 'w', style: 'alternate', theme: 'green', squareSize: 48, marginX: 96, marginY: 48, gridLines: false, borderWidth: 0 },
+    { orientation: 'w', style: 'colored', theme: 'slate', squareSize: 32, marginX: 0, marginY: 0, gridLines: true, borderWidth: 0 },
+    { orientation: 'b', style: 'alternate', theme: 'brown', squareSize: 64, marginX: 120, marginY: 120, gridLines: true, borderWidth: 0 },
+    { orientation: 'w', style: 'classic', theme: 'green', squareSize: 40, marginX: 24, marginY: 80, gridLines: false, borderWidth: 0 },
+  ];
+  for (const options of cases) {
+    const rendered = renderBoardPng(game, options);
+    const detected = detectBoard(decodePngRgba(rendered.png));
+    assert.equal(detected.x, options.marginX);
+    assert.equal(detected.y, options.marginY);
+    assert.equal(detected.squareSize, options.squareSize);
+    assert.equal(detected.width, options.squareSize * 8);
+    assert.equal(detected.height, options.squareSize * 8);
+    assert.ok(detected.colorFraction >= 0.75);
+    assert.ok(detected.contrast >= 25);
+  }
+  const blank = Buffer.alloc(256 * 256 * 4);
+  for (let i = 0; i < blank.length; i += 4) {
+    blank[i] = 92; blank[i + 1] = 94; blank[i + 2] = 98; blank[i + 3] = 255;
+  }
+  assert.throws(() => detectBoard(decodePngRgba(encodePngRgba(256, 256, blank))),
+    /No chessboard-like grid/);
+});
+
+test('recognition tracks placements through castling, captures and promotions', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-recognition-'));
+  try {
+    const castle = ['e4', 'e5', 'Nf3', 'Nc6', 'Bb5', 'a6', 'O-O'];
+    // Use a legal promotion line as the longest sequence:
+    // 1. a4 h5 2. a5 h4 3. a6 h3 4. axb7 hxg2 5. bxa8=Q gxh1=Q.
+    const fullPromotion = ['a4', 'h5', 'a5', 'h4', 'a6', 'h3', 'axb7', 'hxg2', 'bxa8=Q', 'gxh1=Q'];
+    const cases = [
+      { orientation: 'w', style: 'classic', theme: 'brown', moves: castle,
+        requested: 'auto', expectedOrientation: 'w', expectedSource: 'inferred' },
+      { orientation: 'b', style: 'alternate', theme: 'green', moves: fullPromotion,
+        requested: 'auto', expectedOrientation: 'b', expectedSource: 'inferred' },
+      { orientation: 'w', style: 'colored', theme: 'slate', moves: fullPromotion,
+        requested: 'w', expectedOrientation: 'w', expectedSource: 'explicit' },
+    ];
+    for (let index = 0; index < cases.length; index++) {
+      const entry = cases[index];
+      const rendered = renderGameFrames(entry.moves, {
+        orientation: entry.orientation, style: entry.style, theme: entry.theme,
+        squareSize: 56, marginX: 64, marginY: 64,
+      });
+      const id = 'capture-20261230T190000Z-a000000' + (index + 1);
+      const regionX = 100 * (index + 1), regionY = 40;
+      const fixture = writeRecognitionSession(root, id, rendered.frames.map(f => f.png),
+        { regionX, regionY });
+      const result = await recognizeCaptureSession(id, { root, orientation: entry.requested });
+      assert.equal(result.schema, RECOGNITION_SCHEMA);
+      assert.equal(result.recognizer, RECOGNIZER_VERSION);
+      assert.equal(result.scope, 'piece-placement-only');
+      assert.equal(result.calibration.orientation, entry.expectedOrientation);
+      assert.equal(result.calibration.orientationSource, entry.expectedSource);
+      assert.equal(result.calibration.templateCount, 32);
+      assert.deepEqual(result.calibration.board.image,
+        { x: 64, y: 64, squareSize: 56, width: 448, height: 448 });
+      assert.deepEqual(result.calibration.board.screen,
+        { x: regionX + 64, y: regionY + 64, width: 448, height: 448, squareSize: 56 });
+      assert.deepEqual(result.frames.map(frame => frame.placement), rendered.placements);
+      assert.ok(result.frames.every(frame => frame.status === 'recognized'));
+      assert.equal(result.summary.recognizedFrames, rendered.placements.length);
+      assert.equal(result.summary.uncertainFrames, 0);
+      assert.equal(result.summary.sideToMove, null);
+      for (const frame of result.frames) {
+        assert.ok(frame.metrics.maxSquareError <= 0.075, JSON.stringify(frame.metrics));
+        assert.ok(frame.metrics.minSquareMargin >= 0.012, JSON.stringify(frame.metrics));
+        assert.deepEqual(frame.uncertainSquares, []);
+      }
+      assert.equal(result.outputPath, recognitionArtifactPath(fixture.directory));
+      assert.equal(existsSync(result.outputPath), true);
+      const { outputPath, ...storedInMemory } = result;
+      assert.ok(outputPath);
+      assert.deepEqual(JSON.parse(readFileSync(outputPath, 'utf8')), storedInMemory);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('companion recognize CLI writes versioned evidence without creating settings', () => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-recognition-cli-'));
+  try {
+    const root = join(home, '.deuterium', 'v1', 'companion-captures');
+    const rendered = renderGameFrames(['e4', 'e5'], {
+      orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64,
+    });
+    const id = 'capture-20261230T193000Z-b0000001';
+    const fixture = writeRecognitionSession(root, id, rendered.frames.map(f => f.png));
+    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+    const env = { ...process.env, USERPROFILE: home, HOME: home };
+    const run = (...args) => spawnSync(process.execPath, [cli, 'companion', ...args],
+      { encoding: 'utf8', timeout: 60000, env });
+    const recognized = run('recognize', id, '--orientation', 'auto');
+    assert.equal(recognized.status, 0, recognized.stderr);
+    const output = JSON.parse(recognized.stdout);
+    assert.equal(output.schema, RECOGNITION_SCHEMA);
+    assert.deepEqual(output.frames.map(frame => frame.placement), rendered.placements);
+    assert.equal(output.outputPath, recognitionArtifactPath(fixture.directory));
+    assert.equal(existsSync(output.outputPath), true);
+    assert.equal(existsSync(join(home, '.deuterium', 'v1', 'companion.json')), false);
+    const invalid = run('recognize', id, '--orientation', 'sideways');
+    assert.notEqual(invalid.status, 0);
+    assert.match(invalid.stderr, /orientation must be auto, w or b/);
+    const deleted = run('delete-capture', id, '--confirm');
+    assert.equal(deleted.status, 0, deleted.stderr);
+    assert.equal(existsSync(fixture.directory), false);
+    assert.equal(existsSync(output.outputPath), false);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('recognition withholds uncertain squares and recovers when the square is clear', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-recognition-uncertain-'));
+  try {
+    const rendered = renderGameFrames(['e4'], {
+      orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64,
+    });
+    const initial = rendered.frames[0].png;
+    const afterE4 = rendered.frames[1];
+    const altered = Buffer.from(afterE4.data);
+    const cell = 56, boardX = 64, boardY = 64;
+    for (let y = boardY + 3 * cell; y < boardY + 4 * cell; y++) {
+      for (let x = boardX + 4 * cell; x < boardX + 5 * cell; x++) {
+        const i = (y * afterE4.width + x) * 4;
+        altered[i] = 250; altered[i + 1] = 235; altered[i + 2] = 60; altered[i + 3] = 255;
+      }
+    }
+    const highlighted = encodePngRgba(afterE4.width, afterE4.height, altered);
+    const id = 'capture-20261230T194500Z-c0000001';
+    writeRecognitionSession(root, id,
+      [initial, afterE4.png, null, highlighted, afterE4.png]);
+    const result = await recognizeCaptureSession(id, { root });
+    assert.deepEqual(result.frames.map(frame => frame.sample), [1, 2, 4, 5]);
+    assert.equal(result.source.sampleCount, 5);
+    assert.equal(result.summary.changedFrames, 4);
+    assert.equal(result.summary.recognizedFrames, 3);
+    assert.equal(result.summary.uncertainFrames, 1);
+    assert.equal(result.summary.allChangedFramesRecognized, false);
+    const uncertain = result.frames[2];
+    assert.equal(uncertain.status, 'uncertain');
+    assert.equal(uncertain.placement, null);
+    assert.ok(uncertain.uncertainSquares.some(square => square.square === 'e5'));
+    assert.ok(uncertain.uncertainSquares.every(square => square.reason));
+    const recovered = result.frames[3];
+    assert.equal(recovered.status, 'recognized');
+    assert.equal(recovered.placement,
+      'rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('recognition refuses recording, non-initial and ambiguous sessions', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-recognition-refusal-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const initial = renderGameFrames([], style).frames[0].png;
+    const recordingId = 'capture-20261230T200000Z-d0000001';
+    const recording = writeRecognitionSession(root, recordingId, [initial], { status: 'recording' });
+    await assert.rejects(() => recognizeCaptureSession(recordingId, { root }), /not complete/);
+    assert.equal(existsSync(recognitionArtifactPath(recording.directory)), false);
+
+    const moved = new Chess();
+    moved.move('e4');
+    const midgame = renderBoardPng(moved, style).png;
+    const midgameId = 'capture-20261230T200000Z-d0000002';
+    const midgameFixture = writeRecognitionSession(root, midgameId, [midgame]);
+    await assert.rejects(() => recognizeCaptureSession(midgameId, { root }),
+      /standard starting position/);
+    assert.equal(existsSync(recognitionArtifactPath(midgameFixture.directory)), false);
+
+    const colored = renderGameFrames([], { ...style, style: 'colored' }).frames[0].png;
+    const coloredId = 'capture-20261230T200000Z-d0000003';
+    const coloredFixture = writeRecognitionSession(root, coloredId, [colored]);
+    await assert.rejects(() => recognizeCaptureSession(coloredId, { root }),
+      /Could not determine board orientation/);
+    assert.equal(existsSync(recognitionArtifactPath(coloredFixture.directory)), false);
+    const explicit = await recognizeCaptureSession(coloredId, { root, orientation: 'w' });
+    assert.equal(explicit.calibration.orientationSource, 'explicit');
+    assert.equal(explicit.frames[0].placement,
+      'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR');
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('recognition fails closed on missing or corrupt capture evidence', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-recognition-evidence-'));
+  try {
+    const rendered = renderGameFrames(['e4'], {
+      orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64,
+    });
+    const missingId = 'capture-20261230T201500Z-e0000001';
+    const missing = writeRecognitionSession(root, missingId, rendered.frames.map(f => f.png));
+    rmSync(join(missing.directory, 'frame-000002.png'));
+    await assert.rejects(() => recognizeCaptureSession(missingId, { root }),
+      /Capture frame is missing: frame-000002\.png/);
+    assert.equal(existsSync(recognitionArtifactPath(missing.directory)), false);
+
+    const corruptId = 'capture-20261230T201500Z-e0000002';
+    const corrupt = writeRecognitionSession(root, corruptId, rendered.frames.map(f => f.png));
+    writeFileSync(join(corrupt.directory, 'frame-000001.png'), Buffer.from('not a PNG'));
+    await assert.rejects(() => recognizeCaptureSession(corruptId, { root }),
+      /Could not decode frame-000001\.png/);
+    assert.equal(existsSync(recognitionArtifactPath(corrupt.directory)), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});

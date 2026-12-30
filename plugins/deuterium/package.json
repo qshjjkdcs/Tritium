@@ -18,6 +18,8 @@
     "engine.mjs",
     "model.mjs",
     "companion.mjs",
+    "png.mjs",
+    "recognition.mjs",
     "desktop",
     "LICENSE",
     "practice.mjs",
