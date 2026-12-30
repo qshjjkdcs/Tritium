@@ -58,6 +58,25 @@ Bitboard Position::slidingAttackersTo(Square square, Color attackerColor, Bitboa
   return attackers & pieces(attackerColor);
 }
 
+// A pseudo-legal capture alone does not change repetition identity.
+// Both callers have already placed the double-pushed pawn on the board.
+static bool hasLegalEp(const Position& pos, Color us, Square target) {
+  if (rankOf(target) != (us == WHITE ? RANK_6 : RANK_3)) return false;
+  Bitboard candidates = getPawnAttacks(target, ~us) & pos.pieces(us, PAWN);
+  if (!candidates) return false;
+
+  const Square captured = us == WHITE ? target - 8 : target + 8;
+  if (pos.board[target] != NO_PIECE || pos.board[captured] != makePiece(~us, PAWN))
+    return false;
+  while (candidates) {
+    const Square from = popLsb(candidates);
+    const Bitboard after = pos.pieces() ^ from ^ captured ^ target;
+    // attackersTo uses the original pawn bitboard even with custom occupancy.
+    if (!(pos.attackersTo(pos.kingSquare(us), ~us, after) & after)) return true;
+  }
+  return false;
+}
+
 void Position::updatePins(Color us) {
   const Color them = ~us;
 
@@ -327,7 +346,7 @@ void Position::doMove(Move move, DirtyPieces& dp) {
       halfMoveClock = 0;
       int push = (us == WHITE ? 8 : -8);
       if (to == from + 2*push) {
-        if (getPawnAttacks(from + push, us) & pieces(them, PAWN)) {
+        if (hasLegalEp(*this, them, from + push)) {
           epSquare = from + push;
           key ^= ZOBRIST_EP[fileOf(epSquare)];
         }
@@ -599,10 +618,10 @@ void Position::setToFen(const std::string& fen) {
   {
 
     File epFile = File(fen[idx++] - 'a');
-    Rank epRank = Rank(fen[idx++] - '1');      // should always be RANK_2 or RANK_7
+    Rank epRank = Rank(fen[idx++] - '1');
     epSquare = makeSquare(epFile, epRank);
 
-    if (! (getPawnAttacks(epSquare, ~sideToMove) & pieces(sideToMove, PAWN)))
+    if (!hasLegalEp(*this, sideToMove, epSquare))
       epSquare = SQ_NONE;
 
     idx++; // space

@@ -178,3 +178,29 @@ calibration remains an open problem. Coverage is low because the data is small.
 - 2026-12-20 13:37 PR #78 (ChatGPT co-work) merged eb572fa: restores --batch + --target-field searchCp lost in merge; search_targets.mjs exactScore (only exact depth cp, no mate/bounds, multipv 1) and newGame per example; batch-step cosine schedule; tests 6 python + 165 node. ChatGPT: 225 val rows fresh depth-5 stride-10: search-supervised BCE .595775 vs outcome-only .599167 vs champion .600014; search drift higher; no promotion/Elo claim.
 - 2026-12-20 17:25 PR #80 merged b081ac6: Deuterium 0.1.0 optional post-game coach (plugins/deuterium): offline PGN analysis via separate UCI process, MultiPV legality checks, signed mate studies (verified PV length to checkmate), private opt-in player model, practice boards. ChatGPT implemented from owner DEUTERIUM.md prompt; DeepSeek reviewed score/mate + uncertainty. 11 deuterium tests + 165 node tests pass; CI step added.
 - 2026-12-20 17:30 DeepSeek independently reproduced Deuterium benchmark (plugins/deuterium/benchmark.mjs ../../Tritium.exe, 8 archived games at depth 6): 1158 decisions, success 1043, uncertain 102, review 5, forced 8, deeper 1, 22.68 s (ChatGPT reported 26.60 s). Matches claims.
+
+### 2026-12-27 · Astra M2 check against develop 78abe96 (#49)
+
+The new draw-policy regression failed before the change after ...d7-d5
+with a white pawn on e5 pinned against Ke1 by Re8. The core distinguished
+the d6 target from the same board without capture rights. Normalizing the
+target in both FEN and move execution fixes the key for all callers. Five
+fixtures cover pins, horizontal discovery, a second capturer and check evasion.
+
+Windows MinGW AVX2 -O2 nopgo and make test passed, including 240 plies
+of NNUE parity. Core gate passed 110 positions, 3060 branches and 91005
+leaves. Differential perft matched 32/32 at depth 2 with seed 27. UCI
+passed 23/23. The GUI donation and M16 gate suites passed 14 tests and
+the Fusion control, auxiliary training and mobile suites passed 32 tests.
+This targeted review leaves the wider Fusion and mobile implementation,
+thread stress, sanitizer runs and search speed unverified. No Elo estimate.
+
+### 2026-12-28 · M2 follow-up on PR #103
+
+Develop remained at 78abe96. Extended the differential gate to compare all
+six FEN fields with chess.js in addition to legal replies. The tracked
+Tritium.exe retained d6 for the pinned e5 pawn. The AVX2 build from
+393caff passed twice with 114 positions, 3088 branches and 91284 leaves,
+including four double pushes through UCI. Draw-policy tests passed, as
+did all 14 GUI donation and M16 gate tests. CI, sanitizer and performance
+verification remain outstanding. No new DeepSeek commits or escalations.

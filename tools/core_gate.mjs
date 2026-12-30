@@ -40,6 +40,10 @@ async function compare(board, position) {
     board.undo();
   }
   send('position ' + position);
+  // Equal legal move counts can hide a stale en passant right in the key.
+  // Ask chess.js for the canonical FEN after restoring every child.
+  send('d');
+  assert.equal((await until(/^FEN: /)).at(-1), 'FEN: ' + board.fen(), position);
   send('go perft 2');
   const output = await until(/^nodes: /);
   const actual = new Map();
@@ -178,6 +182,11 @@ try {
   for (const [fen, uci] of [
     ['r3k2r/8/8/8/8/8/8/R3K2R w KQkq - 0 1', 'e1c1'],
     ['4k3/8/8/3pP3/8/8/8/4K3 w - d6 0 2', 'e5d6'],
+    // Double pushes expose a rook, leave a second legal capturer, or give check.
+    ['k7/3p4/8/r3P2K/8/8/8/8 b - - 0 1', 'd7d5'],
+    ['k1r5/3p4/8/2P1P3/8/8/8/2K5 b - - 0 1', 'd7d5'],
+    ['k7/3p4/8/4P3/4K3/8/8/8 b - - 0 1', 'd7d5'],
+    ['4k3/8/8/8/4p3/8/3P4/K3R3 w - - 0 1', 'd2d4'],
     ['1r2k3/P7/8/8/8/8/7p/4K3 w - - 0 1', 'a7b8n'],
   ]) {
     const board = new Chess(fen);
