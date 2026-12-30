@@ -1,18 +1,24 @@
 #!/usr/bin/env node
 import { plan, progress, record, today } from './curriculum.mjs';
-import { readFile, writeFile } from 'node:fs/promises';
+import { readFile, stat, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { practice } from './practice.mjs';
 import { connect } from './engine.mjs';
 import { analyze, replay } from './coach.mjs';
 import { defaultAnalysisCacheRoot } from './analysis-cache.mjs';
 import { estimate, topics, profilePath, readProfile, update } from './model.mjs';
+import { companionSettingsPath, companionOverlayPath, readCompanionSettings,
+  writeCompanionSettings, validateCompanionSettings, launchCompanion } from './companion.mjs';
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,
   options: { html: { type: 'string' }, engine: { type: 'string' }, side: { type: 'string' }, depth: { type: 'string' },
     profile: { type: 'string' }, consent: { type: 'boolean' }, full: { type: 'boolean' },
-    confirm: { type: 'boolean' }, help: { type: 'boolean' } }
+    confirm: { type: 'boolean' }, help: { type: 'boolean' },
+    asset: { type: 'string' }, monitor: { type: 'string' }, x: { type: 'string' }, y: { type: 'string' },
+    opacity: { type: 'string' }, scale: { type: 'string' } }
 });
 const [command, file] = positionals;
 const usage = [
@@ -23,11 +29,67 @@ const usage = [
   'deuterium progress --profile ALIAS',
   'deuterium inspect --profile ALIAS',
   'deuterium export --profile ALIAS',
-  'deuterium delete --profile ALIAS --confirm'
+  'deuterium delete --profile ALIAS --confirm',
+  'deuterium companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0]',
+  'deuterium companion disable',
+  'deuterium companion status',
+  'deuterium companion run'
 ].join('\n');
+
+function integerOption(value, name, minimum = null) {
+  const parsed = Number(value);
+  if (String(value).trim() === '' || !Number.isSafeInteger(parsed)
+      || (minimum !== null && parsed < minimum))
+    throw new Error('Invalid ' + name);
+  return parsed;
+}
+
+function numberOption(value, name, minimum, maximum) {
+  const parsed = Number(value);
+  if (String(value).trim() === '' || !Number.isFinite(parsed) || parsed < minimum || parsed > maximum)
+    throw new Error(name + ' must be between ' + minimum + ' and ' + maximum);
+  return parsed;
+}
+
+async function companionCommand(action, args) {
+  const settingsPath = companionSettingsPath();
+  if (!['enable','disable','status','run'].includes(action)) throw new Error(usage);
+  const settings = await readCompanionSettings(settingsPath);
+  if (action === 'enable') {
+    settings.enabled = true;
+    if (args.asset !== undefined) {
+      if (!args.asset.trim()) throw new Error('Invalid --asset');
+      const asset = resolve(args.asset);
+      if (!(await stat(asset)).isFile()) throw new Error('Companion asset is not a file: ' + asset);
+      settings.asset = asset;
+    }
+    if (args.monitor !== undefined) settings.monitor = integerOption(args.monitor, '--monitor', 1);
+    if (args.x !== undefined) settings.x = integerOption(args.x, '--x');
+    if (args.y !== undefined) settings.y = integerOption(args.y, '--y');
+    if (args.opacity !== undefined) settings.opacity = numberOption(args.opacity, '--opacity', 0.2, 1);
+    if (args.scale !== undefined) settings.scale = numberOption(args.scale, '--scale', 0.1, 4);
+    validateCompanionSettings(settings);
+    await writeCompanionSettings(settings, settingsPath);
+    return console.log(JSON.stringify({ ...settings, settingsPath }, null, 2));
+  }
+  if (action === 'disable') {
+    settings.enabled = false;
+    await writeCompanionSettings(settings, settingsPath);
+    return console.log(JSON.stringify({ ...settings, settingsPath }, null, 2));
+  }
+  if (action === 'status') {
+    const overlayPath = companionOverlayPath();
+    return console.log(JSON.stringify({
+      ...settings, settingsPath, overlayPath, overlayBuilt: existsSync(overlayPath)
+    }, null, 2));
+  }
+  const launched = await launchCompanion(settings);
+  return console.log(JSON.stringify({ started: true, pid: launched.pid, overlayPath: launched.overlayPath }));
+}
 
 async function main() {
   if (args.help || !command) return console.log(usage);
+  if (command === 'companion') return companionCommand(file ?? 'status', args);
   const path = args.profile === undefined ? null : profilePath(args.profile);
   if (['review','drill','record'].includes(command) && (!!path !== !!args.consent))
     throw new Error('Personalization requires both --profile and --consent');

@@ -3,9 +3,10 @@ import { plan, progress, record, solves, state } from './curriculum.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, rmSync, existsSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Chess } from 'chess.js';
 import { practice } from './practice.mjs';
 import { connect, compare } from './engine.mjs';
@@ -15,6 +16,8 @@ import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, parseEngineVersion,
   engineIdentity, createAnalysisRequest, validateAnalysisRequest, analysisRequestKey,
   analysisFingerprint, createAnalysisRecord, validateAnalysisRecord } from './analysis.mjs';
 import { searchWithAnalysisCache, readCachedAnalysis, analysisCachePath } from './analysis-cache.mjs';
+import { defaultCompanionSettings, validateCompanionSettings, readCompanionSettings,
+  writeCompanionSettings, companionLaunchArgs, companionOverlayPath, launchCompanion } from './companion.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -355,3 +358,89 @@ test('profiles with core-only drill evidence stay valid after web drills were ad
   const web = positions.find(p => p.id.startsWith('web-'));
   assert.doesNotThrow(() => validate({ schema: 1, games: [], drills: [{ id: web.id, day: 1, result: 'pass' }] }));
 });
+
+test('companion settings are opt-in, private and round-trip through an atomic file', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-companion-'));
+  try {
+    const path = join(dir, 'v1', 'companion.json');
+    const defaults = defaultCompanionSettings();
+    assert.deepEqual(await readCompanionSettings(path), defaults);
+    const settings = { ...defaults, enabled: true, asset: join(dir, 'pet.png'), monitor: 2,
+      x: -40, y: 120, opacity: 0.85, scale: 1.5 };
+    assert.equal(validateCompanionSettings(settings), settings);
+    await writeCompanionSettings(settings, path);
+    assert.deepEqual(await readCompanionSettings(path), settings);
+    assert.match(readFileSync(path, 'utf8'), /deuterium-companion-settings-v1/);
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
+test('companion validation rejects malformed settings and launch arguments', async () => {
+  const defaults = defaultCompanionSettings();
+  for (const bad of [
+    { ...defaults, schema: 'old' }, { ...defaults, enabled: 'yes' },
+    { ...defaults, asset: '' }, { ...defaults, monitor: 0 }, { ...defaults, monitor: 1.5 },
+    { ...defaults, x: 1.5 }, { ...defaults, opacity: 1.1 }, { ...defaults, scale: 0.05 },
+    { ...defaults, extra: true }, (({ x, ...rest }) => rest)(defaults),
+  ]) assert.throws(() => validateCompanionSettings(bad));
+  const settings = { ...defaults, enabled: true, asset: 'pet.png', monitor: 2, x: -40, y: 120,
+    opacity: 0.85, scale: 1.5 };
+  assert.deepEqual(companionLaunchArgs(settings), ['--asset', 'pet.png', '--monitor', '2',
+    '--x', '-40', '--y', '120', '--opacity', '0.85', '--scale', '1.5']);
+  assert.deepEqual(companionLaunchArgs(defaults), ['--opacity', '1']);
+  await assert.rejects(() => launchCompanion(defaults), /disabled/);
+});
+
+test('companion CLI defaults off, saves enable options and refuses disabled run', () => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-companion-home-'));
+  try {
+    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+    const env = { ...process.env, USERPROFILE: home, HOME: home };
+    const run = (...args) => spawnSync(process.execPath, [cli, 'companion', ...args],
+      { encoding: 'utf8', timeout: 30000, env });
+    const status = run('status');
+    assert.equal(status.status, 0, status.stderr);
+    const initial = JSON.parse(status.stdout);
+    assert.equal(initial.enabled, false);
+    assert.equal(initial.schema, 'deuterium-companion-settings-v1');
+    const refused = run('run');
+    assert.notEqual(refused.status, 0);
+    assert.match(refused.stderr, /disabled/);
+    const enabled = run('enable', '--x', '12', '--y', '34', '--monitor', '1',
+      '--opacity', '0.85', '--scale', '1.5');
+    assert.equal(enabled.status, 0, enabled.stderr);
+    const saved = JSON.parse(enabled.stdout);
+    assert.equal(saved.enabled, true);
+    assert.equal(saved.x, 12);
+    assert.equal(saved.y, 34);
+    assert.equal(saved.monitor, 1);
+    assert.equal(saved.opacity, 0.85);
+    assert.equal(saved.scale, 1.5);
+    const disabled = run('disable');
+    assert.equal(disabled.status, 0, disabled.stderr);
+    assert.equal(JSON.parse(disabled.stdout).enabled, false);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('companion overlay renders placeholder and custom assets without opening a window',
+  { skip: process.platform !== 'win32' || !existsSync(companionOverlayPath()) }, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'deuterium-overlay-'));
+    try {
+      const overlay = companionOverlayPath();
+      const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+      const placeholder = join(dir, 'placeholder.png');
+      let result = spawnSync(overlay, ['--self-test', placeholder], { encoding: 'utf8', timeout: 30000 });
+      assert.equal(result.status, 0, result.stderr);
+      const placeholderBytes = readFileSync(placeholder);
+      assert.ok(placeholderBytes.subarray(0, 8).equals(pngMagic));
+      const custom = join(dir, 'custom.png');
+      result = spawnSync(overlay, ['--asset', placeholder, '--self-test', custom],
+        { encoding: 'utf8', timeout: 30000 });
+      assert.equal(result.status, 0, result.stderr);
+      assert.ok(readFileSync(custom).subarray(0, 8).equals(pngMagic));
+      const missing = join(dir, 'missing.png');
+      result = spawnSync(overlay, ['--asset', join(dir, 'absent.png'), '--self-test', missing],
+        { encoding: 'utf8', timeout: 30000 });
+      assert.notEqual(result.status, 0);
+      assert.equal(existsSync(missing), false);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });

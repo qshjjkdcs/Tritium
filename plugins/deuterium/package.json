@@ -17,6 +17,8 @@
     "coach.mjs",
     "engine.mjs",
     "model.mjs",
+    "companion.mjs",
+    "desktop",
     "LICENSE",
     "practice.mjs",
     "practice.html",

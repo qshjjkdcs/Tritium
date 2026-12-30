@@ -91,6 +91,11 @@ game analysis provenance.
    verified exercises and schedule them; reuse one analysis cache.
 6. **Desktop companion:** add later as opt-in capture and recognition modules
    under Deuterium; no visual design or pet assets in this phase.
+   - **2026-12-30:** first slice landed — a native opt-in placeholder/asset
+     overlay, private `companion.json` settings and `deuterium companion`
+     enable/status/run/disable commands. Capture, board recognition, game
+     reconstruction and review gating are still ahead. See
+     `docs/DEUTERIUM_OVERLAY_2026-12-30.md`.
 
 ## Immediate next actions
 

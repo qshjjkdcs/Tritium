@@ -34,6 +34,30 @@ Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same
 Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
 No engine modifications or public npm publishing are required.
 
+## Desktop companion overlay (Windows, first slice)
+
+An opt-in, always-on-top placeholder/custom-asset overlay is now available:
+
+~~~powershell
+deuterium companion enable [--asset PATH] [--monitor N] [--x N --y N] [--opacity 0.2..1.0] [--scale 0.1..4.0]
+deuterium companion status
+deuterium companion run
+deuterium companion disable
+~~~
+
+The companion is disabled by default. Its settings file is
+`~/.deuterium/v1/companion.json`. The overlay is always-on-top and has no
+taskbar button: left-drag moves it and right-click opens **Exit overlay**.
+Without an asset it shows a neutral, clearly labelled placeholder; owner-
+supplied art can replace it with `--asset`.
+
+This slice does **not** capture the screen, recognise a chessboard, record
+games, generate PGN or show analysis. It has no network access and does not
+read engine files. A right-click menu is the current close control; there is
+no automatic start at login. See [desktop/README.md](desktop/README.md) for the
+native build and limitations. Final pet appearance and animation remain under
+the owner's control.
+
 ## Tactical practice and spaced review
 
 No engine or PGN is required to open the practice bank. Generate a standalone
