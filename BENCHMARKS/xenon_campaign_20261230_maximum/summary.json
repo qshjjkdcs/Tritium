@@ -1,0 +1,208 @@
+{
+  "schema": "tritium-xenon-campaign-analysis-v1",
+  "generatedAt": "2026-12-30T00:12:40.066Z",
+  "shards": [
+    {
+      "file": "maximum-shard-701.json",
+      "sha256": "78dc124127f647a0b2b53f840ecf83173a5f25dc0c8a52a1cb2a9f82242905e6",
+      "seed": 701,
+      "pairs": 1000,
+      "timeLossGames": 0
+    },
+    {
+      "file": "maximum-shard-709.json",
+      "sha256": "04eec6f0216b837342064167d9b38578eeb6b3957927d1499ca54259a9467d74",
+      "seed": 709,
+      "pairs": 1000,
+      "timeLossGames": 0
+    },
+    {
+      "file": "maximum-shard-719.json",
+      "sha256": "62e3769e1cfb06223412963ce8c7ffeab47787e83ade3a00de35bece831269d6",
+      "seed": 719,
+      "pairs": 1000,
+      "timeLossGames": 0
+    },
+    {
+      "file": "maximum-shard-727.json",
+      "sha256": "d70a66efcfb3803e275da3314d616e0bb24d5fe82c60cdb936eb57a94294a438",
+      "seed": 727,
+      "pairs": 1000,
+      "timeLossGames": 0
+    },
+    {
+      "file": "maximum-shard-733.json",
+      "sha256": "bc44525d4d58908d71bfb66d9f368ee19cf3b6ccdd7336d3e61231bdbd1512ec",
+      "seed": 733,
+      "pairs": 1000,
+      "timeLossGames": 0
+    },
+    {
+      "file": "maximum-shard-739.json",
+      "sha256": "d7609462f2e62cf96c8dc4606addd4a01c58a27a01d5d06bab3fb069ca0599be",
+      "seed": 739,
+      "pairs": 1000,
+      "timeLossGames": 0
+    },
+    {
+      "file": "maximum-shard-743.json",
+      "sha256": "553431c414ceea6000129f3e5d57819f362fe917eee8d8414c91b6aa7475bff1",
+      "seed": 743,
+      "pairs": 1000,
+      "timeLossGames": 0
+    },
+    {
+      "file": "maximum-shard-751.json",
+      "sha256": "78651e20fa6815709aa6b5ca4b58de31b559da7e087c6f7d3de03f8317cf98ac",
+      "seed": 751,
+      "pairs": 1000,
+      "timeLossGames": 0
+    }
+  ],
+  "totalPairs": 8000,
+  "shardCount": 8,
+  "timeLossGames": 0,
+  "pins": {
+    "baselineSha": "94ae2ab140091d53952e3e29001b4c2cb8e362adc6111036f332aa219994a2ca",
+    "candidateSha": "94ae2ab140091d53952e3e29001b4c2cb8e362adc6111036f332aa219994a2ca",
+    "evalASha": null,
+    "evalBSha": null,
+    "optionsA": {
+      "Threads": 1,
+      "Hash": 64,
+      "MultiPV": 1,
+      "HumanLike": false,
+      "Contempt": 0,
+      "ModularEval": false,
+      "Move Overhead": 10
+    },
+    "optionsB": {
+      "Threads": 1,
+      "Hash": 64,
+      "MultiPV": 1,
+      "HumanLike": false,
+      "Contempt": 0,
+      "ModularEval": false,
+      "Move Overhead": 10,
+      "Xenon Mode": "Maximum"
+    },
+    "movetime": 50,
+    "clock": {
+      "baseMs": 500,
+      "incMs": 5
+    },
+    "maxPlies": 120,
+    "minPairs": 1000,
+    "maxPairs": 1000,
+    "openingsSha": "ef740cf3514656f10e0f285cc7be7ea22800be07bef23d847df510d803191f4f",
+    "openingsCount": 1000,
+    "sprt": {
+      "elo0": 0,
+      "elo1": 5,
+      "alpha": 0.05,
+      "beta": 0.05,
+      "pseudocount": 0.1
+    }
+  },
+  "pinsConsistent": true,
+  "seedsUnique": true,
+  "sameBinaryOk": true,
+  "fixedSampleOk": true,
+  "equalClustersOk": true,
+  "expected": {
+    "pairs": 8000,
+    "shards": 8,
+    "openings": 1000
+  },
+  "thresholds": {
+    "minLower95": 0,
+    "clusterMinLower95": 0,
+    "requireZeroTimeLoss": true,
+    "requireFixedSample": true,
+    "requireEqualClusters": true,
+    "requireSameBinary": true
+  },
+  "openings": {
+    "clusters": 1000,
+    "pairsPerCluster": {
+      "min": 8,
+      "max": 8,
+      "mean": 8
+    },
+    "path": "C:\\Users\\ihfie\\AppData\\Local\\Temp\\tritium-xenon-integration\\BENCHMARKS\\xenon_validation_2026-12-30\\openings.json",
+    "sha256": "ef740cf3514656f10e0f285cc7be7ea22800be07bef23d847df510d803191f4f"
+  },
+  "pooled": {
+    "counts": [
+      98,
+      1416,
+      5281,
+      1140,
+      65
+    ],
+    "pairs": 8000,
+    "games": 16000,
+    "score": 0.4893125,
+    "elo": -7.427566973639518,
+    "llr": -32.94863103832399,
+    "lower": -2.9444389791664403,
+    "upper": 2.9444389791664403,
+    "regularizedMean": 0.4893131679270046,
+    "variance": 0.024954537323637133,
+    "elo0": 0,
+    "elo1": 5,
+    "alpha": 0.05,
+    "beta": 0.05,
+    "decision": "accept-h0",
+    "bootstrap": {
+      "counts": [
+        98,
+        1416,
+        5281,
+        1140,
+        65
+      ],
+      "score": 0.4893125,
+      "sd": 0.15796010973749305,
+      "elo": -7.427566973639537,
+      "score95": [
+        0.4858125,
+        0.49284375
+      ],
+      "elo95": [
+        -9.861131840282873,
+        -4.973011406253917
+      ],
+      "degenerate": false,
+      "plannedPairs": 1000
+    }
+  },
+  "cluster": {
+    "resamples": 10000,
+    "seed": 1927,
+    "clusters": 1000,
+    "pairsPerCluster": {
+      "min": 8,
+      "max": 8,
+      "mean": 8
+    },
+    "elo95": [
+      -9.94806134560843,
+      -4.8426970604064685
+    ],
+    "degenerate": false
+  },
+  "gates": {
+    "pairCountOk": true,
+    "openingCountOk": true,
+    "pinsConsistent": true,
+    "seedsUnique": true,
+    "sameBinaryOk": true,
+    "fixedSampleOk": true,
+    "equalClustersOk": true,
+    "timeLossOk": true,
+    "pooledLower95Ok": false,
+    "clusterLower95Ok": false
+  },
+  "pass": false
+}

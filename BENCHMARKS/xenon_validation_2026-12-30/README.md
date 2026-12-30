@@ -27,5 +27,10 @@ node tools/xenon_validation_openings.mjs --source <catalogue-dir> \
 ## Use
 
 - Treat this book as fresh validation data. Do not use it for exploratory tuning before a confirmatory campaign and do not edit it after seeing outcomes.
+- **Used status:** the book was used in the pre-registered confirmatory campaign
+  SC-20261230-03 (Maximum vs Normal, 8,000 pairs). That campaign was rejected
+  with a negative result; see
+  `BENCHMARKS/xenon_campaign_20261230_maximum/README.md`. Do not reuse this book
+  as an unseen confirmation set for a later candidate.
 - The 1,000 roots come from only 106 catalogue families, so confirmatory analyses must include the pre-registered opening-cluster bootstrap as a robustness requirement, not only the naive paired bootstrap.
 - The balance judge is an older release binary and is not one of the two match arms. Its evaluation reduction cannot be attributed to either current Xenon mode.

@@ -118,6 +118,45 @@ iteration.
 
 ## Outcome
 
-To be filled after completion: correctness/perf, pairs/counts/score/Elo/95%
-intervals/LLR, gate results, whether pre-registered conditions were met, and
-limitations.
+Completed. The execution environment interrupted the eight shards several
+times; every shard was resumed from its own checkpoint with the same pin and
+seed, and all eight reached exactly 1,000 pairs. No pairs were added, removed
+or altered after results, and no interim outcome was used to change the design
+or stopping rule.
+
+- **Correctness/performance:** pre-launch gates passed before the run (native
+  tests, UCI conformance 23/23, core gate 110/3,060/91,005, Xenon core
+  self-test, Normal bench 3,629,540 nodes). The final analysis confirmed
+  consistent pins, unique seeds, the scheduled openings, fixed sample sizes
+  and the same binary. Zero time-loss games. The sum of `elapsedMs` over all
+  16,000 games was 13,974.7 s (per-shard sums 1,741.9-1,753.0 s).
+- **Pairs/counts/score/Elo/interval/LLR:** 8,000 pairs; counts
+  `[98, 1416, 5281, 1140, 65]`; score 0.4893125; descriptive Elo -7.43.
+  Pooled paired-bootstrap 95% interval **-9.86 to -4.97 Elo**; opening-cluster
+  bootstrap 95% interval **-9.95 to -4.84 Elo** (1,000 clusters x 8 pairs,
+  10,000 resamples, RNG seed 1927). SPRT `0 -> 5` diagnostic LLR -32.95 ->
+  accept-h0.
+- **Gates:** pairCountOk, openingCountOk, pinsConsistent, seedsUnique,
+  sameBinaryOk, fixedSampleOk, equalClustersOk and timeLossOk all true.
+  pooledLower95Ok and clusterLower95Ok are false because both lower bounds are
+  negative.
+- **Were the pre-registered conditions met?** The registered execution and
+  correctness conditions were met, but the pre-registered positive decision
+  condition (both lower 95% bounds > 0) was not. Both intervals exclude zero on
+  the negative side, so this is evidence of a strength regression, not merely
+  an unresolved result.
+- **Outcome status: rejected.** Maximum is worse than Normal by about 7 Elo in
+  this configuration. Do not promote it. Normal remains the default.
+- **Limitations:** 500 ms + 5 ms, Threads 1, Hash 64, one fresh 1,000-opening
+  book drawn from 106 families, eight pairs per opening, and concurrent
+  single-thread shards. The book was balanced with an older independent release
+  judge. Nodes and per-arm search time were not recorded by this runner, so the
+  performance readout is only total game elapsed time and time losses. The
+  result does not establish behaviour at other time controls or for future
+  redesigned controllers.
+- **Next action:** reject this adaptive threshold policy for promotion and
+  investigate why extra time on these critical positions hurts. Raw shard
+  records and the analysis report are archived in
+  `BENCHMARKS/xenon_campaign_20261230_maximum/`. The fresh 2026-12-30 opening
+  book has now been used in a confirmation and must not be reused as an unseen
+  validation set.

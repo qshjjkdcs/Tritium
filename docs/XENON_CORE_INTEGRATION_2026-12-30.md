@@ -392,3 +392,33 @@ pilot book and are therefore exploratory.
   `docs/SC-20261230-03-Xenon-Maximum-superiority.md`: fresh book, 8,000 fixed
   pairs (8 seeds x 1,000), pooled paired-bootstrap lower 95% > 0 plus
   opening-cluster lower 95% > 0, zero time losses, and no early stopping.
+
+## Confirmatory Maximum result (SC-20261230-03, 2026-12-30)
+
+The pre-registered fixed-sample confirmation completed. The run was interrupted
+by the execution environment and resumed from each shard's checkpoint with the
+same pin and seed; all eight shards reached exactly 1,000 pairs. No result-based
+stopping, added pairs or design changes occurred.
+
+- 8,000 pairs (16,000 games), fresh book, `Xenon Mode=Maximum` vs Normal, same
+  frozen binary SHA-256
+  `94ae2ab140091d53952e3e29001b4c2cb8e362adc6111036f332aa219994a2ca`.
+- Counts `[98, 1416, 5281, 1140, 65]`, score 0.4893125, descriptive Elo -7.43;
+  pooled paired-bootstrap 95% interval **-9.86 to -4.97**, opening-cluster
+  bootstrap 95% interval **-9.95 to -4.84**; SPRT LLR -32.95 -> accept-h0
+  (diagnostic only). Zero time-loss games. Sum of game elapsed times 13,974.7 s.
+- All pair count, opening count, pin, seed, same-binary, fixed-sample, equal
+  cluster and time-loss gates passed. The two positive lower-bound gates failed
+  because both intervals are negative.
+- **Outcome: rejected.** Maximum shows a strength regression of about 7 Elo in
+  this configuration, not a gain. Normal remains the default; do not promote
+  Maximum on this evidence.
+- The pre-registered fresh 2026-12-30 opening book has now been used for
+  confirmation and must not be reused as an unseen validation set. Raw records
+  and the analysis report are archived in
+  `BENCHMARKS/xenon_campaign_20261230_maximum/`.
+
+The current adaptive threshold heuristic is therefore rejected for promotion.
+Any future Xenon controller needs a new mechanism and a new pre-registered
+test on fresh data. The earlier Boost screens remain exploratory and
+unresolved; none of this establishes a gain.
