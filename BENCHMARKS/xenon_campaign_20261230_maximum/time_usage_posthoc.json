@@ -1,0 +1,290 @@
+{
+  "schema": "tritium-xenon-campaign-time-audit-v1",
+  "note": "Post-hoc clock reconstruction from archived game records; descriptive, not a pre-registered endpoint.",
+  "clock": {
+    "baseMs": 500,
+    "incMs": 5
+  },
+  "shards": [
+    {
+      "seed": 701,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        7,
+        177,
+        653,
+        157,
+        6
+      ],
+      "movesA": 106077,
+      "movesB": 106074,
+      "usedMsA": 819007,
+      "usedMsB": 843445,
+      "score": 0.4945,
+      "elo": -3.8219455975286913,
+      "meanPairDiffMs": 24.438
+    },
+    {
+      "seed": 709,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        18,
+        187,
+        668,
+        118,
+        9
+      ],
+      "movesA": 106200,
+      "movesB": 106176,
+      "usedMsA": 820558,
+      "usedMsB": 844878,
+      "score": 0.47825,
+      "elo": -15.122991615263249,
+      "meanPairDiffMs": 24.32
+    },
+    {
+      "seed": 719,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        14,
+        199,
+        641,
+        135,
+        11
+      ],
+      "movesA": 106741,
+      "movesB": 106718,
+      "usedMsA": 823259,
+      "usedMsB": 846276,
+      "score": 0.4825,
+      "elo": -12.165214579657631,
+      "meanPairDiffMs": 23.017
+    },
+    {
+      "seed": 727,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        8,
+        147,
+        685,
+        148,
+        12
+      ],
+      "movesA": 106874,
+      "movesB": 106868,
+      "usedMsA": 824887,
+      "usedMsB": 846662,
+      "score": 0.50225,
+      "elo": 1.563470688335817,
+      "meanPairDiffMs": 21.775
+    },
+    {
+      "seed": 733,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        12,
+        167,
+        672,
+        140,
+        9
+      ],
+      "movesA": 106308,
+      "movesB": 106308,
+      "usedMsA": 822311,
+      "usedMsB": 844308,
+      "score": 0.49175,
+      "elo": -5.733207487480739,
+      "meanPairDiffMs": 21.997
+    },
+    {
+      "seed": 739,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        9,
+        197,
+        622,
+        165,
+        7
+      ],
+      "movesA": 106034,
+      "movesB": 106009,
+      "usedMsA": 819841,
+      "usedMsB": 842477,
+      "score": 0.491,
+      "elo": -6.254516085516111,
+      "meanPairDiffMs": 22.636
+    },
+    {
+      "seed": 743,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        16,
+        171,
+        678,
+        128,
+        7
+      ],
+      "movesA": 106266,
+      "movesB": 106240,
+      "usedMsA": 821711,
+      "usedMsB": 843635,
+      "score": 0.48475,
+      "elo": -10.600073080202975,
+      "meanPairDiffMs": 21.924
+    },
+    {
+      "seed": 751,
+      "pairs": 1000,
+      "games": 2000,
+      "counts": [
+        14,
+        171,
+        662,
+        149,
+        4
+      ],
+      "movesA": 106165,
+      "movesB": 106151,
+      "usedMsA": 819225,
+      "usedMsB": 843993,
+      "score": 0.4895,
+      "elo": -7.297220113508949,
+      "meanPairDiffMs": 24.768
+    }
+  ],
+  "totals": {
+    "pairs": 8000,
+    "games": 16000,
+    "movesA": 850665,
+    "movesB": 850544,
+    "usedMsA": 6570799,
+    "usedMsB": 6755674
+  },
+  "counts": [
+    98,
+    1416,
+    5281,
+    1140,
+    65
+  ],
+  "score": 0.4893125,
+  "elo": -7.427566973639537,
+  "perGameMs": {
+    "usedA": 410.6749375,
+    "usedB": 422.229625,
+    "movesA": 53.1665625,
+    "movesB": 53.159
+  },
+  "pairTimeDifferenceMs": {
+    "mean": 23.109375,
+    "sd": 38.062245124563596,
+    "median": 24,
+    "min": -191,
+    "max": 312,
+    "ci95": [
+      22.275299278747116,
+      23.943450721252884
+    ],
+    "pairsBUsedMore": 5841,
+    "pairsAUsedMore": 2096,
+    "equal": 63
+  },
+  "byGameResult": {
+    "draw": {
+      "games": 12706,
+      "meanUsedA": 420.9203525893279,
+      "meanUsedB": 432.84629308987877,
+      "meanDiffMs": 11.92594050055092
+    },
+    "B-win": {
+      "games": 1476,
+      "meanUsedA": 385.30149051490514,
+      "meanUsedB": 368.1680216802168,
+      "meanDiffMs": -17.133468834688347
+    },
+    "B-loss": {
+      "games": 1818,
+      "meanUsedA": 359.66996699669966,
+      "meanUsedB": 391.92134213421343,
+      "meanDiffMs": 32.251375137513755
+    }
+  },
+  "byPairScore": {
+    "0": {
+      "label": "0",
+      "pairs": 98,
+      "meanUsedA": 360.61224489795916,
+      "meanUsedB": 394.40816326530614,
+      "meanDiffMs": 33.795918367346935
+    },
+    "1": {
+      "label": "0.5",
+      "pairs": 1416,
+      "meanUsedA": 391.9198446327684,
+      "meanUsedB": 413.756709039548,
+      "meanDiffMs": 21.83686440677966
+    },
+    "2": {
+      "label": "1",
+      "pairs": 5281,
+      "meanUsedA": 418.1652149214164,
+      "meanUsedB": 430.0425108880894,
+      "meanDiffMs": 11.877295966672978
+    },
+    "3": {
+      "label": "1.5",
+      "pairs": 1140,
+      "meanUsedA": 404.72719298245613,
+      "meanUsedB": 401.7,
+      "meanDiffMs": -3.0271929824561403
+    },
+    "4": {
+      "label": "2",
+      "pairs": 65,
+      "meanUsedA": 390.4846153846154,
+      "meanUsedB": 374.04615384615386,
+      "meanDiffMs": -16.43846153846154
+    }
+  },
+  "timeDiffQuartiles": [
+    {
+      "quartile": 1,
+      "pairs": 2000,
+      "minDiffMs": -191,
+      "maxDiffMs": -2,
+      "meanDiffMs": -25.752,
+      "score": 1.1455
+    },
+    {
+      "quartile": 2,
+      "pairs": 2000,
+      "minDiffMs": -2,
+      "maxDiffMs": 24,
+      "meanDiffMs": 11.9825,
+      "score": 1.01875
+    },
+    {
+      "quartile": 3,
+      "pairs": 2000,
+      "minDiffMs": 24,
+      "maxDiffMs": 49,
+      "meanDiffMs": 36.2455,
+      "score": 0.93275
+    },
+    {
+      "quartile": 4,
+      "pairs": 2000,
+      "minDiffMs": 49,
+      "maxDiffMs": 312,
+      "meanDiffMs": 69.9615,
+      "score": 0.8175
+    }
+  ]
+}

@@ -53,9 +53,10 @@ function parseArgs(argv) {
 }
 
 export class UciEngine {
-  constructor(command, { options = {} } = {}) {
+  constructor(command, { options = {}, onLine = null } = {}) {
     const parts = existsSync(command) ? [command] : command.trim().split(/\s+/);
     this.options = { ...options };
+    this.onLine = onLine;
     this.child = spawn(parts[0], parts.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
     this.buf = '';
     this.waiters = [];
@@ -79,6 +80,7 @@ export class UciEngine {
     this.child.on('close', code => fail(new Error('Engine closed with code ' + code)));
   }
   _line(line) {
+    if (this.onLine) this.onLine(line);
     for (let i = 0; i < this.waiters.length; i++) {
       const w = this.waiters[i];
       const v = w.pred(line);

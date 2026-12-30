@@ -19,7 +19,6 @@ inline constexpr Module catalog[] = {
   {"boron", L"Boron", L"BORON", L"COMPUTATIONAL RESOURCE INTELLIGENCE FOR TRITIUM", L"Configured engine resources", 7},
   {"argon", L"Argon", L"ARGON", L"AUTONOMOUS TRAINING & OPTIMISATION FOR TRITIUM", L"Champion output spread on four test positions", 8},
   {"fusion", L"Fusion", L"TRITIUM FUSION", L"LOCAL TRAINING COMPANION FOR TRITIUM", L"Local CPU + GPU training", 10},
-  {"xenon", L"Xenon", L"XENON", L"COMPETITIVE PERFORMANCE ENHANCEMENT FOR TRITIUM", L"Mode states: Normal, Boost, Maximum", 9},
 };
 inline const Module* find(const std::string& id) {
   for (const auto& module : catalog) if (module.id==id) return &module;

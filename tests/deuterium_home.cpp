@@ -97,7 +97,7 @@ int main(int argc,char** argv) {
   calibrationTests();
   // Each density field has a distinct stationary composition and evolves over time.
   std::set<std::vector<int>> patterns;
-  for (const auto id:{"deuterium","protium","helium","beryllium","boron","argon","fusion","xenon"}) {
+  for (const auto id:{"deuterium","protium","helium","beryllium","boron","argon","fusion"}) {
     auto style=HomeWave::pluginStyle(id);
     std::vector<int> first,second;
     for (int y=0;y<6;++y) for (int x=0;x<6;++x) {
@@ -144,7 +144,6 @@ int main(int argc,char** argv) {
       size_t expected=a.page==App::Home?(a.attached?5:4):
         a.page==App::Setup && (a.attached || a.module)?6:5;
       if (a.page==App::Setup && a.isFusion()) expected=a.fusRunning?6:8;
-      if (a.page==App::Home && a.isXenon()) expected=5;
       assert(a.hots.size()==expected);
       for (auto hit:a.hots) {
         assert(hit.r.left>=0 && hit.r.right<=w && hit.r.top>=0 && hit.r.bottom<=h);
@@ -255,7 +254,7 @@ int main(int argc,char** argv) {
       a.module=&m;
       a.mark=nullptr;
       render();
-      assert((a.mark || std::string(m.id)=="xenon" || std::string(m.id)=="fusion") && a.hots.back().action==A_ATTACH);
+      assert((a.mark || std::string(m.id)=="fusion") && a.hots.back().action==A_ATTACH);
       capture(m.id);
       if (a.isXenon()) {
         hit(A_SETUP);render();

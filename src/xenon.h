@@ -1,22 +1,18 @@
 #pragma once
 
-// Xenon - optional competitive performance-enhancement sub-engine.
-// Phase 1 foundation only: operating-mode state, an attachment gate and
-// compliance helpers. No strength claim is made for these helpers.
+// Xenon - internal adaptive computational-boost controller for the main engine.
+// Operating modes, authorization, adaptive-burst state and tournament
+// compliance limits. No strength claim is made for these helpers.
 
 #include <cctype>
 #include <string>
-
-#ifdef _WIN32
-#include "subsystems.h"
-#include "deuterium_link.h"
-#endif
 
 namespace Xenon {
 
   enum class Mode { Normal = 0, Boost = 1, Maximum = 2 };
 
   inline Mode currentMode = Mode::Normal;
+  inline bool traceEnabled = false;
 
   inline const char* modeName(Mode m) {
     switch (m) {
@@ -44,46 +40,26 @@ namespace Xenon {
 
   inline Mode mode() { return currentMode; }
 
-  // A boost is authorised only when Xenon is attached in the desktop plugin
-  // state (or the equivalent marker file) AND an explicit non-Normal mode is
-  // selected. Normal mode never changes anything.
-  inline bool boostAuthorized() {
-#ifdef _WIN32
-    if (currentMode == Mode::Normal) return false;
-    const Subsystems::Module* m = Subsystems::find("xenon");
-    return m && Deuterium::attached(m);
-#else
-    return false;
-#endif
-  }
-
-  // Live-game analysis: watches the engine's own evaluation magnitude
-  // (side-to-move perspective) and search stability, and decides whether a
-  // performance burst is worth spending. Normal / unattached is always a no-op.
-  inline int liveLastEval = -1;
-  inline int liveSwing = 0;
-  inline int liveMoves = 0;
-  inline void newGame() { liveLastEval = -1; liveSwing = 0; liveMoves = 0; }
-  inline bool burstDecision(int score, int stability) {
-    if (!boostAuthorized()) return false;
-    const int mag = score < 0 ? -score : score;
-    if (liveLastEval >= 0) liveSwing = mag >= liveLastEval ? mag - liveLastEval : liveLastEval - mag;
-    liveLastEval = mag;
-    ++liveMoves;
-    if (stability <= 1) return true;          // best move just changed (unstable search)
-    if (liveSwing >= 70) return true;          // evaluation swung sharply
-    if (mag <= 60 && stability <= 2) return true; // close game, still unstable
-    return false;
+  // Root scores are engine units (240 per pawn). UCI centipawns are
+  // 100 * score / 240. Burst thresholds are defined in UCI centipawns, so
+  // convert the magnitude before comparing.
+  inline int toCpMagnitude(int score) {
+    const long long magnitude = score < 0 ? -static_cast<long long>(score) : score;
+    return int(magnitude * 100 / 240);
   }
 
   // Organizer-imposed limits. Any capability the profile does not explicitly
-  // allow is disabled (ambiguous rules default to off).
+  // allow is disabled (ambiguous rules default to off). These values are inert
+  // unless an organizer enables the profile through the UCI compliance option.
   struct Compliance {
     int maxThreads = 1;
     long long maxHashMB = 64;
     bool allowBoost = false;
     bool allowMaximum = false;
   };
+
+  inline bool complianceEnforced = false;
+  inline Compliance complianceLimits{};
 
   inline bool permitted(Mode m, const Compliance& c) {
     if (m == Mode::Normal) return true;
@@ -99,6 +75,40 @@ namespace Xenon {
   inline long long clampHash(long long requested, const Compliance& c) {
     if (requested < 1) requested = 1;
     return requested > c.maxHashMB ? c.maxHashMB : requested;
+  }
+
+  // Xenon is part of the main engine. An explicit non-Normal UCI mode is the
+  // only authorization; no subsystem attachment or marker is needed. Normal
+  // mode never changes anything, and an active organizer profile can disable
+  // non-Normal modes even if they were previously selected.
+  inline bool boostAuthorized() {
+    return currentMode != Mode::Normal
+        && (!complianceEnforced || permitted(currentMode, complianceLimits));
+  }
+
+  // Live-game analysis: watches the engine's own evaluation magnitude
+  // (side-to-move perspective) and search stability, and decides whether a
+  // performance burst is worth spending. Normal is always a no-op.
+  inline int liveLastEval = 0;
+  inline bool liveHaveEval = false;
+  inline int liveSwing = 0;
+  inline int liveMoves = 0;
+  inline void newSearch() { liveLastEval = 0; liveHaveEval = false; liveSwing = 0; liveMoves = 0; }
+  inline void newGame() { newSearch(); }
+  inline bool burstDecision(int score, int stability, int depth) {
+    if (!boostAuthorized()) return false;
+    const int evalCp = toCpMagnitude(score);
+    if (liveHaveEval) {
+      const int delta = score - liveLastEval;
+      liveSwing = delta < 0 ? -delta : delta;
+    }
+    liveLastEval = score;
+    liveHaveEval = true;
+    ++liveMoves;
+    if (depth < 4) return false;              // time manager only calls this from depth 4
+    if (toCpMagnitude(liveSwing) >= 70) return true;       // >= 70 UCI cp swing
+    if (evalCp <= 60 && stability <= 1) return true;        // <= 60 UCI cp and unstable
+    return false;
   }
 
 } // namespace Xenon

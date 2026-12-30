@@ -1,5 +1,11 @@
 # Xenon — Phase 1 foundation status (2026-12-21)
 
+> Historical note (2026-12-30): Xenon is no longer a separate sub-engine or
+> plugin. Its controller is now part of the main Tritium engine and is controlled
+> by the `Xenon Mode` UCI option. The subsystem entry, standalone executable
+> fallback and future Xenon release assets are retired. See
+> [XENON_CORE_INTEGRATION_2026-12-30.md](XENON_CORE_INTEGRATION_2026-12-30.md).
+
 Prompt: docs/XENON_MASTER_PROMPT_2026-12-21.md.
 
 Xenon is its own sub-engine (not a Boron attachment): `Tritium.exe --subsystem xenon`,
