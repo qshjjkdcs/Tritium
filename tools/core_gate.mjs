@@ -231,6 +231,19 @@ try {
     assert.equal(Math.max(...depths), depth, limits);
     assert(board.moves({ verbose: true }).some(m => m.lan === output.at(-1).split(' ')[1]));
   }
+  // A replacement search or configuration change must drain a pending
+  // ponder before touching shared state, even without an explicit stop.
+  for (const command of ['go depth 1', 'setoption name Threads value 2',
+                         'ucinewgame', 'setoption name Threads value 1']) {
+    send('position startpos');
+    send('go ponder depth 1');
+    await until(/^info depth 1 /);
+    send(command);
+    for (let i = 0; i < (command.startsWith('go ') ? 2 : 1); ++i)
+      assert(legal.has((await until(/^bestmove /)).at(-1).split(' ')[1]), command);
+    send('isready');
+    assert.deepEqual(await until(/^readyok$/), ['readyok'], command);
+  }
   send('go infinite');
   await until(/^info depth /);
   send('isready');

@@ -174,6 +174,14 @@ namespace {
     UCI::Options["Minimal"].set(oldMinimal);
   }
 
+  // Only the command reader can release a pending ponder. Waiting first
+  // would prevent it from reading stop, ponderhit or quit.
+  void finishSearch() {
+    Threads::stopSearch();
+    Threads::ponderhit();
+    Threads::waitForSearch();
+  }
+
   void setoption(std::istringstream& is) {
     std::string token, name, value;
 
@@ -299,7 +307,7 @@ namespace {
       }
     }
 
-    Threads::waitForSearch();
+    finishSearch();
 
     if (perftPlies >= 0) {
       int64_t begin = timeMillis();
@@ -353,13 +361,14 @@ void UCI::loop(int argc, char* argv[]) {
     token.clear();
     is >> std::skipws >> token;
 
-    if (token == "quit"
-      || token == "stop") {
+    // Options can resize the thread pool or hash table. New games and
+    // benchmarks also mutate state shared with running search workers.
+    if (token == "setoption" || token == "ucinewgame" ||
+        token == "bench" || token == "benccch")
+      finishSearch();
 
-      Threads::stopSearch();
-      Threads::ponderhit(); // stop/quit also releases a finished ponder
-      Threads::waitForSearch();
-    }
+    if (token == "quit" || token == "stop")
+      finishSearch();
     else if (token == "ponderhit")
       Threads::ponderhit();
 
