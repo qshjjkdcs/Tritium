@@ -25,6 +25,8 @@ import { encodePngRgba, decodePngRgba } from './png.mjs';
 import { renderBoardPng } from './test-board-renderer.mjs';
 import { detectBoard, recognizeCaptureSession, RECOGNITION_SCHEMA,
   RECOGNIZER_VERSION } from './recognition.mjs';
+import { reconstructCaptureSession, RECONSTRUCTION_SCHEMA,
+  RECONSTRUCTOR_VERSION } from './reconstruction.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -935,4 +937,210 @@ test('recognition fails closed on missing or corrupt capture evidence', async ()
       /Could not decode frame-000001\.png/);
     assert.equal(existsSync(recognitionArtifactPath(corrupt.directory)), false);
   } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+function reconstructionPaths(directory) {
+  return {
+    json: join(directory, 'derived', 'reconstruction-' + RECONSTRUCTOR_VERSION + '.json'),
+    pgn: join(directory, 'derived', 'reconstruction-' + RECONSTRUCTOR_VERSION + '.pgn'),
+  };
+}
+
+async function recognizedFixture(root, id, moves, options = {}) {
+  const rendered = renderGameFrames(moves, options.render ?? {
+    orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64,
+  });
+  const indices = options.indices ?? rendered.frames.map((_, index) => index);
+  const fixture = writeRecognitionSession(root, id, indices.map(index => rendered.frames[index].png),
+    options.session ?? {});
+  const recognition = await recognizeCaptureSession(id, { root, orientation: options.orientation ?? 'auto' });
+  return { rendered, fixture, recognition, recognitionPath: recognition.outputPath };
+}
+
+test('reconstruction verifies checkmate and emits a PGN accepted by the existing replay gate', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-reconstruction-checkmate-'));
+  try {
+    const rendered = renderGameFrames(['f3', 'e5', 'g4', 'Qh4#'], {
+      orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64,
+    });
+    const id = 'capture-20261230T210000Z-f0000001';
+    const entries = [...rendered.frames.map(frame => frame.png), rendered.frames.at(-1).png];
+    const fixture = writeRecognitionSession(root, id, entries);
+    await recognizeCaptureSession(id, { root });
+    const result = await reconstructCaptureSession(id, { root });
+    assert.equal(result.schema, RECONSTRUCTION_SCHEMA);
+    assert.equal(result.reconstructor, RECONSTRUCTOR_VERSION);
+    assert.equal(result.status, 'verified-complete');
+    assert.deepEqual(result.completion, {
+      verified: true,
+      reason: 'checkmate',
+      result: '0-1',
+      evidence: {
+        kind: 'automatic-terminal-board',
+        frame: 'frame-000006.png', sample: 6, offsetMs: 5000,
+      },
+      policy: 'automatic-terminal-board-only',
+    });
+    assert.equal(result.reviewEligible, true);
+    assert.equal(result.game.plyCount, 4);
+    assert.deepEqual(result.game.moves.map(move => move.san), ['f3', 'e5', 'g4', 'Qh4#']);
+    assert.deepEqual(result.game.moves.map(move => move.color), ['w', 'b', 'w', 'b']);
+    assert.equal(result.game.moves[0].frame, 'frame-000002.png');
+    assert.equal(result.game.moves[0].sample, 2);
+    assert.equal(result.game.moves[0].offsetMs, 1000);
+    assert.equal(result.game.moves[3].uci, 'd8h4');
+    assert.equal(result.game.sideToMove, 'w');
+    assert.equal(result.game.finalPlacement,
+      'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR');
+    assert.equal(result.game.finalFen,
+      'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3');
+    assert.equal(result.frames.savedFrames, 6);
+    assert.equal(result.frames.duplicateStatesSkipped, 1);
+    assert.equal(result.source.sessionId, id);
+    assert.equal(result.source.recognition.recognizer, RECOGNIZER_VERSION);
+    assert.match(result.pgn, /\[Event "Deuterium reconstructed game"\]/);
+    assert.match(result.pgn, /\[White "\?"\]/);
+    assert.match(result.pgn, /\[Result "0-1"\]/);
+    assert.ok(result.pgn.trimEnd().endsWith('1. f3 e5 2. g4 Qh4# 0-1'));
+    assert.equal(result.outputPath, reconstructionPaths(fixture.directory).json);
+    assert.equal(result.pgnPath, reconstructionPaths(fixture.directory).pgn);
+    assert.equal(existsSync(result.outputPath), true);
+    assert.equal(existsSync(result.pgnPath), true);
+    assert.equal(readFileSync(result.pgnPath, 'utf8'), result.pgn);
+    const { outputPath, pgnPath, ...stored } = result;
+    assert.ok(outputPath);
+    assert.ok(pgnPath);
+    assert.deepEqual(JSON.parse(readFileSync(result.outputPath, 'utf8')), stored);
+    assert.doesNotThrow(() => replay(result.pgn));
+    assert.equal(replay(result.pgn).length, 4);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('reconstruction verifies a stalemate draw and emits a review-parseable PGN', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-reconstruction-stalemate-'));
+  try {
+    const moves = ['e3', 'a5', 'Qh5', 'Ra6', 'Qxa5', 'h5', 'Qxc7', 'Rah6', 'h4', 'f6',
+      'Qxd7+', 'Kf7', 'Qxb7', 'Qd3', 'Qxb8', 'Qh7', 'Qxc8', 'Kg6', 'Qe6'];
+    const id = 'capture-20261230T210000Z-f0000002';
+    const { fixture } = await recognizedFixture(root, id, moves);
+    const result = await reconstructCaptureSession(id, { root });
+    assert.equal(result.status, 'verified-complete');
+    assert.equal(result.completion.verified, true);
+    assert.equal(result.completion.reason, 'stalemate');
+    assert.equal(result.completion.result, '1/2-1/2');
+    assert.equal(result.completion.evidence.frame, 'frame-000020.png');
+    assert.equal(result.reviewEligible, true);
+    assert.equal(result.game.plyCount, 19);
+    assert.equal(result.game.moves.at(-1).san, 'Qe6');
+    assert.equal(result.game.sideToMove, 'b');
+    assert.match(result.pgn, /\[Result "1\/2-1\/2"\]/);
+    assert.ok(result.pgn.trimEnd().endsWith('10. Qe6 1/2-1/2'));
+    assert.equal(result.pgnPath, reconstructionPaths(fixture.directory).pgn);
+    assert.doesNotThrow(() => replay(result.pgn));
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('reconstruction keeps an unfinished captured game review-locked', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-reconstruction-unfinished-'));
+  try {
+    const id = 'capture-20261230T210000Z-f0000003';
+    const { fixture } = await recognizedFixture(root, id, ['e4', 'e5']);
+    const result = await reconstructCaptureSession(id, { root });
+    assert.equal(result.status, 'reconstructed-unverified');
+    assert.equal(result.completion.verified, false);
+    assert.equal(result.completion.reason, 'no-proven-terminal');
+    assert.equal(result.completion.result, null);
+    assert.equal(result.completion.evidence, null);
+    assert.equal(result.reviewEligible, false);
+    assert.equal(result.game.plyCount, 2);
+    assert.match(result.pgn, /\[Result "\*"\]/);
+    assert.ok(result.pgn.trimEnd().endsWith('1. e4 e5 *'));
+    assert.throws(() => replay(result.pgn), /completed standard PGN/);
+    assert.equal(result.pgnPath, reconstructionPaths(fixture.directory).pgn);
+    assert.equal(existsSync(result.pgnPath), true);
+    assert.equal(existsSync(result.outputPath), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('reconstruction refuses missing, recording, uncertain and inconsistent evidence', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-reconstruction-refusal-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const initial = renderGameFrames([], style).frames[0].png;
+
+    const missingId = 'capture-20261230T213000Z-10000001';
+    const missing = writeRecognitionSession(root, missingId, [initial]);
+    await assert.rejects(() => reconstructCaptureSession(missingId, { root }),
+      /No recognition result found/);
+    assert.equal(existsSync(reconstructionPaths(missing.directory).json), false);
+
+    const recordingId = 'capture-20261230T213000Z-10000002';
+    const recording = writeRecognitionSession(root, recordingId, [initial], { status: 'recording' });
+    await assert.rejects(() => reconstructCaptureSession(recordingId, { root }), /not complete/);
+    assert.equal(existsSync(reconstructionPaths(recording.directory).json), false);
+
+    const rendered = renderGameFrames(['e4'], style);
+    const altered = Buffer.from(rendered.frames[1].data);
+    for (let y = 64 + 3 * 56; y < 64 + 4 * 56; y++) {
+      for (let x = 64 + 4 * 56; x < 64 + 5 * 56; x++) {
+        const i = (y * rendered.frames[1].width + x) * 4;
+        altered[i] = 250; altered[i + 1] = 235; altered[i + 2] = 60; altered[i + 3] = 255;
+      }
+    }
+    const obstructed = encodePngRgba(rendered.frames[1].width, rendered.frames[1].height, altered);
+    const uncertainId = 'capture-20261230T213000Z-10000003';
+    const uncertain = writeRecognitionSession(root, uncertainId,
+      [rendered.frames[0].png, rendered.frames[1].png, obstructed]);
+    await recognizeCaptureSession(uncertainId, { root });
+    await assert.rejects(() => reconstructCaptureSession(uncertainId, { root }),
+      /uncertain frame/);
+    assert.equal(existsSync(reconstructionPaths(uncertain.directory).json), false);
+
+    const gapId = 'capture-20261230T213000Z-10000004';
+    const { fixture: gapFixture } = await recognizedFixture(root, gapId, ['e4', 'e5'],
+      { indices: [0, 2], render: style });
+    await assert.rejects(() => reconstructCaptureSession(gapId, { root }),
+      /No legal move connects the recognized placements/);
+    assert.equal(existsSync(reconstructionPaths(gapFixture.directory).json), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('companion reconstruct CLI exports PGN and preserves the completion gate', () => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-reconstruction-cli-'));
+  try {
+    const root = join(home, '.deuterium', 'v1', 'companion-captures');
+    const rendered = renderGameFrames(['f3', 'e5', 'g4', 'Qh4#'], {
+      orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64,
+    });
+    const id = 'capture-20261230T214000Z-20000001';
+    const fixture = writeRecognitionSession(root, id, rendered.frames.map(frame => frame.png));
+    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+    const env = { ...process.env, USERPROFILE: home, HOME: home };
+    const run = (...args) => spawnSync(process.execPath, [cli, 'companion', ...args],
+      { encoding: 'utf8', timeout: 60000, env });
+    const recognized = run('recognize', id);
+    assert.equal(recognized.status, 0, recognized.stderr);
+    const exportPath = join(home, 'captured-mate.pgn');
+    const reconstructed = run('reconstruct', id, '--pgn', exportPath);
+    assert.equal(reconstructed.status, 0, reconstructed.stderr);
+    const output = JSON.parse(reconstructed.stdout);
+    assert.equal(output.schema, RECONSTRUCTION_SCHEMA);
+    assert.equal(output.status, 'verified-complete');
+    assert.equal(output.reviewEligible, true);
+    assert.equal(output.pgnCopy, resolve(exportPath));
+    assert.equal(readFileSync(exportPath, 'utf8'), output.pgn);
+    assert.equal(existsSync(output.outputPath), true);
+    assert.equal(existsSync(output.pgnPath), true);
+    assert.equal(existsSync(join(home, '.deuterium', 'v1', 'companion.json')), false);
+    assert.doesNotThrow(() => replay(readFileSync(exportPath, 'utf8')));
+    const overwrite = run('reconstruct', id, '--pgn', exportPath);
+    assert.notEqual(overwrite.status, 0);
+    assert.equal(readFileSync(exportPath, 'utf8'), output.pgn);
+    assert.equal(existsSync(output.pgnPath), true);
+    assert.equal(fixture.manifest.status, 'complete');
+  } finally { rmSync(home, { recursive: true, force: true }); }
 });

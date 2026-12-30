@@ -5,14 +5,15 @@ transparent, always-on-top placeholder/custom-asset overlay and explicit,
 local-only capture of a user-selected screen rectangle.
 
 **Current scope:** this native helper handles presentation and capture only.
-The separate local Node recognizer (`../recognition.mjs`) classifies a
-completed capture through `companion recognize`. It learns the board from an
-initial-position frame and reports piece placements with explicit uncertainty;
-it does not validate legal moves, reconstruct a game, produce PGN, verify
-completion, unlock Game Review or provide analysis/advice. Recognition never
-runs inside the native overlay or while a capture is still recording. Capture
-records are labelled `analysis: "not-run"` and are never sent to an engine
-automatically.
+The separate local Node pipeline (`../recognition.mjs` and
+`../reconstruction.mjs`) can recognize a completed capture and reconstruct a
+legal game through `companion recognize` and `companion reconstruct`. Completion
+is verified only by an automatic terminal board (checkmate, stalemate or
+insufficient material). Verified PGNs can be consumed by the existing review
+parser, but reconstruction does not invoke Tritium analysis, unlock a Game
+Review interface or provide advice. Recognition never runs inside the native
+overlay or while capture is recording. Capture records are labelled
+`analysis: "not-run"` and are never sent to an engine automatically.
 
 ## Build
 
@@ -42,6 +43,7 @@ node cli.mjs companion select-region
 node cli.mjs companion run
 node cli.mjs companion captures
 node cli.mjs companion recognize SESSION_ID [--orientation auto|w|b]
+node cli.mjs companion reconstruct SESSION_ID [--pgn NEW.pgn]
 node cli.mjs companion delete-capture ID --confirm
 node cli.mjs companion clear-region
 node cli.mjs companion disable
@@ -76,6 +78,16 @@ node cli.mjs companion disable
    uncertain squares separately. See the
    [recognition slice record](../../../docs/DEUTERIUM_RECOGNITION_2026-12-30.md)
    for scope and limits.
+8. Run `companion reconstruct SESSION_ID` to consume the cached recognition
+   result. Every saved frame must be recognized, and each distinct consecutive
+   placement must be reachable by exactly one legal move. The command writes
+   versioned reconstruction JSON and a PGN under `derived/`. `--pgn NEW.pgn`
+   copies the PGN without overwriting an existing file. A completed game is
+   review-eligible only when the final board is checkmate, stalemate or an
+   insufficient-material dead position; other sequences produce a `*` PGN and
+   stay review-locked. Resignation, timeout/flag, agreed draws and claimable
+   draws are not inferred. See the
+   [reconstruction slice record](../../../docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md).
 
 Capture sampling pauses while the right-click menu is open so the menu cannot
 appear in frames. Opening the captures folder is hidden while recording;
@@ -105,6 +117,11 @@ Capture storage is `~/.deuterium/v1/companion-captures/<session-id>/`:
   capture was still active without writing duplicate PNGs.
 - `frame-NNNNNN.png` — one PNG for each sample whose 32-bit pixel data differed
   from the immediately preceding sample.
+- `derived/recognition-deuterium-recognizer-v1.json` — optional local
+  placement recognition evidence.
+- `derived/reconstruction-deuterium-reconstructor-v1.json` and `.pgn` — optional
+  legal reconstruction, completion evidence and PGN. A reconstruction with
+  unverified completion uses result `*`.
 
 The default interval is 1,000 ms and can be configured from 250 to 10,000 ms.
 Regions must be 32×32 to 16,384×16,384 pixels and at most 32,000,000 pixels.
@@ -121,11 +138,15 @@ leaves a `recording` manifest that `companion captures` shows as incomplete;
 its PNGs are still present. A failed finalization is shown in the overlay.
 
 Capture itself performs no analysis and no frame is uploaded or used to update
-the player profile. Recognition is a separate, explicitly invoked, local
-post-capture operation that refuses an active `recording` manifest. No engine
-file is read by this code and there is no network access. Review remains
-separate and locked until completion verification exists. Raw capture export is
-not implemented yet; the local files can be copied explicitly.
+the player profile. Recognition and reconstruction are separate, explicitly
+invoked, local post-capture operations that refuse an active `recording`
+manifest. Reconstruction requires every saved frame to be recognized and a
+unique legal move between distinct placements. Review gating is explicit:
+`reviewEligible` is true only for verified automatic-terminal games, and
+unverified reconstructions use PGN result `*`, which the existing review parser
+rejects. No engine file is read by this code and there is no network access;
+no engine review is run automatically. Raw capture export is not implemented
+yet. Reconstructed PGNs can be copied with `companion reconstruct --pgn`.
 
 ## Privacy and fair play
 
@@ -157,8 +178,9 @@ The suite covers settings schema v1→v2 migration, strict capture-region and
 session-manifest validation, launch arguments, a native synthetic capture
 self-test (deduplication, PNG signatures, frame log and manifest), session
 listing, confirmed deletion, PNG safety, conservative board/piece recognition
-on synthetic boards, and the existing Deuterium tests. On this branch:
-39 tests, 37 passed, 2 pre-existing environment skips.
+on synthetic boards, legal reconstruction/PGN/completion gates, and the existing
+Deuterium tests. On this branch: 44 tests, 42 passed, 2 pre-existing
+environment skips.
 
 Manual/UI validation performed for this slice:
 
@@ -185,6 +207,10 @@ Manual/UI validation performed for this slice:
   desktop session and the recognizer found the 56 px board at image (64,64),
   mapped it to screen origin (864,464), inferred White at bottom and recovered
   the exact initial placement.
+- Reconstruction tests verified checkmate and a known stalemate line, produced
+  PGNs accepted by the existing review replay parser, kept an unfinished game
+  review-locked with result `*`, refused uncertain/missing/inconsistent
+  evidence, and exercised CLI PGN export and overwrite refusal.
 - No real user companion settings or capture directory were created by these
   tests. No Tritium engine or Fusion source was changed and no engine benchmark
   was rerun for this companion-only slice.
@@ -201,8 +227,9 @@ boards and are not real-platform accuracy measurements.
 1. Extend recognition beyond synthetic fixtures and initial-position
    recordings to additional real themes, imported images and mid-game
    calibration, preserving explicit uncertainty.
-2. Validate legal moves and reconstruct a completed game, then generate and
-   verify PGN and reliable completion evidence.
+2. Add verified external completion evidence for resignation/timeout/draw
+   events and broaden automatic-draw detection, without guessing from the
+   board.
 3. Connect only verified completed games to Deuterium's shared analysis
    contract/cache and review, with historical provenance.
 4. Add capture import/export and richer in-app controls in the unified

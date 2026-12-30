@@ -694,6 +694,60 @@ async function decodeFrame(directory, entry, manifest) {
   return image;
 }
 
+/**
+ * Read the cached recognition result for a completed capture and verify that it
+ * describes the same saved frames as the capture's validated frame log. This
+ * avoids re-running recognition merely to reconstruct an already-analysed
+ * session. It does not re-decode frames or trust a result for another session.
+ */
+export async function readRecognitionResult(sessionId, {
+  root = companionCaptureRoot(), recognizer = RECOGNIZER_VERSION,
+} = {}) {
+  const manifest = await readCaptureSession(sessionId, { root });
+  if (manifest.status !== 'complete')
+    throw new Error('Capture session is not complete. Stop recording before reconstruction.');
+  const directory = captureSessionPath(sessionId, { root });
+  const evidence = await readFrameEvidence(manifest, directory);
+  const outputPath = join(directory, 'derived', 'recognition-' + recognizer + '.json');
+  let info;
+  try { info = await lstat(outputPath); }
+  catch (error) {
+    if (error.code === 'ENOENT')
+      throw new Error('No recognition result found for this session. Run companion recognize '
+        + sessionId + ' first.');
+    throw error;
+  }
+  if (!info.isFile() || info.isSymbolicLink())
+    throw new Error('Recognition result is not a regular file.');
+  let parsed;
+  try { parsed = JSON.parse(await readFile(outputPath, 'utf8')); }
+  catch { throw new Error('Recognition result contains invalid JSON.'); }
+  if (!parsed || parsed.schema !== RECOGNITION_SCHEMA || parsed.recognizer !== recognizer
+      || parsed.scope !== 'piece-placement-only')
+    throw new Error('Unsupported or stale recognition result.');
+  if (parsed.source?.sessionId !== sessionId)
+    throw new Error('Recognition result belongs to a different capture session.');
+  if (parsed.source.sampleCount !== manifest.sampleCount
+      || parsed.source.changedFrameCount !== manifest.frameCount)
+    throw new Error('Recognition result metadata does not match the capture manifest.');
+  if (!Array.isArray(parsed.frames) || parsed.frames.length !== evidence.savedEntries.length)
+    throw new Error('Recognition result does not cover the saved capture frames.');
+  for (let index = 0; index < parsed.frames.length; index++) {
+    const frame = parsed.frames[index];
+    const saved = evidence.savedEntries[index];
+    if (!frame || frame.frame !== saved.file || frame.sample !== saved.sample
+        || frame.offsetMs !== saved.offsetMs)
+      throw new Error('Recognition result frame list is out of date.');
+    if (!['recognized', 'uncertain'].includes(frame.status))
+      throw new Error('Recognition result contains an invalid frame status.');
+    if (frame.status === 'recognized' && typeof frame.placement !== 'string')
+      throw new Error('Recognized frame has no placement.');
+    if (frame.status === 'uncertain' && frame.placement !== null)
+      throw new Error('Uncertain frame must not carry a placement.');
+  }
+  return { recognition: parsed, manifest, directory, evidence, outputPath };
+}
+
 function orientationOptionValue(value) {
   if (!['auto', 'w', 'b'].includes(value))
     throw new Error('orientation must be auto, w or b');

@@ -20,6 +20,7 @@
     "companion.mjs",
     "png.mjs",
     "recognition.mjs",
+    "reconstruction.mjs",
     "desktop",
     "LICENSE",
     "practice.mjs",

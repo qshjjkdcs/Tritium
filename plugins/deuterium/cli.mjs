@@ -15,6 +15,7 @@ import { companionSettingsPath, companionOverlayPath, readCompanionSettings,
   companionCaptureRoot, listCaptureSessions, deleteCaptureSession, readCaptureRegionFile,
   runCompanionRegionSelector } from './companion.mjs';
 import { recognizeCaptureSession } from './recognition.mjs';
+import { reconstructCaptureSession } from './reconstruction.mjs';
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,
@@ -23,7 +24,7 @@ const { values: args, positionals } = parseArgs({
     confirm: { type: 'boolean' }, help: { type: 'boolean' },
     asset: { type: 'string' }, monitor: { type: 'string' }, x: { type: 'string' }, y: { type: 'string' },
     opacity: { type: 'string' }, scale: { type: 'string' }, 'capture-interval-ms': { type: 'string' },
-    orientation: { type: 'string' } }
+    orientation: { type: 'string' }, pgn: { type: 'string' } }
 });
 const [command, file] = positionals;
 const usage = [
@@ -43,7 +44,8 @@ const usage = [
   'deuterium companion clear-region',
   'deuterium companion captures',
   'deuterium companion delete-capture ID --confirm',
-  'deuterium companion recognize SESSION_ID [--orientation auto|w|b]'
+  'deuterium companion recognize SESSION_ID [--orientation auto|w|b]',
+  'deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]'
 ].join('\n');
 
 function integerOption(value, name, minimum = null) {
@@ -65,8 +67,8 @@ async function companionCommand(tokens, args) {
   const [action = 'status', value, ...extra] = tokens;
   const settingsPath = companionSettingsPath();
   if (!['enable','disable','status','run','select-region','clear-region','captures',
-        'delete-capture','recognize'].includes(action) || extra.length > 0) throw new Error(usage);
-  if (!['delete-capture','recognize'].includes(action) && value !== undefined) throw new Error(usage);
+        'delete-capture','recognize','reconstruct'].includes(action) || extra.length > 0) throw new Error(usage);
+  if (!['delete-capture','recognize','reconstruct'].includes(action) && value !== undefined) throw new Error(usage);
   if (action === 'captures') return console.log(JSON.stringify(await listCaptureSessions(), null, 2));
   if (action === 'delete-capture') {
     if (value === undefined) throw new Error('Specify a capture session id');
@@ -79,6 +81,17 @@ async function companionCommand(tokens, args) {
     if (!['auto','w','b'].includes(orientation))
       throw new Error('--orientation must be auto, w or b');
     return console.log(JSON.stringify(await recognizeCaptureSession(value, { orientation }), null, 2));
+  }
+  if (action === 'reconstruct') {
+    if (value === undefined) throw new Error('Specify a capture session id');
+    const result = await reconstructCaptureSession(value);
+    if (args.pgn !== undefined) {
+      if (!args.pgn.trim()) throw new Error('Invalid --pgn path');
+      const target = resolve(args.pgn);
+      await writeFile(target, result.pgn, { flag: 'wx', mode: 0o600 });
+      result.pgnCopy = target;
+    }
+    return console.log(JSON.stringify(result, null, 2));
   }
   const settings = await readCompanionSettings(settingsPath);
   if (action === 'enable') {

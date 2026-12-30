@@ -1,6 +1,6 @@
 # Deuterium architecture migration — 2026-12-29
 
-Status: analysis foundations plus overlay, capture and initial post-capture recognition slices landed
+Status: analysis foundations plus overlay, capture, recognition and initial legal reconstruction/completion slices landed
 Baseline: `origin/develop` `a745573` (after PR #104)
 Worktree: `tritium-deuterium-architecture`
 
@@ -109,6 +109,13 @@ game analysis provenance.
      validation only; game reconstruction, legal validation, PGN, completion
      verification and review gating remain ahead. See
      `docs/DEUTERIUM_RECOGNITION_2026-12-30.md`.
+   - **2026-12-30 (later):** legal reconstruction/PGN/completion landed —
+     cached recognition is validated against capture evidence, every saved
+     frame must be recognized, exactly one legal move must connect each
+     distinct placement, versioned JSON/PGN are written, and only
+     checkmate/stalemate/insufficient-material automatic terminals set
+     `reviewEligible`. Resignation/timeouts/agreed or claimable draws remain
+     unverified. See `docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md`.
 
 ## Immediate next actions
 
@@ -116,11 +123,12 @@ game analysis provenance.
   mid-game calibration, with explicit uncertainty and measured accuracy on
   licensed screenshots; keep recording separate from analysis and give no
   active-game advice.
-- Validate legal moves and reconstruct completed games, then add provenance-
-  carrying PGN and reliable completion evidence before unlocking review.
-- Reuse the shared analysis contract/cache and extend game record provenance
-  once verification exists, so historical reanalysis can separate player
-  change from engine-version change.
+- Add reliable external completion evidence for resignation/timeout/draw
+  events (or keep those games review-locked) and broaden safe
+  automatic-terminal detection.
+- Integrate only verified reconstructed PGNs with the shared analysis
+  contract/cache and Game Review, with provenance so historical reanalysis can
+  separate player change from engine-version change.
 - Continue the unified local player model, Insights and training slices without
   changing Tritium search or Tritium Fusion. Validate Tritium builds and
   benchmark performance only when engine code changes.

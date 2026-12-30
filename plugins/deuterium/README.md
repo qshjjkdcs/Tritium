@@ -34,7 +34,7 @@ Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same
 Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
 No engine modifications or public npm publishing are required.
 
-## Desktop companion overlay and local capture (Windows)
+## Desktop companion overlay, capture, recognition and reconstruction (Windows)
 
 An opt-in, always-on-top placeholder/custom-asset overlay can record an
 explicitly selected screen region for later chess-board recognition:
@@ -46,6 +46,7 @@ deuterium companion status
 deuterium companion run
 deuterium companion captures
 deuterium companion recognize SESSION_ID [--orientation auto|w|b]
+deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]
 deuterium companion delete-capture ID --confirm
 deuterium companion clear-region
 deuterium companion disable
@@ -81,10 +82,24 @@ trigger engine analysis. The first recognizer is validated on synthetic boards,
 not on real platform captures; see the
 [recognition slice record](../../docs/DEUTERIUM_RECOGNITION_2026-12-30.md).
 
-This slice still does **not** validate legal moves, reconstruct a game,
-generate PGN, verify completion, unlock review or show analysis/explanations.
-It has no network access and reads no engine files. There is no automatic start
-at login. See
+`reconstruct` consumes that cached recognition result for the same completed
+session (without re-running recognition). It requires every saved frame to be
+recognized and every distinct consecutive placement to be reachable by exactly
+one legal move. It writes versioned JSON and PGN under the session's `derived/`
+directory. Completion is verified only by an automatic terminal board:
+checkmate, stalemate or an insufficient-material dead position. Verified PGNs
+carry the real result and are accepted by the existing `review` replay parser;
+unverified/unfinished reconstructions use a `*` result, set
+`reviewEligible: false`, and remain review-locked. `--pgn NEW.pgn` copies the
+PGN and refuses overwrite. Resignation, timeout/flag, agreed draws and claimable
+draws are not inferred. Reconstruction does not call Tritium or open Game
+Review; see the
+[reconstruction slice record](../../docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md).
+
+These desktop slices still do **not** run engine analysis, show Game Review or
+move explanations, provide insights or training, or present a unified
+interface. They have no network access and do not read engine files. There is
+no automatic start at login. See
 [desktop/README.md](desktop/README.md) for exact file formats, build steps,
 validation and limits. Final pet appearance and animation remain under the
 owner's control.
@@ -162,6 +177,13 @@ can reveal more than a chessboard; keep the selected rectangle tight and use
 remove them. Recording never uploads frames, reads an engine or contributes to
 global training. Uninstalling the plugin leaves captures intact; delete them
 separately. See [desktop/README.md](desktop/README.md).
+
+Recognition and reconstruction add derived files under each session's
+`derived/` directory: piece placements, inferred legal moves, PGN and completion
+evidence. They are local, unencrypted personal data and are removed with the
+capture session. A PGN copied elsewhere with `companion reconstruct --pgn` is a
+separate file that must be managed or deleted by the user. None of these files
+is uploaded to Tritium training, Fusion or an external service by this code.
 
 ## Interface and limits
 

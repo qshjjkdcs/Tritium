@@ -11,6 +11,12 @@ This is the third slice under the 2026-12-30 Deuterium directive, after the
 overlay and authorised capture slices. No Tritium or Tritium Fusion source
 changed.
 
+Follow-up: the legal reconstruction, PGN and completion-gate slice later
+landed and is recorded in `docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md`. It
+consumes this recognition output only when every saved frame is recognized.
+The 39-test count below describes the suite at this slice; the later
+reconstruction tests bring the suite to 44 tests.
+
 ## What landed
 
 Under `plugins/deuterium`:
