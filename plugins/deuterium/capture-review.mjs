@@ -30,6 +30,35 @@ async function writeAtomic(path, contents) {
   }
 }
 
+function gameReviewView(prepared, side, report) {
+  const board = new Chess();
+  const positions = [{
+    fen: board.fen(), ply: 0, san: null, color: null,
+    uci: null, from: null, to: null,
+  }];
+  for (const move of prepared.moves) {
+    const played = board.move({ from: move.from, to: move.to, promotion: move.promotion });
+    positions.push({
+      fen: board.fen(), ply: positions.length, san: played.san, color: played.color,
+      uci: played.from + played.to + (played.promotion ?? ''),
+      from: played.from, to: played.to,
+    });
+  }
+  const marks = (report.records ?? report.lessons ?? []).map(record => ({
+    ply: record.ply, kind: record.kind, detail: record.reason ?? null,
+  }));
+  return {
+    schema: 'deuterium-game-review-view-v1',
+    side,
+    result: prepared.reconstruction.completion.result,
+    reason: prepared.reconstruction.completion.reason,
+    initialFen: positions[0].fen,
+    finalFen: positions[positions.length - 1].fen,
+    positions,
+    marks,
+  };
+}
+
 /**
  * Validate the cached reconstruction and independently prove from its PGN that
  * the claimed ending is an automatic terminal board. Returns all evidence
@@ -74,7 +103,8 @@ export async function reviewCaptureSession(engine, sessionId, {
   if (typeof full !== 'boolean') throw new Error('Review full flag must be boolean');
   const prepared = await prepareCaptureReview(sessionId, { root });
   const identity = engineIdentity(engine);
-  const { report, game } = await analyze(engine, prepared.moves, side, depth, profile, full, { cacheRoot });
+  const { report, game } = await analyze(engine, prepared.moves, side, depth, profile, full,
+    { cacheRoot, includeRecords: true });
   const pgnSha256 = sha256(prepared.reconstruction.pgn);
   const fingerprintInput = JSON.stringify({
     reviewer: CAPTURE_REVIEWER_VERSION,
@@ -121,6 +151,7 @@ export async function reviewCaptureSession(engine, sessionId, {
       depth,
       full,
       multipv: 'all legal root moves for each analysed mover decision',
+      decisionRecords: true,
       cache: cacheRoot ? 'shared-local' : 'disabled',
       requestSchema: ANALYSIS_REQUEST_SCHEMA,
       resultSchema: ANALYSIS_RESULT_SCHEMA,
@@ -136,6 +167,7 @@ export async function reviewCaptureSession(engine, sessionId, {
       reason: prepared.reconstruction.completion.reason,
       result: prepared.reconstruction.completion.result,
     },
+    captureGame: gameReviewView(prepared, side, report),
   });
   const derivedDirectory = join(prepared.directory, 'derived');
   await mkdir(derivedDirectory, { recursive: true, mode: 0o700 });

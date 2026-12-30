@@ -19,7 +19,7 @@ Follow-up: the completion-gated capture-review integration later landed and is
 recorded in `docs/DEUTERIUM_REVIEW_2026-12-30.md`. It validates these
 reconstruction results and independently re-proves the terminal before running
 local Tritium analysis. The 44-test count below describes the suite at this
-slice; later review tests bring it to 49 tests.
+slice; later review and full-game playback tests bring it to 50 tests.
 
 ## What landed
 

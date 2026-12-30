@@ -8,23 +8,61 @@
 main{max-width:1020px;margin:auto;padding:4vw}[hidden]{display:none!important}header,nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 header{border-bottom:1px solid #b9c5be;padding-bottom:16px}strong,small{letter-spacing:.1em;font-weight:650;font-size:13px;text-transform:uppercase}
 h1{font:normal clamp(32px,4vw,52px)/1.05 Georgia,serif;margin:20px 0}
-#lesson:not([hidden]){display:grid;grid-template-columns:1.3fr 1fr;gap:5%;margin:36px 0}
-#board{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;container-type:inline-size;align-self:start}
+#lesson:not([hidden]),#gameReview:not([hidden]){display:grid;grid-template-columns:1.3fr 1fr;gap:5%;margin:36px 0}
+#gameReview.expanded{grid-template-columns:1fr}
+#gameReview.expanded #replayPane{max-width:760px}
+#replayPane{min-width:0}
+#board,#replayBoard{display:grid;grid-template-columns:repeat(8,1fr);border-radius:8px;overflow:hidden;container-type:inline-size;align-self:start}
 button,select{font:inherit;font-size:15px;padding:10px 15px;border-radius:6px;border:1px solid #37615a;color:inherit;background:transparent;cursor:pointer}
 button:hover,select:hover{background:#dce5db}button:disabled{opacity:.35;cursor:default}
-#board button{position:relative;aspect-ratio:1;border:0;border-radius:0;background:#ece6d4;padding:0;font:10cqw/1 "Segoe UI Symbol","DejaVu Sans",serif;color:#142723}
-#board .dark{background:#7da599}#board .white{color:#fffdf5;-webkit-text-stroke:1px #15312c}
-#board button:disabled{opacity:1}#board button.selected,#board button:enabled:hover{background:#edc374}
-#board button:before{content:attr(data-rank);position:absolute;left:3%;top:4%;font:600 2cqw system-ui;color:#23443d;-webkit-text-stroke:0}
-#board button[data-file]:after{content:attr(data-file);position:absolute;right:3%;bottom:3%;font:600 2cqw system-ui;color:#23443d;-webkit-text-stroke:0}
+#board button,#replayBoard button{position:relative;aspect-ratio:1;border:0;border-radius:0;background:#ece6d4;padding:0;font:10cqw/1 "Segoe UI Symbol","DejaVu Sans",serif;color:#142723}
+#board .dark,#replayBoard .dark{background:#7da599}#board .white,#replayBoard .white{color:#fffdf5;-webkit-text-stroke:1px #15312c}
+#board button:disabled,#replayBoard button:disabled{opacity:1}#board button.selected,#board button:enabled:hover,#replayBoard button.selected{background:#edc374}
+#replayBoard button{cursor:default}
+#board button:before,#replayBoard button:before{content:attr(data-rank);position:absolute;left:3%;top:4%;font:600 2cqw system-ui;color:#23443d;-webkit-text-stroke:0}
+#board button[data-file]:after,#replayBoard button[data-file]:after{content:attr(data-file);position:absolute;right:3%;bottom:3%;font:600 2cqw system-ui;color:#23443d;-webkit-text-stroke:0}
 #board button.target:after{content:"";position:absolute;inset:37%;border-radius:50%;background:#b26417;box-shadow:0 0 0 2px white}
 #board button:focus-visible{outline:3px solid #ba6200;outline-offset:-3px}
 #answer{padding:16px;background:#e6ebdf;border-left:3px solid #37615a}
 #reveal{background:#183f38;color:white}#feedback{color:#795016}footer{border-top:1px solid #b9c5be;margin-top:2em;padding-top:1em;font-size:14px}
-@media(max-width:700px){#lesson:not([hidden]){grid-template-columns:1fr;gap:20px;margin:20px 0}}
+#gameMeta{font-size:14px;color:#31514a}#gameStep{display:block;text-transform:none;letter-spacing:0;font-weight:500;font-size:13px;color:#34564e}
+.replayControls{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.replayControls button{font-size:13px;padding:7px 10px}
+h2{font:normal 26px/1.15 Georgia,serif;margin:22px 0 6px}
+#moveList{max-height:290px;overflow:auto;border:1px solid #b9c5be;border-radius:8px;padding:8px;background:#fbfaf5;margin:12px 0}
+.moveRow{display:grid;grid-template-columns:2.3em 1fr 1fr;align-items:center;gap:4px}.moveNo{font-size:13px;color:#60736c;text-align:right;padding-right:4px}
+.move{display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:14px;padding:5px 8px;border:1px solid transparent;border-radius:4px;text-align:left;background:transparent;color:inherit;cursor:pointer}
+.move:hover{background:#dce5db}.move.marked{border-color:#a9793e;font-weight:650}.move.current{background:#183f38;color:white}
+.move[data-kind="allows-mate"],.move[data-kind="missed-mate"]{background:#f6d8cd}.move[data-kind="success"]{background:#dcebdd}.move[data-kind="uncertain"]{color:#6b6b6b}
+.move.current,.move.current[data-kind]{background:#183f38;color:white}
+.moveTag{font:600 10px/1.3 system-ui;text-transform:uppercase;letter-spacing:.05em;padding:1px 4px;border-radius:3px;background:#e6ebdf}
+#criticalList{display:grid;gap:8px}.critical{border-left:3px solid #ba6200;padding:8px 10px;background:#eef1e8}
+.critical p{margin:4px 0 8px;font-size:14px}.critical button{font-size:13px;padding:6px 10px}
+@media(max-width:700px){#lesson:not([hidden]),#gameReview:not([hidden]){grid-template-columns:1fr;gap:20px;margin:20px 0}}
 </style></head>
 <body><main><header><strong id="brand">Deuterium &nbsp; / &nbsp; Game review</strong><span id="summary"></span></header>
 <p id="positive"></p>
+<section id="gameReview" hidden>
+<div id="replayPane">
+<div id="replayBoard" aria-label="Complete game board"></div>
+<nav class="replayControls" aria-label="Game playback">
+<button id="gameFirst" type="button">First</button>
+<button id="gamePrev" type="button">Previous</button>
+<button id="gamePlay" type="button" aria-pressed="false">Play</button>
+<button id="gameNext" type="button">Next</button>
+<button id="gameLast" type="button">Last</button>
+<button id="gameExpand" type="button" aria-pressed="false">Expand board</button>
+</nav>
+<small id="gameStep" aria-live="polite"></small>
+</div>
+<div id="replayInfo">
+<small>Complete game</small>
+<h1 id="gameHeadline"></h1>
+<p id="gameMeta"></p>
+<div id="moveList" aria-label="Move history"></div>
+<h2>Critical positions</h2>
+<div id="criticalList"></div>
+</div>
+</section>
 <section id="lesson" hidden>
 <div id="board" aria-label="Practice position"></div>
 <div><small id="step"></small><h1 id="title"></h1><p id="prompt"></p>
@@ -59,6 +97,12 @@ $('download').onclick = () => {
 let side = report.side === 'w' ? 'White' : 'Black';
 const lessons = report.lessons;
 let index = 0, selected = '', preview = null;
+const game = report.captureGame || null;
+const replayPositions = game ? game.positions : [];
+const marksByPly = new Map((game?.marks ?? []).map(mark => [mark.ply, mark]));
+const kindNames = { success:'Good', review:'Review', uncertain:'Uncertain', forced:'Forced',
+  'missed-mate':'Missed mate', 'allows-mate':'Allows mate', 'mate-study':'Mating chance' };
+let replayPly = 0, replayTimer = null;
 if (!drill) {
     $('summary').textContent = side + ' / ' + report.decisions + ' decisions';
     $('positive').textContent = report.reinforce ? 'Keep this idea from move ' + Math.ceil(report.reinforce.ply / 2) + '. ' +
@@ -165,8 +209,182 @@ function show(i) {
   $('next').disabled = i+1 === lessons.length;
   draw();
 }
+function stopReplay() {
+  if (replayTimer) { clearInterval(replayTimer); replayTimer = null; }
+  const button = $('gamePlay');
+  if (button) { button.textContent = 'Play'; button.setAttribute('aria-pressed', 'false'); }
+}
+function setReplayPly(ply) {
+  if (!game) return;
+  stopReplay();
+  replayPly = Math.max(0, Math.min(ply, replayPositions.length - 1));
+  drawReplay();
+  renderMoveList();
+  updateReplayControls();
+}
+function drawReplay() {
+  if (!game) return;
+  const position = replayPositions[replayPly];
+  const cells = position.fen.split(' ')[0].replaceAll('/', '').replace(/[1-8]/g, n => '.'.repeat(+n));
+  const pieces = 'kqrbnp';
+  const buttons = [];
+  for (let j = 0; j < 64; j++) {
+    const i = side === 'White' ? j : 63-j;
+    const sq = 'abcdefgh'[i%8] + (8-Math.floor(i/8));
+    const c = cells[i], b = document.createElement('button');
+    b.type = 'button'; b.disabled = true;
+    if ((side === 'White' ? i % 8 === 0 : i % 8 === 7)) b.dataset.rank = sq[1];
+    if (j >= 56) b.dataset.file = sq[0];
+    b.setAttribute('aria-label', sq + (c === '.' ? '' : ' ' + c));
+    if ((i+Math.floor(i/8))%2) b.classList.add('dark');
+    if (c !== '.') {
+      b.textContent = String.fromCodePoint(9818 + pieces.indexOf(c.toLowerCase()));
+      if (c === c.toUpperCase()) b.classList.add('white');
+    }
+    if (replayPly > 0 && (sq === position.from || sq === position.to)) b.classList.add('selected');
+    buttons.push(b);
+  }
+  $('replayBoard').replaceChildren(...buttons);
+}
+function createMoveButton(position) {
+  const button = document.createElement('button');
+  button.type = 'button'; button.className = 'move'; button.textContent = position.san;
+  const mark = marksByPly.get(position.ply);
+  if (mark) {
+    const label = kindNames[mark.kind] ?? mark.kind;
+    button.classList.add('marked');
+    button.dataset.kind = mark.kind;
+    const tag = document.createElement('span');
+    tag.className = 'moveTag'; tag.textContent = label;
+    button.append(tag);
+    button.title = mark.detail || label;
+    button.setAttribute('aria-label', position.san + ', ' + label);
+  } else {
+    button.setAttribute('aria-label', position.san);
+  }
+  if (position.ply === replayPly) button.classList.add('current');
+  button.onclick = () => setReplayPly(position.ply);
+  return button;
+}
+function renderMoveList() {
+  if (!game) return;
+  const container = $('moveList');
+  container.replaceChildren();
+  const moves = replayPositions.slice(1);
+  if (!moves.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'No moves were recorded in this reconstruction.';
+    container.append(empty);
+    return;
+  }
+  for (let i = 0; i < moves.length; i += 2) {
+    const row = document.createElement('div');
+    row.className = 'moveRow';
+    const number = document.createElement('span');
+    number.className = 'moveNo'; number.textContent = (i / 2 + 1) + '.';
+    row.append(number, createMoveButton(moves[i]));
+    if (moves[i+1]) row.append(createMoveButton(moves[i+1]));
+    else row.append(document.createElement('span'));
+    container.append(row);
+  }
+}
+function renderCriticalList() {
+  if (!game) return;
+  const container = $('criticalList');
+  container.replaceChildren();
+  const critical = Array.isArray(report.lessons) ? report.lessons : [];
+  if (!critical.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'No critical positions were flagged at this depth. This does not mean the game was perfect.';
+    container.append(empty);
+    return;
+  }
+  critical.forEach((lesson, i) => {
+    const card = document.createElement('div');
+    card.className = 'critical';
+    const title = document.createElement('strong');
+    const label = kindNames[lesson.kind] ?? lesson.kind;
+    title.textContent = 'Move ' + Math.ceil(lesson.ply / 2) + (lesson.ply % 2 ? '.' : '...') +
+      ' ' + lesson.played + ' — ' + label;
+    const detail = document.createElement('p');
+    detail.textContent = lesson.reason ?? lesson.exercise ?? 'Review this position.';
+    const button = document.createElement('button');
+    button.type = 'button'; button.textContent = 'Practice this position';
+    button.onclick = () => {
+      setReplayPly(lesson.ply - 1);
+      show(i);
+      $('lesson').scrollIntoView({ block: 'nearest' });
+    };
+    card.append(title, detail, button);
+    container.append(card);
+  });
+}
+function updateReplayControls() {
+  if (!game) return;
+  const last = replayPositions.length - 1;
+  const atStart = replayPly === 0, atEnd = replayPly === last;
+  $('gameFirst').disabled = atStart; $('gamePrev').disabled = atStart;
+  $('gameNext').disabled = atEnd; $('gameLast').disabled = atEnd;
+  $('gamePlay').disabled = last === 0;
+  const position = replayPositions[replayPly];
+  $('gameStep').textContent = atStart ? 'Starting position / ' + last + ' plies'
+    : 'Ply ' + replayPly + ' of ' + last + ' / ' + position.san;
+  $('gameHeadline').textContent = atStart ? 'Starting position'
+    : 'Move ' + Math.ceil(replayPly / 2) + (position.color === 'w' ? '. ' : '... ') + position.san;
+}
+function toggleReplay() {
+  if (!game || replayPositions.length < 2) return;
+  if (replayTimer) { stopReplay(); return; }
+  if (replayPly >= replayPositions.length - 1) replayPly = 0;
+  const button = $('gamePlay');
+  button.textContent = 'Pause';
+  button.setAttribute('aria-pressed', 'true');
+  drawReplay();
+  renderMoveList();
+  updateReplayControls();
+  replayTimer = setInterval(() => {
+    if (replayPly >= replayPositions.length - 1) { stopReplay(); return; }
+    replayPly++;
+    drawReplay();
+    renderMoveList();
+    updateReplayControls();
+  }, 650);
+}
+function initGameReview() {
+  if (!game) return;
+  $('gameReview').hidden = false;
+  $('gameMeta').textContent = 'Verified ' + game.reason.replaceAll('-', ' ') + ' (' + game.result +
+    '). ' + side + ' decisions: ' + report.decisions + ' at depth ' + report.depth +
+    '. Use the buttons, move list or arrow keys.';
+  renderMoveList();
+  renderCriticalList();
+  drawReplay();
+  updateReplayControls();
+}
+if (game) {
+  $('gameFirst').onclick = () => setReplayPly(0);
+  $('gamePrev').onclick = () => setReplayPly(replayPly - 1);
+  $('gameNext').onclick = () => setReplayPly(replayPly + 1);
+  $('gameLast').onclick = () => setReplayPly(replayPositions.length - 1);
+  $('gamePlay').onclick = toggleReplay;
+  $('gameExpand').onclick = () => {
+    const expanded = $('gameReview').classList.toggle('expanded');
+    $('gameExpand').textContent = expanded ? 'Collapse board' : 'Expand board';
+    $('gameExpand').setAttribute('aria-pressed', String(expanded));
+  };
+  document.addEventListener('keydown', event => {
+    if ($('gameReview').hidden) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (event.key === 'ArrowLeft') { event.preventDefault(); setReplayPly(replayPly - 1); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); setReplayPly(replayPly + 1); }
+  });
+}
 $('prev').onclick = () => show(index-1);
 $('next').onclick = () => show(index+1);
-if (lessons.length) show(0);
-else $('positive').textContent += ' No supported review positions at this depth.';
+if (game) initGameReview();
+if (lessons.length && !game) show(0);
+else if (!lessons.length) $('positive').textContent += game
+  ? ' No critical positions were flagged at this depth.'
+  : ' No supported review positions at this depth.';
 </script></body></html>

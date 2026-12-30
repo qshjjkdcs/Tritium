@@ -12,11 +12,13 @@ capture, reconstruct a legal game and run a completion-gated review through
 Completion is verified only by an automatic terminal board (checkmate,
 stalemate or insufficient material). The review command independently verifies
 that gate before connecting local Tritium and records engine/pipeline
-provenance. The current page focuses on review lessons; complete-game playback,
-evaluation graphs, accuracy estimates, opening identification and a full Game
-Review interface are not yet implemented. Recognition/reconstruction never run
-inside the native overlay or while capture is recording. Capture records are
-labelled `analysis: "not-run"` and are never sent to an engine automatically.
+provenance. The review page now provides complete-game playback, move history
+with classification tags and critical-position navigation; evaluation graphs,
+accuracy estimates, opening identification, complete variation exploration and
+a full Game Review interface are not yet implemented.
+Recognition/reconstruction never run inside the native overlay or while capture
+is recording. Capture records are labelled `analysis: "not-run"` and are never
+sent to an engine automatically.
 
 ## Build
 
@@ -100,8 +102,11 @@ node cli.mjs companion disable
    contract versions, capture/recognition/reconstruction identities, completion
    proof and PGN hash. `--html NEW.html` copies the page without overwrite.
    `--profile ALIAS --consent` is required together for optional player-profile
-   evidence. The page currently presents review lessons, not full-game playback
-   or evaluation graphs. See the
+   evidence. The self-contained page now opens with complete-game playback,
+   clickable move history with analysis tags, critical-position navigation and
+   an expandable board while retaining lesson practice. It does not yet provide
+   evaluation graphs, accuracy estimates, opening identification or complete
+   variation exploration. See the
    [review slice record](../../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
 
 Capture sampling pauses while the right-click menu is open so the menu cannot
@@ -138,7 +143,8 @@ Capture storage is `~/.deuterium/v1/companion-captures/<session-id>/`:
   legal reconstruction, completion evidence and PGN. A reconstruction with
   unverified completion uses result `*`.
 - `derived/review-deuterium-capture-reviewer-v1-<reviewId>.json` and `.html` —
-  completion-gated review analysis, engine provenance and lesson page.
+  completion-gated review analysis, engine provenance and self-contained
+  full-game review page.
 
 The default interval is 1,000 ms and can be configured from 250 to 10,000 ms.
 Regions must be 32×32 to 16,384×16,384 pixels and at most 32,000,000 pixels.
@@ -203,8 +209,8 @@ self-test (deduplication, PNG signatures, frame log and manifest), session
 listing, confirmed deletion, PNG safety, conservative board/piece recognition
 on synthetic boards, legal reconstruction/PGN/completion gates,
 completion-gated review provenance/cache tests, and the existing Deuterium
-tests. There are 49 tests: 46 pass with 3 engine-dependent skips when `TRITIUM`
-is unset, and all 49 pass with the worktree's compiled `Tritium.exe` 0.1.89.
+tests. There are 50 tests: 47 pass with 3 engine-dependent skips when `TRITIUM`
+is unset, and all 50 pass with the worktree's compiled `Tritium.exe` 0.1.89.
 
 Manual/UI validation performed for this slice:
 
@@ -238,9 +244,16 @@ Manual/UI validation performed for this slice:
 - Capture-review tests verified that non-terminal or tampered "verified" claims
   lock before engine use, that review artifacts record engine/pipeline
   provenance and reuse the analysis cache, that different depths preserve
-  separate review files, and that the HTML marks verified capture endings. The
-  engine-gated CLI test passed with the worktree's compiled Tritium including
-  consenting profile evidence, HTML copy and overwrite protection.
+  separate review files, and that the HTML marks verified capture endings and
+  embeds the complete-game positions and markers. The engine-gated CLI test
+  passed with the worktree's compiled Tritium including consenting profile
+  evidence, HTML copy and overwrite protection.
+- Full-game page smoke: a generated synthetic Fool's-mate review page loaded
+  locally in headless Chrome; it verified four moves, two analysis tags,
+  verified-ending metadata, Next/Last/First, both arrow keys, move-list jumps,
+  critical-position practice opening at ply 2, expand/collapse, and Play
+  autoplay stopping at the final position. The screenshot layout at 1280×1100
+  was inspected. This uses synthetic review data rather than a platform capture.
 - No real user companion settings or capture directory were created by these
   tests. No Tritium engine or Fusion source was changed and no engine benchmark
   was rerun for this companion-only slice.
@@ -250,9 +263,10 @@ multi-monitor rig, and used synthetic content rather than a chess platform.
 Capture/selector coordinates are physical pixels and use the virtual desktop,
 but multi-monitor arrangements remain to be tested explicitly. The native
 self-test validates storage mechanics only; recognition tests use synthetic
-boards and are not real-platform accuracy measurements. The review page reuses
-the lesson practice view; it does not yet provide complete-game playback,
-evaluation graphs, accuracy estimates, opening identification or full
+boards and are not real-platform accuracy measurements. The review page now
+provides complete-game playback, move history and critical-position navigation,
+but it does not yet provide evaluation graphs, accuracy estimates, opening
+identification, opponent-side classification, full explanation modes or a full
 variation-exploration UI.
 
 ## Next slices
@@ -263,10 +277,10 @@ variation-exploration UI.
 2. Add verified external completion evidence for resignation/timeout/draw
    events and broaden automatic-draw detection, without guessing from the
    board.
-3. Build the complete Game Review interface on the verified review pipeline:
-   full-game playback/move history, evaluation graphs, accuracy estimates,
-   opening identification, critical-position navigation, explanations and
-   interactive variation exploration; preserve historical provenance.
+3. Extend the current playback/move-history page into the complete Game Review
+   interface on the verified review pipeline: evaluation graphs, accuracy
+   estimates, opening identification, richer explanations and interactive
+   variation exploration; preserve historical provenance.
 4. Add capture import/export and richer in-app controls in the unified
    Deuterium interface. Replace the placeholder with owner-supplied assets when
    provided.

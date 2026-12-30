@@ -1154,6 +1154,20 @@ function reviewArtifacts(directory) {
   } catch { return []; }
 }
 
+function embeddedHtmlReport(html) {
+  const match = /const report = ([^\n]+);\r?\nconst \$ = id =>/.exec(html);
+  if (!match) throw new Error('Could not locate embedded review data');
+  return JSON.parse(match[1]);
+}
+
+test('review can expose all decision records without expanding the lesson summary', async () => {
+  const summary = await analyze(fake, replay(fool), 'w', 5, empty, false);
+  const withRecords = await analyze(fake, replay(fool), 'w', 5, empty, false, { includeRecords: true });
+  assert.equal(summary.report.records, undefined);
+  assert.equal(withRecords.report.records.length, 2);
+  assert.deepEqual(withRecords.report.lessons, summary.report.lessons);
+});
+
 test('terminal completion policy distinguishes automatic endings from unproven draws', () => {
   assert.deepEqual(classifyTerminalPosition(
     'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'),
@@ -1258,6 +1272,7 @@ test('capture review records provenance, reuses its cache and preserves differen
     assert.equal(first.review.analysis.side, 'w');
     assert.equal(first.review.analysis.depth, 5);
     assert.equal(first.review.analysis.full, true);
+    assert.equal(first.review.analysis.decisionRecords, true);
     assert.equal(first.review.analysis.cache, 'shared-local');
     assert.equal(first.review.analysis.requestSchema, ANALYSIS_REQUEST_SCHEMA);
     assert.equal(first.review.analysis.resultSchema, ANALYSIS_RESULT_SCHEMA);
@@ -1276,6 +1291,23 @@ test('capture review records provenance, reuses its cache and preserves differen
     assert.match(first.html, /"captureReview":\{"verified":true,"reason":"checkmate","result":"0-1"\}/);
     assert.match(first.html, /Verified capture ending: '/);
     assert.doesNotMatch(first.html, /<script src=|https?:/);
+    const htmlReport = embeddedHtmlReport(first.html);
+    assert.equal(htmlReport.records, undefined);
+    assert.equal(htmlReport.captureGame.schema, 'deuterium-game-review-view-v1');
+    assert.equal(htmlReport.captureGame.side, 'w');
+    assert.equal(htmlReport.captureGame.result, '0-1');
+    assert.equal(htmlReport.captureGame.reason, 'checkmate');
+    assert.equal(htmlReport.captureGame.positions.length, 5);
+    assert.equal(htmlReport.captureGame.positions[0].san, null);
+    assert.equal(htmlReport.captureGame.positions[1].san, 'f3');
+    assert.equal(htmlReport.captureGame.positions[4].san, 'Qh4#');
+    assert.equal(htmlReport.captureGame.positions[4].fen, reconstruction.game.finalFen);
+    assert.deepEqual(htmlReport.captureGame.marks.map(mark => [mark.ply, mark.kind]),
+      [[1, 'uncertain'], [3, 'allows-mate']]);
+    assert.match(htmlReport.captureGame.marks[1].detail, /Qh4#/);
+    for (const id of ['gameReview', 'replayBoard', 'moveList', 'criticalList',
+      'gamePlay', 'gameExpand'])
+      assert.ok(first.html.includes('id="' + id + '"'), id);
     assert.equal(first.review.outputPath, join(fixture.directory, 'derived',
       'review-' + CAPTURE_REVIEWER_VERSION + '-' + first.review.reviewId + '.json'));
     assert.equal(first.review.htmlPath, join(fixture.directory, 'derived',

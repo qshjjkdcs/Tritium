@@ -108,9 +108,12 @@ reuses cache and the same review identity; a different engine identity, depth,
 side or full setting produces a separate review file rather than overwriting
 the earlier analysis. `--html NEW.html` copies the page without overwrite.
 With both `--profile` and `--consent`, the existing player-evidence record may
-be updated. The page currently focuses on review lessons; full-game playback,
-evaluation graphs, accuracy estimates, opening identification and the wider
-unified interface are not yet implemented. See the
+be updated. The self-contained page now provides complete-game playback for the
+reconstructed sequence: First/Previous/Play/Next/Last controls, arrow-key
+stepping, a clickable move list with analysis tags, critical-position
+navigation, an expandable board and the existing lesson practice. It still has
+no evaluation graph, accuracy estimate, opening identifier, complete variation
+explorer or wider unified interface. See the
 [review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
 
 Capture, recognition and reconstruction do not run an engine and use no network.
@@ -215,10 +218,15 @@ engine analysis caches are local and contain UCI outputs, not raw screenshots.
 Review prints JSON schema 1 with engine, starting depth, side, coverage counts,
 ranked lessons and optional reinforcement. Reports also include `engineIdentity`
 (name, version, MultiPV limit and executable SHA-256 when available); capture
-reviews add a `reviewId`, capture/recognition/reconstruction provenance, completion
-evidence and the reviewed PGN hash. --full includes all assessed records
-and unshortened lines. Depth defaults to 6 and accepts 4 through 10. All legal
-root moves are searched together after ucinewgame with actual move history.
+reviews add a `reviewId`, capture/recognition/reconstruction provenance,
+completion evidence and the reviewed PGN hash. For ordinary PGN reviews,
+`--full` includes all assessed records. Capture reviews always include them
+(`analysis.decisionRecords: true`) so their pages can mark every assessed move;
+`--full` still expands the lesson summary and unshortened lines there. The HTML
+strips the top-level records from embedded browser data and embeds the derived
+`captureGame` positions and marks instead. Depth defaults to 6 and accepts 4
+through 10. All legal root moves are searched together after ucinewgame with
+actual move history.
 Scores are mover-relative UCI cp. Both adjacent depths must prefer the same
 move by at least 100 cp for a score-based lesson. Loss differences above 150 cp
 trigger one deeper check up to depth 10. Unsupported or unstable comparisons

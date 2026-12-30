@@ -1,16 +1,19 @@
-# Deuterium — completion-gated capture review integration (2026-12-30)
+# Deuterium — completion-gated capture review and full-game playback (2026-12-30)
 
-Status: first capture-to-review integration implemented. A reconstructed game can
-enter the existing Tritium coach only after completion is independently
-re-proved, and the resulting analysis is stored with engine/pipeline
-provenance and review gating. The review page reuses the existing lesson
-practice view; complete-game playback, evaluation graphs, accuracy estimates,
-opening identification, full variation exploration and the wider Game Review
-interface are **not** implemented yet.
+Status: first capture-to-review integration and initial full-game review playback
+implemented. A reconstructed game can enter the existing Tritium coach only
+after completion is independently re-proved, and the resulting analysis is
+stored with engine/pipeline provenance and review gating. The self-contained
+review page now plays the complete reconstructed move sequence, offers
+clickable move history with classification markers and critical-position
+navigation, and retains the existing lesson-practice interaction. Evaluation
+graphs, accuracy estimates, opening identification, full explanation modes,
+variation exploration and the wider Game Review interface are **not**
+implemented yet.
 
 This is the fifth slice under the 2026-12-30 Deuterium directive, after overlay,
-capture, recognition and legal reconstruction. No Tritium search or Fusion
-source changed.
+capture, recognition and legal reconstruction. Full-game playback is a later
+extension recorded here. No Tritium search or Fusion source changed.
 
 ## What landed
 
@@ -19,7 +22,9 @@ Under `plugins/deuterium`:
 - `coach.mjs`: analysis reports now include `engineIdentity` in addition to
   `engineVersion`. For a connected real engine this carries name, version,
   MultiPV limit and executable SHA-256. Existing report fields and reviewer
-  behavior are unchanged.
+  behavior are unchanged. `analyze` also accepts `includeRecords`, which adds
+  the full decision records without changing which lessons are selected; the
+  default remains summary-only.
 - `reconstruction.mjs`:
   - exports `classifyTerminalPosition(fen)`, isolating automatic completion
     evidence from claimable draws;
@@ -30,17 +35,19 @@ Under `plugins/deuterium`:
   - `prepareCaptureReview` validates the capture/reconstruction and re-proves
     the terminal result from the PGN before any engine use;
   - `reviewCaptureSession` runs the existing `coach.analyze` and shared analysis
-    cache, builds an engine- and pipeline-provenance bundle, generates the
-    existing lesson HTML with a verified-capture footer, and writes versioned
-    review JSON/HTML under the session;
+    cache, includes all decision records, builds an engine- and
+    pipeline-provenance bundle, derives the page's complete-game view and
+    writes versioned review JSON/HTML under the session;
   - review files are keyed by a deterministic `reviewId` derived from reviewer
     version, complete engine identity, session ID, PGN SHA-256, side, depth,
     `full` and analysis contract versions. Repeating the same configuration
     reuses the same files; a different engine identity, depth, side or full
     setting writes a separate review record and preserves the earlier one.
-- `practice.html`: when a capture review payload is present, the footer states
-  the verified capture ending (for example `checkmate (0-1)`). This is still
-  the existing interactive lesson board, not a full-game review UI.
+- `practice.html`: when a capture review payload is present, it now opens the
+  complete-game view while retaining the existing lesson board beneath it.
+  It provides playback controls, keyboard stepping, move history with
+  classification tags, critical-position cards, board expansion and the
+  verified-ending footer.
 - `cli.mjs`: `deuterium companion review SESSION_ID --engine PATH --side w|b
   [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]`.
   - checks completion gate **before** connecting the engine;
@@ -88,8 +95,10 @@ The stored review bundle contains:
 - capture/recognition/reconstruction schema and version identities, source
   session ID, capture counts and interval;
 - completion proof and policy, reconstructed PGN and its SHA-256;
-- the existing coach report including lessons/reinforce/records (records only
-  with `--full`) and its engineIdentity.
+- the existing coach report including lessons/reinforce/records and its
+  engineIdentity. Capture reviews always include decision records
+  (`analysis.decisionRecords: true`) so the page can mark every assessed move;
+  `--full` still controls lesson-summary detail and unshortened lines.
 
 Engine identity is computed from the connected executable, while the shared
 analysis cache remains keyed by engine identity + exact analysis request. This
@@ -104,6 +113,44 @@ repeat and replaces only its own derived review files. A depth-6 review is
 stored separately from the depth-5 review. This is the starting point for
 historical/provenance-aware reanalysis, not a complete historical-analysis
 manager.
+
+## Full-game playback
+
+`reviewCaptureSession` derives a page-only `captureGame` object (`schema:
+"deuterium-game-review-view-v1"`) from the already-validated reconstruction and
+the analysis:
+
+- `side`, verified `result` and `reason`, `initialFen` and `finalFen`;
+- `positions`: the starting position plus one entry per reconstructed ply,
+  with FEN, ply number, SAN, mover colour, UCI and from/to squares;
+- `marks`: one entry per analysed decision, with ply, kind and detail, taken
+  from the review's decision records.
+
+The generated HTML embeds `captureGame`; `practice.mjs` strips the top-level
+`records` array from the embedded browser data, while the stored review JSON
+retains the complete coach report. Capture reviews pass
+`includeRecords: true` so every assessed move can be marked. `--full` remains a
+separate option controlling lesson-summary detail and unshortened lines.
+
+The browser page renders the full reconstructed game and adds:
+
+- **First / Previous / Play / Next / Last** controls and Left/Right arrow-key
+  stepping; Play starts from the beginning when the game is at its end and
+  stops at the final position;
+- a clickable SAN move history with the current move, last-move square
+  highlights and classification tags such as **Allows mate**, **Missed mate**,
+  **Uncertain**, **Good**, **Forced** and **Mating chance**;
+- critical-position cards built from the existing ranked lessons. **Practice
+  this position** jumps the replay to the position before that move and opens
+  the existing lesson board there;
+- an **Expand board / Collapse board** control for a larger replay pane.
+
+This is an initial review experience built on the selected side's existing
+coach records. The marker set covers only that side's assessed decisions, and
+the critical list is the existing lesson summary, not an independently trained
+critical-position ranker. It has no evaluation curve, calibrated accuracy
+percentage, opening identifier, complete variation explorer or final unified
+Game Review layout.
 
 ## Profile and privacy
 
@@ -122,9 +169,9 @@ manager.
 
 ## Validation performed
 
-- **Automated suite:** 49 tests. With `TRITIUM` unset, 46 pass and 3
+- **Automated suite:** 50 tests. With `TRITIUM` unset, 47 pass and 3
   engine-dependent tests skip. With the worktree's compiled `Tritium.exe` 0.1.89,
-  all 49 pass.
+  all 50 pass.
 - **Completion gate tests:** unverified non-terminal game rejected; missing
   reconstruction rejected; an engine whose search counter would detect calls is
   never invoked; no review files are produced for locked sessions. A deliberately
@@ -136,8 +183,24 @@ manager.
   - first review ran two searches, repeated identical review added zero searches;
   - a depth-6 review created a separate reviewId/path and preserved the earlier
     file;
-  - HTML embedded the verified-capture footer data and no external resources;
+  - HTML embedded the verified-capture footer, `captureGame` positions/marks and
+    no external resources; its embedded browser report omitted top-level
+    `records`, while the stored review JSON retained them;
   - stored JSON matches the returned review minus local path fields.
+- **Full-game page data test:** the capture-review test asserts the schema,
+  selected side/result/reason, all five positions for Fool's mate (start plus
+  four plies), SAN and final-FEN agreement, and the `uncertain` and
+  `allows-mate` markers at plies 1 and 3.
+- **Browser interaction smoke:** a generated synthetic Fool's-mate review page
+  was loaded as a local file in headless Chrome. The smoke verified the visible
+  game section, four moves, two classification markers, verified-ending text,
+  Next/Last/First, both arrow keys, move-list jumps, board expand and collapse,
+  critical-position opening at ply 2, and Play autoplay advancing to the mate
+  and stopping with the control reset to **Play**. A 1280×1100 screenshot was
+  inspected for layout. This uses synthetic review data, not a real platform
+  capture.
+- **Coach option test:** `includeRecords: true` adds all decision records
+  without changing the selected lesson summary.
 - **Real-engine CLI test:** verified checkmate capture, local compiled Tritium
   analysis, consenting profile save, review JSON/HTML, `--html` copy and
   provenance all passed. Engine-dependent test; skipped when no engine is set.
@@ -158,10 +221,11 @@ manager.
   provisional thresholds; deeper checks occur only under its existing
   uncertainty rules. It does not yet provide full-game evaluation curves,
   calibrated accuracy percentages, opening-name identification, complete move
-  history playback, all required explanation modes or an expandable full-game
-  interface.
-- `practice.html` remains a lesson-position practice page. It is not the final
-  Game Review experience required by the comprehensive directive.
+  annotations for the opponent, all required explanation modes or a complete
+  variation explorer.
+- `practice.html` now has complete-game playback, move history and expandable
+  board, but it remains an initial review page rather than the final Game Review
+  experience required by the comprehensive directive.
 - Review caches/stored results do not yet have a history browser or automatic
   reanalysis diffing. A separate NNUE network-version identifier is not exposed
   by the current engine connection.
@@ -171,10 +235,10 @@ manager.
 
 ## Next actions
 
-1. Build the complete Game Review experience on the verified review data:
-   full-game playback and move list, evaluation graph, accuracy metrics,
-   opening identification, critical-position navigation, explanations and
-   variation exploration.
+1. Extend the current playback page into the complete Game Review experience:
+   evaluation graph, accuracy metrics, opening identification, richer
+   explanations and variation exploration, with opponent-side coverage where
+   supported.
 2. Add reliable completion evidence for resignation/timeout/draw events while
    keeping unverified games locked.
 3. Enrich the analysis contract with any neural-network/model revision exposed by

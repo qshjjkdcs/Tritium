@@ -119,7 +119,8 @@ export function summarize(records, history, full) {
   return { evidence, counts, lessons };
 }
 
-export async function analyze(engine, moves, side, depth, profile, full = false, { cacheRoot = null } = {}) {
+export async function analyze(engine, moves, side, depth, profile, full = false,
+  { cacheRoot = null, includeRecords = false } = {}) {
   if (!['w','b'].includes(side) || !Number.isInteger(depth) || depth < 4 || depth > 10)
     throw new Error('Expected side w/b and depth 4 to 10');
   const lan = moves.map(m => m.lan);
@@ -165,6 +166,6 @@ export async function analyze(engine, moves, side, depth, profile, full = false,
     ?? records.find(r => r.kind === 'success' && r.cpLoss === 0 && r.earlierCpLoss === 0);
   if (success) report.reinforce = { ply: success.ply, played: success.played,
     reason: success.reason ?? 'Your move tied the top score at both depths.' };
-  if (full) report.records = records;
+  if (full || includeRecords) report.records = records;
   return { report, game: { id, evidence } };
 }
