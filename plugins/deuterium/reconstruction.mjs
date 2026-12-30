@@ -6,7 +6,7 @@
 // stalemate or chess.js insufficient-material dead positions). Resignation,
 // clock/flag, agreed draws and claimable draws are not invented.
 import { randomUUID } from 'node:crypto';
-import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Chess } from 'chess.js';
 import { companionCaptureRoot } from './companion.mjs';
@@ -31,6 +31,16 @@ function terminalCompletion(game) {
   if (game.isStalemate()) return { reason: 'stalemate', result: '1/2-1/2' };
   if (game.isInsufficientMaterial()) return { reason: 'insufficient-material', result: '1/2-1/2' };
   return { reason: 'no-proven-terminal', result: null };
+}
+
+/**
+ * Classify automatic completion evidence for a FEN position. This does not
+ * treat claimable threefold/fifty-move draws, resignations, times or agreed
+ * draws as proven game endings.
+ */
+export function classifyTerminalPosition(fen) {
+  if (typeof fen !== 'string' || !fen.trim()) throw new Error('A FEN position is required');
+  return terminalCompletion(new Chess(fen));
 }
 
 function pgnDate(startedAtUtc) {
@@ -196,4 +206,72 @@ export async function reconstructCaptureSession(sessionId, {
   await writeAtomic(outputPath, JSON.stringify(result, null, 2) + '\n');
   await writeAtomic(pgnPath, result.pgn);
   return { ...result, outputPath, pgnPath };
+}
+
+/**
+ * Read a cached reconstruction and verify that it still matches the current
+ * recognition result, capture manifest and saved PGN. Used by completion-gated
+ * consumers such as Game Review.
+ */
+export async function readReconstructionResult(sessionId, {
+  root = companionCaptureRoot(),
+} = {}) {
+  const loaded = await readRecognitionResult(sessionId, { root });
+  const { recognition, manifest, directory } = loaded;
+  const outputPath = join(directory, 'derived', 'reconstruction-' + RECONSTRUCTOR_VERSION + '.json');
+  const pgnPath = join(directory, 'derived', 'reconstruction-' + RECONSTRUCTOR_VERSION + '.pgn');
+  let info;
+  try { info = await lstat(outputPath); }
+  catch (error) {
+    if (error.code === 'ENOENT')
+      throw new Error('No reconstruction result found for this session. Run companion reconstruct '
+        + sessionId + ' first.');
+    throw error;
+  }
+  if (!info.isFile() || info.isSymbolicLink())
+    throw new Error('Reconstruction result is not a regular file.');
+  let reconstruction;
+  try { reconstruction = JSON.parse(await readFile(outputPath, 'utf8')); }
+  catch { throw new Error('Reconstruction result contains invalid JSON.'); }
+  if (!reconstruction || reconstruction.schema !== RECONSTRUCTION_SCHEMA
+      || reconstruction.reconstructor !== RECONSTRUCTOR_VERSION)
+    throw new Error('Unsupported or stale reconstruction result.');
+  if (reconstruction.source?.sessionId !== sessionId)
+    throw new Error('Reconstruction result belongs to a different capture session.');
+  if (reconstruction.source.recognition?.schema !== recognition.schema
+      || reconstruction.source.recognition?.recognizer !== recognition.recognizer
+      || reconstruction.source.recognition?.createdAtUtc !== recognition.createdAtUtc)
+    throw new Error('Reconstruction result is out of date with the recognition result.');
+  if (reconstruction.source.capture?.schema !== manifest.schema
+      || reconstruction.source.capture?.sampleCount !== manifest.sampleCount
+      || reconstruction.source.capture?.changedFrameCount !== manifest.frameCount)
+    throw new Error('Reconstruction result metadata does not match the capture manifest.');
+  if (!Array.isArray(reconstruction.game?.moves)
+      || reconstruction.game?.plyCount !== reconstruction.game.moves.length)
+    throw new Error('Reconstruction result has an invalid move list.');
+  if (typeof reconstruction.reviewEligible !== 'boolean'
+      || typeof reconstruction.completion?.verified !== 'boolean')
+    throw new Error('Reconstruction result is missing its completion gate.');
+  if (reconstruction.completion.verified) {
+    if (!reconstruction.reviewEligible || reconstruction.status !== 'verified-complete'
+        || typeof reconstruction.completion.result !== 'string'
+        || !reconstruction.completion.evidence)
+      throw new Error('Reconstruction result has an inconsistent verified completion gate.');
+  } else if (reconstruction.reviewEligible || reconstruction.status !== 'reconstructed-unverified'
+      || reconstruction.completion.result !== null || reconstruction.completion.evidence !== null) {
+    throw new Error('Reconstruction result has an inconsistent unverified completion gate.');
+  }
+  let pgnInfo;
+  try { pgnInfo = await lstat(pgnPath); }
+  catch (error) {
+    if (error.code === 'ENOENT')
+      throw new Error('Reconstruction PGN file is missing.');
+    throw error;
+  }
+  if (!pgnInfo.isFile() || pgnInfo.isSymbolicLink())
+    throw new Error('Reconstruction PGN is not a regular file.');
+  const pgn = await readFile(pgnPath, 'utf8');
+  if (pgn !== reconstruction.pgn)
+    throw new Error('Reconstruction PGN does not match its JSON record.');
+  return { reconstruction, manifest, directory, recognition, outputPath, pgnPath };
 }

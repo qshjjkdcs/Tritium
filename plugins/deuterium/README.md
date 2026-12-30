@@ -34,7 +34,7 @@ Replace `node cli.mjs` with `deuterium` anywhere. Install a new package the same
 Run `npm.cmd uninstall --global tritium-deuterium` to remove it.
 No engine modifications or public npm publishing are required.
 
-## Desktop companion overlay, capture, recognition and reconstruction (Windows)
+## Desktop companion overlay, capture, recognition, reconstruction and review (Windows)
 
 An opt-in, always-on-top placeholder/custom-asset overlay can record an
 explicitly selected screen region for later chess-board recognition:
@@ -47,6 +47,7 @@ deuterium companion run
 deuterium companion captures
 deuterium companion recognize SESSION_ID [--orientation auto|w|b]
 deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]
+deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]
 deuterium companion delete-capture ID --confirm
 deuterium companion clear-region
 deuterium companion disable
@@ -96,10 +97,27 @@ draws are not inferred. Reconstruction does not call Tritium or open Game
 Review; see the
 [reconstruction slice record](../../docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md).
 
-These desktop slices still do **not** run engine analysis, show Game Review or
-move explanations, provide insights or training, or present a unified
-interface. They have no network access and do not read engine files. There is
-no automatic start at login. See
+`review` refuses any game whose reconstruction does not independently prove an
+automatic terminal. The CLI checks that gate before connecting the engine. It
+then reuses the existing Tritium coach and shared analysis cache, writes
+versioned review JSON and HTML under `derived/`, and records engine
+name/version, MultiPV limit, binary SHA-256 when available, requested depth and
+side, analysis-contract versions, capture/recognizer/reconstructor identities,
+completion evidence, PGN and its SHA-256. Re-running the same configuration
+reuses cache and the same review identity; a different engine identity, depth,
+side or full setting produces a separate review file rather than overwriting
+the earlier analysis. `--html NEW.html` copies the page without overwrite.
+With both `--profile` and `--consent`, the existing player-evidence record may
+be updated. The page currently focuses on review lessons; full-game playback,
+evaluation graphs, accuracy estimates, opening identification and the wider
+unified interface are not yet implemented. See the
+[review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
+
+Capture, recognition and reconstruction do not run an engine and use no network.
+`companion review` is the explicit, completion-gated exception: it launches
+local trusted Tritium only after the terminal gate. These slices still do not
+provide move-explanation modes, insights, training or a unified interface.
+There is no automatic start at login. See
 [desktop/README.md](desktop/README.md) for exact file formats, build steps,
 validation and limits. Final pet appearance and animation remain under the
 owner's control.
@@ -185,10 +203,20 @@ capture session. A PGN copied elsewhere with `companion reconstruct --pgn` is a
 separate file that must be managed or deleted by the user. None of these files
 is uploaded to Tritium training, Fusion or an external service by this code.
 
+Capture review reports and HTML also stay under the session's `derived/`
+directory and contain engine lines, PGN, move positions and provenance. They are
+private local files and are removed with the capture session. Sharing or
+copying the HTML/JSON exposes game moves and engine assessments. Profile
+evidence is written only when both `--profile` and `--consent` are supplied;
+engine analysis caches are local and contain UCI outputs, not raw screenshots.
+
 ## Interface and limits
 
 Review prints JSON schema 1 with engine, starting depth, side, coverage counts,
-ranked lessons and optional reinforcement. --full includes all assessed records
+ranked lessons and optional reinforcement. Reports also include `engineIdentity`
+(name, version, MultiPV limit and executable SHA-256 when available); capture
+reviews add a `reviewId`, capture/recognition/reconstruction provenance, completion
+evidence and the reviewed PGN hash. --full includes all assessed records
 and unshortened lines. Depth defaults to 6 and accepts 4 through 10. All legal
 root moves are searched together after ucinewgame with actual move history.
 Scores are mover-relative UCI cp. Both adjacent depths must prefer the same

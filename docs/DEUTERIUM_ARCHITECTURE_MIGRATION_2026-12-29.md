@@ -1,6 +1,6 @@
 # Deuterium architecture migration — 2026-12-29
 
-Status: analysis foundations plus overlay, capture, recognition and initial legal reconstruction/completion slices landed
+Status: analysis foundations plus overlay, capture, recognition, reconstruction and completion-gated capture review slices landed
 Baseline: `origin/develop` `a745573` (after PR #104)
 Worktree: `tritium-deuterium-architecture`
 
@@ -116,6 +116,13 @@ game analysis provenance.
      checkmate/stalemate/insufficient-material automatic terminals set
      `reviewEligible`. Resignation/timeouts/agreed or claimable draws remain
      unverified. See `docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md`.
+   - **2026-12-30 (later):** completion-gated capture review landed — the
+     reconstruction and PGN terminal claim is independently re-proved before
+     local Tritium connects, existing coach analysis and the shared cache are
+     reused, engine binary/version/search-config provenance and PGN hash are
+     stored in versioned review JSON/HTML, and optional profile evidence needs
+     explicit consent. The rich full-game review interface remains ahead. See
+     `docs/DEUTERIUM_REVIEW_2026-12-30.md`.
 
 ## Immediate next actions
 
@@ -126,9 +133,10 @@ game analysis provenance.
 - Add reliable external completion evidence for resignation/timeout/draw
   events (or keep those games review-locked) and broaden safe
   automatic-terminal detection.
-- Integrate only verified reconstructed PGNs with the shared analysis
-  contract/cache and Game Review, with provenance so historical reanalysis can
-  separate player change from engine-version change.
+- Build the complete Game Review interface on this verified pipeline: full-game
+  playback/move history, evaluation graphs, accuracy estimates, opening
+  identification, critical-position navigation, explanations and variation
+  exploration, with preserved analysis history/provenance.
 - Continue the unified local player model, Insights and training slices without
   changing Tritium search or Tritium Fusion. Validate Tritium builds and
   benchmark performance only when engine code changes.

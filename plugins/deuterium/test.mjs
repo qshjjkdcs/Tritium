@@ -3,7 +3,7 @@ import { plan, progress, record, solves, state } from './curriculum.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, mkdirSync } from 'node:fs';
+import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,9 @@ import { renderBoardPng } from './test-board-renderer.mjs';
 import { detectBoard, recognizeCaptureSession, RECOGNITION_SCHEMA,
   RECOGNIZER_VERSION } from './recognition.mjs';
 import { reconstructCaptureSession, RECONSTRUCTION_SCHEMA,
-  RECONSTRUCTOR_VERSION } from './reconstruction.mjs';
+  RECONSTRUCTOR_VERSION, classifyTerminalPosition } from './reconstruction.mjs';
+import { prepareCaptureReview, reviewCaptureSession, CAPTURE_REVIEW_SCHEMA,
+  CAPTURE_REVIEWER_VERSION } from './capture-review.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -177,7 +179,7 @@ test('compiled Tritium identifies the actual mating move on Black', flags, async
   } finally { teacher.close(); }
 });
 
-test('CLI defaults to no storage and supports consent, duplicate suppression, export and deletion', flags, t => {
+test('CLI keeps player storage off without consent and supports consent, duplicate suppression, export and deletion', flags, t => {
   const home = mkdtempSync(join(tmpdir(), 'deuterium-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const file = join(home, 'example.pgn');
@@ -189,7 +191,8 @@ test('CLI defaults to no storage and supports consent, duplicate suppression, ex
   const profile = ['--profile', 'test'];
   assert.equal(JSON.parse(run(...opts).stdout).storage, 'off');
   assert.equal(run(...opts,...profile).status, 1);
-  assert.ok(!existsSync(join(home,'.deuterium')));
+  assert.equal(existsSync(join(home,'.deuterium','v1','player-test.json')), false);
+  assert.equal(existsSync(join(home,'.deuterium','v1','player-test.json.lock')), false);
   assert.equal(JSON.parse(run(...opts,...profile,'--consent').stdout).storage,'saved');
   assert.equal(JSON.parse(run(...opts,...profile,'--consent').stdout).storage,'duplicate');
   const saved = run('export', ...profile).stdout;
@@ -1142,5 +1145,229 @@ test('companion reconstruct CLI exports PGN and preserves the completion gate', 
     assert.equal(readFileSync(exportPath, 'utf8'), output.pgn);
     assert.equal(existsSync(output.pgnPath), true);
     assert.equal(fixture.manifest.status, 'complete');
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+function reviewArtifacts(directory) {
+  try {
+    return readdirSync(join(directory, 'derived')).filter(name => name.startsWith('review-'));
+  } catch { return []; }
+}
+
+test('terminal completion policy distinguishes automatic endings from unproven draws', () => {
+  assert.deepEqual(classifyTerminalPosition(
+    'rnb1kbnr/pppp1ppp/8/4p3/6Pq/5P2/PPPPP2P/RNBQKBNR w KQkq - 1 3'),
+  { reason: 'checkmate', result: '0-1' });
+  assert.deepEqual(classifyTerminalPosition(
+    '5bnr/4p1pq/4Qpkr/7p/7P/4P3/PPPP1PP1/RNB1KBNR b KQ - 2 10'),
+  { reason: 'stalemate', result: '1/2-1/2' });
+  assert.deepEqual(classifyTerminalPosition('8/8/8/8/8/8/4k3/6K1 w - - 0 1'),
+    { reason: 'insufficient-material', result: '1/2-1/2' });
+  assert.deepEqual(classifyTerminalPosition(new Chess().fen()),
+    { reason: 'no-proven-terminal', result: null });
+  assert.deepEqual(classifyTerminalPosition('4k3/8/8/8/8/8/4P3/4K3 w - - 100 60'),
+    { reason: 'no-proven-terminal', result: null });
+  assert.throws(() => classifyTerminalPosition(''), /FEN position is required/);
+});
+
+test('capture review stays locked before engine use unless completion is verified', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-review-gate-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const unlockedId = 'capture-20261230T220000Z-50000001';
+    const { fixture } = await recognizedFixture(root, unlockedId, ['e4', 'e5'], { render: style });
+    await reconstructCaptureSession(unlockedId, { root });
+    await assert.rejects(() => prepareCaptureReview(unlockedId, { root }),
+      /Review is locked/);
+    let searches = 0;
+    const engine = {
+      name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      binarySha256: 'ab'.repeat(32),
+      async search() { searches++; return []; },
+    };
+    await assert.rejects(() => reviewCaptureSession(engine, unlockedId, {
+      root, side: 'w', depth: 5, cacheRoot: join(root, 'cache'),
+    }), /Review is locked/);
+    assert.equal(searches, 0);
+    assert.deepEqual(reviewArtifacts(fixture.directory), []);
+
+    const noReconstructionId = 'capture-20261230T220000Z-50000002';
+    const noReconstruction = await recognizedFixture(root, noReconstructionId, ['e4'], { render: style });
+    await assert.rejects(() => prepareCaptureReview(noReconstructionId, { root }),
+      /No reconstruction result found/);
+    assert.deepEqual(reviewArtifacts(noReconstruction.fixture.directory), []);
+
+    const forgedId = 'capture-20261230T220000Z-50000003';
+    await recognizedFixture(root, forgedId, ['e4', 'e5'], { render: style });
+    const forgedReconstruction = await reconstructCaptureSession(forgedId, { root });
+    const forgedPgn = forgedReconstruction.pgn.replaceAll('*', '1-0');
+    const forged = JSON.parse(readFileSync(forgedReconstruction.outputPath, 'utf8'));
+    forged.status = 'verified-complete';
+    forged.reviewEligible = true;
+    forged.completion = {
+      verified: true, reason: 'checkmate', result: '1-0',
+      evidence: { kind: 'automatic-terminal-board', frame: 'frame-000003.png', sample: 3, offsetMs: 2000 },
+      policy: 'automatic-terminal-board-only',
+    };
+    forged.pgn = forgedPgn;
+    writeFileSync(forgedReconstruction.outputPath, JSON.stringify(forged, null, 2) + '\n');
+    writeFileSync(forgedReconstruction.pgnPath, forgedPgn);
+    await assert.rejects(() => prepareCaptureReview(forgedId, { root }),
+      /does not independently prove/);
+    assert.deepEqual(reviewArtifacts(join(root, forgedId)), []);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('capture review records provenance, reuses its cache and preserves different analyses', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-review-cache-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20261230T221000Z-60000001';
+    const { fixture } = await recognizedFixture(root, id,
+      ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+    const reconstruction = await reconstructCaptureSession(id, { root });
+    assert.equal(reconstruction.completion.verified, true);
+    const prepared = await prepareCaptureReview(id, { root });
+    assert.equal(prepared.moves.length, 4);
+    assert.deepEqual(prepared.terminal, { reason: 'checkmate', result: '0-1' });
+    const calls = [];
+    const identity = {
+      name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      binarySha256: 'ab'.repeat(32),
+    };
+    const fakeEngine = {
+      ...identity,
+      async search(position, count, depth) {
+        calls.push({ position, count, depth });
+        return [];
+      },
+    };
+    const cacheRoot = join(root, 'analysis-cache');
+    const first = await reviewCaptureSession(fakeEngine, id, {
+      root, side: 'w', depth: 5, full: true, cacheRoot,
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(first.review.schema, CAPTURE_REVIEW_SCHEMA);
+    assert.equal(first.review.reviewer, CAPTURE_REVIEWER_VERSION);
+    assert.match(first.review.reviewId, /^[a-f0-9]{16}$/);
+    assert.deepEqual(first.review.engine, identity);
+    assert.deepEqual(first.review.report.engineIdentity, identity);
+    assert.equal(first.review.report.engine, identity.name);
+    assert.equal(first.review.analysis.side, 'w');
+    assert.equal(first.review.analysis.depth, 5);
+    assert.equal(first.review.analysis.full, true);
+    assert.equal(first.review.analysis.cache, 'shared-local');
+    assert.equal(first.review.analysis.requestSchema, ANALYSIS_REQUEST_SCHEMA);
+    assert.equal(first.review.analysis.resultSchema, ANALYSIS_RESULT_SCHEMA);
+    assert.equal(first.review.report.records.length, 2);
+    assert.equal(first.review.report.counts.uncertain, 1);
+    assert.equal(first.review.report.counts['allows-mate'], 1);
+    assert.ok(first.review.report.lessons.some(lesson => lesson.kind === 'allows-mate'));
+    assert.equal(first.review.source.sessionId, id);
+    assert.deepEqual(first.review.source.completion, reconstruction.completion);
+    assert.equal(first.review.source.pgn, reconstruction.pgn);
+    assert.match(first.review.source.pgnSha256, /^[a-f0-9]{64}$/);
+    assert.equal(first.review.source.recognition.recognizer, RECOGNIZER_VERSION);
+    assert.equal(first.review.source.reconstruction.reconstructor, RECONSTRUCTOR_VERSION);
+    assert.match(first.game.id, /^[a-f0-9]{64}$/);
+    assert.equal(typeof first.game.evidence, 'object');
+    assert.match(first.html, /"captureReview":\{"verified":true,"reason":"checkmate","result":"0-1"\}/);
+    assert.match(first.html, /Verified capture ending: '/);
+    assert.doesNotMatch(first.html, /<script src=|https?:/);
+    assert.equal(first.review.outputPath, join(fixture.directory, 'derived',
+      'review-' + CAPTURE_REVIEWER_VERSION + '-' + first.review.reviewId + '.json'));
+    assert.equal(first.review.htmlPath, join(fixture.directory, 'derived',
+      'review-' + CAPTURE_REVIEWER_VERSION + '-' + first.review.reviewId + '.html'));
+    assert.equal(existsSync(first.review.outputPath), true);
+    assert.equal(existsSync(first.review.htmlPath), true);
+    assert.equal(readFileSync(first.review.htmlPath, 'utf8'), first.html);
+    const { outputPath, htmlPath, ...storedReview } = first.review;
+    assert.ok(outputPath);
+    assert.ok(htmlPath);
+    assert.deepEqual(JSON.parse(readFileSync(outputPath, 'utf8')),
+      JSON.parse(JSON.stringify(storedReview)));
+
+    const second = await reviewCaptureSession(fakeEngine, id, {
+      root, side: 'w', depth: 5, full: true, cacheRoot,
+    });
+    assert.equal(calls.length, 2);
+    assert.equal(second.review.reviewId, first.review.reviewId);
+    assert.deepEqual(second.review.report, first.review.report);
+    const firstStored = readFileSync(second.review.outputPath, 'utf8');
+
+    const third = await reviewCaptureSession(fakeEngine, id, {
+      root, side: 'w', depth: 6, full: true, cacheRoot,
+    });
+    assert.equal(calls.length, 4);
+    assert.notEqual(third.review.reviewId, first.review.reviewId);
+    assert.equal(third.review.outputPath === first.review.outputPath, false);
+    assert.equal(readFileSync(first.review.outputPath, 'utf8'), firstStored);
+    assert.equal(existsSync(third.review.outputPath), true);
+    assert.equal(existsSync(third.review.htmlPath), true);
+    assert.deepEqual(third.review.report.engineIdentity, identity);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('companion review CLI blocks unlocked games before engine connection', async () => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-review-cli-gate-'));
+  try {
+    const root = join(home, '.deuterium', 'v1', 'companion-captures');
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20261230T222000Z-70000001';
+    await recognizedFixture(root, id, ['e4', 'e5'], { render: style });
+    await reconstructCaptureSession(id, { root });
+    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+    const env = { ...process.env, USERPROFILE: home, HOME: home };
+    const run = (...args) => spawnSync(process.execPath, [cli, 'companion', ...args],
+      { encoding: 'utf8', timeout: 30000, env });
+    const locked = run('review', id, '--engine', join(home, 'absent-engine.exe'), '--side', 'w');
+    assert.notEqual(locked.status, 0);
+    assert.match(locked.stderr, /Review is locked/);
+    assert.doesNotMatch(locked.stderr, /ENOENT|absent-engine|spawn/i);
+    assert.equal(existsSync(join(home, '.deuterium', 'v1', 'companion.json')), false);
+    const noConsent = run('review', id, '--engine', join(home, 'absent-engine.exe'), '--side', 'w',
+      '--profile', 'learner1');
+    assert.notEqual(noConsent.status, 0);
+    assert.match(noConsent.stderr, /Personalization requires both --profile and --consent/);
+  } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+test('compiled Tritium reviews a verified capture and exports review HTML', flags, async () => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-review-cli-engine-'));
+  try {
+    const root = join(home, '.deuterium', 'v1', 'companion-captures');
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20261230T223000Z-80000001';
+    await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+    await reconstructCaptureSession(id, { root });
+    const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+    const env = { ...process.env, USERPROFILE: home, HOME: home };
+    const htmlPath = join(home, 'captured-review.html');
+    const result = spawnSync(process.execPath, [cli, 'companion', 'review', id,
+      '--engine', resolve(engine), '--side', 'w', '--depth', '4',
+      '--profile', 'learner1', '--consent', '--html', htmlPath],
+    { encoding: 'utf8', timeout: 120000, env });
+    assert.equal(result.status, 0, result.stderr);
+    const output = JSON.parse(result.stdout);
+    assert.equal(output.schema, CAPTURE_REVIEW_SCHEMA);
+    assert.equal(output.source.completion.verified, true);
+    assert.match(output.engine.binarySha256, /^[a-f0-9]{64}$/);
+    assert.equal(output.report.engineIdentity.binarySha256, output.engine.binarySha256);
+    assert.equal(output.profileStorage, 'saved');
+    assert.equal(output.htmlCopy, resolve(htmlPath));
+    assert.equal(readFileSync(htmlPath, 'utf8'), readFileSync(output.htmlPath, 'utf8'));
+    assert.match(readFileSync(htmlPath, 'utf8'),
+      /"captureReview":\{"verified":true,"reason":"checkmate","result":"0-1"\}/);
+    assert.equal(existsSync(join(home, '.deuterium', 'v1', 'companion.json')), false);
+    const profile = JSON.parse(readFileSync(join(home, '.deuterium', 'v1', 'player-learner1.json'), 'utf8'));
+    assert.equal(profile.schema, 1);
+    assert.equal(profile.games.length, 1);
+    assert.match(profile.games[0].id, /^[a-f0-9]{64}$/);
+    assert.doesNotMatch(readFileSync(join(home, '.deuterium', 'v1', 'player-learner1.json'), 'utf8'),
+      /Qh4#|rnbqkbnr|"pgn"/);
   } finally { rmSync(home, { recursive: true, force: true }); }
 });

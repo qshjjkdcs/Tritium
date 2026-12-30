@@ -15,7 +15,8 @@ Follow-up: the legal reconstruction, PGN and completion-gate slice later
 landed and is recorded in `docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md`. It
 consumes this recognition output only when every saved frame is recognized.
 The 39-test count below describes the suite at this slice; the later
-reconstruction tests bring the suite to 44 tests.
+reconstruction tests bring the suite to 44 tests, and completion-gated capture
+review tests bring it to 49.
 
 ## What landed
 

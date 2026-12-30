@@ -157,7 +157,7 @@ export async function analyze(engine, moves, side, depth, profile, full = false,
   const { evidence, counts, lessons } = summarize(records, history, full);
   const identity = typeof engine.name === 'string' && engine.name.trim()
     ? engineIdentity(engine) : { version: null };
-  const report = { schema: 1, engine: engine.name, engineVersion: identity.version,
+  const report = { schema: 1, engine: engine.name, engineVersion: identity.version, engineIdentity: identity,
     analysisRequest: ANALYSIS_REQUEST_SCHEMA, analysisResult: ANALYSIS_RESULT_SCHEMA,
     depth, side, plies: moves.length,
     decisions: records.length, counts, lessons };

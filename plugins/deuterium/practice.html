@@ -63,7 +63,9 @@ if (!drill) {
     $('summary').textContent = side + ' / ' + report.decisions + ' decisions';
     $('positive').textContent = report.reinforce ? 'Keep this idea from move ' + Math.ceil(report.reinforce.ply / 2) + '. ' +
     report.reinforce.played + '  ' + report.reinforce.reason : '';
-    $('source').textContent = report.engine + ' / Starting depth ' + report.depth + ' / ' + (report.counts.uncertain || 0) +
+    const verified = report.captureReview ? 'Verified capture ending: ' + report.captureReview.reason +
+      ' (' + report.captureReview.result + '). ' : '';
+    $('source').textContent = verified + report.engine + ' / Starting depth ' + report.depth + ' / ' + (report.counts.uncertain || 0) +
     ' uncertain. Engine lines are estimates. Practice privately after play.';
 } else {
   document.title = 'Deuterium | Tactical practice';

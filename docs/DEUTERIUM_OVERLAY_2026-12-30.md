@@ -10,9 +10,10 @@ Follow-up: the authorised capture slice later landed under
 `docs/DEUTERIUM_CAPTURE_2026-12-30.md`. Post-capture recognition later landed
 and is recorded in `docs/DEUTERIUM_RECOGNITION_2026-12-30.md`; legal
 reconstruction/PGN/completion later landed and is recorded in
-`docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md`. The table below describes the
-original presentation-only overlay slice, not the current capture, recognition
-and reconstruction capability.
+`docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md`; and completion-gated capture
+review later landed in `docs/DEUTERIUM_REVIEW_2026-12-30.md`. The table below
+describes the original presentation-only overlay slice, not the current
+capture, recognition, reconstruction and review capability.
 
 ## What this slice delivers
 

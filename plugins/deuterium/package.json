@@ -21,6 +21,7 @@
     "png.mjs",
     "recognition.mjs",
     "reconstruction.mjs",
+    "capture-review.mjs",
     "desktop",
     "LICENSE",
     "practice.mjs",

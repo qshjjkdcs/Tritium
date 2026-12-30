@@ -6,14 +6,17 @@ local-only capture of a user-selected screen rectangle.
 
 **Current scope:** this native helper handles presentation and capture only.
 The separate local Node pipeline (`../recognition.mjs` and
-`../reconstruction.mjs`) can recognize a completed capture and reconstruct a
-legal game through `companion recognize` and `companion reconstruct`. Completion
-is verified only by an automatic terminal board (checkmate, stalemate or
-insufficient material). Verified PGNs can be consumed by the existing review
-parser, but reconstruction does not invoke Tritium analysis, unlock a Game
-Review interface or provide advice. Recognition never runs inside the native
-overlay or while capture is recording. Capture records are labelled
-`analysis: "not-run"` and are never sent to an engine automatically.
+`../reconstruction.mjs` plus `../capture-review.mjs`) can recognize a completed
+capture, reconstruct a legal game and run a completion-gated review through
+`companion recognize`, `companion reconstruct` and `companion review`.
+Completion is verified only by an automatic terminal board (checkmate,
+stalemate or insufficient material). The review command independently verifies
+that gate before connecting local Tritium and records engine/pipeline
+provenance. The current page focuses on review lessons; complete-game playback,
+evaluation graphs, accuracy estimates, opening identification and a full Game
+Review interface are not yet implemented. Recognition/reconstruction never run
+inside the native overlay or while capture is recording. Capture records are
+labelled `analysis: "not-run"` and are never sent to an engine automatically.
 
 ## Build
 
@@ -44,6 +47,7 @@ node cli.mjs companion run
 node cli.mjs companion captures
 node cli.mjs companion recognize SESSION_ID [--orientation auto|w|b]
 node cli.mjs companion reconstruct SESSION_ID [--pgn NEW.pgn]
+node cli.mjs companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]
 node cli.mjs companion delete-capture ID --confirm
 node cli.mjs companion clear-region
 node cli.mjs companion disable
@@ -88,6 +92,17 @@ node cli.mjs companion disable
    stay review-locked. Resignation, timeout/flag, agreed draws and claimable
    draws are not inferred. See the
    [reconstruction slice record](../../../docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md).
+9. For a review-eligible game, run `companion review SESSION_ID --engine PATH
+   --side w|b` to run the existing Tritium coach through the shared analysis
+   cache. The completion gate is checked before the engine connects; a tampered
+   or unverified claim is refused. The command writes versioned review JSON and
+   HTML under `derived/` with engine identity, requested depth/side, analysis
+   contract versions, capture/recognition/reconstruction identities, completion
+   proof and PGN hash. `--html NEW.html` copies the page without overwrite.
+   `--profile ALIAS --consent` is required together for optional player-profile
+   evidence. The page currently presents review lessons, not full-game playback
+   or evaluation graphs. See the
+   [review slice record](../../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
 
 Capture sampling pauses while the right-click menu is open so the menu cannot
 appear in frames. Opening the captures folder is hidden while recording;
@@ -122,6 +137,8 @@ Capture storage is `~/.deuterium/v1/companion-captures/<session-id>/`:
 - `derived/reconstruction-deuterium-reconstructor-v1.json` and `.pgn` — optional
   legal reconstruction, completion evidence and PGN. A reconstruction with
   unverified completion uses result `*`.
+- `derived/review-deuterium-capture-reviewer-v1-<reviewId>.json` and `.html` —
+  completion-gated review analysis, engine provenance and lesson page.
 
 The default interval is 1,000 ms and can be configured from 250 to 10,000 ms.
 Regions must be 32×32 to 16,384×16,384 pixels and at most 32,000,000 pixels.
@@ -144,9 +161,12 @@ manifest. Reconstruction requires every saved frame to be recognized and a
 unique legal move between distinct placements. Review gating is explicit:
 `reviewEligible` is true only for verified automatic-terminal games, and
 unverified reconstructions use PGN result `*`, which the existing review parser
-rejects. No engine file is read by this code and there is no network access;
-no engine review is run automatically. Raw capture export is not implemented
-yet. Reconstructed PGNs can be copied with `companion reconstruct --pgn`.
+rejects. `companion review` is the explicit, completion-gated exception that
+launches local Tritium analysis through the shared cache; it refuses a locked
+game before connecting the engine. Nothing is uploaded and no engine review is
+run automatically. Raw capture export is not implemented yet. Reconstructed
+PGNs can be copied with `companion reconstruct --pgn`; review pages with
+`companion review --html`.
 
 ## Privacy and fair play
 
@@ -156,8 +176,11 @@ yet. Reconstructed PGNs can be copied with `companion reconstruct --pgn`.
   right-click Stop control. Clicking the companion stops it immediately.
 - The companion refuses to overlap the selected region while recording, so it
   cannot contaminate frames with an opaque asset or its recording indicator.
-- Data is local and per-user. No external service, language-model API, engine
-  analysis, training upload or global model contribution is involved.
+- Data is local and per-user. Capture, recognition and reconstruction use no
+  engine analysis or network. The explicit completion-gated review command
+  launches only the local Tritium executable the user specifies; its analysis
+  cache, reports and HTML stay local. No external service, language-model API,
+  training upload or global model contribution is involved.
 - Use the companion only where the platform or event permits screen capture
   and companion software. If recording is prohibited, use a completed-game PGN
   import instead once that path exists. This is a recording tool, not a way to
@@ -178,9 +201,10 @@ The suite covers settings schema v1→v2 migration, strict capture-region and
 session-manifest validation, launch arguments, a native synthetic capture
 self-test (deduplication, PNG signatures, frame log and manifest), session
 listing, confirmed deletion, PNG safety, conservative board/piece recognition
-on synthetic boards, legal reconstruction/PGN/completion gates, and the existing
-Deuterium tests. On this branch: 44 tests, 42 passed, 2 pre-existing
-environment skips.
+on synthetic boards, legal reconstruction/PGN/completion gates,
+completion-gated review provenance/cache tests, and the existing Deuterium
+tests. There are 49 tests: 46 pass with 3 engine-dependent skips when `TRITIUM`
+is unset, and all 49 pass with the worktree's compiled `Tritium.exe` 0.1.89.
 
 Manual/UI validation performed for this slice:
 
@@ -211,6 +235,12 @@ Manual/UI validation performed for this slice:
   PGNs accepted by the existing review replay parser, kept an unfinished game
   review-locked with result `*`, refused uncertain/missing/inconsistent
   evidence, and exercised CLI PGN export and overwrite refusal.
+- Capture-review tests verified that non-terminal or tampered "verified" claims
+  lock before engine use, that review artifacts record engine/pipeline
+  provenance and reuse the analysis cache, that different depths preserve
+  separate review files, and that the HTML marks verified capture endings. The
+  engine-gated CLI test passed with the worktree's compiled Tritium including
+  consenting profile evidence, HTML copy and overwrite protection.
 - No real user companion settings or capture directory were created by these
   tests. No Tritium engine or Fusion source was changed and no engine benchmark
   was rerun for this companion-only slice.
@@ -220,7 +250,10 @@ multi-monitor rig, and used synthetic content rather than a chess platform.
 Capture/selector coordinates are physical pixels and use the virtual desktop,
 but multi-monitor arrangements remain to be tested explicitly. The native
 self-test validates storage mechanics only; recognition tests use synthetic
-boards and are not real-platform accuracy measurements.
+boards and are not real-platform accuracy measurements. The review page reuses
+the lesson practice view; it does not yet provide complete-game playback,
+evaluation graphs, accuracy estimates, opening identification or full
+variation-exploration UI.
 
 ## Next slices
 
@@ -230,8 +263,10 @@ boards and are not real-platform accuracy measurements.
 2. Add verified external completion evidence for resignation/timeout/draw
    events and broaden automatic-draw detection, without guessing from the
    board.
-3. Connect only verified completed games to Deuterium's shared analysis
-   contract/cache and review, with historical provenance.
+3. Build the complete Game Review interface on the verified review pipeline:
+   full-game playback/move history, evaluation graphs, accuracy estimates,
+   opening identification, critical-position navigation, explanations and
+   interactive variation exploration; preserve historical provenance.
 4. Add capture import/export and richer in-app controls in the unified
    Deuterium interface. Replace the placeholder with owner-supplied assets when
    provided.

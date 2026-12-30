@@ -16,6 +16,7 @@ import { companionSettingsPath, companionOverlayPath, readCompanionSettings,
   runCompanionRegionSelector } from './companion.mjs';
 import { recognizeCaptureSession } from './recognition.mjs';
 import { reconstructCaptureSession } from './reconstruction.mjs';
+import { prepareCaptureReview, reviewCaptureSession } from './capture-review.mjs';
 
 const { values: args, positionals } = parseArgs({
   allowPositionals: true,
@@ -45,7 +46,8 @@ const usage = [
   'deuterium companion captures',
   'deuterium companion delete-capture ID --confirm',
   'deuterium companion recognize SESSION_ID [--orientation auto|w|b]',
-  'deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]'
+  'deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]',
+  'deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]'
 ].join('\n');
 
 function integerOption(value, name, minimum = null) {
@@ -67,8 +69,10 @@ async function companionCommand(tokens, args) {
   const [action = 'status', value, ...extra] = tokens;
   const settingsPath = companionSettingsPath();
   if (!['enable','disable','status','run','select-region','clear-region','captures',
-        'delete-capture','recognize','reconstruct'].includes(action) || extra.length > 0) throw new Error(usage);
-  if (!['delete-capture','recognize','reconstruct'].includes(action) && value !== undefined) throw new Error(usage);
+        'delete-capture','recognize','reconstruct','review'].includes(action) || extra.length > 0)
+    throw new Error(usage);
+  if (!['delete-capture','recognize','reconstruct','review'].includes(action) && value !== undefined)
+    throw new Error(usage);
   if (action === 'captures') return console.log(JSON.stringify(await listCaptureSessions(), null, 2));
   if (action === 'delete-capture') {
     if (value === undefined) throw new Error('Specify a capture session id');
@@ -92,6 +96,39 @@ async function companionCommand(tokens, args) {
       result.pgnCopy = target;
     }
     return console.log(JSON.stringify(result, null, 2));
+  }
+  if (action === 'review') {
+    if (value === undefined) throw new Error('Specify a capture session id');
+    if (!args.engine) throw new Error('Review requires --engine PATH');
+    if (!['w','b'].includes(args.side)) throw new Error('Review requires --side w or b');
+    if (args.depth !== undefined) {
+      const depth = Number(args.depth);
+      if (!Number.isInteger(depth) || depth < 4 || depth > 10)
+        throw new Error('--depth must be an integer from 4 to 10');
+    }
+    const profile = args.profile === undefined ? null : profilePath(args.profile);
+    if ((profile === null) !== !args.consent)
+      throw new Error('Personalization requires both --profile and --consent');
+    if (args.html !== undefined && !args.html.trim()) throw new Error('Invalid --html path');
+    await prepareCaptureReview(value);
+    const engine = await connect(args.engine);
+    try {
+      const reviewed = await reviewCaptureSession(engine, value, {
+        side: args.side, depth: Number(args.depth ?? 6),
+        profile: profile ? await readProfile(profile) : { games: [] },
+        full: !!args.full, cacheRoot: defaultAnalysisCacheRoot(),
+      });
+      if (profile)
+        reviewed.review.profileStorage = await update(profile, reviewed.game) ? 'saved' : 'duplicate';
+      if (args.html !== undefined) {
+        const target = resolve(args.html);
+        await writeFile(target, reviewed.html, { flag: 'wx', mode: 0o600 });
+        reviewed.review.htmlCopy = target;
+      }
+      return console.log(JSON.stringify(reviewed.review, null, 2));
+    } finally {
+      engine.close();
+    }
   }
   const settings = await readCompanionSettings(settingsPath);
   if (action === 'enable') {
