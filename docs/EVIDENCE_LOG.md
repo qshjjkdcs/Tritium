@@ -178,3 +178,15 @@ calibration remains an open problem. Coverage is low because the data is small.
 - 2026-12-20 13:37 PR #78 (ChatGPT co-work) merged eb572fa: restores --batch + --target-field searchCp lost in merge; search_targets.mjs exactScore (only exact depth cp, no mate/bounds, multipv 1) and newGame per example; batch-step cosine schedule; tests 6 python + 165 node. ChatGPT: 225 val rows fresh depth-5 stride-10: search-supervised BCE .595775 vs outcome-only .599167 vs champion .600014; search drift higher; no promotion/Elo claim.
 - 2026-12-20 17:25 PR #80 merged b081ac6: Deuterium 0.1.0 optional post-game coach (plugins/deuterium): offline PGN analysis via separate UCI process, MultiPV legality checks, signed mate studies (verified PV length to checkmate), private opt-in player model, practice boards. ChatGPT implemented from owner DEUTERIUM.md prompt; DeepSeek reviewed score/mate + uncertainty. 11 deuterium tests + 165 node tests pass; CI step added.
 - 2026-12-20 17:30 DeepSeek independently reproduced Deuterium benchmark (plugins/deuterium/benchmark.mjs ../../Tritium.exe, 8 archived games at depth 6): 1158 decisions, success 1043, uncertain 102, review 5, forced 8, deeper 1, 22.68 s (ChatGPT reported 26.60 s). Matches claims.
+
+### 2026-12-30 · M2 UCI review against a745573
+
+A second go after go ponder depth 1 blocked the input loop through a
+three-second watchdog. The controller now stops, releases and joins the
+old search before replacing it or changing shared settings. Waiting alone
+can leave the ponder worker blocked. The gate covers both thread-count
+directions, new game and replacement search. Windows AVX2 -O2 passed
+110 core positions, 3060 branches, 91005 leaves and 23 UCI checks.
+Donation, M16 and search evidence tests passed 27 checks. Draft #108 at
+00c68be passed 50 Deuterium tests using this build, including completed
+game review. Desktop overlay behavior and thread sanitizers remain open.
