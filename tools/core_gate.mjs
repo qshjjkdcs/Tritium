@@ -135,6 +135,16 @@ try {
   send('d');
   assert.equal((await until(/^FEN: /)).at(-1), 'FEN: ' + king, 'King entered check');
 
+  // A missing or misspelled delimiter must not reset the current root
+  // or replay unrelated trailing tokens as moves from the initial board.
+  for (const bad of ['startpos e2e4', 'startpos typo e2e4']) {
+    send('position ' + bad);
+    send('d');
+    const reply = await until(/^FEN: /);
+    assert(reply.includes('info string invalid position'), bad);
+    assert.equal(reply.at(-1), 'FEN: ' + king, bad);
+  }
+
   // Reject inconsistent metadata before move generation. Keep the last good root.
   for (const bad of [
     '4k3/8/8/8/8/8/8/4K3 w K - 0 1',

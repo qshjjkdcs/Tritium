@@ -36,7 +36,10 @@ namespace {
     if (token == "startpos")
     {
       fen = StartFEN;
-      is >> token; // Consume the "moves" token, if any
+      if ((is >> token) && token != "moves") {
+        std::cout << "info string invalid position" << std::endl;
+        return;
+      }
     }
     else if (token == "fen")
       while (is >> token && token != "moves")
