@@ -174,6 +174,28 @@ Under `plugins/deuterium`:
     enabled...`), and persisted schema-v2 `companion.json` with
     `enabled: true, opacity: 0.75` in the temporary home. No real game
     content, captures, overlay windows or engine processes were used.
+  - full synthetic headless Chrome CDP check at `c9bf699` (isolated temp home,
+    synthetic recording session plus synthetic verified Fool's-mate review
+    generated with a fake engine; no real capture, overlay or engine process
+    started): 19 form controls all labelled, 0 engine-path inputs; 31-step Tab
+    traversal reached asset/opacity/save/enable/select-region/clear-region and
+    the verified card's Recognize/Reconstruct/Delete/Review-game controls; the
+    recording card had every action disabled and its Delete was not tabbable;
+    saved review playback under the interface CSP route showed Starting
+    position / 4 plies, Next → Ply 1 f3, Last → Ply 4 Qh4#, ArrowLeft → Ply 3
+    g4, ArrowRight → Ply 4 Qh4#, First → Starting position, Expand/Collapse
+    board label/aria toggle, and Play → Pause/aria-pressed then autoplay to the
+    mate and reset to Play/aria-pressed false with next/last disabled; zero
+    runtime exceptions. After deleting the current reconstruction PGN and
+    reloading, the review link became **Open historical review** with the
+    historical class and Review game disabled.
+  - working browser invocation without Playwright: launch an installed Chrome
+    with `--headless=new --disable-gpu --no-first-run --remote-debugging-port=0
+    --user-data-dir=<temporary profile>`, read `DevToolsActivePort`, and drive
+    the DevTools endpoint with Node 24's built-in WebSocket; serve the
+    interface with an isolated temporary `HOME`/`USERPROFILE` and synthetic
+    fixtures. Do not include session tokens, local paths or private data in
+    shared evidence.
 - No real chess-platform capture accuracy is claimed. No Tritium engine or
   Fusion source changed; no engine benchmark was rerun.
 
