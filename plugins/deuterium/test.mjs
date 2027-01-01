@@ -2153,6 +2153,83 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   assert.equal(existsSync(join(root, mateId)), false);
 });
 
+test('interface lists saved reviews and compares them without new engine analysis', { timeout: 30000 }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-history-'));
+  const root = join(dir, 'captures');
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const id = 'capture-20261230T234500Z-d0000010';
+  await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+  await reconstructCaptureSession(id, { root });
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32), modelSha256: 'ef'.repeat(32),
+    async search() { return []; },
+  };
+  const cacheRoot = join(dir, 'analysis-cache');
+  const base = await reviewCaptureSession(engine, id, {
+    root, side: 'w', depth: 5, full: false, cacheRoot,
+  });
+  const history = [
+    { id: '1'.repeat(64), evidence: { defend: 1 } },
+    { id: '2'.repeat(64), evidence: { defend: 1 } },
+    { id: '3'.repeat(64), evidence: { defend: 1 } },
+  ];
+  const personalized = await reviewCaptureSession(engine, id, {
+    root, side: 'w', depth: 5, full: false, cacheRoot,
+    profile: { schema: 1, games: history },
+  });
+  const client = await startTestInterface(t, { dir, captureRoot: root });
+  const list = await client.get('/api/captures/' + id + '/reviews');
+  assert.equal(list.status, 200);
+  assert.equal(list.data.schema, 'deuterium-review-history-v1');
+  assert.equal(list.data.newEngineAnalysis, false);
+  assert.equal(list.data.reviews.length, 2);
+  const modes = list.data.reviews.map(review => review.personalization.mode).sort();
+  assert.deepEqual(modes, ['none', 'profile-history']);
+  for (const review of list.data.reviews) {
+    assert.equal(review.cache, 'shared-local');
+    assert.equal(review.decisionCount, 2);
+    assert.deepEqual(review.counts, { uncertain: 1, 'allows-mate': 1 });
+    assert.equal(review.lessons.length, 1);
+    assert.equal(review.lessons[0].ply, 3);
+  }
+  const compare = await client.get('/api/captures/' + id + '/reviews/compare?left='
+    + base.review.reviewId + '&right=' + personalized.review.reviewId);
+  assert.equal(compare.status, 200);
+  assert.equal(compare.data.schema, 'deuterium-review-diff-v1');
+  assert.equal(compare.data.newEngineAnalysis, false);
+  assert.deepEqual(compare.data.left.reviewId, base.review.reviewId);
+  assert.deepEqual(compare.data.right.reviewId, personalized.review.reviewId);
+  assert.ok(compare.data.changed.includes('personalization'));
+  assert.equal(compare.data.changed.includes('engine'), false);
+  assert.equal(compare.data.changed.includes('counts'), false);
+  assert.equal(compare.data.details.personalization.left.mode, 'none');
+  assert.equal(compare.data.details.personalization.right.mode, 'profile-history');
+  assert.equal(compare.data.details.personalization.right.historyGames, 3);
+  assert.equal(compare.data.lessons.added.length, 0);
+  assert.equal(compare.data.lessons.removed.length, 0);
+  assert.equal(compare.data.lessons.changed.length, 1);
+  const changedLesson = compare.data.lessons.changed[0];
+  assert.equal(changedLesson.ply, 3);
+  assert.equal(changedLesson.played, 'g4');
+  assert.equal(changedLesson.before.prior.games, 0);
+  assert.equal(changedLesson.after.prior.games, 3);
+  assert.equal(changedLesson.after.prior.hint, 'guided');
+  const missing = await client.get('/api/captures/' + id + '/reviews/compare?left='
+    + base.review.reviewId);
+  assert.equal(missing.status, 400);
+  const badId = await client.get('/api/captures/' + id + '/reviews/compare?left=bad&right='
+    + personalized.review.reviewId);
+  assert.equal(badId.status, 400);
+  const unknown = await client.get('/api/captures/' + id + '/reviews/compare?left='
+    + 'a'.repeat(16) + '&right=' + personalized.review.reviewId);
+  assert.equal(unknown.status, 404);
+  const script = await (await fetch(client.origin + '/interface.js')).text();
+  assert.match(script, /Compare saved reviews/);
+  assert.match(script, /\/reviews\/compare/);
+});
+
 test('interface serializes deletion with in-flight review and keeps the session intact', { timeout: 30000 }, async t => {
   const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-delete-race-'));
   const root = join(dir, 'captures');

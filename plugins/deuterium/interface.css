@@ -182,6 +182,11 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
 }
 .reviewLinks a { color: #12594d; }
 .reviewLinks .historicalReview { color: #795016; }
+.compareBox { margin-top: 10px; border-top: 1px dashed #b9c5be; padding-top: 8px; }
+.compareBox summary { cursor: pointer; font-size: 13px; font-weight: 600; color: #31514a; }
+.compareBox .grid { margin: 8px 0; }
+.compareResult { margin-top: 8px; }
+.diffRow { font-size: 13px; margin: 4px 0; overflow-wrap: anywhere; }
 .reviewBox {
   margin-top: 12px;
   border-top: 1px dashed #b9c5be;

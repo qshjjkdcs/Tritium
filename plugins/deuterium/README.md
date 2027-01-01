@@ -149,6 +149,12 @@ re-runs the completion gate at action time, refuses locked games before
 connecting any engine, and never uploads data or serves raw capture PNGs. Its
 assets use a strict CSP with no external resources. See the
 [interface slice record](../../docs/DEUTERIUM_INTERFACE_2027-01-01.md).
+Saved reviews for a capture are listed with engine/cache/personalization
+metadata and can be compared read-only through the interface (`Compare saved
+reviews`) or the local GET endpoints `/api/captures/<id>/reviews` and
+`/api/captures/<id>/reviews/compare?left=<reviewId>&right=<reviewId>`, without
+running new engine analysis. See the
+[review history slice record](../../docs/DEUTERIUM_REVIEW_HISTORY_2027-01-01.md).
 Recognition, reconstruction, review and confirmed deletion share a per-session
 cross-process lock under the capture root: once a writer holds the lock, a
 delete attempted — from the same server, a second server sharing the root, or

@@ -15,7 +15,7 @@ import { fileURLToPath } from 'node:url';
 import {
   captureSessionPath, companionCaptureRoot, companionOverlayPath,
   companionSettingsPath, deleteCaptureSession, launchCompanion,
-  listCaptureSessions, readCaptureRegionFile, readCompanionSettings,
+  listCaptureSessions, readCaptureRegionFile, readCaptureSession, readCompanionSettings,
   runCompanionRegionSelector, validateCompanionSettings,
   writeCompanionSettings,
 } from './companion.mjs';
@@ -125,6 +125,50 @@ function missingArtifact(message) {
   return /No (?:recognition|reconstruction) result found/.test(message);
 }
 
+function lessonSummary(lesson) {
+  return {
+    ply: lesson.ply ?? null,
+    played: lesson.played ?? null,
+    topic: lesson.topic ?? null,
+    kind: lesson.kind ?? null,
+    line: Array.isArray(lesson.line) ? lesson.line : [],
+    exercise: lesson.exercise ?? null,
+    prior: lesson.prior ? {
+      games: lesson.prior.games ?? null,
+      risk: lesson.prior.risk ?? null,
+      repeated: lesson.prior.repeated ?? null,
+      hint: lesson.prior.hint ?? null,
+    } : null,
+  };
+}
+
+function reviewListEntry(sessionId, directory, reviewId, parsed, currentPgnSha256) {
+  const historical = !(currentPgnSha256 !== null
+    && parsed.source?.pgnSha256 === currentPgnSha256);
+  return {
+    reviewId,
+    createdAtUtc: parsed.createdAtUtc,
+    side: parsed.analysis?.side ?? null,
+    depth: parsed.analysis?.depth ?? null,
+    full: parsed.analysis?.full ?? null,
+    personalization: parsed.analysis?.personalization ?? {
+      mode: 'none', historyGames: 0, historySha256: null,
+    },
+    cache: parsed.analysis?.cache ?? null,
+    engineName: parsed.engine?.name ?? null,
+    engineVersion: parsed.engine?.version ?? null,
+    counts: parsed.report?.counts ?? {},
+    decisionCount: parsed.report?.decisions ?? null,
+    lessons: Array.isArray(parsed.report?.lessons)
+      ? parsed.report.lessons.map(lessonSummary) : [],
+    historical,
+    current: !historical,
+    htmlUrl: '/api/captures/' + sessionId + '/review/' + reviewId + '/html',
+    htmlAvailable: existsSync(join(directory, 'derived',
+      'review-' + CAPTURE_REVIEWER_VERSION + '-' + reviewId + '.html')),
+  };
+}
+
 async function summarizeSession(session, context) {
   const directory = captureSessionPath(session.id, { root: context.captureRoot });
   let recognition;
@@ -181,29 +225,13 @@ async function summarizeSession(session, context) {
       const parsed = JSON.parse(await readFile(join(directory, 'derived', name), 'utf8'));
       if (!parsed || parsed.schema !== CAPTURE_REVIEW_SCHEMA || parsed.reviewId !== reviewId)
         throw new Error('Unsupported review record');
-      const historical = !(currentPgnSha256 !== null
-        && parsed.source?.pgnSha256 === currentPgnSha256);
-      reviews.push({
-        reviewId,
-        createdAtUtc: parsed.createdAtUtc,
-        side: parsed.analysis?.side ?? null,
-        depth: parsed.analysis?.depth ?? null,
-        full: parsed.analysis?.full ?? null,
-        personalization: parsed.analysis?.personalization ?? {
-          mode: 'none', historyGames: 0, historySha256: null,
-        },
-        engineName: parsed.engine?.name ?? null,
-        engineVersion: parsed.engine?.version ?? null,
-        historical,
-        current: !historical,
-        htmlUrl: '/api/captures/' + session.id + '/review/' + reviewId + '/html',
-        htmlAvailable: existsSync(join(directory, 'derived',
-          'review-' + CAPTURE_REVIEWER_VERSION + '-' + reviewId + '.html')),
-      });
+      reviews.push(reviewListEntry(session.id, directory, reviewId, parsed, currentPgnSha256));
     } catch (error) {
       reviews.push({ reviewId, error: error.message });
     }
   }
+  reviews.sort((a, b) => String(a.createdAtUtc ?? '').localeCompare(String(b.createdAtUtc ?? ''))
+    || String(a.reviewId ?? '').localeCompare(String(b.reviewId ?? '')));
   return {
     id: session.id,
     status: session.status,
@@ -393,6 +421,83 @@ async function readReviewHtml(context, id, reviewId) {
   return readFile(path, 'utf8');
 }
 
+async function readReviewRecord(context, sessionId, reviewId) {
+  if (!REVIEW_ID.test(reviewId)) throw new HttpError(400, 'Invalid review id');
+  const directory = join(captureSessionPath(sessionId, { root: context.captureRoot }), 'derived');
+  const path = join(directory, 'review-' + CAPTURE_REVIEWER_VERSION + '-' + reviewId + '.json');
+  let info;
+  try { info = await lstat(path); }
+  catch (error) {
+    if (error.code === 'ENOENT') throw new HttpError(404, 'Review record not found');
+    throw error;
+  }
+  if (!info.isFile() || info.isSymbolicLink()) throw new HttpError(404, 'Review record not found');
+  let parsed;
+  try { parsed = JSON.parse(await readFile(path, 'utf8')); }
+  catch { throw new HttpError(409, 'Invalid review record'); }
+  if (!parsed || parsed.schema !== CAPTURE_REVIEW_SCHEMA || parsed.reviewId !== reviewId)
+    throw new HttpError(409, 'Unsupported review record');
+  return parsed;
+}
+
+async function listReviews(context, sessionId) {
+  const session = await readCaptureSession(sessionId, { root: context.captureRoot });
+  const summary = await summarizeSession(session, context);
+  return { schema: 'deuterium-review-history-v1', sessionId,
+    reviews: summary.derived.reviews, newEngineAnalysis: false };
+}
+
+function reviewComparison(sessionId, leftId, left, rightId, right) {
+  const none = { mode: 'none', historyGames: 0, historySha256: null };
+  const fieldValues = {
+    engine: [left.engine ?? null, right.engine ?? null],
+    personalization: [left.analysis?.personalization ?? none, right.analysis?.personalization ?? none],
+    side: [left.analysis?.side ?? null, right.analysis?.side ?? null],
+    depth: [left.analysis?.depth ?? null, right.analysis?.depth ?? null],
+    full: [left.analysis?.full ?? null, right.analysis?.full ?? null],
+    cache: [left.analysis?.cache ?? null, right.analysis?.cache ?? null],
+    counts: [left.report?.counts ?? {}, right.report?.counts ?? {}],
+    decisions: [left.report?.decisions ?? null, right.report?.decisions ?? null],
+  };
+  const changed = Object.keys(fieldValues).filter(key =>
+    JSON.stringify(fieldValues[key][0]) !== JSON.stringify(fieldValues[key][1]));
+  const details = Object.fromEntries(Object.entries(fieldValues)
+    .map(([key, [leftValue, rightValue]]) => [key, { left: leftValue, right: rightValue }]));
+  const leftLessons = (left.report?.lessons ?? []).map(lessonSummary);
+  const rightLessons = (right.report?.lessons ?? []).map(lessonSummary);
+  const keyOf = lesson => [lesson.ply, lesson.played, lesson.topic].join('|');
+  const leftMap = new Map(leftLessons.map(lesson => [keyOf(lesson), lesson]));
+  const rightMap = new Map(rightLessons.map(lesson => [keyOf(lesson), lesson]));
+  const added = rightLessons.filter(lesson => !leftMap.has(keyOf(lesson)));
+  const removed = leftLessons.filter(lesson => !rightMap.has(keyOf(lesson)));
+  const changedLessons = [];
+  for (const lesson of leftLessons) {
+    const counterpart = rightMap.get(keyOf(lesson));
+    if (counterpart && JSON.stringify(lesson) !== JSON.stringify(counterpart))
+      changedLessons.push({ ply: lesson.ply, played: lesson.played, topic: lesson.topic,
+        before: lesson, after: counterpart });
+  }
+  return {
+    schema: 'deuterium-review-diff-v1',
+    sessionId,
+    left: { reviewId: leftId, createdAtUtc: left.createdAtUtc ?? null },
+    right: { reviewId: rightId, createdAtUtc: right.createdAtUtc ?? null },
+    changed,
+    details,
+    lessons: { added, removed, changed: changedLessons },
+    newEngineAnalysis: false,
+  };
+}
+
+async function compareReviews(context, sessionId, leftId, rightId) {
+  captureSessionPath(sessionId, { root: context.captureRoot });
+  if (!leftId || !rightId)
+    throw new HttpError(400, 'Compare requires left and right review ids');
+  const left = await readReviewRecord(context, sessionId, leftId);
+  const right = await readReviewRecord(context, sessionId, rightId);
+  return reviewComparison(sessionId, leftId, left, rightId, right);
+}
+
 async function handleRequest(req, res, context, handleAction) {
   try {
     const url = new URL(req.url, 'http://localhost');
@@ -428,6 +533,15 @@ async function handleRequest(req, res, context, handleAction) {
       });
       res.end(text);
       return;
+    }
+    const reviewCompare = /^\/api\/captures\/([^/]+)\/reviews\/compare$/.exec(url.pathname);
+    if (req.method === 'GET' && reviewCompare) {
+      return sendJson(res, 200, await compareReviews(context, reviewCompare[1],
+        url.searchParams.get('left'), url.searchParams.get('right')));
+    }
+    const reviewList = /^\/api\/captures\/([^/]+)\/reviews$/.exec(url.pathname);
+    if (req.method === 'GET' && reviewList) {
+      return sendJson(res, 200, await listReviews(context, reviewList[1]));
     }
     if (req.method === 'POST' && url.pathname.startsWith('/api/')) {
       const contentType = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();

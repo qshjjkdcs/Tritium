@@ -128,6 +128,114 @@ function renderReviewLinks(container, reviews) {
   container.appendChild(list);
 }
 
+function reviewOptionLabel(review) {
+  const personal = review.personalization?.mode === 'profile-history'
+    ? 'personalized/' + review.personalization.historyGames + ' prior'
+    : 'unpersonalized';
+  return review.reviewId.slice(0, 8) + ' · ' + (review.side ?? '?') + ' d' + (review.depth ?? '?')
+    + ' · ' + personal + (review.historical ? ' · historical' : '');
+}
+
+function lessonBrief(lesson) {
+  if (!lesson) return 'none';
+  const parts = [];
+  if (lesson.kind) parts.push(lesson.kind);
+  if (lesson.topic) parts.push(lesson.topic);
+  if (lesson.line?.length) parts.push('line ' + lesson.line.join(' '));
+  if (lesson.exercise) parts.push('exercise: ' + lesson.exercise);
+  if (lesson.prior) parts.push('prior ' + lesson.prior.games + ' games, ' + lesson.prior.hint);
+  return parts.join(' | ');
+}
+
+function renderReviewDiff(container, diff) {
+  container.replaceChildren();
+  const head = document.createElement('p');
+  head.className = 'meta';
+  head.textContent = 'Changed fields: ' + (diff.changed.length ? diff.changed.join(', ') : 'none')
+    + '. Read-only comparison of saved reviews; no new engine analysis ran.';
+  container.appendChild(head);
+  for (const field of diff.changed) {
+    const values = diff.details?.[field];
+    if (!values) continue;
+    const row = document.createElement('p');
+    row.className = 'diffRow';
+    const strong = document.createElement('strong');
+    strong.textContent = field + ': ';
+    row.append(strong, document.createTextNode(JSON.stringify(values.left) + ' → ' + JSON.stringify(values.right)));
+    container.appendChild(row);
+  }
+  const lessons = diff.lessons ?? {};
+  const counts = document.createElement('p');
+  counts.className = 'meta';
+  counts.textContent = 'Lessons: ' + (lessons.added?.length ?? 0) + ' added, '
+    + (lessons.removed?.length ?? 0) + ' removed, ' + (lessons.changed?.length ?? 0) + ' changed.';
+  container.appendChild(counts);
+  for (const [title, rows] of [
+    ['Added', lessons.added ?? []],
+    ['Removed', lessons.removed ?? []],
+    ['Changed', lessons.changed ?? []],
+  ]) {
+    for (const item of rows) {
+      const row = document.createElement('p');
+      row.className = 'diffRow';
+      if (title === 'Changed') {
+        row.textContent = title + ' ply ' + item.ply + ' ' + (item.played ?? '') + ': '
+          + lessonBrief(item.before) + ' → ' + lessonBrief(item.after);
+      } else {
+        row.textContent = title + ' ply ' + item.ply + ' ' + (item.played ?? '') + ': ' + lessonBrief(item);
+      }
+      container.appendChild(row);
+    }
+  }
+}
+
+function appendReviewCompare(container, captureId, reviews) {
+  const details = document.createElement('details');
+  details.className = 'compareBox';
+  const summary = document.createElement('summary');
+  summary.textContent = 'Compare saved reviews (' + reviews.length + ')';
+  details.appendChild(summary);
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  function makeSelect(labelText, ariaLabel, defaultIndex) {
+    const label = document.createElement('label');
+    label.textContent = labelText;
+    const select = document.createElement('select');
+    select.setAttribute('aria-label', ariaLabel);
+    for (const review of reviews) {
+      const option = document.createElement('option');
+      option.value = review.reviewId;
+      option.textContent = reviewOptionLabel(review);
+      select.appendChild(option);
+    }
+    select.selectedIndex = defaultIndex;
+    label.appendChild(select);
+    return { label, select };
+  }
+  const left = makeSelect('Left review (older)', 'Left review for ' + captureId, 0);
+  const right = makeSelect('Right review (newer)', 'Right review for ' + captureId, reviews.length - 1);
+  grid.append(left.label, right.label);
+  details.appendChild(grid);
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.textContent = 'Compare saved reviews';
+  const result = document.createElement('div');
+  result.className = 'compareResult';
+  result.setAttribute('role', 'status');
+  result.setAttribute('aria-live', 'polite');
+  button.addEventListener('click', () => runAction(async () => {
+    if (left.select.value === right.select.value)
+      throw new Error('Choose two different saved reviews to compare.');
+    const diff = await api('/api/captures/' + encodeURIComponent(captureId)
+      + '/reviews/compare?left=' + encodeURIComponent(left.select.value)
+      + '&right=' + encodeURIComponent(right.select.value));
+    renderReviewDiff(result, diff);
+    setMessage('Compared saved reviews without running new engine analysis.', 'ok');
+  }, { reload: false }));
+  details.append(button, result);
+  container.appendChild(details);
+}
+
 function captureCard(capture) {
   const article = document.createElement('article');
   article.className = 'capture';
@@ -160,7 +268,10 @@ function captureCard(capture) {
   const reLine = document.createElement('div');
   reLine.textContent = reconstructionText(capture.derived?.reconstruction);
   derived.append(recLine, reLine);
-  renderReviewLinks(derived, capture.derived?.reviews);
+  const reviews = capture.derived?.reviews ?? [];
+  renderReviewLinks(derived, reviews);
+  const comparable = reviews.filter(review => !review.error);
+  if (comparable.length >= 2) appendReviewCompare(derived, capture.id, comparable);
   article.appendChild(derived);
 
   const derivedRecognition = capture.derived?.recognition;
@@ -379,13 +490,13 @@ async function load() {
   }
 }
 
-async function runAction(task) {
+async function runAction(task, { reload = true } = {}) {
   if (busy) return;
   busy = true;
   document.body.setAttribute('aria-busy', 'true');
   try {
     await task();
-    await load();
+    if (reload) await load();
   } catch (error) {
     setMessage(error.message, 'error');
   } finally {
