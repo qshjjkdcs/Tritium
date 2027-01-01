@@ -41,12 +41,14 @@ Under `plugins/deuterium`:
     alias plus consent); unknown fields (including `enginePath`) are rejected.
     Recognition, reconstruction, review and confirmed deletion are serialized
     both within one server and across processes via the shared per-session
-    lock in `companion.mjs`. A delete sent while another capture action is in
-    flight — from the same server, a second server sharing the capture root, or
-    `companion delete-capture ID --confirm` — is refused busy (HTTP 409 /
-    non-zero CLI) and leaves the session and its files intact; a retry after
-    the action finishes removes all files, so an in-flight review cannot
-    recreate derived files after the session folder was removed.
+    lock in `companion.mjs`. Once a writer holds the lock, a delete sent — from
+    the same server, a second server sharing the capture root, or `companion
+    delete-capture ID --confirm` — is refused busy (HTTP 409 / non-zero CLI)
+    and leaves the session and its files intact; a retry after the action
+    finishes removes all files, so an in-flight review cannot recreate derived
+    files after the session folder was removed. If deletion wins while review
+    is still connecting to the engine (before it holds the lock), review fails
+    preflight with 409 and zero searches without recreating files.
     The trusted local engine path comes only from CLI `--engine PATH`, is
     validated as an existing regular file at startup, and is never accepted
     from a request body. The review action calls `prepareCaptureReview` at
@@ -93,7 +95,8 @@ Under `plugins/deuterium`:
   Acquisition is **fail-closed**: an existing marker is never automatically
   removed (stale-marker cleanup raced with a successor acquiring the same
   marker), so a crashed process leaves an abandoned marker that must be removed
-  manually only after confirming no action is running. Release removes the
+  manually only after confirming all users of that session have stopped.
+  Release removes the
   marker only when it still carries this holder's token, so an old holder never
   deletes a successor's marker. `deleteCaptureSession` holds this lock across
   manifest validation and `rm`, so deletion cannot interleave with any writer
@@ -235,6 +238,13 @@ Under `plugins/deuterium`:
     interface with an isolated temporary `HOME`/`USERPROFILE` and synthetic
     fixtures. Do not include session tokens, local paths or private data in
     shared evidence.
+- Independent review (Astra) cleared the deletion/publication hold at code head
+  `4e233e5` on #108 `00c68be`: clean archive `node --test test.mjs` 62/62 with
+  #108 Tritium; the reusable handoff harness passed 3/3; zero entries across
+  100 attempts on an abandoned marker; deletion winning during engine
+  connection gave review 409 with zero searches and no recreated files; a
+  failed search released its marker for a clean retry. This clears the
+  reviewed Deuterium overlay change only; the owner retains merge authority.
 - No real chess-platform capture accuracy is claimed. No Tritium engine or
   Fusion source changed; no engine benchmark was rerun.
 
@@ -265,9 +275,9 @@ Under `plugins/deuterium`:
   engine analysis runs on stale evidence.
 - Cross-process protection uses atomic fail-closed lock markers under the local
   capture root; an abandoned marker from a crashed process blocks the session
-  until an operator removes it manually after confirming no action is running.
-  It targets cooperating Deuterium processes sharing a local filesystem on one
-  host, not network shares.
+  until an operator removes it manually after confirming all users of that
+  session have stopped. It targets cooperating Deuterium processes sharing a
+  local filesystem on one host, not network shares.
 - Browser smoke used synthetic fixtures and fake engine data only; real
   platform recognition accuracy, visual verification across themes and the
   full Game Review UI remain for Terra/owner review.

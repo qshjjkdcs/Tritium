@@ -141,15 +141,17 @@ connecting any engine, and never uploads data or serves raw capture PNGs. Its
 assets use a strict CSP with no external resources. See the
 [interface slice record](../../docs/DEUTERIUM_INTERFACE_2027-01-01.md).
 Recognition, reconstruction, review and confirmed deletion share a per-session
-cross-process lock under the capture root: a delete attempted while any of
-those actions is in flight — from the same server, a second server sharing the
-root, or `companion delete-capture ID --confirm` — is refused busy (HTTP 409 /
-non-zero CLI) with the session intact, and a retry after the in-flight action
-settles removes all files. Lock markers carry a unique owner token and are
-fail-closed: an abandoned marker left by a crashed process is never removed
-automatically (the error names the marker path for manual cleanup after
-confirming no action is running), and releasing a holder never deletes a
-successor's marker. Saved review links whose reconstruction is missing,
+cross-process lock under the capture root: once a writer holds the lock, a
+delete attempted — from the same server, a second server sharing the root, or
+`companion delete-capture ID --confirm` — is refused busy (HTTP 409 / non-zero
+CLI) with the session intact, and a retry after the in-flight action settles
+removes all files. If deletion wins while review is still connecting to the
+engine (before it holds the lock), review fails preflight with 409 and zero
+searches without recreating files. Lock markers carry a unique owner token and
+are fail-closed: an abandoned marker left by a crashed process is never removed
+automatically (the error names the marker path for manual cleanup only after
+confirming all users of that session have stopped), and releasing a holder
+never deletes a successor's marker. Saved review links whose reconstruction is missing,
 invalid or changed are labelled historical in the interface rather than
 presented as current verified evidence.
 
