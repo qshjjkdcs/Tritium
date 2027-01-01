@@ -22,7 +22,7 @@ import { defaultCompanionSettings, validateCompanionSettings, readCompanionSetti
   writeCompanionSettings, companionLaunchArgs, companionOverlayPath, launchCompanion,
   COMPANION_SETTINGS_SCHEMA, LEGACY_COMPANION_SETTINGS_SCHEMA, CAPTURE_REGION_SCHEMA,
   validateCaptureRegion, validateCaptureSession, listCaptureSessions, deleteCaptureSession,
-  readCaptureRegionFile } from './companion.mjs';
+  readCaptureRegionFile, withCaptureSessionLock } from './companion.mjs';
 import { encodePngRgba, decodePngRgba } from './png.mjs';
 import { renderBoardPng } from './test-board-renderer.mjs';
 import { detectBoard, recognizeCaptureSession, RECOGNITION_SCHEMA,
@@ -2007,6 +2007,153 @@ test('interface serializes deletion with in-flight review and keeps the session 
   assert.equal(after.status, 200);
   assert.deepEqual(after.data.captures, []);
   assert.equal(after.data.capturesError, null);
+});
+
+test('second server is refused deletion while review is in flight and retry leaves no artifacts', { timeout: 30000 }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-cross-delete-'));
+  const root = join(dir, 'captures');
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const id = 'capture-20261230T234000Z-c0000001';
+  const otherId = 'capture-20261230T234000Z-c0000002';
+  await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+  await reconstructCaptureSession(id, { root });
+  writeRecognitionSession(root, otherId, [renderGameFrames(['e4'], style).frames[0].png]);
+  let releaseSearch;
+  const searchGate = new Promise(resolve => { releaseSearch = resolve; });
+  let markSearchStarted;
+  const searchStarted = new Promise(resolve => { markSearchStarted = resolve; });
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() {
+      searches++;
+      if (searches === 1) {
+        markSearchStarted();
+        await searchGate;
+      }
+      return [];
+    },
+    close() {},
+  };
+  const first = await startTestInterface(t, {
+    dir, captureRoot: root, enginePath: join(dir, 'engine-a.exe'),
+    connectEngine: async () => engine,
+  });
+  const second = await startTestInterface(t, {
+    dir, captureRoot: root, enginePath: join(dir, 'engine-b.exe'),
+    connectEngine: async () => { throw new Error('second server must not connect'); },
+  });
+  const reviewPromise = first.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
+  await searchStarted;
+  const listed = await second.get('/api/status');
+  assert.deepEqual(new Set(listed.data.captures.map(capture => capture.id)), new Set([id, otherId]));
+  const busyDelete = await second.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(busyDelete.status, 409);
+  assert.match(busyDelete.data.error, /busy|in progress/i);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(existsSync(join(root, otherId, 'session.json')), true);
+  releaseSearch();
+  const reviewed = await reviewPromise;
+  assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
+  assert.equal(searches, 2);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(reviewArtifacts(join(root, id)).length, 2);
+  const removed = await second.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(removed.status, 200, JSON.stringify(removed.data));
+  assert.deepEqual(removed.data, { id, deleted: true });
+  assert.equal(existsSync(join(root, id)), false);
+  const after = await second.get('/api/status');
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.data.captures.map(capture => capture.id), [otherId]);
+  assert.equal(after.data.capturesError, null);
+});
+
+test('CLI deletion is refused during in-flight review and removes everything after', { timeout: 30000 }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-interface-cli-delete-'));
+  const root = join(home, '.deuterium', 'v1', 'companion-captures');
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const id = 'capture-20261230T234500Z-c0000003';
+  const otherId = 'capture-20261230T234500Z-c0000004';
+  await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+  await reconstructCaptureSession(id, { root });
+  writeRecognitionSession(root, otherId, [renderGameFrames(['e4'], style).frames[0].png]);
+  let releaseSearch;
+  const searchGate = new Promise(resolve => { releaseSearch = resolve; });
+  let markSearchStarted;
+  const searchStarted = new Promise(resolve => { markSearchStarted = resolve; });
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() {
+      searches++;
+      if (searches === 1) {
+        markSearchStarted();
+        await searchGate;
+      }
+      return [];
+    },
+    close() {},
+  };
+  const client = await startTestInterface(t, {
+    dir: home, captureRoot: root, enginePath: join(home, 'trusted-engine.exe'),
+    connectEngine: async () => engine,
+  });
+  const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+  const env = { ...process.env, USERPROFILE: home, HOME: home };
+  const runCli = (...args) => spawnSync(process.execPath, [cli, 'companion', ...args],
+    { encoding: 'utf8', timeout: 20000, env });
+  const reviewPromise = client.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
+  await searchStarted;
+  const busyDelete = runCli('delete-capture', id, '--confirm');
+  assert.notEqual(busyDelete.status, 0);
+  assert.match(busyDelete.stderr, /busy/i);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(existsSync(join(root, otherId, 'session.json')), true);
+  releaseSearch();
+  const reviewed = await reviewPromise;
+  assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
+  assert.equal(searches, 2);
+  assert.equal(reviewArtifacts(join(root, id)).length, 2);
+  const removed = runCli('delete-capture', id, '--confirm');
+  assert.equal(removed.status, 0, removed.stderr);
+  assert.deepEqual(JSON.parse(removed.stdout), { id, deleted: true });
+  assert.equal(existsSync(join(root, id)), false);
+  const after = await client.get('/api/status');
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.data.captures.map(capture => capture.id), [otherId]);
+  assert.equal(after.data.capturesError, null);
+});
+
+test('recognition and reconstruction writers honor the shared per-session lock', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-writer-lock-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20261230T235000Z-c0000005';
+    const rendered = renderGameFrames(['e4', 'e5'], style);
+    writeRecognitionSession(root, id, rendered.frames.map(frame => frame.png));
+    await withCaptureSessionLock(id, async () => {
+      await assert.rejects(() => recognizeCaptureSession(id, { root }), /Capture session is busy/);
+      await assert.rejects(() => deleteCaptureSession(id, { root }), /Capture session is busy/);
+    }, { root });
+    assert.equal(existsSync(recognitionArtifactPath(join(root, id))), false);
+    assert.equal(existsSync(join(root, id, 'session.json')), true);
+    await recognizeCaptureSession(id, { root });
+    await withCaptureSessionLock(id, async () => {
+      await assert.rejects(() => reconstructCaptureSession(id, { root }), /Capture session is busy/);
+      await assert.rejects(() => deleteCaptureSession(id, { root }), /Capture session is busy/);
+    }, { root });
+    assert.equal(existsSync(reconstructionPaths(join(root, id)).json), false);
+    await reconstructCaptureSession(id, { root });
+    const removed = await deleteCaptureSession(id, { root });
+    assert.deepEqual(removed, { id, deleted: true });
+    assert.equal(existsSync(join(root, id)), false);
+    assert.equal(existsSync(join(root, '.session-locks', id + '.lock')), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
 test('companion interface CLI prints a local URL and serves status', { timeout: 30000 }, async t => {

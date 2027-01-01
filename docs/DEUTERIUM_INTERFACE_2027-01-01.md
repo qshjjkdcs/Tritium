@@ -39,9 +39,13 @@ Under `plugins/deuterium`:
     is still `recording`), `recognize` (auto/w/b), `reconstruct`, and
     completion-gated `review` (side, depth 4–10, full flag, optional profile
     alias plus consent); unknown fields (including `enginePath`) are rejected.
-    Recognition, reconstruction, review and confirmed deletion are serialized:
-    a delete sent while another capture action is in flight returns 409 and
-    leaves the session and its files intact, so an in-flight review cannot
+    Recognition, reconstruction, review and confirmed deletion are serialized
+    both within one server and across processes via the shared per-session
+    lock in `companion.mjs`. A delete sent while another capture action is in
+    flight — from the same server, a second server sharing the capture root, or
+    `companion delete-capture ID --confirm` — is refused busy (HTTP 409 /
+    non-zero CLI) and leaves the session and its files intact; a retry after
+    the action finishes removes all files, so an in-flight review cannot
     recreate derived files after the session folder was removed.
     The trusted local engine path comes only from CLI `--engine PATH`, is
     validated as an existing regular file at startup, and is never accepted
@@ -83,6 +87,18 @@ Under `plugins/deuterium`:
   before the server starts. The usage line documents both options.
 - `companion.mjs` — `deleteCaptureSession` validates the manifest and refuses
   deletion while `status === 'recording'` (applies to both CLI and interface).
+  Added `withCaptureSessionLock(sessionId, task, { root })`: a per-session
+  exclusive marker under `<capture-root>/.session-locks/` (ignored by session
+  listing) using atomic `open(..., 'wx')`, removed when the task settles, with
+  stale-marker recovery when the owning pid has exited. `deleteCaptureSession`
+  holds this lock across manifest validation and `rm`, so deletion cannot
+  interleave with any writer across servers or CLI processes.
+- `recognition.mjs`, `reconstruction.mjs`, `capture-review.mjs` — the
+  recognize, reconstruct and review writers acquire the same per-session lock
+  for their entire operation, including engine analysis in review and derived
+  output publication. If a session is deleted before a writer acquires the
+  lock, its preflight fails before creating files; while a writer holds the
+  lock, deletion from any process is refused busy with the session intact.
 - `reconstruction.mjs` — extracted a shared read-only `replayRecognizedFrames`
   used by reconstruction and `readReconstructionResult`: every saved frame must
   be recognized, duplicate placements are skipped, and each distinct placement
@@ -103,7 +119,7 @@ Under `plugins/deuterium`:
 | Overlay settings in a unified Deuterium interface | Companion enable/disable, asset path, opacity, scale, capture interval, monitor, x/y, region state, run overlay |
 | User-authorised capture controls | Select/clear capture region via existing selector; explicit click-to-run overlay; visible enabled/disabled state; no auto-start; disabling changes future launches only and overlay Exit stays discoverable |
 | Capture library controls | List sessions with status/region/frames/samples and derived recognition/reconstruction/review state; explicit-confirm deletion; active recording never deletable |
-| Action serialization and stale reviews | Delete/recognize/reconstruct/review share one busy guard (busy delete 409, session intact); reviews for stale/invalid/changed reconstruction are marked historical in status/UI instead of presented as current |
+| Action serialization and stale reviews | Delete/recognize/reconstruct/review share the per-server busy guard plus a per-session cross-process lock across servers and CLI (busy delete 409 / non-zero CLI, session intact); reviews for stale/invalid/changed reconstruction are marked historical in status/UI instead of presented as current |
 | Recognize / reconstruct actions | Wired to existing local recognition and reconstruction with orientation and completion status; no engine call |
 | Completion-gated review | Trusted engine path only from CLI launch config; `prepareCaptureReview` re-run at action time before connecting Tritium; locked/stale/forged games refused with zero connections; review HTML linked |
 | Frame-to-PGN agreement | Shared read-only replay of current recognized frames validates moves, final board, frame counts, completion evidence and both PGN copies; uncertain/changed frames or alternate legal-mate PGNs keep review locked before any engine connection |
@@ -115,10 +131,10 @@ Under `plugins/deuterium`:
 ## Validation performed
 
 - Automated suite in `plugins/deuterium` (Node v24.15.0, Windows):
-  `node --test test.mjs` → **57 tests: 54 passed, 0 failed, 3 skipped**
+  `node --test test.mjs` → **60 tests: 57 passed, 0 failed, 3 skipped**
   (the 3 pre-existing `TRITIUM` engine-dependent skips with `TRITIUM` unset).
   With `TRITIUM` set to the existing compiled `Tritium.exe` from the PR #108
-  worktree (no engine rebuild), the same command → **57 tests: 57 passed,
+  worktree (no engine rebuild), the same command → **60 tests: 60 passed,
   0 failed, 0 skipped**, including the compiled-engine review CLI test.
   Interface tests cover:
   - local page/CSP/no external URLs, accessible control IDs/labels/notes,
@@ -150,6 +166,17 @@ Under `plugins/deuterium`:
     delete returns 409 and preserves `session.json`; after review completes the
     two review files exist, the retried delete returns 200 and removes the
     folder, and status reports an empty capture list with no `capturesError`;
+  - cross-process deletion regressions: with review paused mid-search, a
+    confirmed delete through a second server sharing the capture root returns
+    409 and leaves both sessions intact, and `node cli.mjs companion
+    delete-capture ID --confirm` exits non-zero with the session intact; after
+    review completes, the retried delete (server or CLI) returns success, removes
+    the session folder and all derived files, keeps the other capture listed,
+    and reports no `capturesError`;
+  - writer lock regression: while the shared per-session lock is held,
+    recognize, reconstruct and delete are refused busy with no derived files
+    created; after release each completes and delete removes the lock marker and
+    session folder;
   - stale-review labeling: a saved review is current while the verified
     reconstruction matches and becomes `historical: true`, `current: false`
     (HTML still available, labelled historical in UI) once the reconstruction
@@ -224,6 +251,9 @@ Under `plugins/deuterium`:
 - Historical review HTML remains viewable by link and is clearly labelled
   historical when its evidence is stale; it is not regenerated and no new
   engine analysis runs on stale evidence.
+- Cross-process protection uses atomic lock markers under the local capture
+  root with process-liveness stale recovery; it targets cooperating Deuterium
+  processes sharing a local filesystem on one host, not network shares.
 - Browser smoke used synthetic fixtures and fake engine data only; real
   platform recognition accuracy, visual verification across themes and the
   full Game Review UI remain for Terra/owner review.

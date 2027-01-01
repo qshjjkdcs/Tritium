@@ -10,7 +10,8 @@ import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { decodePngRgba } from './png.mjs';
-import { captureSessionPath, companionCaptureRoot, readCaptureSession } from './companion.mjs';
+import { captureSessionPath, companionCaptureRoot, readCaptureSession,
+  withCaptureSessionLock } from './companion.mjs';
 
 export const RECOGNITION_SCHEMA = 'deuterium-recognition-v1';
 export const RECOGNIZER_VERSION = 'deuterium-recognizer-v1';
@@ -763,7 +764,13 @@ function orientationOptionValue(value) {
  * evidence, failed calibration or inconsistent initial recognition. Frames with
  * any uncertain square are returned with status "uncertain" and placement null.
  */
-export async function recognizeCaptureSession(sessionId, {
+export async function recognizeCaptureSession(sessionId, options = {}) {
+  const { root = companionCaptureRoot() } = options;
+  return withCaptureSessionLock(sessionId,
+    () => recognizeCaptureSessionUnlocked(sessionId, options), { root });
+}
+
+async function recognizeCaptureSessionUnlocked(sessionId, {
   root = companionCaptureRoot(), orientation = 'auto',
 } = {}) {
   orientation = orientationOptionValue(orientation);

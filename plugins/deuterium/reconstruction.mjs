@@ -10,7 +10,7 @@ import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promi
 import { join } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { Chess } from 'chess.js';
-import { companionCaptureRoot } from './companion.mjs';
+import { companionCaptureRoot, withCaptureSessionLock } from './companion.mjs';
 import { readRecognitionResult } from './recognition.mjs';
 
 export const RECONSTRUCTION_SCHEMA = 'deuterium-reconstruction-v1';
@@ -158,7 +158,13 @@ function replayRecognizedFrames(recognition) {
  * automatic terminal boards set reviewEligible. This does not call Tritium or
  * perform Game Review.
  */
-export async function reconstructCaptureSession(sessionId, {
+export async function reconstructCaptureSession(sessionId, options = {}) {
+  const { root = companionCaptureRoot() } = options;
+  return withCaptureSessionLock(sessionId,
+    () => reconstructCaptureSessionUnlocked(sessionId, options), { root });
+}
+
+async function reconstructCaptureSessionUnlocked(sessionId, {
   root = companionCaptureRoot(),
 } = {}) {
   const loaded = await readRecognitionResult(sessionId, { root });
