@@ -104,11 +104,21 @@ export class UciEngine {
       if (value === null || value === undefined || value === '') continue;
       this.send('setoption name ' + name + ' value ' + value);
     }
+    const evalFile = this.options.EvalFile;
+    let confirmed = false;
+    let failed = false;
     this.send('isready');
     await this.waitFor(line => {
+      if (evalFile) {
+        if (line === 'info string EvalFile loaded ' + evalFile) confirmed = true;
+        else if (/^info string EvalFile (?:failed|loaded)(?:\s|:|$)/.test(line)) failed = true;
+      }
       onOptionResponse?.(line);
       return line === 'readyok';
     });
+    if (evalFile && (!confirmed || failed)) {
+      throw new Error('engine did not confirm requested EvalFile: ' + evalFile);
+    }
   }
   async newGame() {
     this.send('ucinewgame');
