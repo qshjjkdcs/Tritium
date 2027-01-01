@@ -19,7 +19,7 @@ import {
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFile, spawn, spawnSync } from 'node:child_process';
-import { laneController, canSpawnLane } from './fusion_control.mjs';
+import { laneController, canSpawnLane, cudaVramFraction, confirmedCudaVramFraction } from './fusion_control.mjs';
 import os from 'node:os';
 import { createHash } from 'node:crypto';
 import { ensureRegistry } from './fusion_registry.mjs';
@@ -82,7 +82,11 @@ if (!localEngines.length) {
   process.exit(0);
 }
 const cpuTraining = arg('cpu-train', '0') === '1';
-const gpuCycleOn = (arg('gpu-cycle', '1') !== '0' || cpuTraining) && !!python && targetSet.has('tritium');
+const gpuCycleOn = (cpuTraining || (gpuBudget > 0 && arg('gpu-cycle', '1') !== '0')) &&
+  !!python && targetSet.has('tritium');
+const trainerDevice = gpuBudget === 0 ? 'cpu' : arg('device', cpuTraining ? 'cpu' : 'auto');
+const vramFraction = cudaVramFraction(gpuBudget, arg('vram-fraction', ''));
+const requestedVramFraction = gpuCycleOn && trainerDevice !== 'cpu' ? vramFraction : null;
 const baseNet = resolve(arg('base-net', join(scriptDir, '..', 'net89perm.bin')));
 const stateDir = resolve(arg('state-dir', join(dir, 'nnue')));
 const cycleDir = resolve(arg('cycle-dir', join(dir, 'gpu-cycle')));
@@ -357,6 +361,7 @@ async function runParent() {
     precomputedSparseIndices: m.precomputedSparseIndices ?? null, weightedObjective: m.weightedObjective || null,
     epoch: m.epoch, epochsRun: m.epochsRun, trainRows: m.trainRows, valRows: m.valRows, rowsPerSec: m.rowsPerSec,
     samplesPerSec: m.samplesPerSec, trainSec: m.trainSec, prepSec: m.prepSec, vramPeakBytes: m.vramPeakBytes,
+    vramFraction: m.vramFraction ?? null, vramLimitEnforced: m.vramLimitEnforced === true,
     checkpoint: m.checkpoint, candidate: m.candidate, lr: m.lr, torch: m.torch, cudaGraph: m.cudaGraph,
     history: (m.history || []).slice(-32)
   } : null;
@@ -380,6 +385,7 @@ async function runParent() {
     gpuCycle: gpuCycleOn ? 'idle' : 'disabled', gpuLoss: lastSavedTrain?.trainLoss ?? null,
     python: python || null, engine, dir, stateDir, activeNet,
     cpuCap: jobcap, gpuBudgetPct: gpuBudget, gpuBudgetEnforced: false,
+    requestedVramFraction, confirmedVramFraction: null,
     trainer: selectTrainer(lastSavedTrain), lastCycle: lastSavedCycle && lastSavedCycle.schema === 'fusion-cycle-v2' ? {
       at: lastSavedCycle.at, decision: lastSavedCycle.decision, counts: lastSavedCycle.counts || null,
       validation: selectValidation(lastSavedCycle.validation), durationSec: lastSavedCycle.durationSec
@@ -555,9 +561,9 @@ async function runParent() {
       '--depth', String(cycleDepth), '--epochs', String(meta.epochs), '--lr', String(meta.lr), '--label-limit', String(labelLimit),
       '--train-seed', String(trainSeed), '--seed', String(matchSeed), '--val-games', String(valGames),
       '--val-movetime', String(valMovetime), '--val-max-plies', String(valMaxPlies), '--status', livePath,
-      '--device', arg('device', cpuTraining ? 'cpu' : 'auto'), '--cuda-graph', arg('cuda-graph', gpuBudget >= 90 ? '1' : '0')];
-    if (arg('vram-fraction', '')) args.push('--vram-fraction', arg('vram-fraction', ''));
-    publish({ phase: 'gpu-cycle', gpuCycle: 'running', cycle: { stage: 'starting', runs: runs.map(r => r.rel) },
+      '--device', trainerDevice, '--cuda-graph', arg('cuda-graph', gpuBudget >= 90 ? '1' : '0')];
+    if (requestedVramFraction != null) args.push('--vram-fraction', String(requestedVramFraction));
+    publish({ phase: 'gpu-cycle', gpuCycle: 'running', confirmedVramFraction: null, cycle: { stage: 'starting', runs: runs.map(r => r.rel) },
       jobs: { ...statusData.jobs, tritium: { state: 'gpu-cycle', stage: 'starting', pendingRuns: runs.length } } });
     const cycleT0 = Date.now();
     const result = await new Promise(resolve => {
@@ -603,6 +609,7 @@ async function runParent() {
       publish({ phase: report.decision === 'promoted' ? 'promoted' : report.decision === 'rejected' ? 'candidate-rejected' : 'cycle-complete',
         gpuCycle: report.decision === 'skipped' ? 'idle' : 'done', gpuLoss: report.trainer?.trainLoss ?? statusData.gpuLoss,
         cycle: null, lastCycle: summary, lastValidation: selectValidation(report.validation),
+        confirmedVramFraction: confirmedCudaVramFraction(report.trainer, requestedVramFraction),
         trainer: report.trainer ? selectTrainer(report.trainer) : statusData.trainer,
         backend: report.trainer?.backend || statusData.backend,
         dataset: report.counts || statusData.dataset,

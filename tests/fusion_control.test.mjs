@@ -1,6 +1,28 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { laneController, canSpawnLane, MIN_LANE_SPAWN_REMAINING_MS } from '../tools/fusion_control.mjs';
+import { laneController, canSpawnLane, MIN_LANE_SPAWN_REMAINING_MS,
+  cudaVramFraction, confirmedCudaVramFraction } from '../tools/fusion_control.mjs';
+
+test('CUDA allocator fraction follows the GPU slider and allows a stricter override', () => {
+  assert.equal(cudaVramFraction(80), 0.8);
+  assert.equal(cudaVramFraction(50, '0.25'), 0.25);
+  assert.equal(cudaVramFraction(50, '0.75'), 0.5);
+  assert.equal(cudaVramFraction(0, '0.75'), 0);
+  for (const invalid of ['0', '-0.5', '1.1', 'NaN', 'Infinity']) {
+    assert.throws(() => cudaVramFraction(50, invalid), /--vram-fraction/);
+  }
+});
+
+test('only matching CUDA trainer telemetry confirms the allocator fraction', () => {
+  const cuda = { backend: 'cuda', vramLimitEnforced: true, vramFraction: 0.5 };
+  assert.equal(confirmedCudaVramFraction(cuda, 0.5), 0.5);
+  assert.equal(confirmedCudaVramFraction(cuda, 0.4), null);
+  assert.equal(confirmedCudaVramFraction(cuda, null), null);
+  assert.equal(confirmedCudaVramFraction({ ...cuda, backend: 'cpu' }, 0.5), null);
+  assert.equal(confirmedCudaVramFraction({ ...cuda, backend: 'xpu' }, 0.5), null);
+  assert.equal(confirmedCudaVramFraction({ ...cuda, vramLimitEnforced: false }, 0.5), null);
+  assert.equal(confirmedCudaVramFraction(undefined, 0.5), null);
+});
 
 test('no fresh lanes near the run deadline (prevents post-budget tail games)', () => {
   assert.equal(canSpawnLane(MIN_LANE_SPAWN_REMAINING_MS), false);

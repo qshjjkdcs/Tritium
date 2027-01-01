@@ -1,3 +1,19 @@
+// The slider sets a ceiling. An explicit CLI fraction can only lower it.
+export function cudaVramFraction(gpuPct, override = '') {
+  if (!override) return gpuPct / 100;
+  const fraction = Number(override);
+  if (!(fraction > 0 && fraction <= 1)) {
+    throw new Error('--vram-fraction must be in (0,1]');
+  }
+  return Math.min(gpuPct / 100, fraction);
+}
+
+export function confirmedCudaVramFraction(metrics, requested) {
+  return requested > 0 && metrics?.backend === 'cuda' &&
+    metrics.vramLimitEnforced === true && metrics.vramFraction === requested
+    ? requested : null;
+}
+
 // A lane starts a whole self-play game (movetime 50ms, up to 200 plies).
 // Spawning a fresh lane just before the run deadline leaves a game running
 // long after the budget ends, so the parent never reaches its completed state.

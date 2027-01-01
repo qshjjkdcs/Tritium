@@ -26,8 +26,20 @@ Use `Fusion-Ada.exe`.
    sm_89 — but that is an inference; it has not been tested on an RTX 40 here.
 3. Check CUDA as above; `setx FUSION_PYTHON ...`, start Fusion-Ada.exe, Start.
    Status should show `backend: cuda`, `edition: ada`.
-4. 8 GB (RTX 4060) shares VRAM with the desktop: optionally cap with the trainer’s
-   `--vram-fraction` (e.g. 0.5) — the GPU % budget is reported, not compute-enforced.
+## CUDA memory budget
+
+The Fusion GPU slider (worker `--gpu`) sets the maximum fraction of visible
+device memory the PyTorch CUDA allocator may use for Tritium training. The
+worker's optional `--vram-fraction` can lower that ceiling (for example, 0.5 for
+50%). At 0%, the worker runs self-play data generation and any enabled auxiliary
+training. Explicit `--cpu-train 1` also allows Tritium training on the CPU.
+
+Worker status records `requestedVramFraction` when a cycle can use CUDA.
+`confirmedVramFraction` records the matching cap from the latest completed cycle
+and is cleared when a new cycle starts. CPU and other accelerator backends
+leave it empty. The cap covers allocations managed by PyTorch's CUDA allocator.
+GPU compute, CUDA context memory, external allocations, and other processes
+are outside that cap.
 
 ## Honest limits
 

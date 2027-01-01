@@ -191,6 +191,9 @@ def main():
     ap.add_argument('--errors-out', default='')
     a = ap.parse_args()
 
+    if not 0.0 <= a.vram_fraction <= 1.0:
+        ap.error('--vram-fraction must be in [0,1]')
+
     available = {
         'cuda': torch.cuda.is_available(),
         'xpu': hasattr(torch, 'xpu') and torch.xpu.is_available(),
@@ -204,27 +207,22 @@ def main():
         print('FUSION_ERROR ' + a.device + ' requested but unavailable', file=sys.stderr)
         return 2
     dev = torch.device(requested); backend = requested
-    vramLimitEnforced = False
-    if backend == 'cuda' and a.vram_fraction != 0.0:
-        if not (0.0 < a.vram_fraction <= 1.0):
-            print('FUSION_ERROR --vram-fraction must be in (0,1]', file=sys.stderr)
-            return 2
-        torch.cuda.set_per_process_memory_fraction(a.vram_fraction)
-        vramLimitEnforced = True
-    torch.manual_seed(a.seed)
-    if torch.cuda.is_available():
-        torch.cuda.manual_seed_all(a.seed)
-
     net_sha = hashlib.sha256(Path(a.net).read_bytes()).hexdigest()
     net = nt.read_net(a.net)
     all_rows, tr, val = load_rows(a.data, a.limit)
     if a.device == 'auto' and backend != 'cpu' and len(tr) < 512:
         print('auto: tiny training batch; selecting CPU to avoid accelerator launch overhead')
         dev = torch.device('cpu'); backend = 'cpu'
-        vramLimitEnforced = False
     if not tr:
         print('FUSION_ERROR no train rows', file=sys.stderr)
         return 2
+    vramLimitEnforced = backend == 'cuda' and a.vram_fraction > 0
+    if vramLimitEnforced:
+        torch.cuda.set_per_process_memory_fraction(a.vram_fraction)
+    torch.manual_seed(a.seed)
+    if backend == 'cuda':
+        torch.cuda.manual_seed_all(a.seed)
+
     t0 = time.perf_counter()
     useMicro = a.micro_rows > 0 and len(tr) > a.micro_rows
     Btrain = None if useMicro else encode_batch(tr, dev, weighted=True)
