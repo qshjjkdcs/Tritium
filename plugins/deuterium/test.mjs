@@ -17,7 +17,8 @@ import { analyze, summarize, replay, matingStudy } from './coach.mjs';
 import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, parseEngineVersion,
   engineIdentity, createAnalysisRequest, validateAnalysisRequest, analysisRequestKey,
   analysisFingerprint, createAnalysisRecord, validateAnalysisRecord } from './analysis.mjs';
-import { searchWithAnalysisCache, readCachedAnalysis, analysisCachePath } from './analysis-cache.mjs';
+import { searchWithAnalysisCache, readCachedAnalysis, writeCachedAnalysis,
+  analysisCachePath } from './analysis-cache.mjs';
 import { defaultCompanionSettings, validateCompanionSettings, readCompanionSettings,
   writeCompanionSettings, companionLaunchArgs, companionOverlayPath, launchCompanion,
   COMPANION_SETTINGS_SCHEMA, LEGACY_COMPANION_SETTINGS_SCHEMA, CAPTURE_REGION_SCHEMA,
@@ -47,6 +48,10 @@ test('analysis contract carries engine identity, request settings and provenance
   assert.deepEqual(engineIdentity(engine), { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218 });
   assert.deepEqual(engineIdentity({ ...engine, binarySha256: 'a'.repeat(64) }),
     { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218, binarySha256: 'a'.repeat(64) });
+  assert.deepEqual(engineIdentity({ ...engine, binarySha256: 'a'.repeat(64),
+    modelSha256: 'b'.repeat(64), configSha256: 'c'.repeat(64) }),
+  { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218, binarySha256: 'a'.repeat(64),
+    modelSha256: 'b'.repeat(64), configSha256: 'c'.repeat(64) });
   const request = createAnalysisRequest({ position: 'startpos moves e2e4', depth: 8,
     multipv: 4, perspective: 'white' });
   assert.equal(request.schema, ANALYSIS_REQUEST_SCHEMA);
@@ -76,6 +81,7 @@ test('shared analysis cache reuses exact engine/request evidence without re-quer
   try {
     let calls = 0;
     const engine = { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      modelSha256: '1'.repeat(64),
       search: async () => { calls++; return ['info depth 8 multipv 1 score cp 12 pv e2e4', 'bestmove e2e4']; } };
     const request = createAnalysisRequest({ position: 'startpos', depth: 8, multipv: 1 });
     const first = await searchWithAnalysisCache(engine, request, { root });
@@ -88,6 +94,86 @@ test('shared analysis cache reuses exact engine/request evidence without re-quer
     const other = createAnalysisRequest({ position: 'startpos', depth: 9, multipv: 1 });
     await searchWithAnalysisCache(engine, other, { root });
     assert.equal(calls, 2);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('analysis cache is bypassed without confirmed model identity and separates model changes', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-cache-model-'));
+  try {
+    const request = createAnalysisRequest({ position: 'startpos', depth: 8, multipv: 1 });
+    let unverifiedCalls = 0;
+    const unverified = {
+      name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      binarySha256: 'a'.repeat(64),
+      search: async () => {
+        unverifiedCalls++;
+        return ['info depth 8 multipv 1 score cp 43 pv e2e4', 'bestmove e2e4'];
+      },
+    };
+    const first = await searchWithAnalysisCache(unverified, request, { root });
+    const second = await searchWithAnalysisCache(unverified, request, { root });
+    assert.equal(unverifiedCalls, 2);
+    assert.equal(first.bestMove, 'e2e4');
+    assert.equal(second.bestMove, 'e2e4');
+    assert.equal(await readCachedAnalysis(unverified, request, { root }), null);
+    await assert.rejects(() => writeCachedAnalysis(unverified, request, first),
+      /confirmed model identity/);
+    assert.equal(existsSync(analysisCachePath(unverified, request, root)), false);
+
+    let callsA = 0, callsB = 0;
+    const engineA = {
+      ...unverified, modelSha256: 'b'.repeat(64),
+      search: async () => {
+        callsA++;
+        return ['info depth 8 multipv 1 score cp 43 pv e2e4', 'bestmove e2e4'];
+      },
+    };
+    const engineB = {
+      ...unverified, modelSha256: 'c'.repeat(64),
+      search: async () => {
+        callsB++;
+        return ['info depth 8 multipv 1 score cp 0 pv e2e4', 'bestmove e2e4'];
+      },
+    };
+    const a = await searchWithAnalysisCache(engineA, request, { root });
+    assert.equal(callsA, 1);
+    const aAgain = await searchWithAnalysisCache(engineA, request, { root });
+    assert.equal(callsA, 1);
+    assert.deepEqual(aAgain, a);
+    assert.notEqual(analysisFingerprint(engineA, request), analysisFingerprint(engineB, request));
+    assert.notEqual(analysisCachePath(engineA, request, root), analysisCachePath(engineB, request, root));
+    const b = await searchWithAnalysisCache(engineB, request, { root });
+    assert.equal(callsB, 1);
+    assert.match(JSON.stringify(b), /cp 0/);
+    assert.match(JSON.stringify(aAgain), /cp 43/);
+    const bAgain = await searchWithAnalysisCache(engineB, request, { root });
+    assert.equal(callsB, 1);
+    assert.deepEqual(bAgain, b);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('compiled Tritium bypasses persistent cache while its effective model is unconfirmed', flags, async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-real-cache-'));
+  try {
+    const real = await connect(engine);
+    try {
+      assert.equal(real.modelSha256, undefined);
+      let calls = 0;
+      const wrapped = {
+        ...real,
+        async search(position, count, depth) {
+          calls++;
+          return real.search(position, count, depth);
+        },
+      };
+      const request = createAnalysisRequest({ position: 'startpos', depth: 2, multipv: 1 });
+      const first = await searchWithAnalysisCache(wrapped, request, { root });
+      const second = await searchWithAnalysisCache(wrapped, request, { root });
+      assert.equal(calls, 2);
+      assert.equal(first.bestMove, second.bestMove);
+      assert.deepEqual(readdirSync(root), []);
+      assert.equal(await readCachedAnalysis(wrapped, request, { root }), null);
+    } finally { real.close(); }
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -130,7 +216,8 @@ test('coach analysis reuses the shared cache when a cache root is supplied', asy
       return [d-1,d].flatMap(n => [info(1, n === d ? 101 : 575, 'e2e4'), info(2, 0, 'f2f3')]
         .map(l => l.replace('depth 5','depth ' + n))).concat('bestmove e2e4');
     };
-    const engine = { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218, search };
+    const engine = { name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      modelSha256: '2'.repeat(64), search };
     await analyze(engine, replay('1. f3 0-1'), 'w', 5, empty, false, { cacheRoot: root });
     assert.equal(calls, 2);
     await analyze(engine, replay('1. f3 0-1'), 'w', 5, empty, false, { cacheRoot: root });
@@ -1319,7 +1406,7 @@ test('capture review records provenance, reuses its cache and preserves differen
     const calls = [];
     const identity = {
       name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
-      binarySha256: 'ab'.repeat(32),
+      binarySha256: 'ab'.repeat(32), modelSha256: '3'.repeat(64),
     };
     const fakeEngine = {
       ...identity,
@@ -1409,6 +1496,115 @@ test('capture review records provenance, reuses its cache and preserves differen
     assert.equal(existsSync(third.review.outputPath), true);
     assert.equal(existsSync(third.review.htmlPath), true);
     assert.deepEqual(third.review.report.engineIdentity, identity);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('personalized and unpersonalized capture reviews stay separate and preserve prior output', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-review-personal-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20261230T224500Z-61000001';
+    await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+    await reconstructCaptureSession(id, { root });
+    const calls = [];
+    const identity = {
+      name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      binarySha256: 'ab'.repeat(32), modelSha256: 'ef'.repeat(32),
+    };
+    const fakeEngine = {
+      ...identity,
+      async search(position, count, depth) {
+        calls.push({ position, count, depth });
+        return [];
+      },
+    };
+    const cacheRoot = join(root, 'analysis-cache');
+    const base = await reviewCaptureSession(fakeEngine, id, {
+      root, side: 'w', depth: 5, full: false, cacheRoot,
+    });
+    assert.equal(base.review.analysis.personalization.mode, 'none');
+    assert.equal(base.review.analysis.personalization.historyGames, 0);
+    assert.equal(base.review.analysis.personalization.historySha256, null);
+    assert.equal(calls.length, 2);
+    const baseJson = readFileSync(base.review.outputPath, 'utf8');
+    const baseHtml = readFileSync(base.review.htmlPath, 'utf8');
+    assert.match(base.review.outputPath, /review-deuterium-capture-reviewer-v1-[a-f0-9]{16}\.json$/);
+    assert.match(base.review.htmlPath, /review-deuterium-capture-reviewer-v1-[a-f0-9]{16}\.html$/);
+
+    const history = [
+      { id: base.game.id, evidence: { defend: 1 } },
+      { id: '1'.repeat(64), evidence: { defend: 1 } },
+      { id: '2'.repeat(64), evidence: { defend: 1 } },
+      { id: '3'.repeat(64), evidence: { defend: 1 } },
+    ];
+    const personalized = await reviewCaptureSession(fakeEngine, id, {
+      root, side: 'w', depth: 5, full: false, cacheRoot,
+      profile: { schema: 1, games: history },
+    });
+    assert.equal(personalized.review.analysis.personalization.mode, 'profile-history');
+    assert.equal(personalized.review.analysis.personalization.historyGames, 3);
+    assert.match(personalized.review.analysis.personalization.historySha256, /^[a-f0-9]{64}$/);
+    assert.notEqual(personalized.review.reviewId, base.review.reviewId);
+    assert.notEqual(personalized.review.outputPath, base.review.outputPath);
+    assert.notEqual(personalized.review.htmlPath, base.review.htmlPath);
+    assert.equal(calls.length, 2);
+    assert.equal(base.review.report.lessons[0].prior.games, 0);
+    assert.equal(personalized.review.report.lessons[0].prior.games, 3);
+    assert.equal(personalized.review.report.lessons[0].prior.repeated, true);
+    assert.notEqual(personalized.html, baseHtml);
+    assert.equal(readFileSync(base.review.outputPath, 'utf8'), baseJson);
+    assert.equal(readFileSync(base.review.htmlPath, 'utf8'), baseHtml);
+    const personalizedJson = readFileSync(personalized.review.outputPath, 'utf8');
+    assert.equal(readFileSync(personalized.review.htmlPath, 'utf8'), personalized.html);
+    assert.equal(personalizedJson.includes('historyGames": 3'), true);
+    assert.equal(personalized.review.analysis.cache, 'shared-local');
+
+    const again = await reviewCaptureSession(fakeEngine, id, {
+      root, side: 'w', depth: 5, full: false, cacheRoot,
+      profile: { schema: 1, games: history },
+    });
+    assert.equal(again.review.reviewId, personalized.review.reviewId);
+    assert.equal(calls.length, 2);
+    const againJson = readFileSync(again.review.outputPath, 'utf8');
+
+    const changedHistory = [...history, { id: '4'.repeat(64), evidence: { defend: 1 } }];
+    const changed = await reviewCaptureSession(fakeEngine, id, {
+      root, side: 'w', depth: 5, full: false, cacheRoot,
+      profile: { schema: 1, games: changedHistory },
+    });
+    assert.equal(changed.review.analysis.personalization.historyGames, 4);
+    assert.notEqual(changed.review.reviewId, personalized.review.reviewId);
+    assert.equal(readFileSync(personalized.review.outputPath, 'utf8'), againJson);
+    assert.equal(readFileSync(base.review.outputPath, 'utf8'), baseJson);
+    assert.equal(existsSync(changed.review.outputPath), true);
+    assert.equal(existsSync(changed.review.htmlPath), true);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('capture review disables persistent cache when model identity is unconfirmed', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-review-model-gate-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20261230T225000Z-62000001';
+    await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+    await reconstructCaptureSession(id, { root });
+    let searches = 0;
+    const engine = {
+      name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      binarySha256: 'ab'.repeat(32),
+      async search() { searches++; return []; },
+    };
+    const cacheRoot = join(root, 'analysis-cache');
+    const first = await reviewCaptureSession(engine, id, {
+      root, side: 'w', depth: 5, cacheRoot,
+    });
+    assert.equal(first.review.analysis.cache, 'disabled-unverified-model');
+    assert.equal(searches, 2);
+    await reviewCaptureSession(engine, id, { root, side: 'w', depth: 5, cacheRoot });
+    assert.equal(searches, 4);
+    assert.equal(existsSync(cacheRoot), false);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
@@ -1756,7 +1952,7 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   let searches = 0;
   const engine = {
     name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
-    binarySha256: 'ab'.repeat(32),
+    binarySha256: 'ab'.repeat(32), modelSha256: '4'.repeat(64),
     async search() { searches++; return []; },
     close() {},
   };
@@ -1891,11 +2087,13 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   assert.equal(review.analysis.side, 'w');
   assert.equal(review.analysis.depth, 5);
   assert.equal(review.analysis.full, true);
+  assert.equal(review.analysis.personalization.mode, 'none');
+  assert.equal(review.analysis.personalization.historyGames, 0);
   assert.equal(review.report.records.length, 2);
   assert.equal(review.profileStorage, 'saved');
   assert.deepEqual(review.engine, {
     name: engine.name, version: engine.version, multiPvLimit: engine.multiPvLimit,
-    binarySha256: engine.binarySha256,
+    binarySha256: engine.binarySha256, modelSha256: engine.modelSha256,
   });
   assert.equal(review.htmlUrl, '/api/captures/' + mateId + '/review/' + review.reviewId + '/html');
   assert.equal(existsSync(join(root, mateId, 'derived',

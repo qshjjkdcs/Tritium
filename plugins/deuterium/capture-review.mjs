@@ -9,8 +9,8 @@ import { mkdir, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { Chess } from 'chess.js';
 import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, engineIdentity } from './analysis.mjs';
-import { analyze, replay } from './coach.mjs';
-import { defaultAnalysisCacheRoot } from './analysis-cache.mjs';
+import { analyze, gameDigest, replay } from './coach.mjs';
+import { analysisCacheMode, defaultAnalysisCacheRoot } from './analysis-cache.mjs';
 import { companionCaptureRoot, withCaptureSessionLock } from './companion.mjs';
 import { practice } from './practice.mjs';
 import { classifyTerminalPosition, readReconstructionResult } from './reconstruction.mjs';
@@ -28,6 +28,13 @@ async function writeAtomic(path, contents) {
   } finally {
     await unlink(temporary).catch(() => {});
   }
+}
+
+function historyDigest(history) {
+  return sha256(JSON.stringify(history.map(game => ({
+    id: game.id,
+    evidence: Object.fromEntries(Object.entries(game.evidence ?? {}).sort(([a], [b]) => a.localeCompare(b))),
+  }))));
 }
 
 function gameReviewView(prepared, side, report) {
@@ -112,6 +119,11 @@ async function reviewCaptureSessionUnlocked(engine, sessionId, {
   if (typeof full !== 'boolean') throw new Error('Review full flag must be boolean');
   const prepared = await prepareCaptureReview(sessionId, { root });
   const identity = engineIdentity(engine);
+  const gameId = gameDigest(prepared.moves, side);
+  const history = profile.games.filter(game => game.id !== gameId);
+  const personalization = history.length
+    ? { mode: 'profile-history', historyGames: history.length, historySha256: historyDigest(history) }
+    : { mode: 'none', historyGames: 0, historySha256: null };
   const { report, game } = await analyze(engine, prepared.moves, side, depth, profile, full,
     { cacheRoot, includeRecords: true });
   const pgnSha256 = sha256(prepared.reconstruction.pgn);
@@ -123,6 +135,7 @@ async function reviewCaptureSessionUnlocked(engine, sessionId, {
     side,
     depth,
     full,
+    personalization,
     requestSchema: ANALYSIS_REQUEST_SCHEMA,
     resultSchema: ANALYSIS_RESULT_SCHEMA,
   });
@@ -161,7 +174,8 @@ async function reviewCaptureSessionUnlocked(engine, sessionId, {
       full,
       multipv: 'all legal root moves for each analysed mover decision',
       decisionRecords: true,
-      cache: cacheRoot ? 'shared-local' : 'disabled',
+      cache: analysisCacheMode(engine, cacheRoot),
+      personalization,
       requestSchema: ANALYSIS_REQUEST_SCHEMA,
       resultSchema: ANALYSIS_RESULT_SCHEMA,
       reportSchema: report.schema,

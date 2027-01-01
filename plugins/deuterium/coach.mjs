@@ -31,6 +31,11 @@ export function replay(pgn) {
   return moves;
 }
 
+export function gameDigest(moves, side) {
+  const lan = moves.map(m => m.lan);
+  return createHash('sha256').update(side + ' ' + lan.join(' ')).digest('hex');
+}
+
 function phase(board, ply) {
   if (board.board().flat().filter(Boolean).length <= 12) return 'endgame';
   return ply < 20 ? 'opening' : 'middlegame';
@@ -124,7 +129,7 @@ export async function analyze(engine, moves, side, depth, profile, full = false,
   if (!['w','b'].includes(side) || !Number.isInteger(depth) || depth < 4 || depth > 10)
     throw new Error('Expected side w/b and depth 4 to 10');
   const lan = moves.map(m => m.lan);
-  const id = createHash('sha256').update(side + ' ' + lan.join(' ')).digest('hex');
+  const id = gameDigest(moves, side);
   const history = profile.games.filter(g => g.id !== id);
   const records = [];
   for (let i = 0; i < moves.length; i++) {

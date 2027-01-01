@@ -189,6 +189,9 @@ async function summarizeSession(session, context) {
         side: parsed.analysis?.side ?? null,
         depth: parsed.analysis?.depth ?? null,
         full: parsed.analysis?.full ?? null,
+        personalization: parsed.analysis?.personalization ?? {
+          mode: 'none', historyGames: 0, historySha256: null,
+        },
         engineName: parsed.engine?.name ?? null,
         engineVersion: parsed.engine?.version ?? null,
         historical,

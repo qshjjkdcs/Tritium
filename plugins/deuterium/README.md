@@ -105,22 +105,31 @@ match the stored record before review can use it.
 
 `review` refuses any game whose reconstruction does not independently prove an
 automatic terminal. The CLI checks that gate before connecting the engine. It
-then reuses the existing Tritium coach and shared analysis cache, writes
-versioned review JSON and HTML under `derived/`, and records engine
-name/version, MultiPV limit, binary SHA-256 when available, requested depth and
-side, analysis-contract versions, capture/recognizer/reconstructor identities,
-completion evidence, PGN and its SHA-256. Re-running the same configuration
-reuses cache and the same review identity; a different engine identity, depth,
-side or full setting produces a separate review file rather than overwriting
-the earlier analysis. `--html NEW.html` copies the page without overwrite.
-With both `--profile` and `--consent`, the existing player-evidence record may
-be updated. The self-contained page now provides complete-game playback for the
+then reuses the existing Tritium coach and shared analysis cache when the
+engine identity includes a confirmed `modelSha256`; real `connect()` does not
+yet expose a runtime-confirmed effective network hash, so persistent cache is
+disabled for unverified models (`analysis.cache: "disabled-unverified-model"`)
+and every analysis is re-queried. It writes versioned review JSON and HTML
+under `derived/`, and records engine name/version, MultiPV limit, binary
+SHA-256 when available, `modelSha256`/`configSha256` when confirmed, requested
+depth and side, analysis-contract versions, capture/recognizer/reconstructor
+identities, completion evidence, PGN and its SHA-256. Review identity also
+includes the personalization context (none vs profile history, prior game
+count and a digest of the history used, never the profile alias): personalized
+and unpersonalized reports get separate files rather than overwriting each
+other, with prior files preserved. Re-running the same configuration reuses
+cache (when model identity is confirmed) and the same review identity; a
+different engine/model identity, depth, side, full setting or profile history
+produces a separate review file. `--html NEW.html` copies the page without
+overwrite. With both `--profile` and `--consent`, the existing player-evidence
+record may be updated. The self-contained page now provides complete-game playback for the
 reconstructed sequence: First/Previous/Play/Next/Last controls, arrow-key
 stepping, a clickable move list with analysis tags, critical-position
 navigation, an expandable board and the existing lesson practice. It still has
 no evaluation graph, accuracy estimate, opening identifier, complete variation
 explorer or wider unified interface. See the
-[review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
+[review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md) and the
+[review identity slice record](../../docs/DEUTERIUM_REVIEW_IDENTITY_2027-01-01.md).
 
 `companion interface [--engine PATH] [--port N]` starts a local-only
 (127.0.0.1) unified page wiring companion enable/disable and settings, region
@@ -257,9 +266,11 @@ engine analysis caches are local and contain UCI outputs, not raw screenshots.
 
 Review prints JSON schema 1 with engine, starting depth, side, coverage counts,
 ranked lessons and optional reinforcement. Reports also include `engineIdentity`
-(name, version, MultiPV limit and executable SHA-256 when available); capture
-reviews add a `reviewId`, capture/recognition/reconstruction provenance,
-completion evidence and the reviewed PGN hash. For ordinary PGN reviews,
+(name, version, MultiPV limit, executable SHA-256, and `modelSha256`/`configSha256`
+when confirmed); capture reviews add a `reviewId`, capture/recognition/reconstruction
+provenance, completion evidence, `analysis.cache` (`shared-local`,
+`disabled-unverified-model` or `disabled`) and `analysis.personalization`
+(`mode`, `historyGames`, `historySha256`). For ordinary PGN reviews,
 `--full` includes all assessed records. Capture reviews always include them
 (`analysis.decisionRecords: true`) so their pages can mark every assessed move;
 `--full` still expands the lesson summary and unshortened lines there. The HTML
