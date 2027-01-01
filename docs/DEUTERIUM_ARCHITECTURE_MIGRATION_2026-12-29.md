@@ -143,6 +143,11 @@ game analysis provenance.
      filenames; persistent analysis cache requires a confirmed `modelSha256`
      and is bypassed/disabled for unconfirmed models (including the current
      real `connect()` path). See `docs/DEUTERIUM_REVIEW_IDENTITY_2027-01-01.md`.
+   - **2027-01-01 (history follow-up):** saved-review history and read-only
+     comparison landed in the unified interface (`/api/captures/<id>/reviews`,
+     `/reviews/compare?left=&right=`, Compare saved reviews UI) exposing
+     cache/personalization/lesson differences without new engine analysis. See
+     `docs/DEUTERIUM_REVIEW_HISTORY_2027-01-01.md`.
 
 ## Immediate next actions
 
