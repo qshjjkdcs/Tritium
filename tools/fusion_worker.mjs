@@ -84,7 +84,7 @@ if (!localEngines.length) {
 const cpuTraining = arg('cpu-train', '0') === '1';
 const gpuCycleOn = (cpuTraining || (gpuBudget > 0 && arg('gpu-cycle', '1') !== '0')) &&
   !!python && targetSet.has('tritium');
-const trainerDevice = gpuBudget === 0 ? 'cpu' : arg('device', cpuTraining ? 'cpu' : 'auto');
+const trainerDevice = cpuTraining || gpuBudget === 0 ? 'cpu' : arg('device', 'auto');
 const vramFraction = cudaVramFraction(gpuBudget, arg('vram-fraction', ''));
 const requestedVramFraction = gpuCycleOn && trainerDevice !== 'cpu' ? vramFraction : null;
 const baseNet = resolve(arg('base-net', join(scriptDir, '..', 'net89perm.bin')));

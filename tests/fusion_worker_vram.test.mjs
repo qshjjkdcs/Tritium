@@ -8,7 +8,7 @@ import { NNUE_BYTES } from '../tools/fusion_registry.mjs';
 
 // Exercise the real worker entry point with a completed-run fixture and a
 // stub cycle subprocess. The short deadline prevents any self-play launches.
-function runWorker(t, options, backend) {
+function runWorker(t, options, backend, fail = false) {
   const root = mkdtempSync(join(tmpdir(), 'fusion-worker-budget-'));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   for (const script of ['worker', 'control', 'registry', 'hparam_search']) {
@@ -22,6 +22,7 @@ function runWorker(t, options, backend) {
     "const args = process.argv.slice(2);",
     "const arg = key => args.includes(key) ? args[args.indexOf(key) + 1] : null;",
     "writeFileSync('cycle-args.json', JSON.stringify(args));",
+    "if (" + fail + ") process.exit(1);",
     "const backend = " + JSON.stringify(backend) + ";",
     "const fraction = backend === 'cuda' ? Number(arg('--vram-fraction')) : null;",
     "const trainer = { backend, vramFraction: fraction, vramLimitEnforced: fraction > 0 };",
@@ -36,16 +37,21 @@ function runWorker(t, options, backend) {
   writeFileSync(join(pending, 'dataset.jsonl'), '');
   writeFileSync(join(pending, 'selfplay.meta.json'), '{}');
 
+  mkdirSync(join(root, 'runs', 'gpu-cycle'));
+  writeFileSync(join(root, 'runs', 'gpu-cycle', 'last-train.json'), JSON.stringify({
+    backend: 'cuda', vramLimitEnforced: true, vramFraction: 0.2,
+  }));
+
   const child = spawnSync(process.execPath, [
     join(root, 'fusion_worker.mjs'), '--python', process.execPath, '--base-net', baseNet,
     '--targets', 'tritium', '--dir', 'runs', '--minutes', '0.03',
     '--cycle-reserve-sec', '1', '--gpu-probe', '0', '--jobcap', '0', '--sync', '0', ...options,
   ], { cwd: root, encoding: 'utf8', timeout: 10000 });
   assert.ifError(child.error);
-  assert.equal(child.status, 0, child.stderr);
+  assert.equal(child.status, fail ? 1 : 0, child.stderr);
   assert.equal(child.signal, null);
   const status = JSON.parse(readFileSync(join(root, 'fusion-status.json'), 'utf8'));
-  assert.equal(status.state, 'completed');
+  assert.equal(status.state, fail ? 'error' : 'completed');
   assert.equal(status.gpuBudgetEnforced, false);
   return {
     status,
@@ -70,16 +76,23 @@ test('worker forwards the stricter override and leaves confirmation empty on CPU
 });
 
 test('a zero slider disables the worker cycle by default', t => {
-  const { status, args } = runWorker(t, ['--gpu', '0'], 'cuda');
+  const { status, args } = runWorker(t, ['--gpu', '0', '--device', 'cuda', '--vram-fraction', '0.2'], 'cuda');
   assert.deepEqual(args, []);
   assert.equal(status.gpuCycle, 'disabled');
   assert.equal(status.requestedVramFraction, null);
   assert.equal(status.confirmedVramFraction, null);
 });
 
-test('explicit CPU training at zero GPU budget cannot launch a GPU trainer', t => {
-  const { status, args } = runWorker(t, ['--gpu', '0', '--cpu-train', '1', '--device', 'cuda'], 'cpu');
+test('explicit CPU training takes precedence over a CUDA device argument', t => {
+  const { status, args } = runWorker(t, ['--gpu', '40', '--cpu-train', '1', '--device', 'cuda'], 'cpu');
   assert.equal(args[args.indexOf('--device') + 1], 'cpu');
   assert.equal(args.includes('--vram-fraction'), false);
+  assert.equal(status.confirmedVramFraction, null);
+});
+
+test('a failed cycle cannot confirm a saved CUDA cap', t => {
+  const { status, args } = runWorker(t, ['--gpu', '20'], 'cuda', true);
+  assert.ok(args.includes('--vram-fraction'));
+  assert.equal(status.requestedVramFraction, 0.2);
   assert.equal(status.confirmedVramFraction, null);
 });

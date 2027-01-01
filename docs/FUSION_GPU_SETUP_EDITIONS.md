@@ -32,7 +32,7 @@ The Fusion GPU slider (worker `--gpu`) sets the maximum fraction of visible
 device memory the PyTorch CUDA allocator may use for Tritium training. The
 worker's optional `--vram-fraction` can lower that ceiling (for example, 0.5 for
 50%). At 0%, the worker runs self-play data generation and any enabled auxiliary
-training. Explicit `--cpu-train 1` also allows Tritium training on the CPU.
+training. Explicit `--cpu-train 1` selects the CPU for Tritium training even if a CUDA device is requested.
 
 Worker status records `requestedVramFraction` when a cycle can use CUDA.
 `confirmedVramFraction` records the matching cap from the latest completed cycle
