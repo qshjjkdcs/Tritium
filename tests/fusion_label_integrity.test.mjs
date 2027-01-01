@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { Chess } from '../tools/node_modules/chess.js/dist/esm/chess.js';
@@ -35,12 +35,15 @@ const live = existsSync(exe) && existsSync(net);
 test('resumption requires the same teacher, depth and rows', { skip: !live }, t => {
   const dir = mkdtempSync(join(tmpdir(), 'tritium-label-'));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const teacher = join(dir, 'Tritium.exe');
+  copyFileSync(exe, teacher);
+  writeFileSync(join(dir, 'tritium-settings.txt'), 'multipv=3\nhumanlike=true\nelo=1000\n');
   const input = join(dir, 'rows.jsonl');
   const out = join(dir, 'labels.jsonl');
   const run = (depth = 2, weights = net) => spawnSync(process.execPath, [
-    'tools/fusion_label_search.mjs', '--engine', exe, '--dataset', input,
+    'tools/fusion_label_search.mjs', '--engine', teacher, '--dataset', input,
     '--out', out, '--eval-file', weights, '--depth', String(depth)
-  ], { encoding: 'utf8', timeout: 20000 });
+  ], { env: { ...process.env, TRITIUM_FUSION_WORKER: '0' }, encoding: 'utf8', timeout: 20000 });
   const row = { fen: start, side: 'w', ply: 0, key: 'test' };
   writeFileSync(input, JSON.stringify(row) + '\n');
   const first = run();

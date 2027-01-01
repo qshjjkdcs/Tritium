@@ -53,10 +53,10 @@ function parseArgs(argv) {
 }
 
 export class UciEngine {
-  constructor(command, { options = {} } = {}) {
+  constructor(command, { options = {}, env = process.env } = {}) {
     const parts = existsSync(command) ? [command] : command.trim().split(/\s+/);
     this.options = { ...options };
-    this.child = spawn(parts[0], parts.slice(1), { stdio: ['pipe', 'pipe', 'pipe'] });
+    this.child = spawn(parts[0], parts.slice(1), { env, stdio: ['pipe', 'pipe', 'pipe'] });
     this.buf = '';
     this.waiters = [];
     this.child.stdout.setEncoding('utf8');

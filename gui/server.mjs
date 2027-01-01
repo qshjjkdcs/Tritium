@@ -143,7 +143,8 @@ class Engine {
     for (;;) {
       const line = await this.nextLine(movetime ? movetime + 15000 : 60000);
       if (line.startsWith('info string invalid ')) return { error: line.slice(12) };
-      if (line.startsWith('info ')) lastInfo = line;
+      // Windows emits pilot telemetry immediately before bestmove.
+      if (/^info (?!string ).*\bscore (?:cp|mate) -?\d+\b/.test(line)) lastInfo = line;
       else if (line.startsWith('bestmove ')) {
         return { bestmove: line.split(/\s+/)[1], info: lastInfo };
       }
