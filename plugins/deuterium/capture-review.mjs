@@ -11,7 +11,7 @@ import { Chess } from 'chess.js';
 import { ANALYSIS_REQUEST_SCHEMA, ANALYSIS_RESULT_SCHEMA, engineIdentity } from './analysis.mjs';
 import { analyze, replay } from './coach.mjs';
 import { defaultAnalysisCacheRoot } from './analysis-cache.mjs';
-import { companionCaptureRoot } from './companion.mjs';
+import { companionCaptureRoot, withCaptureSessionLock } from './companion.mjs';
 import { practice } from './practice.mjs';
 import { classifyTerminalPosition, readReconstructionResult } from './reconstruction.mjs';
 
@@ -61,8 +61,11 @@ function gameReviewView(prepared, side, report) {
 
 /**
  * Validate the cached reconstruction and independently prove from its PGN that
- * the claimed ending is an automatic terminal board. Returns all evidence
- * needed for a capture review without starting an engine.
+ * the claimed ending is an automatic terminal board. `readReconstructionResult`
+ * re-replays the current recognized frames and requires frame/move/final-board/
+ * PGN/evidence agreement, so stale or altered recognition cannot pass merely by
+ * copying a reconstructed PGN. Returns all evidence needed for a capture review
+ * without starting an engine.
  */
 export async function prepareCaptureReview(sessionId, {
   root = companionCaptureRoot(),
@@ -94,7 +97,13 @@ export async function prepareCaptureReview(sessionId, {
  * and HTML for optional export. Profile persistence remains the caller's
  * responsibility after consent checks.
  */
-export async function reviewCaptureSession(engine, sessionId, {
+export async function reviewCaptureSession(engine, sessionId, options = {}) {
+  const { root = companionCaptureRoot() } = options;
+  return withCaptureSessionLock(sessionId,
+    () => reviewCaptureSessionUnlocked(engine, sessionId, options), { root });
+}
+
+async function reviewCaptureSessionUnlocked(engine, sessionId, {
   root = companionCaptureRoot(), side, depth = 6, profile = { games: [] }, full = false,
   cacheRoot = defaultAnalysisCacheRoot(),
 } = {}) {

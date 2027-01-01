@@ -3,7 +3,7 @@
 // or engine dependency. The native overlay performs the screen sampling.
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { lstat, mkdir, readFile, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, open, readFile, readdir, rename, rm, stat, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -336,11 +336,64 @@ export async function listCaptureSessions({ root = companionCaptureRoot() } = {}
   return sessions;
 }
 
+const SESSION_LOCK_DIRECTORY = '.session-locks';
+
+/**
+ * Hold a per-session exclusive marker across async work so deletion and
+ * derived-artifact publication cannot interleave across servers, CLI launches
+ * or writer processes. Markers live beside session directories under the
+ * capture root (ignored by listCaptureSessions). Acquisition is atomic and
+ * fail-closed: an existing marker is never removed automatically, because
+ * stale-marker cleanup races with a successor acquiring the same marker.
+ * Operators may remove an abandoned marker manually only after confirming no
+ * action is running. Release removes the marker only when it still carries
+ * this holder's token, so an old holder never deletes a successor's marker.
+ */
+export async function withCaptureSessionLock(sessionId, task, {
+  root = companionCaptureRoot(),
+} = {}) {
+  if (typeof task !== 'function') throw new Error('Session lock requires a task function');
+  captureSessionPath(sessionId, { root });
+  const lockDirectory = join(resolve(root), SESSION_LOCK_DIRECTORY);
+  await mkdir(lockDirectory, { recursive: true, mode: 0o700 });
+  const lockPath = join(lockDirectory, sessionId + '.lock');
+  const token = randomUUID();
+  let handle = null;
+  try {
+    handle = await open(lockPath, 'wx', 0o600);
+    await handle.writeFile(JSON.stringify({
+      pid: process.pid, token, createdAtUtc: new Date().toISOString(),
+    }) + '\n');
+    await handle.close();
+    handle = null;
+  } catch (error) {
+    if (handle) await handle.close().catch(() => {});
+    if (error.code === 'EEXIST')
+      throw new Error('Capture session is busy: ' + sessionId
+        + '. Retry after the in-progress action finishes. If no action is running, '
+        + 'the marker at ' + lockPath + ' may be abandoned from a crashed process and can be removed manually.');
+    throw error;
+  }
+  try {
+    return await task();
+  } finally {
+    try {
+      const parsed = JSON.parse(await readFile(lockPath, 'utf8'));
+      if (parsed && parsed.token === token) await unlink(lockPath).catch(() => {});
+    } catch { /* missing, replaced or unreadable marker: never delete a successor marker */ }
+  }
+}
+
 export async function deleteCaptureSession(id, { root = companionCaptureRoot() } = {}) {
-  const directory = captureSessionPath(id, { root });
-  const info = await lstat(directory);
-  if (!info.isDirectory() || info.isSymbolicLink())
-    throw new Error('Capture session is not a removable regular directory: ' + id);
-  await rm(directory, { recursive: true, force: false });
-  return { id, deleted: true };
+  return withCaptureSessionLock(id, async () => {
+    const directory = captureSessionPath(id, { root });
+    const info = await lstat(directory);
+    if (!info.isDirectory() || info.isSymbolicLink())
+      throw new Error('Capture session is not a removable regular directory: ' + id);
+    const manifest = await readCaptureSession(id, { root });
+    if (manifest.status === 'recording')
+      throw new Error('Cannot delete capture session while it is recording: ' + id);
+    await rm(directory, { recursive: true, force: false });
+    return { id, deleted: true };
+  }, { root });
 }

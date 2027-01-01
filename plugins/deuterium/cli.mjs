@@ -25,7 +25,7 @@ const { values: args, positionals } = parseArgs({
     confirm: { type: 'boolean' }, help: { type: 'boolean' },
     asset: { type: 'string' }, monitor: { type: 'string' }, x: { type: 'string' }, y: { type: 'string' },
     opacity: { type: 'string' }, scale: { type: 'string' }, 'capture-interval-ms': { type: 'string' },
-    orientation: { type: 'string' }, pgn: { type: 'string' } }
+    orientation: { type: 'string' }, pgn: { type: 'string' }, port: { type: 'string' } }
 });
 const [command, file] = positionals;
 const usage = [
@@ -47,7 +47,8 @@ const usage = [
   'deuterium companion delete-capture ID --confirm',
   'deuterium companion recognize SESSION_ID [--orientation auto|w|b]',
   'deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]',
-  'deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]'
+  'deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]',
+  'deuterium companion interface [--engine PATH] [--port N]'
 ].join('\n');
 
 function integerOption(value, name, minimum = null) {
@@ -69,10 +70,36 @@ async function companionCommand(tokens, args) {
   const [action = 'status', value, ...extra] = tokens;
   const settingsPath = companionSettingsPath();
   if (!['enable','disable','status','run','select-region','clear-region','captures',
-        'delete-capture','recognize','reconstruct','review'].includes(action) || extra.length > 0)
+        'delete-capture','recognize','reconstruct','review','interface'].includes(action) || extra.length > 0)
     throw new Error(usage);
   if (!['delete-capture','recognize','reconstruct','review'].includes(action) && value !== undefined)
     throw new Error(usage);
+  if (action === 'interface') {
+    const port = args.port === undefined ? 0 : integerOption(args.port, '--port', 0);
+    if (port > 65535) throw new Error('--port must be an integer from 0 to 65535');
+    let enginePath = null;
+    if (args.engine !== undefined) {
+      if (!args.engine.trim()) throw new Error('Invalid --engine path');
+      enginePath = resolve(args.engine);
+      let info;
+      try { info = await stat(enginePath); }
+      catch { throw new Error('Review engine not found: ' + enginePath); }
+      if (!info.isFile()) throw new Error('Review engine is not a file: ' + enginePath);
+    }
+    const { startInterfaceServer } = await import('./interface.mjs');
+    const running = await startInterfaceServer({ port, enginePath });
+    console.log('Deuterium interface: ' + running.url);
+    console.log('Local only. Press Ctrl+C to stop.');
+    let stopping = false;
+    const stop = () => {
+      if (stopping) return;
+      stopping = true;
+      running.close().then(() => process.exit(0), () => process.exit(1));
+    };
+    process.once('SIGINT', stop);
+    process.once('SIGTERM', stop);
+    return new Promise(() => {});
+  }
   if (action === 'captures') return console.log(JSON.stringify(await listCaptureSessions(), null, 2));
   if (action === 'delete-capture') {
     if (value === undefined) throw new Error('Specify a capture session id');

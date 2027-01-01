@@ -51,6 +51,7 @@ deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--fu
 deuterium companion delete-capture ID --confirm
 deuterium companion clear-region
 deuterium companion disable
+deuterium companion interface [--engine PATH] [--port N]
 ~~~
 
 The companion is disabled by default. Its settings file is
@@ -68,7 +69,8 @@ PNG samples plus a frame log and manifest under
 `~/.deuterium/v1/companion-captures/`. Unchanged samples are logged without
 duplicate PNGs. The overlay refuses to overlap the capture rectangle so its
 asset/indicator cannot appear in frames. `captures` lists sessions;
-`delete-capture` requires `--confirm`.
+`delete-capture` requires `--confirm` and refuses a session while it is still
+recording.
 
 `recognize` runs only on a **completed** capture session (it refuses a
 `recording` manifest). It detects an axis-aligned 8×8 digital board, learns the
@@ -96,6 +98,10 @@ PGN and refuses overwrite. Resignation, timeout/flag, agreed draws and claimable
 draws are not inferred. Reconstruction does not call Tritium or open Game
 Review; see the
 [reconstruction slice record](../../docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md).
+Cached reconstructions are re-validated against the current recognized frames
+when read: every saved frame must be recognized, duplicates are skipped, and the
+replayed moves, final board, frame evidence, PGN and terminal completion must
+match the stored record before review can use it.
 
 `review` refuses any game whose reconstruction does not independently prove an
 automatic terminal. The CLI checks that gate before connecting the engine. It
@@ -116,10 +122,44 @@ no evaluation graph, accuracy estimate, opening identifier, complete variation
 explorer or wider unified interface. See the
 [review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
 
+`companion interface [--engine PATH] [--port N]` starts a local-only
+(127.0.0.1) unified page wiring companion enable/disable and settings, region
+selection/clear, overlay run, capture-session listing with derived status,
+explicit-confirm deletion, recognize/reconstruct actions and completion-gated
+review (side, depth and optional profile alias plus consent). The trusted local
+review engine is supplied only in the CLI launch config (`--engine PATH`), never
+in browser request bodies; without it review is refused. API writes require
+loopback Host, matching Origin, JSON Content-Type and a per-launch session token
+in the `X-Deuterium-Session` header (read from the same-origin page, never put in
+URLs or logs). Asset paths must be absolute local files; URLs, UNC/network paths,
+relative paths and symbolic links are rejected before file access. Disabling the
+companion only changes future launches: an already-running overlay keeps running
+until exited from its right-click menu. A stopped recording is not automatically
+review-eligible, and a session that is still recording cannot be deleted. Review
+re-runs the completion gate at action time, refuses locked games before
+connecting any engine, and never uploads data or serves raw capture PNGs. Its
+assets use a strict CSP with no external resources. See the
+[interface slice record](../../docs/DEUTERIUM_INTERFACE_2027-01-01.md).
+Recognition, reconstruction, review and confirmed deletion share a per-session
+cross-process lock under the capture root: once a writer holds the lock, a
+delete attempted — from the same server, a second server sharing the root, or
+`companion delete-capture ID --confirm` — is refused busy (HTTP 409 / non-zero
+CLI) with the session intact, and a retry after the in-flight action settles
+removes all files. If deletion wins while review is still connecting to the
+engine (before it holds the lock), review fails preflight with 409 and zero
+searches without recreating files. Lock markers carry a unique owner token and
+are fail-closed: an abandoned marker left by a crashed process is never removed
+automatically (the error names the marker path for manual cleanup only after
+confirming all users of that session have stopped), and releasing a holder
+never deletes a successor's marker. Saved review links whose reconstruction is missing,
+invalid or changed are labelled historical in the interface rather than
+presented as current verified evidence.
+
 Capture, recognition and reconstruction do not run an engine and use no network.
 `companion review` is the explicit, completion-gated exception: it launches
 local trusted Tritium only after the terminal gate. These slices still do not
-provide move-explanation modes, insights, training or a unified interface.
+provide move-explanation modes, insights, puzzles/lessons/training or the
+complete Game Review interface.
 There is no automatic start at login. See
 [desktop/README.md](desktop/README.md) for exact file formats, build steps,
 validation and limits. Final pet appearance and animation remain under the

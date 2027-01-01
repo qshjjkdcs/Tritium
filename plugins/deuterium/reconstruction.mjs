@@ -8,8 +8,9 @@
 import { randomUUID } from 'node:crypto';
 import { lstat, mkdir, readFile, rename, unlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { Chess } from 'chess.js';
-import { companionCaptureRoot } from './companion.mjs';
+import { companionCaptureRoot, withCaptureSessionLock } from './companion.mjs';
 import { readRecognitionResult } from './recognition.mjs';
 
 export const RECONSTRUCTION_SCHEMA = 'deuterium-reconstruction-v1';
@@ -72,21 +73,16 @@ async function writeAtomic(path, contents) {
 }
 
 /**
- * Reconstruct one game from the cached recognition result of a completed
- * capture session. Recognition must already exist and every saved frame must
- * be recognized. The game starts from the standard initial position. Each
- * distinct successive placement must be produced by exactly one legal move.
- * The result records inferred move history, PGN and completion evidence; only
- * automatic terminal boards set reviewEligible. This does not call Tritium or
- * perform Game Review.
+ * Shared read-only replay of the current recognized frames from the standard
+ * initial position. Every saved frame must be recognized; duplicate
+ * consecutive placements are skipped; each distinct placement must be reached
+ * by exactly one legal move. Returns the replayed game, moves and terminal
+ * classification used by both reconstruction and review validation.
  */
-export async function reconstructCaptureSession(sessionId, {
-  root = companionCaptureRoot(),
-} = {}) {
-  const loaded = await readRecognitionResult(sessionId, { root });
-  const { recognition, manifest, directory } = loaded;
+function replayRecognizedFrames(recognition) {
   const frames = recognition.frames;
-  if (!frames.length) throw new Error('The recognition result contains no frames.');
+  if (!Array.isArray(frames) || !frames.length)
+    throw new Error('The recognition result contains no frames.');
   const uncertain = frames.filter(frame => frame.status !== 'recognized');
   if (uncertain.length) {
     const first = uncertain[0];
@@ -145,12 +141,35 @@ export async function reconstructCaptureSession(sessionId, {
     if (played.flags) move.flags = played.flags;
     moves.push(move);
   }
-
   const terminal = terminalCompletion(game);
   const verified = terminal.result !== null;
   const finalFrame = frames[frames.length - 1];
   if (placementOf(game) !== finalFrame.placement)
     throw new Error('The reconstructed final board does not match the last recognized placement.');
+  return { frames, game, moves, duplicates, terminal, verified, finalFrame };
+}
+
+/**
+ * Reconstruct one game from the cached recognition result of a completed
+ * capture session. Recognition must already exist and every saved frame must
+ * be recognized. The game starts from the standard initial position. Each
+ * distinct successive placement must be produced by exactly one legal move.
+ * The result records inferred move history, PGN and completion evidence; only
+ * automatic terminal boards set reviewEligible. This does not call Tritium or
+ * perform Game Review.
+ */
+export async function reconstructCaptureSession(sessionId, options = {}) {
+  const { root = companionCaptureRoot() } = options;
+  return withCaptureSessionLock(sessionId,
+    () => reconstructCaptureSessionUnlocked(sessionId, options), { root });
+}
+
+async function reconstructCaptureSessionUnlocked(sessionId, {
+  root = companionCaptureRoot(),
+} = {}) {
+  const loaded = await readRecognitionResult(sessionId, { root });
+  const { recognition, manifest, directory } = loaded;
+  const { frames, game, moves, duplicates, terminal, verified, finalFrame } = replayRecognizedFrames(recognition);
   const result = {
     schema: RECONSTRUCTION_SCHEMA,
     reconstructor: RECONSTRUCTOR_VERSION,
@@ -273,5 +292,47 @@ export async function readReconstructionResult(sessionId, {
   const pgn = await readFile(pgnPath, 'utf8');
   if (pgn !== reconstruction.pgn)
     throw new Error('Reconstruction PGN does not match its JSON record.');
+  // Re-derive the game, moves, PGN and completion evidence from the current
+  // recognized frames. A stale, uncertain or altered frame/placement/PGN must
+  // never reach Game Review merely by copying the reconstructed PGN.
+  let replay;
+  try { replay = replayRecognizedFrames(recognition); }
+  catch (error) {
+    throw new Error('Reconstruction does not match the current recognized frames: ' + error.message);
+  }
+  const expectedStatus = replay.verified ? 'verified-complete' : 'reconstructed-unverified';
+  const expectedCompletion = {
+    verified: replay.verified,
+    reason: replay.terminal.reason,
+    result: replay.terminal.result,
+    evidence: replay.verified ? {
+      kind: 'automatic-terminal-board',
+      frame: replay.finalFrame.frame,
+      sample: replay.finalFrame.sample,
+      offsetMs: replay.finalFrame.offsetMs,
+    } : null,
+    policy: 'automatic-terminal-board-only',
+  };
+  if (!isDeepStrictEqual(reconstruction.game.moves, replay.moves)
+      || reconstruction.game.initialPlacement !== INITIAL_PLACEMENT
+      || reconstruction.game.plyCount !== replay.moves.length
+      || reconstruction.game.finalPlacement !== placementOf(replay.game)
+      || reconstruction.game.finalFen !== replay.game.fen()
+      || reconstruction.game.sideToMove !== replay.game.turn())
+    throw new Error('Reconstruction moves do not match the current recognized frames.');
+  if (!isDeepStrictEqual(reconstruction.frames, {
+    savedFrames: recognition.frames.length,
+    recognizedFrames: recognition.frames.length,
+    uncertainFrames: 0,
+    duplicateStatesSkipped: replay.duplicates,
+  }))
+    throw new Error('Reconstruction frame evidence does not match the current recognized frames.');
+  if (!isDeepStrictEqual(reconstruction.completion, expectedCompletion))
+    throw new Error('Reconstruction does not independently prove its claimed completion from the recognized frames.');
+  if (reconstruction.status !== expectedStatus || reconstruction.reviewEligible !== replay.verified)
+    throw new Error('Reconstruction status does not match the current recognized frames.');
+  const expectedPgn = buildPgn(replay.game, manifest, replay.terminal.result);
+  if (reconstruction.pgn !== expectedPgn)
+    throw new Error('Reconstruction PGN does not match the replayed recognized frames.');
   return { reconstruction, manifest, directory, recognition, outputPath, pgnPath };
 }

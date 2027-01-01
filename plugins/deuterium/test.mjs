@@ -2,7 +2,9 @@ import { positions } from './positions.mjs';
 import { plan, progress, record, solves, state } from './curriculum.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import http from 'node:http';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -20,7 +22,7 @@ import { defaultCompanionSettings, validateCompanionSettings, readCompanionSetti
   writeCompanionSettings, companionLaunchArgs, companionOverlayPath, launchCompanion,
   COMPANION_SETTINGS_SCHEMA, LEGACY_COMPANION_SETTINGS_SCHEMA, CAPTURE_REGION_SCHEMA,
   validateCaptureRegion, validateCaptureSession, listCaptureSessions, deleteCaptureSession,
-  readCaptureRegionFile } from './companion.mjs';
+  readCaptureRegionFile, withCaptureSessionLock } from './companion.mjs';
 import { encodePngRgba, decodePngRgba } from './png.mjs';
 import { renderBoardPng } from './test-board-renderer.mjs';
 import { detectBoard, recognizeCaptureSession, RECOGNITION_SCHEMA,
@@ -29,6 +31,7 @@ import { reconstructCaptureSession, RECONSTRUCTION_SCHEMA,
   RECONSTRUCTOR_VERSION, classifyTerminalPosition } from './reconstruction.mjs';
 import { prepareCaptureReview, reviewCaptureSession, CAPTURE_REVIEW_SCHEMA,
   CAPTURE_REVIEWER_VERSION } from './capture-review.mjs';
+import { startInterfaceServer, INTERFACE_STATUS_SCHEMA } from './interface.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -1233,6 +1236,73 @@ test('capture review stays locked before engine use unless completion is verifie
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('cached reconstruction must match current recognized frames and PGN before review', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-review-frame-gate-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    let searches = 0;
+    const fakeEngine = {
+      name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      binarySha256: 'cd'.repeat(32),
+      async search() { searches++; return []; },
+    };
+    const cases = [
+      {
+        id: 'capture-20261230T232000Z-a0000001', label: 'uncertain last frame',
+        mutate: fixture => {
+          const path = recognitionArtifactPath(fixture.directory);
+          const recognition = JSON.parse(readFileSync(path, 'utf8'));
+          const last = recognition.frames[recognition.frames.length - 1];
+          last.status = 'uncertain';
+          last.placement = null;
+          last.uncertainSquares = [];
+          writeFileSync(path, JSON.stringify(recognition, null, 2) + '\n');
+        },
+        error: /uncertain frame|current recognized frames/,
+      },
+      {
+        id: 'capture-20261230T232000Z-a0000002', label: 'repeated nonterminal final placement',
+        mutate: fixture => {
+          const path = recognitionArtifactPath(fixture.directory);
+          const recognition = JSON.parse(readFileSync(path, 'utf8'));
+          const last = recognition.frames[recognition.frames.length - 1];
+          const previous = recognition.frames[recognition.frames.length - 2];
+          last.placement = previous.placement;
+          writeFileSync(path, JSON.stringify(recognition, null, 2) + '\n');
+        },
+        error: /moves do not match|current recognized frames/,
+      },
+      {
+        id: 'capture-20261230T232000Z-a0000003', label: 'different legal mate PGN',
+        mutate: fixture => {
+          const paths = reconstructionPaths(fixture.directory);
+          const reconstruction = JSON.parse(readFileSync(paths.json, 'utf8'));
+          assert.match(reconstruction.pgn, /1\. f3/);
+          reconstruction.pgn = reconstruction.pgn.replace('1. f3', '1. f4');
+          writeFileSync(paths.json, JSON.stringify(reconstruction, null, 2) + '\n');
+          writeFileSync(paths.pgn, reconstruction.pgn);
+        },
+        error: /PGN does not match|replayed recognized frames/,
+      },
+    ];
+    for (const entry of cases) {
+      const { fixture } = await recognizedFixture(root, entry.id, ['f3', 'e5', 'g4', 'Qh4#'],
+        { render: style });
+      const valid = await reconstructCaptureSession(entry.id, { root });
+      assert.equal(valid.status, 'verified-complete');
+      entry.mutate(fixture);
+      await assert.rejects(() => prepareCaptureReview(entry.id, { root }), entry.error, entry.label);
+      searches = 0;
+      await assert.rejects(() => reviewCaptureSession(fakeEngine, entry.id, {
+        root, side: 'w', depth: 5, cacheRoot: join(root, 'cache-' + entry.id),
+      }), entry.error, entry.label);
+      assert.equal(searches, 0, entry.label);
+      assert.deepEqual(reviewArtifacts(fixture.directory), [], entry.label);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('capture review records provenance, reuses its cache and preserves different analyses', async () => {
   const root = mkdtempSync(join(tmpdir(), 'deuterium-review-cache-'));
   try {
@@ -1402,4 +1472,808 @@ test('compiled Tritium reviews a verified capture and exports review HTML', flag
     assert.doesNotMatch(readFileSync(join(home, '.deuterium', 'v1', 'player-learner1.json'), 'utf8'),
       /Qh4#|rnbqkbnr|"pgn"/);
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+async function startTestInterface(t, options = {}) {
+  const dir = options.dir ?? mkdtempSync(join(tmpdir(), 'deuterium-interface-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const instance = await startInterfaceServer({
+    port: 0,
+    settingsPath: options.settingsPath ?? join(dir, 'v1', 'companion.json'),
+    captureRoot: options.captureRoot ?? join(dir, 'v1', 'companion-captures'),
+    overlayPath: options.overlayPath ?? join(dir, 'missing-overlay.exe'),
+    cacheRoot: options.cacheRoot ?? join(dir, 'analysis-cache'),
+    resolveProfilePath: options.resolveProfilePath
+      ?? (id => join(dir, 'v1', 'player-' + id + '.json')),
+    ...options,
+  });
+  t.after(() => instance.close());
+  const origin = instance.url.replace(/\/$/, '');
+  const pageResponse = await fetch(origin + '/');
+  const pageHtml = await pageResponse.text();
+  const tokenMatch = /<meta name="deuterium-session" content="([A-Za-z0-9_-]{16,})">/.exec(pageHtml);
+  assert.ok(tokenMatch, 'interface page must include a per-launch session token');
+  const token = tokenMatch[1];
+  const json = async response => ({ status: response.status, data: await response.json() });
+  const headersFor = extra => {
+    const headers = {
+      'Content-Type': 'application/json', Origin: origin,
+      'X-Deuterium-Session': token, ...extra,
+    };
+    for (const [key, value] of Object.entries(headers)) if (value === undefined) delete headers[key];
+    return headers;
+  };
+  const client = {
+    dir, instance, origin, token, pageHtml,
+    get: async path => json(await fetch(origin + path)),
+    post: async (path, body, headers) => json(await fetch(origin + path, {
+      method: 'POST', headers: headersFor(headers), body: JSON.stringify(body),
+    })),
+  };
+  return client;
+}
+
+test('unified companion interface serves a local-only accessible page with strict CSP', async t => {
+  const client = await startTestInterface(t);
+  const page = await fetch(client.origin + '/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  const html = client.pageHtml;
+  for (const id of ['companionHeading', 'capturesHeading', 'enableButton', 'disableButton',
+    'saveSettings', 'selectRegion', 'clearRegion', 'runOverlay', 'captureList', 'message',
+    'enabledState', 'regionState', 'asset', 'opacity', 'scale', 'captureIntervalMs',
+    'monitor', 'x', 'y', 'launchNote', 'reviewPolicyNote'])
+    assert.ok(html.includes('id="' + id + '"'), id);
+  assert.match(html, /for="opacity"/);
+  assert.match(html, /no active-game advice/i);
+  assert.match(html, /Disabling the companion only changes future launches/);
+  assert.match(html, /Recording stopped is separate from review eligible/);
+  assert.doesNotMatch(html, /__DEUTERIUM_SESSION__/);
+  assert.ok(html.includes('name="deuterium-session" content="' + client.token + '"'));
+  assert.doesNotMatch(html, /https?:\/\//);
+  for (const file of ['/interface.js', '/interface.css']) {
+    const asset = await fetch(client.origin + file);
+    assert.equal(asset.status, 200);
+    assert.doesNotMatch(await asset.text(), /https?:\/\//);
+  }
+  assert.equal((await fetch(client.origin + '/missing')).status, 404);
+  const { status, data } = await client.get('/api/status');
+  assert.equal(status, 200);
+  assert.equal(data.schema, INTERFACE_STATUS_SCHEMA);
+  assert.equal(data.settings.enabled, false);
+  assert.equal(data.overlayBuilt, false);
+  assert.equal(data.engineConfigured, false);
+  assert.deepEqual(data.captures, []);
+  assert.deepEqual(data.privacy, { localOnly: true, uploads: false, activeGameAdvice: false, captureOptIn: true });
+  assert.equal(JSON.stringify(data).includes(client.token), false);
+
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { Origin: 'http://example.org' })).status, 403);
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { 'Content-Type': 'text/plain' })).status, 403);
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { 'X-Deuterium-Session': undefined })).status, 403);
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' })).status, 403);
+  assert.equal((await client.post('/api/captures', { action: 'delete', id: 'capture-20261230T120000Z-a1b2c3d4', confirm: true },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' })).status, 403);
+  const raw = await new Promise((resolvePromise, reject) => {
+    const request = http.request({
+      hostname: '127.0.0.1', port: client.instance.port, path: '/api/settings',
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    }, response => {
+      response.resume();
+      response.on('end', () => resolvePromise(response.statusCode));
+    });
+    request.on('error', reject);
+    request.end(JSON.stringify({ action: 'disable' }));
+  });
+  assert.equal(raw, 403);
+  const badHost = await new Promise((resolvePromise, reject) => {
+    const request = http.request({
+      hostname: '127.0.0.1', port: client.instance.port, path: '/api/status',
+      method: 'GET', headers: { Host: 'example.org:' + client.instance.port },
+    }, response => {
+      response.resume();
+      response.on('end', () => resolvePromise(response.statusCode));
+    });
+    request.on('error', reject);
+    request.end();
+  });
+  assert.equal(badHost, 403);
+});
+
+test('unified interface companion controls are opt-in and validate every change', async t => {
+  const launches = [];
+  let regionSelections = 0;
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-settings-'));
+  const asset = join(dir, 'pet.png');
+  writeFileSync(asset, 'not-a-real-image');
+  const client = await startTestInterface(t, {
+    dir,
+    launchOverlay: async (settings, options) => {
+      launches.push({ settings, options });
+      return { pid: 4242, overlayPath: options.overlayPath };
+    },
+    selectRegion: async outputPath => {
+      regionSelections++;
+      writeFileSync(outputPath, JSON.stringify({ schema: CAPTURE_REGION_SCHEMA,
+        x: -20, y: 30, width: 640, height: 480 }));
+    },
+  });
+  const settingsPath = join(dir, 'v1', 'companion.json');
+  const wrongToken = { 'X-Deuterium-Session': 'wrong-session-token-value' };
+  let result = await client.post('/api/settings', { action: 'enable', consent: true, opacity: 0.8 }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(existsSync(settingsPath), false);
+  result = await client.post('/api/settings', { action: 'select-region' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(regionSelections, 0);
+  result = await client.post('/api/settings', { action: 'run' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(launches.length, 0);
+  result = await client.post('/api/settings', { action: 'enable' });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /consent/i);
+  assert.equal(existsSync(settingsPath), false);
+
+  for (const bad of [
+    { action: 'enable', consent: true, opacity: 1.4 },
+    { action: 'enable', consent: true, captureIntervalMs: 200 },
+    { action: 'enable', consent: true, extra: 1 },
+    { action: 'enable', consent: true, enabled: true },
+    { action: 'enable', consent: true, asset: join(dir, 'missing.png') },
+    { action: 'enable', consent: true, overlayPath: join(dir, 'evil-overlay.exe') },
+  ]) {
+    result = await client.post('/api/settings', bad);
+    assert.ok(result.status >= 400 && result.status < 500, JSON.stringify(bad));
+    assert.equal(existsSync(settingsPath), false);
+  }
+  for (const [assetPath, pattern] of [
+    ['\\\\server\\share\\pet.png', /network or UNC path/],
+    ['file:///C:/pet.png', /not a URL or device path/],
+    ['relative-pet.png', /absolute local path/],
+  ]) {
+    result = await client.post('/api/settings', { action: 'enable', consent: true, asset: assetPath });
+    assert.equal(result.status, 400);
+    assert.match(result.data.error, pattern);
+    assert.equal(existsSync(settingsPath), false);
+  }
+
+  result = await client.post('/api/settings', { action: 'update', opacity: 0.7 });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.settings.enabled, false);
+  assert.equal(result.data.settings.opacity, 0.7);
+
+  result = await client.post('/api/settings', {
+    action: 'enable', consent: true, asset, opacity: 0.8, scale: 1.5,
+    captureIntervalMs: 500, monitor: 1, x: 10, y: 20,
+  });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.settings.enabled, true);
+  assert.equal(result.data.settings.asset, resolve(asset));
+  assert.equal(result.data.settings.schema, COMPANION_SETTINGS_SCHEMA);
+  assert.equal(result.data.settings.captureIntervalMs, 500);
+  assert.ok(existsSync(settingsPath));
+  assert.equal(JSON.parse(readFileSync(settingsPath, 'utf8')).schema, COMPANION_SETTINGS_SCHEMA);
+
+  result = await client.post('/api/settings', { action: 'run' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(launches.length, 0);
+  result = await client.post('/api/settings', { action: 'select-region' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(regionSelections, 0);
+  result = await client.post('/api/settings', { action: 'run' });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.started, true);
+  assert.equal(result.data.pid, 4242);
+  assert.equal(launches.length, 1);
+  assert.equal(launches[0].settings.enabled, true);
+  assert.equal(launches[0].options.captureRoot, join(dir, 'v1', 'companion-captures'));
+
+  result = await client.post('/api/settings', { action: 'select-region' });
+  assert.equal(result.status, 200);
+  assert.equal(regionSelections, 1);
+  assert.deepEqual(result.data.settings.captureRect, { x: -20, y: 30, width: 640, height: 480 });
+  assert.deepEqual(readdirSync(join(dir, 'v1')).filter(name => name.startsWith('region-')), []);
+
+  result = await client.post('/api/settings', { action: 'clear-region' });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.settings.captureRect, null);
+
+  result = await client.post('/api/settings', { action: 'disable' });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.settings.enabled, false);
+  result = await client.post('/api/settings', { action: 'run' });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /disabled/);
+  assert.equal(launches.length, 1);
+  const status = await client.get('/api/status');
+  assert.equal(status.data.settings.enabled, false);
+  assert.equal(status.data.settings.captureRect, null);
+});
+
+test('unified interface lists captures with derived status and requires confirmed deletion', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-captures-'));
+  const root = join(dir, 'capture-custom-root');
+  const client = await startTestInterface(t, { dir, captureRoot: root });
+  const rendered = renderGameFrames(['e4'], {
+    orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64,
+  });
+  const older = 'capture-20261230T120000Z-a1b2c3d4';
+  const newer = 'capture-20261230T130000Z-d4c3b2a1';
+  const recording = 'capture-20261230T140000Z-ffffffff';
+  writeRecognitionSession(root, older, [rendered.frames[0].png],
+    { startedAtUtc: '2026-12-30T12:00:00.000Z' });
+  writeRecognitionSession(root, newer, [rendered.frames[0].png],
+    { startedAtUtc: '2026-12-30T13:00:00.000Z' });
+  writeRecognitionSession(root, recording, [rendered.frames[0].png],
+    { startedAtUtc: '2026-12-30T14:00:00.000Z', status: 'recording' });
+
+  const { status, data } = await client.get('/api/status');
+  assert.equal(status, 200);
+  assert.deepEqual(data.captures.map(capture => capture.id), [recording, newer, older]);
+  const complete = data.captures.find(capture => capture.id === newer);
+  assert.equal(complete.status, 'complete');
+  assert.equal(complete.derived.recognition.status, 'missing');
+  assert.equal(complete.derived.reconstruction.status, 'missing');
+  assert.deepEqual(complete.derived.reviews, []);
+  const active = data.captures.find(capture => capture.id === recording);
+  assert.equal(active.status, 'recording');
+  assert.equal(active.derived.recognition.status, 'missing');
+
+  let result = await client.post('/api/captures', { action: 'delete', id: newer, confirm: true },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' });
+  assert.equal(result.status, 403);
+  assert.equal(existsSync(join(root, newer)), true);
+  result = await client.post('/api/captures', { action: 'delete', id: recording, confirm: true });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /recording/);
+  assert.equal(existsSync(join(root, recording)), true);
+  result = await client.post('/api/captures', { action: 'delete', id: newer });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /confirmation/);
+  assert.equal(existsSync(join(root, newer)), true);
+  result = await client.post('/api/captures', { action: 'delete', id: '../' + newer, confirm: true });
+  assert.ok(result.status >= 400 && result.status < 500);
+  result = await client.post('/api/captures', { action: 'delete', id: newer, confirm: true });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data, { id: newer, deleted: true });
+  assert.equal(existsSync(join(root, newer)), false);
+  assert.equal(existsSync(join(root, older)), true);
+  const after = await client.get('/api/status');
+  assert.deepEqual(after.data.captures.map(capture => capture.id), [recording, older]);
+});
+
+test('unified interface wires recognize, reconstruct and completion-gated review', { timeout: 60000 }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-review-'));
+  const root = join(dir, 'captures');
+  const connections = [];
+  const trustedEngine = join(dir, 'trusted-engine.exe');
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() { searches++; return []; },
+    close() {},
+  };
+  const client = await startTestInterface(t, {
+    dir, captureRoot: root, enginePath: trustedEngine,
+    connectEngine: async path => { connections.push(path); return engine; },
+    updateProfile: async (path, game) => {
+      let data = { schema: 1, games: [] };
+      if (existsSync(path)) data = JSON.parse(readFileSync(path, 'utf8'));
+      if (data.games.some(entry => entry.id === game.id)) return false;
+      data.games.push(game);
+      mkdirSync(join(path, '..'), { recursive: true, mode: 0o700 });
+      writeFileSync(path, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
+      return true;
+    },
+  });
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const mate = renderGameFrames(['f3', 'e5', 'g4', 'Qh4#'], style);
+  const mateId = 'capture-20261230T230000Z-90000001';
+  writeRecognitionSession(root, mateId, mate.frames.map(frame => frame.png));
+  const plain = renderGameFrames(['e4', 'e5'], style);
+  const lockedId = 'capture-20261230T230000Z-90000002';
+  writeRecognitionSession(root, lockedId, plain.frames.map(frame => frame.png));
+
+  let result = await client.post('/api/captures', { action: 'recognize', id: mateId, orientation: 'auto' },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' });
+  assert.equal(result.status, 403);
+  assert.equal(existsSync(recognitionArtifactPath(join(root, mateId))), false);
+  result = await client.post('/api/captures', { action: 'recognize', id: mateId, orientation: 'auto' });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.summary.uncertainFrames, 0);
+  result = await client.post('/api/captures', { action: 'recognize', id: lockedId });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  result = await client.post('/api/captures', { action: 'reconstruct', id: mateId });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.status, 'verified-complete');
+  assert.equal(result.data.reviewEligible, true);
+  assert.deepEqual(result.data.completion.reason, 'checkmate');
+  assert.equal(result.data.completion.result, '0-1');
+  result = await client.post('/api/captures', { action: 'reconstruct', id: lockedId });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.reviewEligible, false);
+
+  let status = await client.get('/api/status');
+  assert.equal(status.data.engineConfigured, true);
+  let mateSummary = status.data.captures.find(capture => capture.id === mateId);
+  assert.equal(mateSummary.derived.recognition.status, 'available');
+  assert.equal(mateSummary.derived.reconstruction.status, 'available');
+  assert.equal(mateSummary.derived.reconstruction.reviewEligible, true);
+  const lockedSummary = status.data.captures.find(capture => capture.id === lockedId);
+  assert.equal(lockedSummary.derived.reconstruction.reviewEligible, false);
+
+  // Cached checkmate whose last recognized frame is now uncertain must be
+  // refused at action time before any engine connection or review artifact.
+  const recognitionPath = recognitionArtifactPath(join(root, mateId));
+  const savedRecognition = readFileSync(recognitionPath, 'utf8');
+  const alteredRecognition = JSON.parse(savedRecognition);
+  const alteredLast = alteredRecognition.frames[alteredRecognition.frames.length - 1];
+  alteredLast.status = 'uncertain';
+  alteredLast.placement = null;
+  alteredLast.uncertainSquares = [];
+  writeFileSync(recognitionPath, JSON.stringify(alteredRecognition, null, 2) + '\n');
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5 });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /current recognized frames|uncertain frame/);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+  const staleStatus = await client.get('/api/status');
+  const staleMate = staleStatus.data.captures.find(capture => capture.id === mateId);
+  assert.equal(staleMate.derived.reconstruction.status, 'invalid');
+  writeFileSync(recognitionPath, savedRecognition);
+
+  // Review engine path is trusted CLI launch config, never accepted from a request body.
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5 }, { 'X-Deuterium-Session': 'wrong-session-token-value' });
+  assert.equal(result.status, 403);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    enginePath: 'evil-engine.exe', side: 'w', depth: 5 });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /Unsupported capture field: enginePath/);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+
+  // An interface launched without --engine refuses review before prepare/connect.
+  const unconfiguredConnections = [];
+  const unconfigured = await startTestInterface(t, {
+    dir, captureRoot: root,
+    connectEngine: async path => { unconfiguredConnections.push(path); return engine; },
+  });
+  const unconfiguredStatus = await unconfigured.get('/api/status');
+  assert.equal(unconfiguredStatus.data.engineConfigured, false);
+  result = await unconfigured.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5 });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /not configured/i);
+  assert.equal(unconfiguredConnections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+
+  // Unverified game is refused before any engine connection or artifact write.
+  result = await client.post('/api/captures', { action: 'review', id: lockedId,
+    side: 'w', depth: 5 });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /Review is locked/);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, lockedId)), []);
+
+  // Personalization validation happens before any engine connection.
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', profile: 'learner1' });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /Personalization requires both/);
+  assert.equal(connections.length, 0);
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 3 });
+  assert.equal(result.status, 400);
+  assert.equal(connections.length, 0);
+
+  const profileFile = join(dir, 'v1', 'player-learner1.json');
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5, full: true,
+    profile: 'learner1', consent: true });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(connections.length, 1);
+  assert.equal(connections[0], resolve(trustedEngine));
+  assert.equal(searches, 2);
+  const review = result.data.review;
+  assert.equal(review.schema, CAPTURE_REVIEW_SCHEMA);
+  assert.equal(review.analysis.side, 'w');
+  assert.equal(review.analysis.depth, 5);
+  assert.equal(review.analysis.full, true);
+  assert.equal(review.report.records.length, 2);
+  assert.equal(review.profileStorage, 'saved');
+  assert.deepEqual(review.engine, {
+    name: engine.name, version: engine.version, multiPvLimit: engine.multiPvLimit,
+    binarySha256: engine.binarySha256,
+  });
+  assert.equal(review.htmlUrl, '/api/captures/' + mateId + '/review/' + review.reviewId + '/html');
+  assert.equal(existsSync(join(root, mateId, 'derived',
+    'review-' + CAPTURE_REVIEWER_VERSION + '-' + review.reviewId + '.json')), true);
+  assert.equal(existsSync(profileFile), true);
+  const profile = JSON.parse(readFileSync(profileFile, 'utf8'));
+  assert.equal(profile.games.length, 1);
+  assert.doesNotMatch(readFileSync(profileFile, 'utf8'), /Qh4#|"pgn"/);
+
+  const htmlResponse = await fetch(client.origin + review.htmlUrl);
+  assert.equal(htmlResponse.status, 200);
+  assert.match(htmlResponse.headers.get('content-security-policy'), /default-src 'none'/);
+  const html = await htmlResponse.text();
+  assert.match(html, /Verified capture ending/);
+  assert.match(html, /"captureGame"/);
+  assert.doesNotMatch(html, /<script src=|https?:/);
+  assert.equal((await fetch(client.origin + '/api/captures/' + mateId + '/frames/1')).status, 404);
+
+  // Repeat with the same configuration reuses the cache and marks the profile duplicate.
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5, full: true,
+    profile: 'learner1', consent: true });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.review.reviewId, review.reviewId);
+  assert.equal(result.data.review.profileStorage, 'duplicate');
+  assert.equal(searches, 2);
+  assert.equal(connections.length, 2);
+
+  status = await client.get('/api/status');
+  mateSummary = status.data.captures.find(capture => capture.id === mateId);
+  assert.equal(mateSummary.derived.reviews.length, 1);
+  assert.equal(mateSummary.derived.reviews[0].reviewId, review.reviewId);
+  assert.equal(mateSummary.derived.reviews[0].htmlAvailable, true);
+  assert.equal(mateSummary.derived.reviews[0].htmlUrl, review.htmlUrl);
+  assert.equal(mateSummary.derived.reviews[0].historical, false);
+  assert.equal(mateSummary.derived.reviews[0].current, true);
+
+  // prepareCaptureReview is re-run at action time, not trusted from cached status.
+  rmSync(reconstructionPaths(join(root, mateId)).pgn);
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5, full: true });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /PGN file is missing/);
+  assert.equal(searches, 2);
+  assert.equal(connections.length, 2);
+  assert.equal(reviewArtifacts(join(root, mateId)).length, 2);
+  const historicalStatus = await client.get('/api/status');
+  const historicalSummary = historicalStatus.data.captures.find(capture => capture.id === mateId);
+  assert.equal(historicalSummary.derived.reconstruction.status, 'invalid');
+  assert.equal(historicalSummary.derived.reviews.length, 1);
+  assert.equal(historicalSummary.derived.reviews[0].historical, true);
+  assert.equal(historicalSummary.derived.reviews[0].current, false);
+  assert.equal(historicalSummary.derived.reviews[0].htmlAvailable, true);
+
+  result = await client.post('/api/captures', { action: 'delete', id: mateId, confirm: true });
+  assert.equal(result.status, 200);
+  assert.equal(existsSync(join(root, mateId)), false);
+});
+
+test('interface serializes deletion with in-flight review and keeps the session intact', { timeout: 30000 }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-delete-race-'));
+  const root = join(dir, 'captures');
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const id = 'capture-20261230T233000Z-b0000001';
+  await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+  const reconstruction = await reconstructCaptureSession(id, { root });
+  assert.equal(reconstruction.reviewEligible, true);
+  let releaseSearch;
+  const searchGate = new Promise(resolve => { releaseSearch = resolve; });
+  let markSearchStarted;
+  const searchStarted = new Promise(resolve => { markSearchStarted = resolve; });
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() {
+      searches++;
+      if (searches === 1) {
+        markSearchStarted();
+        await searchGate;
+      }
+      return [];
+    },
+    close() {},
+  };
+  const client = await startTestInterface(t, {
+    dir, captureRoot: root, enginePath: join(dir, 'trusted-engine.exe'),
+    connectEngine: async () => engine,
+  });
+  const reviewPromise = client.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
+  await searchStarted;
+  const busyDelete = await client.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(busyDelete.status, 409);
+  assert.match(busyDelete.data.error, /in progress/i);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  releaseSearch();
+  const reviewed = await reviewPromise;
+  assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
+  assert.match(reviewed.data.review.reviewId, /^[a-f0-9]{16}$/);
+  assert.equal(searches, 2);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(reviewArtifacts(join(root, id)).length, 2);
+  const removed = await client.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(removed.status, 200);
+  assert.deepEqual(removed.data, { id, deleted: true });
+  assert.equal(existsSync(join(root, id)), false);
+  const after = await client.get('/api/status');
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.data.captures, []);
+  assert.equal(after.data.capturesError, null);
+});
+
+test('second server is refused deletion while review is in flight and retry leaves no artifacts', { timeout: 30000 }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-cross-delete-'));
+  const root = join(dir, 'captures');
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const id = 'capture-20261230T234000Z-c0000001';
+  const otherId = 'capture-20261230T234000Z-c0000002';
+  await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+  await reconstructCaptureSession(id, { root });
+  writeRecognitionSession(root, otherId, [renderGameFrames(['e4'], style).frames[0].png]);
+  let releaseSearch;
+  const searchGate = new Promise(resolve => { releaseSearch = resolve; });
+  let markSearchStarted;
+  const searchStarted = new Promise(resolve => { markSearchStarted = resolve; });
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() {
+      searches++;
+      if (searches === 1) {
+        markSearchStarted();
+        await searchGate;
+      }
+      return [];
+    },
+    close() {},
+  };
+  const first = await startTestInterface(t, {
+    dir, captureRoot: root, enginePath: join(dir, 'engine-a.exe'),
+    connectEngine: async () => engine,
+  });
+  const second = await startTestInterface(t, {
+    dir, captureRoot: root, enginePath: join(dir, 'engine-b.exe'),
+    connectEngine: async () => { throw new Error('second server must not connect'); },
+  });
+  const reviewPromise = first.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
+  await searchStarted;
+  const lockPath = join(root, '.session-locks', id + '.lock');
+  const heldMarker = readFileSync(lockPath, 'utf8');
+  assert.equal(JSON.parse(heldMarker).pid, process.pid);
+  const listed = await second.get('/api/status');
+  assert.deepEqual(new Set(listed.data.captures.map(capture => capture.id)), new Set([id, otherId]));
+  const busyDelete = await second.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(busyDelete.status, 409);
+  assert.match(busyDelete.data.error, /busy|in progress/i);
+  assert.equal(readFileSync(lockPath, 'utf8'), heldMarker);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(existsSync(join(root, otherId, 'session.json')), true);
+  releaseSearch();
+  const reviewed = await reviewPromise;
+  assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
+  assert.equal(searches, 2);
+  assert.equal(existsSync(lockPath), false);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(reviewArtifacts(join(root, id)).length, 2);
+  const removed = await second.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(removed.status, 200, JSON.stringify(removed.data));
+  assert.deepEqual(removed.data, { id, deleted: true });
+  assert.equal(existsSync(join(root, id)), false);
+  const after = await second.get('/api/status');
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.data.captures.map(capture => capture.id), [otherId]);
+  assert.equal(after.data.capturesError, null);
+});
+
+test('CLI deletion is refused during in-flight review and removes everything after', { timeout: 30000 }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-interface-cli-delete-'));
+  const root = join(home, '.deuterium', 'v1', 'companion-captures');
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const id = 'capture-20261230T234500Z-c0000003';
+  const otherId = 'capture-20261230T234500Z-c0000004';
+  await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+  await reconstructCaptureSession(id, { root });
+  writeRecognitionSession(root, otherId, [renderGameFrames(['e4'], style).frames[0].png]);
+  let releaseSearch;
+  const searchGate = new Promise(resolve => { releaseSearch = resolve; });
+  let markSearchStarted;
+  const searchStarted = new Promise(resolve => { markSearchStarted = resolve; });
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() {
+      searches++;
+      if (searches === 1) {
+        markSearchStarted();
+        await searchGate;
+      }
+      return [];
+    },
+    close() {},
+  };
+  const client = await startTestInterface(t, {
+    dir: home, captureRoot: root, enginePath: join(home, 'trusted-engine.exe'),
+    connectEngine: async () => engine,
+  });
+  const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+  const env = { ...process.env, USERPROFILE: home, HOME: home };
+  const runCli = (...args) => spawnSync(process.execPath, [cli, 'companion', ...args],
+    { encoding: 'utf8', timeout: 20000, env });
+  const reviewPromise = client.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
+  await searchStarted;
+  const lockPath = join(root, '.session-locks', id + '.lock');
+  const heldMarker = readFileSync(lockPath, 'utf8');
+  const busyDelete = runCli('delete-capture', id, '--confirm');
+  assert.notEqual(busyDelete.status, 0);
+  assert.match(busyDelete.stderr, /busy/i);
+  assert.equal(readFileSync(lockPath, 'utf8'), heldMarker);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(existsSync(join(root, otherId, 'session.json')), true);
+  releaseSearch();
+  const reviewed = await reviewPromise;
+  assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
+  assert.equal(searches, 2);
+  assert.equal(existsSync(lockPath), false);
+  assert.equal(reviewArtifacts(join(root, id)).length, 2);
+  const removed = runCli('delete-capture', id, '--confirm');
+  assert.equal(removed.status, 0, removed.stderr);
+  assert.deepEqual(JSON.parse(removed.stdout), { id, deleted: true });
+  assert.equal(existsSync(join(root, id)), false);
+  const after = await client.get('/api/status');
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.data.captures.map(capture => capture.id), [otherId]);
+  assert.equal(after.data.capturesError, null);
+});
+
+test('recognition and reconstruction writers honor the shared per-session lock', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-writer-lock-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20261230T235000Z-c0000005';
+    const rendered = renderGameFrames(['e4', 'e5'], style);
+    writeRecognitionSession(root, id, rendered.frames.map(frame => frame.png));
+    await withCaptureSessionLock(id, async () => {
+      await assert.rejects(() => recognizeCaptureSession(id, { root }), /Capture session is busy/);
+      await assert.rejects(() => deleteCaptureSession(id, { root }), /Capture session is busy/);
+    }, { root });
+    assert.equal(existsSync(recognitionArtifactPath(join(root, id))), false);
+    assert.equal(existsSync(join(root, id, 'session.json')), true);
+    await recognizeCaptureSession(id, { root });
+    await withCaptureSessionLock(id, async () => {
+      await assert.rejects(() => reconstructCaptureSession(id, { root }), /Capture session is busy/);
+      await assert.rejects(() => deleteCaptureSession(id, { root }), /Capture session is busy/);
+    }, { root });
+    assert.equal(existsSync(reconstructionPaths(join(root, id)).json), false);
+    await reconstructCaptureSession(id, { root });
+    const removed = await deleteCaptureSession(id, { root });
+    assert.deepEqual(removed, { id, deleted: true });
+    assert.equal(existsSync(join(root, id)), false);
+    assert.equal(existsSync(join(root, '.session-locks', id + '.lock')), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('abandoned lock markers fail closed and concurrent deletion cannot overlap', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-lock-abandoned-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20270101T010000Z-d0000001';
+    const otherId = 'capture-20270101T010000Z-d0000002';
+    await recognizedFixture(root, id, ['e4', 'e5'], { render: style });
+    writeRecognitionSession(root, otherId, [renderGameFrames(['e4'], style).frames[0].png]);
+    const lockDirectory = join(root, '.session-locks');
+    mkdirSync(lockDirectory, { recursive: true });
+    const lockPath = join(lockDirectory, id + '.lock');
+    const abandoned = JSON.stringify({
+      pid: 999999, token: 'abandoned-marker', createdAtUtc: new Date().toISOString(),
+    }) + '\n';
+    writeFileSync(lockPath, abandoned, { mode: 0o600 });
+    const attempts = await Promise.allSettled([
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      recognizeCaptureSession(id, { root }),
+      reconstructCaptureSession(id, { root }),
+    ]);
+    for (const attempt of attempts) {
+      assert.equal(attempt.status, 'rejected');
+      assert.match(attempt.reason.message, /Capture session is busy/);
+    }
+    assert.equal(readFileSync(lockPath, 'utf8'), abandoned);
+    assert.equal(existsSync(join(root, id, 'session.json')), true);
+    rmSync(lockPath);
+    const concurrent = await Promise.allSettled([
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+    ]);
+    const fulfilled = concurrent.filter(result => result.status === 'fulfilled');
+    assert.equal(fulfilled.length, 1);
+    assert.deepEqual(fulfilled[0].value, { id, deleted: true });
+    assert.equal(existsSync(join(root, id)), false);
+    assert.equal(existsSync(lockPath), false);
+    assert.deepEqual((await listCaptureSessions({ root })).map(session => session.id), [otherId]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('lock release never removes a successor marker', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-lock-successor-'));
+  try {
+    const id = 'capture-20270101T010500Z-d0000003';
+    const lockDirectory = join(root, '.session-locks');
+    const lockPath = join(lockDirectory, id + '.lock');
+    const successorToken = 'successor-token-value';
+    await withCaptureSessionLock(id, async () => {
+      const holder = JSON.parse(readFileSync(lockPath, 'utf8'));
+      assert.notEqual(holder.token, successorToken);
+      const successor = JSON.stringify({
+        pid: process.pid, token: successorToken, createdAtUtc: new Date().toISOString(),
+      }) + '\n';
+      writeFileSync(lockPath, successor);
+      await assert.rejects(() => deleteCaptureSession(id, { root }), /Capture session is busy/);
+      assert.equal(readFileSync(lockPath, 'utf8'), successor);
+    }, { root });
+    assert.equal(existsSync(lockPath), true);
+    assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).token, successorToken);
+    rmSync(lockPath);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('companion interface CLI prints a local URL and serves status', { timeout: 30000 }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-interface-cli-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+  const env = { ...process.env, USERPROFILE: home, HOME: home };
+  const absent = spawnSync(process.execPath, [cli, 'companion', 'interface',
+    '--engine', join(home, 'absent-engine.exe')], { encoding: 'utf8', timeout: 15000, env });
+  assert.notEqual(absent.status, 0);
+  assert.match(absent.stderr, /Review engine not found/);
+  const child = spawn(process.execPath, [cli, 'companion', 'interface', '--port', '0'], {
+    env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => { if (child.exitCode === null && !child.signalCode) child.kill(); });
+  let output = '';
+  const url = await new Promise((resolvePromise, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timed out waiting for interface URL: ' + output)), 15000);
+    child.stdout.on('data', chunk => {
+      output += chunk.toString('utf8');
+      const match = /Deuterium interface: (http:\/\/127\.0\.0\.1:\d+\/)/.exec(output);
+      if (match) { clearTimeout(timer); resolvePromise(match[1]); }
+    });
+    child.once('exit', code => { clearTimeout(timer); reject(new Error('Interface exited early: ' + code + ' ' + output)); });
+  });
+  const response = await fetch(url + 'api/status');
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.schema, INTERFACE_STATUS_SCHEMA);
+  assert.equal(data.settings.enabled, false);
+  assert.equal(data.engineConfigured, false);
+  assert.deepEqual(data.captures, []);
+  const pageHtml = await (await fetch(url)).text();
+  const tokenMatch = /<meta name="deuterium-session" content="([A-Za-z0-9_-]{16,})">/.exec(pageHtml);
+  assert.ok(tokenMatch);
+  assert.equal(output.includes(tokenMatch[1]), false);
+  assert.equal(url.includes(tokenMatch[1]), false);
+  assert.equal(JSON.stringify(data).includes(tokenMatch[1]), false);
+  if (child.exitCode === null && !child.signalCode) {
+    child.kill();
+    await once(child, 'exit');
+  }
+  assert.equal(existsSync(join(home, '.deuterium', 'v1', 'companion.json')), false);
 });
