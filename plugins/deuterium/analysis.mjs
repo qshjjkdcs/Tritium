@@ -21,6 +21,10 @@ export function engineIdentity(engine) {
     multiPvLimit: Number.isSafeInteger(engine.multiPvLimit) ? engine.multiPvLimit : null };
   if (typeof engine.binarySha256 === 'string' && /^[a-f0-9]{64}$/.test(engine.binarySha256))
     identity.binarySha256 = engine.binarySha256;
+  if (typeof engine.modelSha256 === 'string' && /^[a-f0-9]{64}$/.test(engine.modelSha256))
+    identity.modelSha256 = engine.modelSha256;
+  if (typeof engine.configSha256 === 'string' && /^[a-f0-9]{64}$/.test(engine.configSha256))
+    identity.configSha256 = engine.configSha256;
   return identity;
 }
 

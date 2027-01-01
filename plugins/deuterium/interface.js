@@ -102,8 +102,12 @@ function renderReviewLinks(container, reviews) {
       item.className = 'errorText';
     } else {
       const historical = review.historical === true;
+      const personal = review.personalization?.mode === 'profile-history'
+        ? ' Personalized with ' + review.personalization.historyGames + ' prior games.'
+        : ' Unpersonalized.';
       item.textContent = 'Review ' + review.reviewId + ' — side ' + (review.side ?? '?')
         + ', depth ' + (review.depth ?? '?') + ', engine ' + (review.engineName ?? 'unknown') + '. '
+        + personal
         + (historical
           ? 'Historical review recorded against earlier capture evidence; current reconstruction is invalid or has changed. '
           : '');

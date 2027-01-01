@@ -137,6 +137,12 @@ game analysis provenance.
      same-origin/launch-secret API checks; cached reconstructions now re-replay
      current recognized frames and require move/final-board/PGN/evidence
      agreement before review. See `docs/DEUTERIUM_INTERFACE_2027-01-01.md`.
+   - **2027-01-01 (follow-up):** review output identity and model-bound cache
+     landed — personalized (profile history) and unpersonalized capture reviews
+     get separate review IDs/files with prior outputs preserved and no alias in
+     filenames; persistent analysis cache requires a confirmed `modelSha256`
+     and is bypassed/disabled for unconfirmed models (including the current
+     real `connect()` path). See `docs/DEUTERIUM_REVIEW_IDENTITY_2027-01-01.md`.
 
 ## Immediate next actions
 
