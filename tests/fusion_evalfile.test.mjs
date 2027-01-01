@@ -89,3 +89,35 @@ test('EvalFile loads altered weights, changes search, and bad files keep previou
   assert.equal(afterBad2, shiftedScore, 'failed reload keeps the previously loaded external net');
   assert.equal(await staticEval(engine, capture), shiftedEval);
 });
+
+test('readiness only accepts the requested EvalFile after an exact successful load', async () => {
+  const file = resolve('fixture with spaces.bin');
+  const loaded = 'info string EvalFile loaded ' + file;
+  const failed = 'info string EvalFile failed: cannot open ' + file;
+  const run = async (options, lines) => {
+    const sent = [];
+    const seen = [];
+    const responses = ['uciok', ...lines, 'readyok'];
+    await UciEngine.prototype.init.call({
+      options,
+      send: command => sent.push(command),
+      async waitFor(predicate) {
+        while (responses.length) {
+          const line = responses.shift();
+          if (predicate(line)) return line;
+        }
+        throw new Error('fixture omitted required response');
+      },
+    }, line => seen.push(line));
+    return { sent, seen };
+  };
+
+  assert.deepEqual(await run({}, []), { sent: ['uci', 'isready'], seen: ['readyok'] });
+  assert.deepEqual(await run({ EvalFile: file }, [loaded]), {
+    sent: ['uci', 'setoption name EvalFile value ' + file, 'isready'],
+    seen: [loaded, 'readyok'],
+  });
+  for (const lines of [[], [failed], [loaded + '.wrong'], [loaded, failed]]) {
+    await assert.rejects(run({ EvalFile: file }, lines), /did not confirm requested EvalFile/);
+  }
+});

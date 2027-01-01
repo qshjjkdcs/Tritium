@@ -193,3 +193,21 @@ test('metadata commit failure restores the previously active champion', t => {
   assert.equal(sha256File(activeNetPath(state)), reg.versions[reg.championId].sha256);
   assert.deepEqual(fs.readdirSync(state).sort(), ['active.bin', 'artifacts', 'registry.json', 'validations']);
 });
+
+test('a result cannot promote over a different champion or digest', t => {
+  const { base, state, dir } = fixture(t);
+  const initial = ensureRegistry(state, base);
+  const parent = initial.versions[initial.championId];
+  const first = registerCandidate(state, bytes(t, dir, 'first.bin', 0x22)).version;
+  const second = registerCandidate(state, bytes(t, dir, 'second.bin', 0x33)).version;
+  assert.throws(() => promoteCandidate(state, first.id, null, { accepted: true },
+    { id: parent.id, sha256: first.sha256 }), /validated champion changed/);
+  assert.equal(sha256File(activeNetPath(state)), parent.sha256);
+  promoteCandidate(state, first.id, null, { accepted: true }, parent);
+  assert.throws(() => promoteCandidate(state, second.id, null, { accepted: true }, parent), /validated champion changed/);
+  assert.throws(() => promoteCandidate(state, second.id, null, { accepted: true }), /validated champion changed/);
+  const final = loadRegistry(state);
+  assert.equal(final.championId, first.id);
+  assert.equal(final.versions[second.id].status, 'pending');
+  assert.equal(sha256File(activeNetPath(state)), first.sha256);
+});

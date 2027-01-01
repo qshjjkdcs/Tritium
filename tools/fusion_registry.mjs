@@ -158,7 +158,8 @@ export const registerCandidate = registryMutation((dir, candidatePath, meta = {}
   const now = new Date().toISOString();
   reg.versions[id] = {
     id, kind: 'candidate', status: 'pending', createdAt: now, sha256: digest, bytes: size,
-    file: rel, parentId: reg.championId, source: candidatePath ? basename(candidatePath) : null,
+    file: rel, parentId: reg.championId, parentSha256: reg.versions[reg.championId].sha256,
+    source: candidatePath ? basename(candidatePath) : null,
     training: meta || null, validation: null, previousChampion: null
   };
   reg.updatedAt = now;
@@ -172,11 +173,17 @@ function requireVersion(reg, id) {
   return reg.versions[id];
 }
 
-export const promoteCandidate = registryMutation((dir, id, validation, gate) => {
+export const promoteCandidate = registryMutation((dir, id, validation, gate, expectedChampion) => {
   const reg = loadRegistry(dir);
   const v = requireVersion(reg, id);
   if (v.status !== 'pending') throw new Error(`cannot promote ${id} from status ${v.status}`);
   const previous = reg.championId;
+  const champion = reg.versions[previous];
+  const parentSha = v.parentSha256 ?? reg.versions[v.parentId]?.sha256;
+  if (v.parentId !== previous || parentSha !== champion.sha256 ||
+      (expectedChampion && (expectedChampion.id !== previous || expectedChampion.sha256 !== champion.sha256))) {
+    throw new Error('validated champion changed; register and validate a fresh candidate');
+  }
   const now = new Date().toISOString();
   if (previous) reg.versions[previous].status = 'retired';
   v.status = 'champion';

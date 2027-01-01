@@ -1,5 +1,5 @@
 // Fusion NNUE validator and promotion gate.
-// Plays the current champion (engine A, runtime EvalFile=active champion artifact) against
+// Plays the current champion (engine A, runtime EvalFile=versioned champion artifact) against
 // the freshly trained candidate (engine B, runtime EvalFile=candidate artifact) using
 // colour-reversed UCI games, then applies the paired-bootstrap lower-bound gate.
 // Only validated candidates are promoted; rejected/failed candidates never replace active.bin.
@@ -15,7 +15,7 @@ import { pathToFileURL } from 'node:url';
 import { fileURLToPath } from 'node:url';
 import { candidatePairScores, acceptance } from './promotion_gate.mjs';
 import {
-  NNUE_BYTES, activeNetPath, ensureRegistry, loadRegistry, promoteCandidate,
+  NNUE_BYTES, ensureRegistry, promoteCandidate,
   registerCandidate, rejectCandidate, sha256File
 } from './fusion_registry.mjs';
 
@@ -59,18 +59,16 @@ export function runValidation(opts) {
   if (statSync(candidatePath).size !== NNUE_BYTES) throw new Error(`candidate must be ${NNUE_BYTES} bytes`);
   mkdirSync(join(stateDir, 'validations'), { recursive: true });
   ensureRegistry(stateDir, baseNet);
-  const championBefore = loadRegistry(stateDir);
-  const championId = championBefore.championId;
-  const champion = championBefore.versions[championId];
-
   let training = null;
   const trainingJson = opts.trainingJson || arg('training-json', '');
   if (trainingJson && existsSync(trainingJson)) {
     try { training = JSON.parse(readFileSync(trainingJson, 'utf8')); } catch (e) { training = { parseError: String(e.message) }; }
   }
 
-  let reg = registerCandidate(stateDir, candidatePath, training ? { metrics: training } : null);
-  let version = reg.version, registry = reg.registry;
+  const { version, registry } = registerCandidate(stateDir, candidatePath, training ? { metrics: training } : null);
+  const championId = registry.championId;
+  const champion = registry.versions[championId];
+  const championArtifact = join(stateDir, champion.file);
   const candidateId = version.id;
   const candidateArtifact = join(stateDir, version.file);
   const dir = join(stateDir, 'validations', candidateId);
@@ -97,19 +95,26 @@ export function runValidation(opts) {
   const matchScript = join(here, 'uci_match.mjs');
   const args = [matchScript,
     '--engine-a', engine, '--engine-b', engine,
-    '--engine-a-eval', activeNetPath(stateDir), '--engine-b-eval', candidateArtifact,
+    '--engine-a-eval', championArtifact, '--engine-b-eval', candidateArtifact,
     '--games', String(games), '--movetime', String(movetime), '--max-plies', String(maxPlies),
     '--seed', String(seed), '--out', matchPath];
   const t0 = performance.now();
-  const r = spawnSync(process.execPath, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
-  const wall = Math.round(performance.now() - t0);
-  writeFileSync(logPath, (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : ''));
-  if (r.stdout) process.stdout.write(r.stdout);
-  if (r.stderr) process.stderr.write(r.stderr);
-
+  const verifyArtifacts = () => {
+    if (sha256File(championArtifact) !== champion.sha256 || sha256File(candidateArtifact) !== version.sha256) {
+      throw new Error('validation artifact checksum mismatch');
+    }
+  };
   try {
+    verifyArtifacts();
+    const r = spawnSync(process.execPath, args, { encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
+    const wall = Math.round(performance.now() - t0);
+    writeFileSync(logPath, (r.stdout || '') + (r.stderr ? '\n[stderr]\n' + r.stderr : ''));
+    if (r.stdout) process.stdout.write(r.stdout);
+    if (r.stderr) process.stderr.write(r.stderr);
+    if (r.error) throw r.error;
     if (r.status !== 0) throw new Error('match runner exited ' + r.status + ': ' + (r.stderr || '').slice(-300));
     if (!existsSync(matchPath)) throw new Error('match runner did not write ' + matchPath);
+    verifyArtifacts();
     const match = JSON.parse(readFileSync(matchPath, 'utf8'));
     if (!Array.isArray(match.records) || match.records.length !== games) throw new Error('match record count mismatch');
     if (match.records.some(x => x.reason === 'ply-limit')) {
@@ -125,7 +130,7 @@ export function runValidation(opts) {
     });
     if (gate.accepted) {
       report.decision = 'promoted';
-      promoteCandidate(stateDir, candidateId, reportPath, report.gate);
+      promoteCandidate(stateDir, candidateId, reportPath, report.gate, { id: championId, sha256: champion.sha256 });
     } else {
       report.decision = 'rejected';
       rejectCandidate(stateDir, candidateId, reportPath, report.gate, report.gate.reason);
@@ -135,7 +140,7 @@ export function runValidation(opts) {
     report.reason = 'validation-error';
     report.error = String(e && e.message || e);
     report.gate = null;
-    report.wallMs = wall;
+    report.wallMs = Math.round(performance.now() - t0);
     try { rejectCandidate(stateDir, candidateId, reportPath, null, report.error); } catch {}
     atomicJson(reportPath, report);
     console.error('Fusion validation failed:', report.error);
