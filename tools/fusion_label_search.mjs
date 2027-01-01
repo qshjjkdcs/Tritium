@@ -67,7 +67,7 @@ async function run() {
   }
   const labelEngineSha256 = sha256(readFileSync(enginePath));
   const labelNetSha256 = evalFile ? sha256(readFileSync(options.EvalFile)) : null;
-  const labelBatch = sha256(JSON.stringify({ schema: 1, rows, depth, whiteScore, labelEngineSha256, labelNetSha256 }));
+  const labelBatch = sha256(JSON.stringify({ schema: 2, rows, depth, whiteScore, labelEngineSha256, labelNetSha256 }));
   const inputs = new Set(rows.map(rowId));
   const done = new Set();
   if (existsSync(out)) {
@@ -83,7 +83,11 @@ async function run() {
       done.add(id);
     }
   }
-  const engine = new UciEngine(enginePath, { options });
+  // Keep standalone labels on the same settings as Fusion worker jobs.
+  // Batch v2 keeps earlier desktop-influenced outputs out of resumed runs.
+  const engine = new UciEngine(enginePath, {
+    options, env: { ...process.env, TRITIUM_FUSION_WORKER: '1' }
+  });
   let loaded = false;
   let labeled = 0, skipped = 0, already = 0;
   try {
