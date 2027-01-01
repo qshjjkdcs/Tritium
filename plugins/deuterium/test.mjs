@@ -1930,6 +1930,8 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   assert.equal(mateSummary.derived.reviews[0].reviewId, review.reviewId);
   assert.equal(mateSummary.derived.reviews[0].htmlAvailable, true);
   assert.equal(mateSummary.derived.reviews[0].htmlUrl, review.htmlUrl);
+  assert.equal(mateSummary.derived.reviews[0].historical, false);
+  assert.equal(mateSummary.derived.reviews[0].current, true);
 
   // prepareCaptureReview is re-run at action time, not trusted from cached status.
   rmSync(reconstructionPaths(join(root, mateId)).pgn);
@@ -1940,10 +1942,71 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   assert.equal(searches, 2);
   assert.equal(connections.length, 2);
   assert.equal(reviewArtifacts(join(root, mateId)).length, 2);
+  const historicalStatus = await client.get('/api/status');
+  const historicalSummary = historicalStatus.data.captures.find(capture => capture.id === mateId);
+  assert.equal(historicalSummary.derived.reconstruction.status, 'invalid');
+  assert.equal(historicalSummary.derived.reviews.length, 1);
+  assert.equal(historicalSummary.derived.reviews[0].historical, true);
+  assert.equal(historicalSummary.derived.reviews[0].current, false);
+  assert.equal(historicalSummary.derived.reviews[0].htmlAvailable, true);
 
   result = await client.post('/api/captures', { action: 'delete', id: mateId, confirm: true });
   assert.equal(result.status, 200);
   assert.equal(existsSync(join(root, mateId)), false);
+});
+
+test('interface serializes deletion with in-flight review and keeps the session intact', { timeout: 30000 }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-delete-race-'));
+  const root = join(dir, 'captures');
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const id = 'capture-20261230T233000Z-b0000001';
+  await recognizedFixture(root, id, ['f3', 'e5', 'g4', 'Qh4#'], { render: style });
+  const reconstruction = await reconstructCaptureSession(id, { root });
+  assert.equal(reconstruction.reviewEligible, true);
+  let releaseSearch;
+  const searchGate = new Promise(resolve => { releaseSearch = resolve; });
+  let markSearchStarted;
+  const searchStarted = new Promise(resolve => { markSearchStarted = resolve; });
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() {
+      searches++;
+      if (searches === 1) {
+        markSearchStarted();
+        await searchGate;
+      }
+      return [];
+    },
+    close() {},
+  };
+  const client = await startTestInterface(t, {
+    dir, captureRoot: root, enginePath: join(dir, 'trusted-engine.exe'),
+    connectEngine: async () => engine,
+  });
+  const reviewPromise = client.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
+  await searchStarted;
+  const busyDelete = await client.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(busyDelete.status, 409);
+  assert.match(busyDelete.data.error, /in progress/i);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  releaseSearch();
+  const reviewed = await reviewPromise;
+  assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
+  assert.match(reviewed.data.review.reviewId, /^[a-f0-9]{16}$/);
+  assert.equal(searches, 2);
+  assert.equal(existsSync(join(root, id, 'session.json')), true);
+  assert.equal(reviewArtifacts(join(root, id)).length, 2);
+  const removed = await client.post('/api/captures', { action: 'delete', id, confirm: true });
+  assert.equal(removed.status, 200);
+  assert.deepEqual(removed.data, { id, deleted: true });
+  assert.equal(existsSync(join(root, id)), false);
+  const after = await client.get('/api/status');
+  assert.equal(after.status, 200);
+  assert.deepEqual(after.data.captures, []);
+  assert.equal(after.data.capturesError, null);
 });
 
 test('companion interface CLI prints a local URL and serves status', { timeout: 30000 }, async t => {

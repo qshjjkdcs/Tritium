@@ -7,7 +7,7 @@
 // capture by itself, and never connects an engine before the completion gate
 // has been independently re-proved by capture-review.mjs.
 import http from 'node:http';
-import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { lstat, mkdir, readFile, readdir, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
@@ -36,6 +36,7 @@ export const INTERFACE_CSP = "default-src 'none'; script-src 'self'; style-src '
 const PAGE_DIRECTORY = fileURLToPath(new URL('.', import.meta.url));
 const MAX_BODY_BYTES = 65536;
 const REVIEW_ID = /^[a-f0-9]{16}$/;
+const sha256 = text => createHash('sha256').update(text).digest('hex');
 const SETTINGS_PATCH_KEYS = ['asset', 'monitor', 'x', 'y', 'opacity', 'scale', 'captureIntervalMs'];
 const REVIEW_FILE_PATTERN = new RegExp('^review-'
   + CAPTURE_REVIEWER_VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '-([a-f0-9]{16})\\.json$');
@@ -169,6 +170,9 @@ async function summarizeSession(session, context) {
   let names = [];
   try { names = await readdir(join(directory, 'derived')); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
+  const currentPgnSha256 = reconstruction.status === 'available'
+    && reconstruction.reviewEligible === true && typeof reconstruction.pgn === 'string'
+    ? sha256(reconstruction.pgn) : null;
   for (const name of names.sort()) {
     const match = REVIEW_FILE_PATTERN.exec(name);
     if (!match) continue;
@@ -177,6 +181,8 @@ async function summarizeSession(session, context) {
       const parsed = JSON.parse(await readFile(join(directory, 'derived', name), 'utf8'));
       if (!parsed || parsed.schema !== CAPTURE_REVIEW_SCHEMA || parsed.reviewId !== reviewId)
         throw new Error('Unsupported review record');
+      const historical = !(currentPgnSha256 !== null
+        && parsed.source?.pgnSha256 === currentPgnSha256);
       reviews.push({
         reviewId,
         createdAtUtc: parsed.createdAtUtc,
@@ -185,6 +191,8 @@ async function summarizeSession(session, context) {
         full: parsed.analysis?.full ?? null,
         engineName: parsed.engine?.name ?? null,
         engineVersion: parsed.engine?.version ?? null,
+        historical,
+        current: !historical,
         htmlUrl: '/api/captures/' + session.id + '/review/' + reviewId + '/html',
         htmlAvailable: existsSync(join(directory, 'derived',
           'review-' + CAPTURE_REVIEWER_VERSION + '-' + reviewId + '.html')),
@@ -302,7 +310,7 @@ async function handleCaptureAction(body, context, handleAction) {
   if (action === 'delete') {
     if (body.confirm !== true)
       throw new HttpError(400, 'Capture deletion requires explicit confirmation');
-    return deleteCaptureSession(id, { root: context.captureRoot });
+    return handleAction(async () => deleteCaptureSession(id, { root: context.captureRoot }));
   }
   if (action === 'recognize') {
     const orientation = body.orientation ?? 'auto';

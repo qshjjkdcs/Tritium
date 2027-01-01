@@ -39,6 +39,10 @@ Under `plugins/deuterium`:
     is still `recording`), `recognize` (auto/w/b), `reconstruct`, and
     completion-gated `review` (side, depth 4–10, full flag, optional profile
     alias plus consent); unknown fields (including `enginePath`) are rejected.
+    Recognition, reconstruction, review and confirmed deletion are serialized:
+    a delete sent while another capture action is in flight returns 409 and
+    leaves the session and its files intact, so an in-flight review cannot
+    recreate derived files after the session folder was removed.
     The trusted local engine path comes only from CLI `--engine PATH`, is
     validated as an existing regular file at startup, and is never accepted
     from a request body. The review action calls `prepareCaptureReview` at
@@ -48,7 +52,11 @@ Under `plugins/deuterium`:
     connections and zero new review artifacts;
   - `GET /api/captures/<id>/review/<reviewId>/html` — serves a generated
     capture-review page from that session's `derived/` directory only, with
-    CSP header;
+    CSP header; cached reviews whose reconstruction is missing/invalid/changed
+    or whose PGN hash no longer matches the current verified reconstruction are
+    labelled `historical: true`, `current: false` in status and in the UI
+    ("Historical review recorded against earlier capture evidence"), keeping
+    old HTML viewable without presenting it as current verified evidence;
   - API write security: loopback `Host` match, matching `Origin`,
     `application/json`, and per-launch session token in `X-Deuterium-Session`
     (constant-time comparison). Only 127.0.0.1 binding is allowed; token is
@@ -95,6 +103,7 @@ Under `plugins/deuterium`:
 | Overlay settings in a unified Deuterium interface | Companion enable/disable, asset path, opacity, scale, capture interval, monitor, x/y, region state, run overlay |
 | User-authorised capture controls | Select/clear capture region via existing selector; explicit click-to-run overlay; visible enabled/disabled state; no auto-start; disabling changes future launches only and overlay Exit stays discoverable |
 | Capture library controls | List sessions with status/region/frames/samples and derived recognition/reconstruction/review state; explicit-confirm deletion; active recording never deletable |
+| Action serialization and stale reviews | Delete/recognize/reconstruct/review share one busy guard (busy delete 409, session intact); reviews for stale/invalid/changed reconstruction are marked historical in status/UI instead of presented as current |
 | Recognize / reconstruct actions | Wired to existing local recognition and reconstruction with orientation and completion status; no engine call |
 | Completion-gated review | Trusted engine path only from CLI launch config; `prepareCaptureReview` re-run at action time before connecting Tritium; locked/stale/forged games refused with zero connections; review HTML linked |
 | Frame-to-PGN agreement | Shared read-only replay of current recognized frames validates moves, final board, frame counts, completion evidence and both PGN copies; uncertain/changed frames or alternate legal-mate PGNs keep review locked before any engine connection |
@@ -106,10 +115,10 @@ Under `plugins/deuterium`:
 ## Validation performed
 
 - Automated suite in `plugins/deuterium` (Node v24.15.0, Windows):
-  `node --test test.mjs` → **56 tests: 53 passed, 0 failed, 3 skipped**
+  `node --test test.mjs` → **57 tests: 54 passed, 0 failed, 3 skipped**
   (the 3 pre-existing `TRITIUM` engine-dependent skips with `TRITIUM` unset).
   With `TRITIUM` set to the existing compiled `Tritium.exe` from the PR #108
-  worktree (no engine rebuild), the same command → **56 tests: 56 passed,
+  worktree (no engine rebuild), the same command → **57 tests: 57 passed,
   0 failed, 0 skipped**, including the compiled-engine review CLI test.
   Interface tests cover:
   - local page/CSP/no external URLs, accessible control IDs/labels/notes,
@@ -137,6 +146,14 @@ Under `plugins/deuterium`:
     metadata in status → action-time gate re-proof after deleting the
     reconstruction PGN (409, zero new connections/searches/artifacts) →
     confirmed deletion;
+  - busy-deletion race regression: review is paused mid-search, confirmed
+    delete returns 409 and preserves `session.json`; after review completes the
+    two review files exist, the retried delete returns 200 and removes the
+    folder, and status reports an empty capture list with no `capturesError`;
+  - stale-review labeling: a saved review is current while the verified
+    reconstruction matches and becomes `historical: true`, `current: false`
+    (HTML still available, labelled historical in UI) once the reconstruction
+    PGN is missing/invalid;
   - `companion interface --port 0` CLI prints a local URL with no session
     token in output/URL and serves status with isolated temporary home (no
     settings file created); absent `--engine` path fails before starting.
@@ -182,6 +199,9 @@ Under `plugins/deuterium`:
 - Cached reconstructions are deliberately bound to the current recognized
   frames and stored record; changing recognition evidence invalidates the
   cached reconstruction and requires re-running reconstruction before review.
+- Historical review HTML remains viewable by link and is clearly labelled
+  historical when its evidence is stale; it is not regenerated and no new
+  engine analysis runs on stale evidence.
 - Browser smoke used synthetic fixtures and fake engine data only; real
   platform recognition accuracy, visual verification across themes and the
   full Game Review UI remain for Terra/owner review.

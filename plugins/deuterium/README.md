@@ -140,6 +140,10 @@ re-runs the completion gate at action time, refuses locked games before
 connecting any engine, and never uploads data or serves raw capture PNGs. Its
 assets use a strict CSP with no external resources. See the
 [interface slice record](../../docs/DEUTERIUM_INTERFACE_2027-01-01.md).
+Recognition, reconstruction, review and confirmed deletion are serialized (a
+busy delete returns 409 with the session intact). Saved review links whose
+reconstruction is missing, invalid or changed are labelled historical in the
+interface rather than presented as current verified evidence.
 
 Capture, recognition and reconstruction do not run an engine and use no network.
 `companion review` is the explicit, completion-gated exception: it launches

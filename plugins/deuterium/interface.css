@@ -181,6 +181,7 @@ button:focus-visible, select:focus-visible, input:focus-visible, a:focus-visible
   font-size: 14px;
 }
 .reviewLinks a { color: #12594d; }
+.reviewLinks .historicalReview { color: #795016; }
 .reviewBox {
   margin-top: 12px;
   border-top: 1px dashed #b9c5be;

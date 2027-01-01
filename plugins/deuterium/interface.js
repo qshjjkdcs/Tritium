@@ -101,14 +101,19 @@ function renderReviewLinks(container, reviews) {
       item.textContent = 'Review ' + review.reviewId + ': ' + review.error;
       item.className = 'errorText';
     } else {
+      const historical = review.historical === true;
       item.textContent = 'Review ' + review.reviewId + ' — side ' + (review.side ?? '?')
-        + ', depth ' + (review.depth ?? '?') + ', engine ' + (review.engineName ?? 'unknown') + '. ';
+        + ', depth ' + (review.depth ?? '?') + ', engine ' + (review.engineName ?? 'unknown') + '. '
+        + (historical
+          ? 'Historical review recorded against earlier capture evidence; current reconstruction is invalid or has changed. '
+          : '');
+      if (historical) item.className = 'historicalReview';
       if (review.htmlAvailable) {
         const link = document.createElement('a');
         link.href = review.htmlUrl;
         link.target = '_blank';
         link.rel = 'noopener';
-        link.textContent = 'Open review';
+        link.textContent = historical ? 'Open historical review' : 'Open review';
         item.appendChild(link);
       } else {
         item.appendChild(document.createTextNode('HTML missing.'));
