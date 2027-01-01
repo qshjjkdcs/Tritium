@@ -338,34 +338,16 @@ export async function listCaptureSessions({ root = companionCaptureRoot() } = {}
 
 const SESSION_LOCK_DIRECTORY = '.session-locks';
 
-function processAlive(pid) {
-  if (!Number.isSafeInteger(pid) || pid <= 0) return false;
-  try { process.kill(pid, 0); return true; }
-  catch (error) { return error.code === 'EPERM'; }
-}
-
-async function sessionLockIsStale(lockPath) {
-  let text, info;
-  try {
-    [text, info] = await Promise.all([readFile(lockPath, 'utf8'), stat(lockPath)]);
-  } catch (error) {
-    if (error.code === 'ENOENT') return true;
-    return false;
-  }
-  try {
-    const parsed = JSON.parse(text);
-    if (parsed && Number.isSafeInteger(parsed.pid) && parsed.pid > 0)
-      return !processAlive(parsed.pid);
-  } catch { /* newly created or corrupt lock marker */ }
-  return Date.now() - info.mtimeMs > 30000;
-}
-
 /**
  * Hold a per-session exclusive marker across async work so deletion and
  * derived-artifact publication cannot interleave across servers, CLI launches
  * or writer processes. Markers live beside session directories under the
- * capture root (ignored by listCaptureSessions) and are removed when the task
- * settles; stale markers from exited processes are recovered.
+ * capture root (ignored by listCaptureSessions). Acquisition is atomic and
+ * fail-closed: an existing marker is never removed automatically, because
+ * stale-marker cleanup races with a successor acquiring the same marker.
+ * Operators may remove an abandoned marker manually only after confirming no
+ * action is running. Release removes the marker only when it still carries
+ * this holder's token, so an old holder never deletes a successor's marker.
  */
 export async function withCaptureSessionLock(sessionId, task, {
   root = companionCaptureRoot(),
@@ -375,31 +357,30 @@ export async function withCaptureSessionLock(sessionId, task, {
   const lockDirectory = join(resolve(root), SESSION_LOCK_DIRECTORY);
   await mkdir(lockDirectory, { recursive: true, mode: 0o700 });
   const lockPath = join(lockDirectory, sessionId + '.lock');
-  for (;;) {
-    let handle = null;
-    try {
-      handle = await open(lockPath, 'wx', 0o600);
-      await handle.writeFile(JSON.stringify({
-        pid: process.pid, createdAtUtc: new Date().toISOString(),
-      }) + '\n');
-      await handle.close();
-      handle = null;
-      break;
-    } catch (error) {
-      if (handle) await handle.close().catch(() => {});
-      if (error.code !== 'EEXIST') throw error;
-      if (await sessionLockIsStale(lockPath)) {
-        await unlink(lockPath).catch(() => {});
-        continue;
-      }
+  const token = randomUUID();
+  let handle = null;
+  try {
+    handle = await open(lockPath, 'wx', 0o600);
+    await handle.writeFile(JSON.stringify({
+      pid: process.pid, token, createdAtUtc: new Date().toISOString(),
+    }) + '\n');
+    await handle.close();
+    handle = null;
+  } catch (error) {
+    if (handle) await handle.close().catch(() => {});
+    if (error.code === 'EEXIST')
       throw new Error('Capture session is busy: ' + sessionId
-        + '. Retry after the in-progress action finishes.');
-    }
+        + '. Retry after the in-progress action finishes. If no action is running, '
+        + 'the marker at ' + lockPath + ' may be abandoned from a crashed process and can be removed manually.');
+    throw error;
   }
   try {
     return await task();
   } finally {
-    await unlink(lockPath).catch(() => {});
+    try {
+      const parsed = JSON.parse(await readFile(lockPath, 'utf8'));
+      if (parsed && parsed.token === token) await unlink(lockPath).catch(() => {});
+    } catch { /* missing, replaced or unreadable marker: never delete a successor marker */ }
   }
 }
 

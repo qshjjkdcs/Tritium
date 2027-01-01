@@ -89,10 +89,15 @@ Under `plugins/deuterium`:
   deletion while `status === 'recording'` (applies to both CLI and interface).
   Added `withCaptureSessionLock(sessionId, task, { root })`: a per-session
   exclusive marker under `<capture-root>/.session-locks/` (ignored by session
-  listing) using atomic `open(..., 'wx')`, removed when the task settles, with
-  stale-marker recovery when the owning pid has exited. `deleteCaptureSession`
-  holds this lock across manifest validation and `rm`, so deletion cannot
-  interleave with any writer across servers or CLI processes.
+  listing) using atomic `open(..., 'wx')` carrying a unique owner token.
+  Acquisition is **fail-closed**: an existing marker is never automatically
+  removed (stale-marker cleanup raced with a successor acquiring the same
+  marker), so a crashed process leaves an abandoned marker that must be removed
+  manually only after confirming no action is running. Release removes the
+  marker only when it still carries this holder's token, so an old holder never
+  deletes a successor's marker. `deleteCaptureSession` holds this lock across
+  manifest validation and `rm`, so deletion cannot interleave with any writer
+  across servers or CLI processes.
 - `recognition.mjs`, `reconstruction.mjs`, `capture-review.mjs` — the
   recognize, reconstruct and review writers acquire the same per-session lock
   for their entire operation, including engine analysis in review and derived
@@ -131,10 +136,10 @@ Under `plugins/deuterium`:
 ## Validation performed
 
 - Automated suite in `plugins/deuterium` (Node v24.15.0, Windows):
-  `node --test test.mjs` → **60 tests: 57 passed, 0 failed, 3 skipped**
+  `node --test test.mjs` → **62 tests: 59 passed, 0 failed, 3 skipped**
   (the 3 pre-existing `TRITIUM` engine-dependent skips with `TRITIUM` unset).
   With `TRITIUM` set to the existing compiled `Tritium.exe` from the PR #108
-  worktree (no engine rebuild), the same command → **60 tests: 60 passed,
+  worktree (no engine rebuild), the same command → **62 tests: 62 passed,
   0 failed, 0 skipped**, including the compiled-engine review CLI test.
   Interface tests cover:
   - local page/CSP/no external URLs, accessible control IDs/labels/notes,
@@ -177,6 +182,13 @@ Under `plugins/deuterium`:
     recognize, reconstruct and delete are refused busy with no derived files
     created; after release each completes and delete removes the lock marker and
     session folder;
+  - fail-closed lock handoff regressions: an abandoned marker with a dead pid
+    makes five concurrent delete/recognize/reconstruct attempts all refuse busy
+    and preserves the marker and session; after manual marker removal five
+    concurrent deletes serialize with exactly one success and the other capture
+    still listed; a holder whose marker was replaced by a successor token does
+    not delete the successor marker on release, and a busy delete preserves the
+    active holder's marker unchanged;
   - stale-review labeling: a saved review is current while the verified
     reconstruction matches and becomes `historical: true`, `current: false`
     (HTML still available, labelled historical in UI) once the reconstruction
@@ -251,9 +263,11 @@ Under `plugins/deuterium`:
 - Historical review HTML remains viewable by link and is clearly labelled
   historical when its evidence is stale; it is not regenerated and no new
   engine analysis runs on stale evidence.
-- Cross-process protection uses atomic lock markers under the local capture
-  root with process-liveness stale recovery; it targets cooperating Deuterium
-  processes sharing a local filesystem on one host, not network shares.
+- Cross-process protection uses atomic fail-closed lock markers under the local
+  capture root; an abandoned marker from a crashed process blocks the session
+  until an operator removes it manually after confirming no action is running.
+  It targets cooperating Deuterium processes sharing a local filesystem on one
+  host, not network shares.
 - Browser smoke used synthetic fixtures and fake engine data only; real
   platform recognition accuracy, visual verification across themes and the
   full Game Review UI remain for Terra/owner review.

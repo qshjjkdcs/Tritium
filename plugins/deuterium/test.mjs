@@ -2047,17 +2047,22 @@ test('second server is refused deletion while review is in flight and retry leav
   });
   const reviewPromise = first.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
   await searchStarted;
+  const lockPath = join(root, '.session-locks', id + '.lock');
+  const heldMarker = readFileSync(lockPath, 'utf8');
+  assert.equal(JSON.parse(heldMarker).pid, process.pid);
   const listed = await second.get('/api/status');
   assert.deepEqual(new Set(listed.data.captures.map(capture => capture.id)), new Set([id, otherId]));
   const busyDelete = await second.post('/api/captures', { action: 'delete', id, confirm: true });
   assert.equal(busyDelete.status, 409);
   assert.match(busyDelete.data.error, /busy|in progress/i);
+  assert.equal(readFileSync(lockPath, 'utf8'), heldMarker);
   assert.equal(existsSync(join(root, id, 'session.json')), true);
   assert.equal(existsSync(join(root, otherId, 'session.json')), true);
   releaseSearch();
   const reviewed = await reviewPromise;
   assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
   assert.equal(searches, 2);
+  assert.equal(existsSync(lockPath), false);
   assert.equal(existsSync(join(root, id, 'session.json')), true);
   assert.equal(reviewArtifacts(join(root, id)).length, 2);
   const removed = await second.post('/api/captures', { action: 'delete', id, confirm: true });
@@ -2108,15 +2113,19 @@ test('CLI deletion is refused during in-flight review and removes everything aft
     { encoding: 'utf8', timeout: 20000, env });
   const reviewPromise = client.post('/api/captures', { action: 'review', id, side: 'w', depth: 5 });
   await searchStarted;
+  const lockPath = join(root, '.session-locks', id + '.lock');
+  const heldMarker = readFileSync(lockPath, 'utf8');
   const busyDelete = runCli('delete-capture', id, '--confirm');
   assert.notEqual(busyDelete.status, 0);
   assert.match(busyDelete.stderr, /busy/i);
+  assert.equal(readFileSync(lockPath, 'utf8'), heldMarker);
   assert.equal(existsSync(join(root, id, 'session.json')), true);
   assert.equal(existsSync(join(root, otherId, 'session.json')), true);
   releaseSearch();
   const reviewed = await reviewPromise;
   assert.equal(reviewed.status, 200, JSON.stringify(reviewed.data));
   assert.equal(searches, 2);
+  assert.equal(existsSync(lockPath), false);
   assert.equal(reviewArtifacts(join(root, id)).length, 2);
   const removed = runCli('delete-capture', id, '--confirm');
   assert.equal(removed.status, 0, removed.stderr);
@@ -2153,6 +2162,75 @@ test('recognition and reconstruction writers honor the shared per-session lock',
     assert.deepEqual(removed, { id, deleted: true });
     assert.equal(existsSync(join(root, id)), false);
     assert.equal(existsSync(join(root, '.session-locks', id + '.lock')), false);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('abandoned lock markers fail closed and concurrent deletion cannot overlap', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-lock-abandoned-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    const id = 'capture-20270101T010000Z-d0000001';
+    const otherId = 'capture-20270101T010000Z-d0000002';
+    await recognizedFixture(root, id, ['e4', 'e5'], { render: style });
+    writeRecognitionSession(root, otherId, [renderGameFrames(['e4'], style).frames[0].png]);
+    const lockDirectory = join(root, '.session-locks');
+    mkdirSync(lockDirectory, { recursive: true });
+    const lockPath = join(lockDirectory, id + '.lock');
+    const abandoned = JSON.stringify({
+      pid: 999999, token: 'abandoned-marker', createdAtUtc: new Date().toISOString(),
+    }) + '\n';
+    writeFileSync(lockPath, abandoned, { mode: 0o600 });
+    const attempts = await Promise.allSettled([
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      recognizeCaptureSession(id, { root }),
+      reconstructCaptureSession(id, { root }),
+    ]);
+    for (const attempt of attempts) {
+      assert.equal(attempt.status, 'rejected');
+      assert.match(attempt.reason.message, /Capture session is busy/);
+    }
+    assert.equal(readFileSync(lockPath, 'utf8'), abandoned);
+    assert.equal(existsSync(join(root, id, 'session.json')), true);
+    rmSync(lockPath);
+    const concurrent = await Promise.allSettled([
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+      deleteCaptureSession(id, { root }),
+    ]);
+    const fulfilled = concurrent.filter(result => result.status === 'fulfilled');
+    assert.equal(fulfilled.length, 1);
+    assert.deepEqual(fulfilled[0].value, { id, deleted: true });
+    assert.equal(existsSync(join(root, id)), false);
+    assert.equal(existsSync(lockPath), false);
+    assert.deepEqual((await listCaptureSessions({ root })).map(session => session.id), [otherId]);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
+test('lock release never removes a successor marker', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-lock-successor-'));
+  try {
+    const id = 'capture-20270101T010500Z-d0000003';
+    const lockDirectory = join(root, '.session-locks');
+    const lockPath = join(lockDirectory, id + '.lock');
+    const successorToken = 'successor-token-value';
+    await withCaptureSessionLock(id, async () => {
+      const holder = JSON.parse(readFileSync(lockPath, 'utf8'));
+      assert.notEqual(holder.token, successorToken);
+      const successor = JSON.stringify({
+        pid: process.pid, token: successorToken, createdAtUtc: new Date().toISOString(),
+      }) + '\n';
+      writeFileSync(lockPath, successor);
+      await assert.rejects(() => deleteCaptureSession(id, { root }), /Capture session is busy/);
+      assert.equal(readFileSync(lockPath, 'utf8'), successor);
+    }, { root });
+    assert.equal(existsSync(lockPath), true);
+    assert.equal(JSON.parse(readFileSync(lockPath, 'utf8')).token, successorToken);
+    rmSync(lockPath);
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 

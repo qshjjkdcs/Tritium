@@ -145,7 +145,11 @@ cross-process lock under the capture root: a delete attempted while any of
 those actions is in flight — from the same server, a second server sharing the
 root, or `companion delete-capture ID --confirm` — is refused busy (HTTP 409 /
 non-zero CLI) with the session intact, and a retry after the in-flight action
-settles removes all files. Saved review links whose reconstruction is missing,
+settles removes all files. Lock markers carry a unique owner token and are
+fail-closed: an abandoned marker left by a crashed process is never removed
+automatically (the error names the marker path for manual cleanup after
+confirming no action is running), and releasing a holder never deletes a
+successor's marker. Saved review links whose reconstruction is missing,
 invalid or changed are labelled historical in the interface rather than
 presented as current verified evidence.
 
