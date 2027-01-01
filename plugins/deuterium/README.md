@@ -51,6 +51,7 @@ deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--fu
 deuterium companion delete-capture ID --confirm
 deuterium companion clear-region
 deuterium companion disable
+deuterium companion interface [--port N]
 ~~~
 
 The companion is disabled by default. Its settings file is
@@ -116,10 +117,21 @@ no evaluation graph, accuracy estimate, opening identifier, complete variation
 explorer or wider unified interface. See the
 [review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
 
+`companion interface [--port N]` starts a local-only (127.0.0.1) unified page
+wiring companion enable/disable and settings, region selection/clear, overlay
+run, capture-session listing with derived status, explicit-confirm deletion,
+recognize/reconstruct actions and completion-gated review (engine path, side,
+depth and optional profile alias plus consent). It refuses locked games before
+connecting any engine and never uploads data or serves raw capture PNGs. Its
+assets use a strict CSP with no external resources and API writes require
+loopback Host plus matching Origin and JSON Content-Type. See the
+[interface slice record](../../docs/DEUTERIUM_INTERFACE_2027-01-01.md).
+
 Capture, recognition and reconstruction do not run an engine and use no network.
 `companion review` is the explicit, completion-gated exception: it launches
 local trusted Tritium only after the terminal gate. These slices still do not
-provide move-explanation modes, insights, training or a unified interface.
+provide move-explanation modes, insights, puzzles/lessons/training or the
+complete Game Review interface.
 There is no automatic start at login. See
 [desktop/README.md](desktop/README.md) for exact file formats, build steps,
 validation and limits. Final pet appearance and animation remain under the

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Deuterium | Companion, capture and review</title>
+<link rel="stylesheet" href="/interface.css">
+<script src="/interface.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <h1>Deuterium <span class="sub">Companion, capture and review</span></h1>
+  <span id="connectionState" class="badge muted" role="status">Loading…</span>
+</header>
+<main id="main">
+  <p class="note">Capture is opt-in, local and private. Record only completed games you are entitled to record. This interface gives no active-game advice and never uploads data.</p>
+  <p id="message" class="message" role="status" aria-live="polite"></p>
+
+  <section class="card" aria-labelledby="companionHeading">
+    <div class="sectionHead">
+      <h2 id="companionHeading">Companion overlay</h2>
+      <span id="enabledState" class="badge muted">Disabled</span>
+    </div>
+    <p id="companionSummary" class="meta"></p>
+    <div class="grid">
+      <label for="asset">Custom asset path (optional)
+        <input id="asset" type="text" autocomplete="off" placeholder="C:\path\to\pet.png">
+      </label>
+      <label for="opacity">Opacity (0.2–1.0)
+        <input id="opacity" type="number" min="0.2" max="1" step="0.05" inputmode="decimal">
+      </label>
+      <label for="scale">Scale (0.1–4.0)
+        <input id="scale" type="number" min="0.1" max="4" step="0.05" inputmode="decimal">
+      </label>
+      <label for="captureIntervalMs" title="250 to 10000 milliseconds">Capture interval (ms)
+        <input id="captureIntervalMs" type="number" min="250" max="10000" step="50" inputmode="numeric">
+      </label>
+      <label for="monitor" title="Blank selects the primary monitor">Monitor (1-based)
+        <input id="monitor" type="number" min="1" step="1" inputmode="numeric" placeholder="blank = auto">
+      </label>
+      <label for="x">Overlay X coordinate
+        <input id="x" type="number" step="1" placeholder="blank = auto">
+      </label>
+      <label for="y">Overlay Y coordinate
+        <input id="y" type="number" step="1" placeholder="blank = auto">
+      </label>
+    </div>
+    <p id="regionState" class="meta"></p>
+    <div class="actions">
+      <button id="enableButton" type="button" class="primary">Enable companion…</button>
+      <button id="saveSettings" type="button">Save settings</button>
+      <button id="selectRegion" type="button">Select capture region…</button>
+      <button id="clearRegion" type="button">Clear region</button>
+      <button id="runOverlay" type="button">Run overlay</button>
+      <button id="disableButton" type="button" class="danger">Disable companion</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="capturesHeading">
+    <div class="sectionHead">
+      <h2 id="capturesHeading">Capture sessions</h2>
+      <span id="captureCount" class="badge muted">0</span>
+    </div>
+    <p class="meta">Recognize, reconstruct and review recorded sessions. Review stays locked until reconstruction independently proves an automatic terminal: checkmate, stalemate or insufficient material.</p>
+    <div id="captureList"></div>
+  </section>
+
+  <section class="card" aria-labelledby="limitsHeading">
+    <h2 id="limitsHeading">Privacy and limits</h2>
+    <ul class="limits">
+      <li>Companion captures are raw, unencrypted local PNG files under your user profile. Keep the capture rectangle tight.</li>
+      <li>Recognition is validated on synthetic boards only; treat real platform captures with caution and verify the reconstruction.</li>
+      <li>Review connects a local trusted Tritium executable only after the completion gate and stores review JSON and HTML locally.</li>
+      <li>No uploads, no telemetry, no automatic start at login and no active-game advice.</li>
+    </ul>
+  </section>
+</main>
+</body>
+</html>

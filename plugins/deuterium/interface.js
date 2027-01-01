@@ -1,0 +1,424 @@
+// Local unified Deuterium interface client. Uses DOM APIs and textContent only;
+// all server values are treated as untrusted text. No external resources.
+const $ = id => document.getElementById(id);
+const SETTING_FIELDS = ['asset', 'opacity', 'scale', 'captureIntervalMs', 'monitor', 'x', 'y'];
+let status = null;
+let busy = false;
+let settingsDirty = false;
+
+function setMessage(text, tone = '') {
+  const el = $('message');
+  el.textContent = text;
+  el.className = 'message' + (tone ? ' ' + tone : '');
+}
+
+async function api(path, body) {
+  const init = body === undefined ? {} : {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  };
+  const response = await fetch(path, init);
+  let data = null;
+  try { data = await response.json(); } catch { /* non-JSON error body */ }
+  if (!response.ok) {
+    throw new Error(data && typeof data.error === 'string' ? data.error : 'Request failed (' + response.status + ')');
+  }
+  return data;
+}
+
+function optionalInteger(id, label) {
+  const raw = $(id).value.trim();
+  if (raw === '') return null;
+  const value = Number(raw);
+  if (!Number.isSafeInteger(value)) throw new Error(label + ' must be a whole number or blank');
+  return value;
+}
+
+function requiredNumber(id, label) {
+  const raw = $(id).value.trim();
+  const value = Number(raw);
+  if (raw === '' || !Number.isFinite(value)) throw new Error(label + ' must be a number');
+  return value;
+}
+
+function readSettingsForm() {
+  const asset = $('asset').value.trim();
+  return {
+    asset: asset === '' ? null : asset,
+    opacity: requiredNumber('opacity', 'Opacity'),
+    scale: requiredNumber('scale', 'Scale'),
+    captureIntervalMs: requiredNumber('captureIntervalMs', 'Capture interval'),
+    monitor: optionalInteger('monitor', 'Monitor'),
+    x: optionalInteger('x', 'Overlay X'),
+    y: optionalInteger('y', 'Overlay Y'),
+  };
+}
+
+function fillSettings(settings) {
+  if (!settings || settingsDirty) return;
+  $('asset').value = settings.asset ?? '';
+  $('opacity').value = String(settings.opacity);
+  $('scale').value = String(settings.scale);
+  $('captureIntervalMs').value = String(settings.captureIntervalMs);
+  $('monitor').value = settings.monitor === null ? '' : String(settings.monitor);
+  $('x').value = settings.x === null ? '' : String(settings.x);
+  $('y').value = settings.y === null ? '' : String(settings.y);
+}
+
+function formatRegion(region) {
+  return 'x ' + region.x + ', y ' + region.y + ', ' + region.width + ' × ' + region.height + ' px';
+}
+
+function recognitionText(recognition) {
+  if (!recognition || recognition.status === 'missing') return 'Recognition: not run';
+  if (recognition.status === 'invalid') return 'Recognition: invalid — ' + recognition.detail;
+  const summary = recognition.summary || {};
+  const recognized = summary.recognizedFrames ?? '?';
+  const uncertain = summary.uncertainFrames ?? '?';
+  return 'Recognition: available — ' + recognized + ' recognized, ' + uncertain + ' uncertain frames';
+}
+
+function reconstructionText(reconstruction) {
+  if (!reconstruction || reconstruction.status === 'missing') return 'Reconstruction: not run';
+  if (reconstruction.status === 'invalid') return 'Reconstruction: invalid — ' + reconstruction.detail;
+  if (reconstruction.reviewEligible) {
+    const completion = reconstruction.completion || {};
+    return 'Reconstruction: verified-complete — ' + completion.reason + ' (' + completion.result + '), '
+      + (reconstruction.plyCount ?? '?') + ' plies. Review unlocked.';
+  }
+  return 'Reconstruction: unverified — review remains locked until an automatic terminal is proven.';
+}
+
+function renderReviewLinks(container, reviews) {
+  if (!reviews || !reviews.length) return;
+  const list = document.createElement('ul');
+  list.className = 'reviewLinks';
+  for (const review of reviews) {
+    const item = document.createElement('li');
+    if (review.error) {
+      item.textContent = 'Review ' + review.reviewId + ': ' + review.error;
+      item.className = 'errorText';
+    } else {
+      item.textContent = 'Review ' + review.reviewId + ' — side ' + (review.side ?? '?')
+        + ', depth ' + (review.depth ?? '?') + ', engine ' + (review.engineName ?? 'unknown') + '. ';
+      if (review.htmlAvailable) {
+        const link = document.createElement('a');
+        link.href = review.htmlUrl;
+        link.target = '_blank';
+        link.rel = 'noopener';
+        link.textContent = 'Open review';
+        item.appendChild(link);
+      } else {
+        item.appendChild(document.createTextNode('HTML missing.'));
+      }
+    }
+    list.appendChild(item);
+  }
+  container.appendChild(list);
+}
+
+function captureCard(capture) {
+  const article = document.createElement('article');
+  article.className = 'capture';
+  article.dataset.captureId = capture.id;
+  article.setAttribute('aria-label', 'Capture session ' + capture.id);
+
+  const head = document.createElement('div');
+  head.className = 'captureHead';
+  const title = document.createElement('h3');
+  title.textContent = capture.id;
+  const badge = document.createElement('span');
+  const state = capture.status;
+  badge.className = 'badge ' + (state === 'complete' ? 'ok' : state === 'recording' ? 'warn' : 'error');
+  badge.textContent = state;
+  head.append(title, badge);
+  article.appendChild(head);
+
+  const meta = document.createElement('p');
+  meta.className = 'meta';
+  meta.textContent = 'Started ' + new Date(capture.startedAtUtc).toLocaleString()
+    + ' · region ' + formatRegion(capture.region)
+    + ' · ' + capture.frameCount + ' frames / ' + capture.sampleCount + ' samples'
+    + ' · interval ' + capture.intervalMs + ' ms';
+  article.appendChild(meta);
+
+  const derived = document.createElement('div');
+  derived.className = 'derived';
+  const recLine = document.createElement('div');
+  recLine.textContent = recognitionText(capture.derived?.recognition);
+  const reLine = document.createElement('div');
+  reLine.textContent = reconstructionText(capture.derived?.reconstruction);
+  derived.append(recLine, reLine);
+  renderReviewLinks(derived, capture.derived?.reviews);
+  article.appendChild(derived);
+
+  const derivedRecognition = capture.derived?.recognition;
+  const derivedReconstruction = capture.derived?.reconstruction;
+
+  const actions = document.createElement('div');
+  actions.className = 'actions';
+
+  const orientationLabel = document.createElement('label');
+  orientationLabel.className = 'check';
+  orientationLabel.textContent = 'Orientation';
+  const orientation = document.createElement('select');
+  orientation.setAttribute('aria-label', 'Recognition orientation for ' + capture.id);
+  for (const [value, label] of [['auto', 'Auto'], ['w', 'White at bottom'], ['b', 'Black at bottom']]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    orientation.appendChild(option);
+  }
+  orientationLabel.appendChild(orientation);
+
+  const recognizeButton = document.createElement('button');
+  recognizeButton.type = 'button';
+  recognizeButton.textContent = 'Recognize';
+  recognizeButton.disabled = capture.status !== 'complete';
+  recognizeButton.addEventListener('click', () => runAction(async () => {
+    setMessage('Recognizing ' + capture.id + '…');
+    await api('/api/captures', { action: 'recognize', id: capture.id, orientation: orientation.value });
+    setMessage('Recognition complete for ' + capture.id + '.', 'ok');
+  }));
+
+  const reconstructButton = document.createElement('button');
+  reconstructButton.type = 'button';
+  reconstructButton.textContent = 'Reconstruct';
+  reconstructButton.disabled = derivedRecognition?.status !== 'available';
+  reconstructButton.addEventListener('click', () => runAction(async () => {
+    setMessage('Reconstructing ' + capture.id + '…');
+    const result = await api('/api/captures', { action: 'reconstruct', id: capture.id });
+    setMessage(result.reviewEligible
+      ? 'Reconstruction verified: ' + result.completion.reason + ' (' + result.completion.result + '). Review unlocked.'
+      : 'Reconstruction unverified; review remains locked.', result.reviewEligible ? 'ok' : '');
+  }));
+
+  const deleteButton = document.createElement('button');
+  deleteButton.type = 'button';
+  deleteButton.className = 'danger';
+  deleteButton.textContent = 'Delete capture';
+  deleteButton.addEventListener('click', () => runAction(async () => {
+    if (!confirm('Permanently delete capture ' + capture.id + ' and all of its derived files?')) return;
+    await api('/api/captures', { action: 'delete', id: capture.id, confirm: true });
+    setMessage('Deleted capture ' + capture.id + '.', 'ok');
+  }));
+
+  actions.append(orientationLabel, recognizeButton, reconstructButton, deleteButton);
+  article.appendChild(actions);
+
+  const reviewBox = document.createElement('fieldset');
+  reviewBox.className = 'reviewBox';
+  const legend = document.createElement('legend');
+  legend.textContent = 'Completed-game review';
+  reviewBox.appendChild(legend);
+  const unlocked = derivedReconstruction?.status === 'available' && derivedReconstruction.reviewEligible;
+  if (!unlocked) {
+    const locked = document.createElement('p');
+    locked.className = 'locked';
+    locked.textContent = 'Locked: reconstruction must independently prove checkmate, stalemate or insufficient material before review can connect an engine.';
+    reviewBox.appendChild(locked);
+  }
+  const reviewGrid = document.createElement('div');
+  reviewGrid.className = 'grid';
+
+  const engineLabel = document.createElement('label');
+  engineLabel.textContent = 'Local Tritium executable';
+  const engineInput = document.createElement('input');
+  engineInput.type = 'text';
+  engineInput.autocomplete = 'off';
+  engineInput.placeholder = 'Path to Tritium executable';
+  engineInput.disabled = !unlocked;
+  engineLabel.appendChild(engineInput);
+
+  const sideLabel = document.createElement('label');
+  sideLabel.textContent = 'Side to review';
+  const sideSelect = document.createElement('select');
+  for (const [value, label] of [['w', 'White'], ['b', 'Black']]) {
+    const option = document.createElement('option');
+    option.value = value;
+    option.textContent = label;
+    sideSelect.appendChild(option);
+  }
+  sideSelect.disabled = !unlocked;
+  sideLabel.appendChild(sideSelect);
+
+  const depthLabel = document.createElement('label');
+  depthLabel.textContent = 'Depth (4–10)';
+  const depthInput = document.createElement('input');
+  depthInput.type = 'number';
+  depthInput.min = '4';
+  depthInput.max = '10';
+  depthInput.step = '1';
+  depthInput.value = '6';
+  depthInput.disabled = !unlocked;
+  depthLabel.appendChild(depthInput);
+
+  const profileLabel = document.createElement('label');
+  profileLabel.textContent = 'Player alias (optional)';
+  const profileInput = document.createElement('input');
+  profileInput.type = 'text';
+  profileInput.autocomplete = 'off';
+  profileInput.disabled = !unlocked;
+  profileLabel.appendChild(profileInput);
+
+  reviewGrid.append(engineLabel, sideLabel, depthLabel, profileLabel);
+  reviewBox.appendChild(reviewGrid);
+
+  const fullLabel = document.createElement('label');
+  fullLabel.className = 'check';
+  const fullInput = document.createElement('input');
+  fullInput.type = 'checkbox';
+  fullInput.disabled = !unlocked;
+  fullLabel.append(fullInput, document.createTextNode('Expanded lesson detail and unshortened lines'));
+  const consentLabel = document.createElement('label');
+  consentLabel.className = 'check';
+  const consentInput = document.createElement('input');
+  consentInput.type = 'checkbox';
+  consentInput.disabled = !unlocked;
+  consentLabel.append(consentInput, document.createTextNode('Consent to update this local player profile (requires alias)'));
+
+  const reviewButton = document.createElement('button');
+  reviewButton.type = 'button';
+  reviewButton.className = 'primary';
+  reviewButton.textContent = 'Review game';
+  reviewButton.disabled = !unlocked;
+  reviewButton.addEventListener('click', () => runAction(async () => {
+    if (!engineInput.value.trim()) throw new Error('Enter the local Tritium executable path for review.');
+    const depth = Number(depthInput.value);
+    if (!Number.isInteger(depth) || depth < 4 || depth > 10)
+      throw new Error('Review depth must be a whole number from 4 to 10.');
+    const payload = {
+      action: 'review', id: capture.id, enginePath: engineInput.value.trim(),
+      side: sideSelect.value, depth, full: fullInput.checked,
+    };
+    const alias = profileInput.value.trim();
+    if (alias) {
+      payload.profile = alias;
+      payload.consent = consentInput.checked;
+    }
+    setMessage('Reviewing completed capture ' + capture.id + '…');
+    const result = await api('/api/captures', payload);
+    setMessage('Review saved: ' + result.review.reviewId + '.', 'ok');
+  }));
+
+  const reviewActions = document.createElement('div');
+  reviewActions.className = 'actions';
+  reviewActions.append(fullLabel, consentLabel, reviewButton);
+  reviewBox.appendChild(reviewActions);
+  article.appendChild(reviewBox);
+  return article;
+}
+
+function renderCaptures() {
+  const list = $('captureList');
+  list.replaceChildren();
+  const captures = status.captures ?? [];
+  $('captureCount').textContent = String(captures.length);
+  if (status.capturesError) {
+    const p = document.createElement('p');
+    p.className = 'errorText';
+    p.textContent = 'Capture sessions unavailable: ' + status.capturesError;
+    list.appendChild(p);
+    return;
+  }
+  if (!captures.length) {
+    const p = document.createElement('p');
+    p.className = 'meta';
+    p.textContent = 'No capture sessions yet. Start recording from the companion overlay.';
+    list.appendChild(p);
+    return;
+  }
+  for (const capture of captures) list.appendChild(captureCard(capture));
+}
+
+function render() {
+  if (!status) return;
+  const settings = status.settings;
+  const enabled = !!settings?.enabled;
+  $('enabledState').textContent = enabled ? 'Enabled' : 'Disabled';
+  $('enabledState').className = 'badge ' + (enabled ? 'ok' : 'muted');
+  const notes = [];
+  if (status.settingsError) notes.push('Settings error: ' + status.settingsError);
+  if (!status.overlayBuilt) notes.push('Overlay executable not found in the plugin desktop folder.');
+  if (status.platform !== 'win32') notes.push('Desktop capture is currently Windows-only on this host.');
+  $('companionSummary').textContent = notes.join(' ') || 'Companion overlay executable found.';
+  fillSettings(settings);
+  $('regionState').textContent = settings
+    ? (settings.captureRect
+      ? 'Capture region: ' + formatRegion(settings.captureRect) + '.'
+      : 'Capture region: not selected. Use Select capture region before recording.')
+    : 'Settings unavailable.';
+  $('disableButton').disabled = !enabled;
+  $('runOverlay').disabled = !enabled;
+  renderCaptures();
+}
+
+async function load() {
+  try {
+    status = await api('/api/status');
+    render();
+    $('connectionState').textContent = 'Local only';
+    $('connectionState').className = 'badge ok';
+  } catch (error) {
+    $('connectionState').textContent = 'Unavailable';
+    $('connectionState').className = 'badge error';
+    setMessage(error.message, 'error');
+  }
+}
+
+async function runAction(task) {
+  if (busy) return;
+  busy = true;
+  document.body.setAttribute('aria-busy', 'true');
+  try {
+    await task();
+    await load();
+  } catch (error) {
+    setMessage(error.message, 'error');
+  } finally {
+    busy = false;
+    document.body.removeAttribute('aria-busy');
+  }
+}
+
+function bind() {
+  for (const id of SETTING_FIELDS)
+    $(id).addEventListener('input', () => { settingsDirty = true; });
+  $('enableButton').addEventListener('click', () => runAction(async () => {
+    if (!confirm('Enable the Deuterium companion? Capture stays off until you start it from the overlay, and all captures stay on this device.')) return;
+    const patch = readSettingsForm();
+    await api('/api/settings', { action: 'enable', consent: true, ...patch });
+    settingsDirty = false;
+    setMessage('Companion enabled. Use Run overlay to show it.', 'ok');
+  }));
+  $('disableButton').addEventListener('click', () => runAction(async () => {
+    await api('/api/settings', { action: 'disable' });
+    settingsDirty = false;
+    setMessage('Companion disabled.', 'ok');
+  }));
+  $('saveSettings').addEventListener('click', () => runAction(async () => {
+    const patch = readSettingsForm();
+    await api('/api/settings', { action: 'update', ...patch });
+    settingsDirty = false;
+    setMessage('Settings saved.', 'ok');
+  }));
+  $('selectRegion').addEventListener('click', () => runAction(async () => {
+    setMessage('Select the capture region on screen…');
+    await api('/api/settings', { action: 'select-region' });
+    settingsDirty = false;
+    setMessage('Capture region selected.', 'ok');
+  }));
+  $('clearRegion').addEventListener('click', () => runAction(async () => {
+    await api('/api/settings', { action: 'clear-region' });
+    settingsDirty = false;
+    setMessage('Capture region cleared.', 'ok');
+  }));
+  $('runOverlay').addEventListener('click', () => runAction(async () => {
+    const result = await api('/api/settings', { action: 'run' });
+    setMessage('Overlay started (pid ' + result.pid + ').', 'ok');
+  }));
+}
+
+bind();
+load();

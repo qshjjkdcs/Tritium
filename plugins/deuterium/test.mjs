@@ -2,7 +2,9 @@ import { positions } from './positions.mjs';
 import { plan, progress, record, solves, state } from './curriculum.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
+import { once } from 'node:events';
+import http from 'node:http';
 import { mkdtempSync, writeFileSync, readFileSync, rmSync, existsSync, mkdirSync, readdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -29,6 +31,7 @@ import { reconstructCaptureSession, RECONSTRUCTION_SCHEMA,
   RECONSTRUCTOR_VERSION, classifyTerminalPosition } from './reconstruction.mjs';
 import { prepareCaptureReview, reviewCaptureSession, CAPTURE_REVIEW_SCHEMA,
   CAPTURE_REVIEWER_VERSION } from './capture-review.mjs';
+import { startInterfaceServer, INTERFACE_STATUS_SCHEMA } from './interface.mjs';
 
 const fool = '1. f3 e5 2. g4 Qh4# 0-1';
 const empty = { games: [] };
@@ -1402,4 +1405,385 @@ test('compiled Tritium reviews a verified capture and exports review HTML', flag
     assert.doesNotMatch(readFileSync(join(home, '.deuterium', 'v1', 'player-learner1.json'), 'utf8'),
       /Qh4#|rnbqkbnr|"pgn"/);
   } finally { rmSync(home, { recursive: true, force: true }); }
+});
+
+async function startTestInterface(t, options = {}) {
+  const dir = options.dir ?? mkdtempSync(join(tmpdir(), 'deuterium-interface-'));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const instance = await startInterfaceServer({
+    port: 0,
+    settingsPath: options.settingsPath ?? join(dir, 'v1', 'companion.json'),
+    captureRoot: options.captureRoot ?? join(dir, 'v1', 'companion-captures'),
+    overlayPath: options.overlayPath ?? join(dir, 'missing-overlay.exe'),
+    cacheRoot: options.cacheRoot ?? join(dir, 'analysis-cache'),
+    resolveProfilePath: options.resolveProfilePath
+      ?? (id => join(dir, 'v1', 'player-' + id + '.json')),
+    ...options,
+  });
+  t.after(() => instance.close());
+  const origin = instance.url.replace(/\/$/, '');
+  const json = async response => ({ status: response.status, data: await response.json() });
+  const headersFor = extra => {
+    const headers = { 'Content-Type': 'application/json', Origin: origin, ...extra };
+    for (const [key, value] of Object.entries(headers)) if (value === undefined) delete headers[key];
+    return headers;
+  };
+  const client = {
+    dir, instance, origin,
+    get: async path => json(await fetch(origin + path)),
+    post: async (path, body, headers) => json(await fetch(origin + path, {
+      method: 'POST', headers: headersFor(headers), body: JSON.stringify(body),
+    })),
+  };
+  return client;
+}
+
+test('unified companion interface serves a local-only accessible page with strict CSP', async t => {
+  const client = await startTestInterface(t);
+  const page = await fetch(client.origin + '/');
+  assert.equal(page.status, 200);
+  assert.match(page.headers.get('content-type'), /^text\/html/);
+  assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
+  assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
+  const html = await page.text();
+  for (const id of ['companionHeading', 'capturesHeading', 'enableButton', 'disableButton',
+    'saveSettings', 'selectRegion', 'clearRegion', 'runOverlay', 'captureList', 'message',
+    'enabledState', 'regionState', 'asset', 'opacity', 'scale', 'captureIntervalMs',
+    'monitor', 'x', 'y'])
+    assert.ok(html.includes('id="' + id + '"'), id);
+  assert.match(html, /for="opacity"/);
+  assert.match(html, /no active-game advice/i);
+  assert.doesNotMatch(html, /https?:\/\//);
+  for (const file of ['/interface.js', '/interface.css']) {
+    const asset = await fetch(client.origin + file);
+    assert.equal(asset.status, 200);
+    assert.doesNotMatch(await asset.text(), /https?:\/\//);
+  }
+  assert.equal((await fetch(client.origin + '/missing')).status, 404);
+  const { status, data } = await client.get('/api/status');
+  assert.equal(status, 200);
+  assert.equal(data.schema, INTERFACE_STATUS_SCHEMA);
+  assert.equal(data.settings.enabled, false);
+  assert.equal(data.overlayBuilt, false);
+  assert.deepEqual(data.captures, []);
+  assert.deepEqual(data.privacy, { localOnly: true, uploads: false, activeGameAdvice: false, captureOptIn: true });
+
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { Origin: 'http://example.org' })).status, 403);
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { 'Content-Type': 'text/plain' })).status, 403);
+  const raw = await new Promise((resolvePromise, reject) => {
+    const request = http.request({
+      hostname: '127.0.0.1', port: client.instance.port, path: '/api/settings',
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+    }, response => {
+      response.resume();
+      response.on('end', () => resolvePromise(response.statusCode));
+    });
+    request.on('error', reject);
+    request.end(JSON.stringify({ action: 'disable' }));
+  });
+  assert.equal(raw, 403);
+  const badHost = await new Promise((resolvePromise, reject) => {
+    const request = http.request({
+      hostname: '127.0.0.1', port: client.instance.port, path: '/api/status',
+      method: 'GET', headers: { Host: 'example.org:' + client.instance.port },
+    }, response => {
+      response.resume();
+      response.on('end', () => resolvePromise(response.statusCode));
+    });
+    request.on('error', reject);
+    request.end();
+  });
+  assert.equal(badHost, 403);
+});
+
+test('unified interface companion controls are opt-in and validate every change', async t => {
+  const launches = [];
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-settings-'));
+  const asset = join(dir, 'pet.png');
+  writeFileSync(asset, 'not-a-real-image');
+  const client = await startTestInterface(t, {
+    dir,
+    launchOverlay: async (settings, options) => {
+      launches.push({ settings, options });
+      return { pid: 4242, overlayPath: options.overlayPath };
+    },
+    selectRegion: async outputPath => {
+      writeFileSync(outputPath, JSON.stringify({ schema: CAPTURE_REGION_SCHEMA,
+        x: -20, y: 30, width: 640, height: 480 }));
+    },
+  });
+  const settingsPath = join(dir, 'v1', 'companion.json');
+  let result = await client.post('/api/settings', { action: 'enable' });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /consent/i);
+  assert.equal(existsSync(settingsPath), false);
+
+  for (const bad of [
+    { action: 'enable', consent: true, opacity: 1.4 },
+    { action: 'enable', consent: true, captureIntervalMs: 200 },
+    { action: 'enable', consent: true, extra: 1 },
+    { action: 'enable', consent: true, enabled: true },
+    { action: 'enable', consent: true, asset: join(dir, 'missing.png') },
+  ]) {
+    result = await client.post('/api/settings', bad);
+    assert.ok(result.status >= 400 && result.status < 500, JSON.stringify(bad));
+    assert.equal(existsSync(settingsPath), false);
+  }
+
+  result = await client.post('/api/settings', { action: 'update', opacity: 0.7 });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.settings.enabled, false);
+  assert.equal(result.data.settings.opacity, 0.7);
+
+  result = await client.post('/api/settings', {
+    action: 'enable', consent: true, asset, opacity: 0.8, scale: 1.5,
+    captureIntervalMs: 500, monitor: 1, x: 10, y: 20,
+  });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.settings.enabled, true);
+  assert.equal(result.data.settings.asset, resolve(asset));
+  assert.equal(result.data.settings.schema, COMPANION_SETTINGS_SCHEMA);
+  assert.equal(result.data.settings.captureIntervalMs, 500);
+  assert.ok(existsSync(settingsPath));
+  assert.equal(JSON.parse(readFileSync(settingsPath, 'utf8')).schema, COMPANION_SETTINGS_SCHEMA);
+
+  result = await client.post('/api/settings', { action: 'run' });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.started, true);
+  assert.equal(result.data.pid, 4242);
+  assert.equal(launches.length, 1);
+  assert.equal(launches[0].settings.enabled, true);
+  assert.equal(launches[0].options.captureRoot, join(dir, 'v1', 'companion-captures'));
+
+  result = await client.post('/api/settings', { action: 'select-region' });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data.settings.captureRect, { x: -20, y: 30, width: 640, height: 480 });
+  assert.deepEqual(readdirSync(join(dir, 'v1')).filter(name => name.startsWith('region-')), []);
+
+  result = await client.post('/api/settings', { action: 'clear-region' });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.settings.captureRect, null);
+
+  result = await client.post('/api/settings', { action: 'disable' });
+  assert.equal(result.status, 200);
+  assert.equal(result.data.settings.enabled, false);
+  result = await client.post('/api/settings', { action: 'run' });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /disabled/);
+  assert.equal(launches.length, 1);
+  const status = await client.get('/api/status');
+  assert.equal(status.data.settings.enabled, false);
+  assert.equal(status.data.settings.captureRect, null);
+});
+
+test('unified interface lists captures with derived status and requires confirmed deletion', async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-captures-'));
+  const root = join(dir, 'capture-custom-root');
+  const client = await startTestInterface(t, { dir, captureRoot: root });
+  const rendered = renderGameFrames(['e4'], {
+    orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64,
+  });
+  const older = 'capture-20261230T120000Z-a1b2c3d4';
+  const newer = 'capture-20261230T130000Z-d4c3b2a1';
+  const recording = 'capture-20261230T140000Z-ffffffff';
+  writeRecognitionSession(root, older, [rendered.frames[0].png],
+    { startedAtUtc: '2026-12-30T12:00:00.000Z' });
+  writeRecognitionSession(root, newer, [rendered.frames[0].png],
+    { startedAtUtc: '2026-12-30T13:00:00.000Z' });
+  writeRecognitionSession(root, recording, [rendered.frames[0].png],
+    { startedAtUtc: '2026-12-30T14:00:00.000Z', status: 'recording' });
+
+  const { status, data } = await client.get('/api/status');
+  assert.equal(status, 200);
+  assert.deepEqual(data.captures.map(capture => capture.id), [recording, newer, older]);
+  const complete = data.captures.find(capture => capture.id === newer);
+  assert.equal(complete.status, 'complete');
+  assert.equal(complete.derived.recognition.status, 'missing');
+  assert.equal(complete.derived.reconstruction.status, 'missing');
+  assert.deepEqual(complete.derived.reviews, []);
+  const active = data.captures.find(capture => capture.id === recording);
+  assert.equal(active.status, 'recording');
+  assert.equal(active.derived.recognition.status, 'missing');
+
+  let result = await client.post('/api/captures', { action: 'delete', id: newer });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /confirmation/);
+  assert.equal(existsSync(join(root, newer)), true);
+  result = await client.post('/api/captures', { action: 'delete', id: '../' + newer, confirm: true });
+  assert.ok(result.status >= 400 && result.status < 500);
+  result = await client.post('/api/captures', { action: 'delete', id: newer, confirm: true });
+  assert.equal(result.status, 200);
+  assert.deepEqual(result.data, { id: newer, deleted: true });
+  assert.equal(existsSync(join(root, newer)), false);
+  assert.equal(existsSync(join(root, older)), true);
+  const after = await client.get('/api/status');
+  assert.deepEqual(after.data.captures.map(capture => capture.id), [recording, older]);
+});
+
+test('unified interface wires recognize, reconstruct and completion-gated review', { timeout: 60000 }, async t => {
+  const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-review-'));
+  const root = join(dir, 'captures');
+  const connections = [];
+  let searches = 0;
+  const engine = {
+    name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+    binarySha256: 'ab'.repeat(32),
+    async search() { searches++; return []; },
+    close() {},
+  };
+  const client = await startTestInterface(t, {
+    dir, captureRoot: root,
+    connectEngine: async path => { connections.push(path); return engine; },
+    updateProfile: async (path, game) => {
+      let data = { schema: 1, games: [] };
+      if (existsSync(path)) data = JSON.parse(readFileSync(path, 'utf8'));
+      if (data.games.some(entry => entry.id === game.id)) return false;
+      data.games.push(game);
+      mkdirSync(join(path, '..'), { recursive: true, mode: 0o700 });
+      writeFileSync(path, JSON.stringify(data, null, 2) + '\n', { mode: 0o600 });
+      return true;
+    },
+  });
+  const style = { orientation: 'w', style: 'classic', theme: 'brown',
+    squareSize: 56, marginX: 64, marginY: 64 };
+  const mate = renderGameFrames(['f3', 'e5', 'g4', 'Qh4#'], style);
+  const mateId = 'capture-20261230T230000Z-90000001';
+  writeRecognitionSession(root, mateId, mate.frames.map(frame => frame.png));
+  const plain = renderGameFrames(['e4', 'e5'], style);
+  const lockedId = 'capture-20261230T230000Z-90000002';
+  writeRecognitionSession(root, lockedId, plain.frames.map(frame => frame.png));
+
+  let result = await client.post('/api/captures', { action: 'recognize', id: mateId, orientation: 'auto' });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.summary.uncertainFrames, 0);
+  result = await client.post('/api/captures', { action: 'recognize', id: lockedId });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  result = await client.post('/api/captures', { action: 'reconstruct', id: mateId });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.status, 'verified-complete');
+  assert.equal(result.data.reviewEligible, true);
+  assert.deepEqual(result.data.completion.reason, 'checkmate');
+  assert.equal(result.data.completion.result, '0-1');
+  result = await client.post('/api/captures', { action: 'reconstruct', id: lockedId });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.reviewEligible, false);
+
+  let status = await client.get('/api/status');
+  let mateSummary = status.data.captures.find(capture => capture.id === mateId);
+  assert.equal(mateSummary.derived.recognition.status, 'available');
+  assert.equal(mateSummary.derived.reconstruction.status, 'available');
+  assert.equal(mateSummary.derived.reconstruction.reviewEligible, true);
+  const lockedSummary = status.data.captures.find(capture => capture.id === lockedId);
+  assert.equal(lockedSummary.derived.reconstruction.reviewEligible, false);
+
+  // Unverified game is refused before any engine connection or artifact write.
+  result = await client.post('/api/captures', { action: 'review', id: lockedId,
+    enginePath: 'fake-engine', side: 'w', depth: 5 });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /Review is locked/);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, lockedId)), []);
+
+  // Personalization validation happens before any engine connection.
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    enginePath: 'fake-engine', side: 'w', profile: 'learner1' });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /Personalization requires both/);
+  assert.equal(connections.length, 0);
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    enginePath: 'fake-engine', side: 'w', depth: 3 });
+  assert.equal(result.status, 400);
+  assert.equal(connections.length, 0);
+
+  const profileFile = join(dir, 'v1', 'player-learner1.json');
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    enginePath: 'fake-engine', side: 'w', depth: 5, full: true,
+    profile: 'learner1', consent: true });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(connections.length, 1);
+  assert.equal(connections[0], resolve('fake-engine'));
+  assert.equal(searches, 2);
+  const review = result.data.review;
+  assert.equal(review.schema, CAPTURE_REVIEW_SCHEMA);
+  assert.equal(review.analysis.side, 'w');
+  assert.equal(review.analysis.depth, 5);
+  assert.equal(review.analysis.full, true);
+  assert.equal(review.report.records.length, 2);
+  assert.equal(review.profileStorage, 'saved');
+  assert.deepEqual(review.engine, {
+    name: engine.name, version: engine.version, multiPvLimit: engine.multiPvLimit,
+    binarySha256: engine.binarySha256,
+  });
+  assert.equal(review.htmlUrl, '/api/captures/' + mateId + '/review/' + review.reviewId + '/html');
+  assert.equal(existsSync(join(root, mateId, 'derived',
+    'review-' + CAPTURE_REVIEWER_VERSION + '-' + review.reviewId + '.json')), true);
+  assert.equal(existsSync(profileFile), true);
+  const profile = JSON.parse(readFileSync(profileFile, 'utf8'));
+  assert.equal(profile.games.length, 1);
+  assert.doesNotMatch(readFileSync(profileFile, 'utf8'), /Qh4#|"pgn"/);
+
+  const htmlResponse = await fetch(client.origin + review.htmlUrl);
+  assert.equal(htmlResponse.status, 200);
+  assert.match(htmlResponse.headers.get('content-security-policy'), /default-src 'none'/);
+  const html = await htmlResponse.text();
+  assert.match(html, /Verified capture ending/);
+  assert.match(html, /"captureGame"/);
+  assert.doesNotMatch(html, /<script src=|https?:/);
+  assert.equal((await fetch(client.origin + '/api/captures/' + mateId + '/frames/1')).status, 404);
+
+  // Repeat with the same configuration reuses the cache and marks the profile duplicate.
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    enginePath: 'fake-engine', side: 'w', depth: 5, full: true,
+    profile: 'learner1', consent: true });
+  assert.equal(result.status, 200, JSON.stringify(result.data));
+  assert.equal(result.data.review.reviewId, review.reviewId);
+  assert.equal(result.data.review.profileStorage, 'duplicate');
+  assert.equal(searches, 2);
+  assert.equal(connections.length, 2);
+
+  status = await client.get('/api/status');
+  mateSummary = status.data.captures.find(capture => capture.id === mateId);
+  assert.equal(mateSummary.derived.reviews.length, 1);
+  assert.equal(mateSummary.derived.reviews[0].reviewId, review.reviewId);
+  assert.equal(mateSummary.derived.reviews[0].htmlAvailable, true);
+  assert.equal(mateSummary.derived.reviews[0].htmlUrl, review.htmlUrl);
+
+  result = await client.post('/api/captures', { action: 'delete', id: mateId, confirm: true });
+  assert.equal(result.status, 200);
+  assert.equal(existsSync(join(root, mateId)), false);
+});
+
+test('companion interface CLI prints a local URL and serves status', { timeout: 30000 }, async t => {
+  const home = mkdtempSync(join(tmpdir(), 'deuterium-interface-cli-'));
+  t.after(() => rmSync(home, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+  const child = spawn(process.execPath, [cli, 'companion', 'interface', '--port', '0'], {
+    env: { ...process.env, USERPROFILE: home, HOME: home },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  t.after(() => { if (child.exitCode === null && !child.signalCode) child.kill(); });
+  let output = '';
+  const url = await new Promise((resolvePromise, reject) => {
+    const timer = setTimeout(() => reject(new Error('Timed out waiting for interface URL: ' + output)), 15000);
+    child.stdout.on('data', chunk => {
+      output += chunk.toString('utf8');
+      const match = /Deuterium interface: (http:\/\/127\.0\.0\.1:\d+\/)/.exec(output);
+      if (match) { clearTimeout(timer); resolvePromise(match[1]); }
+    });
+    child.once('exit', code => { clearTimeout(timer); reject(new Error('Interface exited early: ' + code + ' ' + output)); });
+  });
+  const response = await fetch(url + 'api/status');
+  assert.equal(response.status, 200);
+  const data = await response.json();
+  assert.equal(data.schema, INTERFACE_STATUS_SCHEMA);
+  assert.equal(data.settings.enabled, false);
+  assert.deepEqual(data.captures, []);
+  if (child.exitCode === null && !child.signalCode) {
+    child.kill();
+    await once(child, 'exit');
+  }
+  assert.equal(existsSync(join(home, '.deuterium', 'v1', 'companion.json')), false);
 });

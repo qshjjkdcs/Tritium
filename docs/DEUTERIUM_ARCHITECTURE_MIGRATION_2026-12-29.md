@@ -130,6 +130,11 @@ game analysis provenance.
      expandable board. Evaluation graphs, accuracy estimates, opening
      identification and variation exploration remain ahead. See
      `docs/DEUTERIUM_REVIEW_2026-12-30.md`.
+   - **2027-01-01:** local-only unified companion/capture/review control
+     interface landed (`companion interface [--port N]`) wiring companion
+     settings, region selection, capture listing/deletion, recognize/reconstruct
+     and completion-gated review into one loopback page with strict CSP and
+     same-origin API checks. See `docs/DEUTERIUM_INTERFACE_2027-01-01.md`.
 
 ## Immediate next actions
 
