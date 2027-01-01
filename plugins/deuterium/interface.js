@@ -2,6 +2,7 @@
 // all server values are treated as untrusted text. No external resources.
 const $ = id => document.getElementById(id);
 const SETTING_FIELDS = ['asset', 'opacity', 'scale', 'captureIntervalMs', 'monitor', 'x', 'y'];
+const sessionToken = document.querySelector('meta[name="deuterium-session"]')?.content ?? '';
 let status = null;
 let busy = false;
 let settingsDirty = false;
@@ -15,7 +16,7 @@ function setMessage(text, tone = '') {
 async function api(path, body) {
   const init = body === undefined ? {} : {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json', 'X-Deuterium-Session': sessionToken },
     body: JSON.stringify(body),
   };
   const response = await fetch(path, init);
@@ -131,7 +132,7 @@ function captureCard(capture) {
   const badge = document.createElement('span');
   const state = capture.status;
   badge.className = 'badge ' + (state === 'complete' ? 'ok' : state === 'recording' ? 'warn' : 'error');
-  badge.textContent = state;
+  badge.textContent = state === 'complete' ? 'Recording stopped' : state;
   head.append(title, badge);
   article.appendChild(head);
 
@@ -198,6 +199,10 @@ function captureCard(capture) {
   deleteButton.type = 'button';
   deleteButton.className = 'danger';
   deleteButton.textContent = 'Delete capture';
+  deleteButton.disabled = capture.status === 'recording';
+  deleteButton.title = capture.status === 'recording'
+    ? 'Stop the recording in the overlay before deleting this capture session.'
+    : '';
   deleteButton.addEventListener('click', () => runAction(async () => {
     if (!confirm('Permanently delete capture ' + capture.id + ' and all of its derived files?')) return;
     await api('/api/captures', { action: 'delete', id: capture.id, confirm: true });
@@ -213,23 +218,22 @@ function captureCard(capture) {
   legend.textContent = 'Completed-game review';
   reviewBox.appendChild(legend);
   const unlocked = derivedReconstruction?.status === 'available' && derivedReconstruction.reviewEligible;
+  const engineReady = Boolean(status.engineConfigured);
+  const canReview = unlocked && engineReady;
   if (!unlocked) {
     const locked = document.createElement('p');
     locked.className = 'locked';
     locked.textContent = 'Locked: reconstruction must independently prove checkmate, stalemate or insufficient material before review can connect an engine.';
     reviewBox.appendChild(locked);
   }
+  const engineNote = document.createElement('p');
+  engineNote.className = 'meta';
+  engineNote.textContent = engineReady
+    ? 'Review uses the trusted local engine configured when this interface was started.'
+    : 'Review engine not configured. Restart the interface with --engine PATH to enable review.';
+  reviewBox.appendChild(engineNote);
   const reviewGrid = document.createElement('div');
   reviewGrid.className = 'grid';
-
-  const engineLabel = document.createElement('label');
-  engineLabel.textContent = 'Local Tritium executable';
-  const engineInput = document.createElement('input');
-  engineInput.type = 'text';
-  engineInput.autocomplete = 'off';
-  engineInput.placeholder = 'Path to Tritium executable';
-  engineInput.disabled = !unlocked;
-  engineLabel.appendChild(engineInput);
 
   const sideLabel = document.createElement('label');
   sideLabel.textContent = 'Side to review';
@@ -240,7 +244,7 @@ function captureCard(capture) {
     option.textContent = label;
     sideSelect.appendChild(option);
   }
-  sideSelect.disabled = !unlocked;
+  sideSelect.disabled = !canReview;
   sideLabel.appendChild(sideSelect);
 
   const depthLabel = document.createElement('label');
@@ -251,7 +255,7 @@ function captureCard(capture) {
   depthInput.max = '10';
   depthInput.step = '1';
   depthInput.value = '6';
-  depthInput.disabled = !unlocked;
+  depthInput.disabled = !canReview;
   depthLabel.appendChild(depthInput);
 
   const profileLabel = document.createElement('label');
@@ -259,38 +263,36 @@ function captureCard(capture) {
   const profileInput = document.createElement('input');
   profileInput.type = 'text';
   profileInput.autocomplete = 'off';
-  profileInput.disabled = !unlocked;
+  profileInput.disabled = !canReview;
   profileLabel.appendChild(profileInput);
 
-  reviewGrid.append(engineLabel, sideLabel, depthLabel, profileLabel);
+  reviewGrid.append(sideLabel, depthLabel, profileLabel);
   reviewBox.appendChild(reviewGrid);
 
   const fullLabel = document.createElement('label');
   fullLabel.className = 'check';
   const fullInput = document.createElement('input');
   fullInput.type = 'checkbox';
-  fullInput.disabled = !unlocked;
+  fullInput.disabled = !canReview;
   fullLabel.append(fullInput, document.createTextNode('Expanded lesson detail and unshortened lines'));
   const consentLabel = document.createElement('label');
   consentLabel.className = 'check';
   const consentInput = document.createElement('input');
   consentInput.type = 'checkbox';
-  consentInput.disabled = !unlocked;
+  consentInput.disabled = !canReview;
   consentLabel.append(consentInput, document.createTextNode('Consent to update this local player profile (requires alias)'));
 
   const reviewButton = document.createElement('button');
   reviewButton.type = 'button';
   reviewButton.className = 'primary';
   reviewButton.textContent = 'Review game';
-  reviewButton.disabled = !unlocked;
+  reviewButton.disabled = !canReview;
   reviewButton.addEventListener('click', () => runAction(async () => {
-    if (!engineInput.value.trim()) throw new Error('Enter the local Tritium executable path for review.');
     const depth = Number(depthInput.value);
     if (!Number.isInteger(depth) || depth < 4 || depth > 10)
       throw new Error('Review depth must be a whole number from 4 to 10.');
     const payload = {
-      action: 'review', id: capture.id, enginePath: engineInput.value.trim(),
-      side: sideSelect.value, depth, full: fullInput.checked,
+      action: 'review', id: capture.id, side: sideSelect.value, depth, full: fullInput.checked,
     };
     const alias = profileInput.value.trim();
     if (alias) {
@@ -342,6 +344,7 @@ function render() {
   if (status.settingsError) notes.push('Settings error: ' + status.settingsError);
   if (!status.overlayBuilt) notes.push('Overlay executable not found in the plugin desktop folder.');
   if (status.platform !== 'win32') notes.push('Desktop capture is currently Windows-only on this host.');
+  if (!status.engineConfigured) notes.push('Review engine not configured; restart with --engine PATH to review games.');
   $('companionSummary').textContent = notes.join(' ') || 'Companion overlay executable found.';
   fillSettings(settings);
   $('regionState').textContent = settings
@@ -395,7 +398,7 @@ function bind() {
   $('disableButton').addEventListener('click', () => runAction(async () => {
     await api('/api/settings', { action: 'disable' });
     settingsDirty = false;
-    setMessage('Companion disabled.', 'ok');
+    setMessage('Companion disabled for future launches. Exit a running overlay from its right-click menu.', 'ok');
   }));
   $('saveSettings').addEventListener('click', () => runAction(async () => {
     const patch = readSettingsForm();
@@ -416,7 +419,7 @@ function bind() {
   }));
   $('runOverlay').addEventListener('click', () => runAction(async () => {
     const result = await api('/api/settings', { action: 'run' });
-    setMessage('Overlay started (pid ' + result.pid + ').', 'ok');
+    setMessage('Overlay started (pid ' + result.pid + '). Right-click it and choose Exit overlay to stop it.', 'ok');
   }));
 }
 

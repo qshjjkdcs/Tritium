@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="deuterium-session" content="__DEUTERIUM_SESSION__">
 <title>Deuterium | Companion, capture and review</title>
 <link rel="stylesheet" href="/interface.css">
 <script src="/interface.js" defer></script>
@@ -54,6 +55,7 @@
       <button id="runOverlay" type="button">Run overlay</button>
       <button id="disableButton" type="button" class="danger">Disable companion</button>
     </div>
+    <p id="launchNote" class="meta">Disabling the companion only changes future launches. An overlay already running keeps running until you exit it from its own right-click menu (Exit overlay). Left-click starts capture and another left-click stops it; a stopped recording is not automatically review-eligible.</p>
   </section>
 
   <section class="card" aria-labelledby="capturesHeading">
@@ -61,7 +63,7 @@
       <h2 id="capturesHeading">Capture sessions</h2>
       <span id="captureCount" class="badge muted">0</span>
     </div>
-    <p class="meta">Recognize, reconstruct and review recorded sessions. Review stays locked until reconstruction independently proves an automatic terminal: checkmate, stalemate or insufficient material.</p>
+    <p id="reviewPolicyNote" class="meta">Recording stopped is separate from review eligible. Recognize, reconstruct and review recorded sessions; review stays locked until reconstruction independently proves an automatic terminal: checkmate, stalemate or insufficient material.</p>
     <div id="captureList"></div>
   </section>
 

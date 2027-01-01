@@ -1422,14 +1422,22 @@ async function startTestInterface(t, options = {}) {
   });
   t.after(() => instance.close());
   const origin = instance.url.replace(/\/$/, '');
+  const pageResponse = await fetch(origin + '/');
+  const pageHtml = await pageResponse.text();
+  const tokenMatch = /<meta name="deuterium-session" content="([A-Za-z0-9_-]{16,})">/.exec(pageHtml);
+  assert.ok(tokenMatch, 'interface page must include a per-launch session token');
+  const token = tokenMatch[1];
   const json = async response => ({ status: response.status, data: await response.json() });
   const headersFor = extra => {
-    const headers = { 'Content-Type': 'application/json', Origin: origin, ...extra };
+    const headers = {
+      'Content-Type': 'application/json', Origin: origin,
+      'X-Deuterium-Session': token, ...extra,
+    };
     for (const [key, value] of Object.entries(headers)) if (value === undefined) delete headers[key];
     return headers;
   };
   const client = {
-    dir, instance, origin,
+    dir, instance, origin, token, pageHtml,
     get: async path => json(await fetch(origin + path)),
     post: async (path, body, headers) => json(await fetch(origin + path, {
       method: 'POST', headers: headersFor(headers), body: JSON.stringify(body),
@@ -1445,14 +1453,18 @@ test('unified companion interface serves a local-only accessible page with stric
   assert.match(page.headers.get('content-type'), /^text\/html/);
   assert.match(page.headers.get('content-security-policy'), /default-src 'none'/);
   assert.match(page.headers.get('content-security-policy'), /script-src 'self'/);
-  const html = await page.text();
+  const html = client.pageHtml;
   for (const id of ['companionHeading', 'capturesHeading', 'enableButton', 'disableButton',
     'saveSettings', 'selectRegion', 'clearRegion', 'runOverlay', 'captureList', 'message',
     'enabledState', 'regionState', 'asset', 'opacity', 'scale', 'captureIntervalMs',
-    'monitor', 'x', 'y'])
+    'monitor', 'x', 'y', 'launchNote', 'reviewPolicyNote'])
     assert.ok(html.includes('id="' + id + '"'), id);
   assert.match(html, /for="opacity"/);
   assert.match(html, /no active-game advice/i);
+  assert.match(html, /Disabling the companion only changes future launches/);
+  assert.match(html, /Recording stopped is separate from review eligible/);
+  assert.doesNotMatch(html, /__DEUTERIUM_SESSION__/);
+  assert.ok(html.includes('name="deuterium-session" content="' + client.token + '"'));
   assert.doesNotMatch(html, /https?:\/\//);
   for (const file of ['/interface.js', '/interface.css']) {
     const asset = await fetch(client.origin + file);
@@ -1465,13 +1477,21 @@ test('unified companion interface serves a local-only accessible page with stric
   assert.equal(data.schema, INTERFACE_STATUS_SCHEMA);
   assert.equal(data.settings.enabled, false);
   assert.equal(data.overlayBuilt, false);
+  assert.equal(data.engineConfigured, false);
   assert.deepEqual(data.captures, []);
   assert.deepEqual(data.privacy, { localOnly: true, uploads: false, activeGameAdvice: false, captureOptIn: true });
+  assert.equal(JSON.stringify(data).includes(client.token), false);
 
   assert.equal((await client.post('/api/settings', { action: 'disable' },
     { Origin: 'http://example.org' })).status, 403);
   assert.equal((await client.post('/api/settings', { action: 'disable' },
     { 'Content-Type': 'text/plain' })).status, 403);
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { 'X-Deuterium-Session': undefined })).status, 403);
+  assert.equal((await client.post('/api/settings', { action: 'disable' },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' })).status, 403);
+  assert.equal((await client.post('/api/captures', { action: 'delete', id: 'capture-20261230T120000Z-a1b2c3d4', confirm: true },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' })).status, 403);
   const raw = await new Promise((resolvePromise, reject) => {
     const request = http.request({
       hostname: '127.0.0.1', port: client.instance.port, path: '/api/settings',
@@ -1500,6 +1520,7 @@ test('unified companion interface serves a local-only accessible page with stric
 
 test('unified interface companion controls are opt-in and validate every change', async t => {
   const launches = [];
+  let regionSelections = 0;
   const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-settings-'));
   const asset = join(dir, 'pet.png');
   writeFileSync(asset, 'not-a-real-image');
@@ -1510,12 +1531,23 @@ test('unified interface companion controls are opt-in and validate every change'
       return { pid: 4242, overlayPath: options.overlayPath };
     },
     selectRegion: async outputPath => {
+      regionSelections++;
       writeFileSync(outputPath, JSON.stringify({ schema: CAPTURE_REGION_SCHEMA,
         x: -20, y: 30, width: 640, height: 480 }));
     },
   });
   const settingsPath = join(dir, 'v1', 'companion.json');
-  let result = await client.post('/api/settings', { action: 'enable' });
+  const wrongToken = { 'X-Deuterium-Session': 'wrong-session-token-value' };
+  let result = await client.post('/api/settings', { action: 'enable', consent: true, opacity: 0.8 }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(existsSync(settingsPath), false);
+  result = await client.post('/api/settings', { action: 'select-region' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(regionSelections, 0);
+  result = await client.post('/api/settings', { action: 'run' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(launches.length, 0);
+  result = await client.post('/api/settings', { action: 'enable' });
   assert.equal(result.status, 400);
   assert.match(result.data.error, /consent/i);
   assert.equal(existsSync(settingsPath), false);
@@ -1526,9 +1558,20 @@ test('unified interface companion controls are opt-in and validate every change'
     { action: 'enable', consent: true, extra: 1 },
     { action: 'enable', consent: true, enabled: true },
     { action: 'enable', consent: true, asset: join(dir, 'missing.png') },
+    { action: 'enable', consent: true, overlayPath: join(dir, 'evil-overlay.exe') },
   ]) {
     result = await client.post('/api/settings', bad);
     assert.ok(result.status >= 400 && result.status < 500, JSON.stringify(bad));
+    assert.equal(existsSync(settingsPath), false);
+  }
+  for (const [assetPath, pattern] of [
+    ['\\\\server\\share\\pet.png', /network or UNC path/],
+    ['file:///C:/pet.png', /not a URL or device path/],
+    ['relative-pet.png', /absolute local path/],
+  ]) {
+    result = await client.post('/api/settings', { action: 'enable', consent: true, asset: assetPath });
+    assert.equal(result.status, 400);
+    assert.match(result.data.error, pattern);
     assert.equal(existsSync(settingsPath), false);
   }
 
@@ -1549,6 +1592,12 @@ test('unified interface companion controls are opt-in and validate every change'
   assert.ok(existsSync(settingsPath));
   assert.equal(JSON.parse(readFileSync(settingsPath, 'utf8')).schema, COMPANION_SETTINGS_SCHEMA);
 
+  result = await client.post('/api/settings', { action: 'run' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(launches.length, 0);
+  result = await client.post('/api/settings', { action: 'select-region' }, wrongToken);
+  assert.equal(result.status, 403);
+  assert.equal(regionSelections, 0);
   result = await client.post('/api/settings', { action: 'run' });
   assert.equal(result.status, 200);
   assert.equal(result.data.started, true);
@@ -1559,6 +1608,7 @@ test('unified interface companion controls are opt-in and validate every change'
 
   result = await client.post('/api/settings', { action: 'select-region' });
   assert.equal(result.status, 200);
+  assert.equal(regionSelections, 1);
   assert.deepEqual(result.data.settings.captureRect, { x: -20, y: 30, width: 640, height: 480 });
   assert.deepEqual(readdirSync(join(dir, 'v1')).filter(name => name.startsWith('region-')), []);
 
@@ -1608,7 +1658,15 @@ test('unified interface lists captures with derived status and requires confirme
   assert.equal(active.status, 'recording');
   assert.equal(active.derived.recognition.status, 'missing');
 
-  let result = await client.post('/api/captures', { action: 'delete', id: newer });
+  let result = await client.post('/api/captures', { action: 'delete', id: newer, confirm: true },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' });
+  assert.equal(result.status, 403);
+  assert.equal(existsSync(join(root, newer)), true);
+  result = await client.post('/api/captures', { action: 'delete', id: recording, confirm: true });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /recording/);
+  assert.equal(existsSync(join(root, recording)), true);
+  result = await client.post('/api/captures', { action: 'delete', id: newer });
   assert.equal(result.status, 400);
   assert.match(result.data.error, /confirmation/);
   assert.equal(existsSync(join(root, newer)), true);
@@ -1627,6 +1685,7 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   const dir = mkdtempSync(join(tmpdir(), 'deuterium-interface-review-'));
   const root = join(dir, 'captures');
   const connections = [];
+  const trustedEngine = join(dir, 'trusted-engine.exe');
   let searches = 0;
   const engine = {
     name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
@@ -1635,7 +1694,7 @@ test('unified interface wires recognize, reconstruct and completion-gated review
     close() {},
   };
   const client = await startTestInterface(t, {
-    dir, captureRoot: root,
+    dir, captureRoot: root, enginePath: trustedEngine,
     connectEngine: async path => { connections.push(path); return engine; },
     updateProfile: async (path, game) => {
       let data = { schema: 1, games: [] };
@@ -1656,7 +1715,11 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   const lockedId = 'capture-20261230T230000Z-90000002';
   writeRecognitionSession(root, lockedId, plain.frames.map(frame => frame.png));
 
-  let result = await client.post('/api/captures', { action: 'recognize', id: mateId, orientation: 'auto' });
+  let result = await client.post('/api/captures', { action: 'recognize', id: mateId, orientation: 'auto' },
+    { 'X-Deuterium-Session': 'wrong-session-token-value' });
+  assert.equal(result.status, 403);
+  assert.equal(existsSync(recognitionArtifactPath(join(root, mateId))), false);
+  result = await client.post('/api/captures', { action: 'recognize', id: mateId, orientation: 'auto' });
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.equal(result.data.summary.uncertainFrames, 0);
   result = await client.post('/api/captures', { action: 'recognize', id: lockedId });
@@ -1672,6 +1735,7 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   assert.equal(result.data.reviewEligible, false);
 
   let status = await client.get('/api/status');
+  assert.equal(status.data.engineConfigured, true);
   let mateSummary = status.data.captures.find(capture => capture.id === mateId);
   assert.equal(mateSummary.derived.recognition.status, 'available');
   assert.equal(mateSummary.derived.reconstruction.status, 'available');
@@ -1679,9 +1743,37 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   const lockedSummary = status.data.captures.find(capture => capture.id === lockedId);
   assert.equal(lockedSummary.derived.reconstruction.reviewEligible, false);
 
+  // Review engine path is trusted CLI launch config, never accepted from a request body.
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5 }, { 'X-Deuterium-Session': 'wrong-session-token-value' });
+  assert.equal(result.status, 403);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    enginePath: 'evil-engine.exe', side: 'w', depth: 5 });
+  assert.equal(result.status, 400);
+  assert.match(result.data.error, /Unsupported capture field: enginePath/);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+
+  // An interface launched without --engine refuses review before prepare/connect.
+  const unconfiguredConnections = [];
+  const unconfigured = await startTestInterface(t, {
+    dir, captureRoot: root,
+    connectEngine: async path => { unconfiguredConnections.push(path); return engine; },
+  });
+  const unconfiguredStatus = await unconfigured.get('/api/status');
+  assert.equal(unconfiguredStatus.data.engineConfigured, false);
+  result = await unconfigured.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5 });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /not configured/i);
+  assert.equal(unconfiguredConnections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+
   // Unverified game is refused before any engine connection or artifact write.
   result = await client.post('/api/captures', { action: 'review', id: lockedId,
-    enginePath: 'fake-engine', side: 'w', depth: 5 });
+    side: 'w', depth: 5 });
   assert.equal(result.status, 409);
   assert.match(result.data.error, /Review is locked/);
   assert.equal(connections.length, 0);
@@ -1689,22 +1781,22 @@ test('unified interface wires recognize, reconstruct and completion-gated review
 
   // Personalization validation happens before any engine connection.
   result = await client.post('/api/captures', { action: 'review', id: mateId,
-    enginePath: 'fake-engine', side: 'w', profile: 'learner1' });
+    side: 'w', profile: 'learner1' });
   assert.equal(result.status, 400);
   assert.match(result.data.error, /Personalization requires both/);
   assert.equal(connections.length, 0);
   result = await client.post('/api/captures', { action: 'review', id: mateId,
-    enginePath: 'fake-engine', side: 'w', depth: 3 });
+    side: 'w', depth: 3 });
   assert.equal(result.status, 400);
   assert.equal(connections.length, 0);
 
   const profileFile = join(dir, 'v1', 'player-learner1.json');
   result = await client.post('/api/captures', { action: 'review', id: mateId,
-    enginePath: 'fake-engine', side: 'w', depth: 5, full: true,
+    side: 'w', depth: 5, full: true,
     profile: 'learner1', consent: true });
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.equal(connections.length, 1);
-  assert.equal(connections[0], resolve('fake-engine'));
+  assert.equal(connections[0], resolve(trustedEngine));
   assert.equal(searches, 2);
   const review = result.data.review;
   assert.equal(review.schema, CAPTURE_REVIEW_SCHEMA);
@@ -1736,7 +1828,7 @@ test('unified interface wires recognize, reconstruct and completion-gated review
 
   // Repeat with the same configuration reuses the cache and marks the profile duplicate.
   result = await client.post('/api/captures', { action: 'review', id: mateId,
-    enginePath: 'fake-engine', side: 'w', depth: 5, full: true,
+    side: 'w', depth: 5, full: true,
     profile: 'learner1', consent: true });
   assert.equal(result.status, 200, JSON.stringify(result.data));
   assert.equal(result.data.review.reviewId, review.reviewId);
@@ -1751,6 +1843,16 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   assert.equal(mateSummary.derived.reviews[0].htmlAvailable, true);
   assert.equal(mateSummary.derived.reviews[0].htmlUrl, review.htmlUrl);
 
+  // prepareCaptureReview is re-run at action time, not trusted from cached status.
+  rmSync(reconstructionPaths(join(root, mateId)).pgn);
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5, full: true });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /PGN file is missing/);
+  assert.equal(searches, 2);
+  assert.equal(connections.length, 2);
+  assert.equal(reviewArtifacts(join(root, mateId)).length, 2);
+
   result = await client.post('/api/captures', { action: 'delete', id: mateId, confirm: true });
   assert.equal(result.status, 200);
   assert.equal(existsSync(join(root, mateId)), false);
@@ -1760,8 +1862,13 @@ test('companion interface CLI prints a local URL and serves status', { timeout: 
   const home = mkdtempSync(join(tmpdir(), 'deuterium-interface-cli-'));
   t.after(() => rmSync(home, { recursive: true, force: true }));
   const cli = fileURLToPath(new URL('./cli.mjs', import.meta.url));
+  const env = { ...process.env, USERPROFILE: home, HOME: home };
+  const absent = spawnSync(process.execPath, [cli, 'companion', 'interface',
+    '--engine', join(home, 'absent-engine.exe')], { encoding: 'utf8', timeout: 15000, env });
+  assert.notEqual(absent.status, 0);
+  assert.match(absent.stderr, /Review engine not found/);
   const child = spawn(process.execPath, [cli, 'companion', 'interface', '--port', '0'], {
-    env: { ...process.env, USERPROFILE: home, HOME: home },
+    env,
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   t.after(() => { if (child.exitCode === null && !child.signalCode) child.kill(); });
@@ -1780,7 +1887,14 @@ test('companion interface CLI prints a local URL and serves status', { timeout: 
   const data = await response.json();
   assert.equal(data.schema, INTERFACE_STATUS_SCHEMA);
   assert.equal(data.settings.enabled, false);
+  assert.equal(data.engineConfigured, false);
   assert.deepEqual(data.captures, []);
+  const pageHtml = await (await fetch(url)).text();
+  const tokenMatch = /<meta name="deuterium-session" content="([A-Za-z0-9_-]{16,})">/.exec(pageHtml);
+  assert.ok(tokenMatch);
+  assert.equal(output.includes(tokenMatch[1]), false);
+  assert.equal(url.includes(tokenMatch[1]), false);
+  assert.equal(JSON.stringify(data).includes(tokenMatch[1]), false);
   if (child.exitCode === null && !child.signalCode) {
     child.kill();
     await once(child, 'exit');

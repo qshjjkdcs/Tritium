@@ -4,8 +4,11 @@ Status: first local-only unified Deuterium control interface landed on the
 Deuterium stream, based on draft PR #108 head `00c68be`. It wires the existing
 companion settings, capture-session list, recognition, reconstruction and
 completion-gated review pipeline into one self-contained page served by
-`deuterium companion interface [--port N]`. No Tritium engine search/evaluation
-or Fusion source changed.
+`deuterium companion interface [--engine PATH] [--port N]`. The slice includes
+security hardening from review: trusted CLI-only engine config, per-launch
+mutation session token, local-only asset validation, fixed overlay executable,
+refusal to delete active recordings, and explicit launch/recording/review
+semantics. No Tritium engine search/evaluation or Fusion source changed.
 
 ## What landed
 
@@ -14,37 +17,59 @@ Under `plugins/deuterium`:
 - `interface.mjs` — local-only HTTP server (loopback only) exposing:
   - `GET /`, `/interface.js`, `/interface.css` — page assets with strict CSP
     (`default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'`),
-    no inline scripts/styles and no external resources;
-  - `GET /api/status` — companion settings, overlay availability, platform,
-    and capture sessions with derived recognition/reconstruction/review
-    metadata and review HTML links;
+    no inline scripts/styles and no external resources; the HTML response carries
+    the per-launch session token only in a same-origin meta tag (`__DEUTERIUM_SESSION__`
+    placeholder replaced at serve time), never in URLs or logs;
+  - `GET /api/status` — companion settings, overlay availability, trusted review
+    engine configured boolean (no path), platform, and capture sessions with
+    derived recognition/reconstruction/review metadata and review HTML links;
   - `POST /api/settings` — explicit-consent `enable`, `disable`, validated
     `update` (asset, opacity, scale, capture interval, monitor, x/y),
     `select-region`, `clear-region` and `run`; all writes reuse
     `validateCompanionSettings`/`writeCompanionSettings`; enabling requires
-    `consent: true`; asset paths must exist as regular files; capture never
-    starts automatically;
-  - `POST /api/captures` — explicit-confirm `delete`, `recognize` (auto/w/b),
-    `reconstruct`, and completion-gated `review` (engine path, side, depth
-    4–10, full flag, optional profile alias plus consent);
+    `consent: true`; unknown fields are rejected; asset paths must be absolute
+    local paths and are rejected syntactically before file access if they are
+    URLs/device paths, UNC/network paths or relative; then `lstat` rejects
+    missing files, non-files and symbolic links; capture never starts
+    automatically;
+  - `POST /api/captures` — explicit-confirm `delete` (refused while a session
+    is still `recording`), `recognize` (auto/w/b), `reconstruct`, and
+    completion-gated `review` (side, depth 4–10, full flag, optional profile
+    alias plus consent); unknown fields (including `enginePath`) are rejected.
+    The trusted local engine path comes only from CLI `--engine PATH`, is
+    validated as an existing regular file at startup, and is never accepted
+    from a request body. The review action calls `prepareCaptureReview` at
+    action time before `connect`, so unverified/incomplete/forged/stale games
+    are refused with zero engine connections and zero new review artifacts;
   - `GET /api/captures/<id>/review/<reviewId>/html` — serves a generated
-    capture-review page from that session's `derived/` directory only;
-  - same-origin checks: API writes require matching loopback `Host`, matching
-    `Origin` and `application/json`; only 127.0.0.1 binding is allowed;
+    capture-review page from that session's `derived/` directory only, with
+    CSP header;
+  - API write security: loopback `Host` match, matching `Origin`,
+    `application/json`, and per-launch session token in `X-Deuterium-Session`
+    (constant-time comparison). Only 127.0.0.1 binding is allowed; token is
+    generated with `randomBytes(32)` and is not included in status responses,
+    logs or URLs;
   - every API action reuses the existing modules (`readCompanionSettings`,
     `recognizeCaptureSession`, `reconstructCaptureSession`,
     `prepareCaptureReview`, `reviewCaptureSession`, `connect`, profile
-    `readProfile`/`update`). The review action calls `prepareCaptureReview`
-    before `connect`, so an unverified/incomplete/forged game is refused with
-    zero engine connections and zero review artifacts.
+    `readProfile`/`update`).
 - `interface.html`, `interface.js`, `interface.css` — self-contained local
   page (light Deuterium layout matching the existing review page) with
   labelled controls, `role="status"` messaging, explicit confirmations for
   enabling and deleting captures, a locked review fieldset until completion
-  is verified, and privacy/limits text. DOM built with `textContent` only.
+  is verified and until a review engine is configured on the CLI, no engine
+  path input in the browser, recording badges labelled **Recording stopped**,
+  explicit text that disabling only changes future launches and that an
+  already-running overlay is exited from its right-click menu, explicit text
+  that recording stopped is separate from review eligible, and privacy/limits
+  text. DOM built with `textContent` only.
 - `cli.mjs` — new command:
-  `deuterium companion interface [--port N]` (default port 0 = random local
-  port, prints the URL, Ctrl+C stops). `--port` validates 0..65535.
+  `deuterium companion interface [--engine PATH] [--port N]` (default port 0
+  = random local port, prints URL without secrets, Ctrl+C stops). `--port`
+  validates 0..65535; `--engine` must resolve to an existing regular file
+  before the server starts. The usage line documents both options.
+- `companion.mjs` — `deleteCaptureSession` validates the manifest and refuses
+  deletion while `status === 'recording'` (applies to both CLI and interface).
 - `package.json` — includes the new interface files in packed `files`.
 
 ## Requirement mapping
@@ -52,11 +77,12 @@ Under `plugins/deuterium`:
 | Requirement | This slice |
 | --- | --- |
 | Overlay settings in a unified Deuterium interface | Companion enable/disable, asset path, opacity, scale, capture interval, monitor, x/y, region state, run overlay |
-| User-authorised capture controls | Select/clear capture region via the existing selector; explicit click-to-run overlay; visible enabled/disabled state; no auto-start |
-| Capture library controls | List sessions with status/region/frames/samples and derived recognition/reconstruction/review state; explicit-confirm deletion |
+| User-authorised capture controls | Select/clear capture region via existing selector; explicit click-to-run overlay; visible enabled/disabled state; no auto-start; disabling changes future launches only and overlay Exit stays discoverable |
+| Capture library controls | List sessions with status/region/frames/samples and derived recognition/reconstruction/review state; explicit-confirm deletion; active recording never deletable |
 | Recognize / reconstruct actions | Wired to existing local recognition and reconstruction with orientation and completion status; no engine call |
-| Completion-gated review | Engine path/side/depth/full/profile+consent controls; server preflights `prepareCaptureReview` before connecting Tritium; locked games refused with zero connections; review HTML linked |
-| Privacy and local-only operation | Loopback binding, Host/Origin/Content-Type checks, strict CSP, no external URLs, no uploads, no raw capture PNGs served, no telemetry |
+| Completion-gated review | Trusted engine path only from CLI launch config; `prepareCaptureReview` re-run at action time before connecting Tritium; locked/stale/forged games refused with zero connections; review HTML linked |
+| Privacy and local-only operation | Loopback binding, Host/Origin/Content-Type/session-token checks, strict CSP, no external URLs, no uploads, no raw capture PNGs served, no telemetry, local-only asset validation |
+| Launch/recording/review semantics | Disable only affects future launches; overlay Exit discoverable in UI/docs; "Recording stopped" badge and text explicitly separate from "review eligible" |
 | No active-game advice | Stated in page and privacy metadata; pipeline remains post-game/completed-capture only |
 | Unified Game Review UI / insights / puzzles | Still ahead; this is the settings/capture/review control surface, not the full Game Review experience |
 
@@ -68,33 +94,45 @@ Under `plugins/deuterium`:
   With `TRITIUM` set to the existing compiled `Tritium.exe` from the PR #108
   worktree (no engine rebuild), the same command → **55 tests: 55 passed,
   0 failed, 0 skipped**, including the compiled-engine review CLI test.
-  New interface tests cover:
-  - local page/CSP/no external URLs, accessible control IDs and labels,
-    privacy status, 403 for wrong Origin/content type/missing Origin/Host,
-    404 for unknown paths;
-  - opt-in enable requiring consent, malformed/unknown field rejection,
-    atomic schema-v2 persistence, run/disabled behavior, injected region
-    selection temp-file cleanup, clear region, disable;
+  Interface tests cover:
+  - local page/CSP/no external URLs, accessible control IDs/labels/notes,
+    session-token meta tag present and placeholder removed, token absent from
+    status JSON, 403 for wrong Origin/content type/missing Origin/Host/missing
+    or wrong session token;
+  - opt-in enable requiring consent, malformed/unknown field rejection
+    (including `overlayPath`), local asset acceptance and refusal of URL/UNC/
+    relative/missing paths before settings writes, atomic schema-v2
+    persistence, run/disabled behavior, injected region selection temp-file
+    cleanup, clear region, disable;
+  - unauthorized mutations (settings enable/run/select-region, capture delete)
+    refused with 403 before settings file creation, launch/selector invocation
+    or deletion;
   - capture listing newest-first with missing/invalid/available derived state,
-    recording session handling, confirmed deletion and path-traversal refusal;
+    recording session handling, confirmed deletion, path-traversal refusal,
+    and refusal to delete a `recording` session (409, directory preserved);
   - full synthetic pipeline through the API: recognize → reconstruct
-    (checkmate `0-1`) → locked unverified game refused before engine connect
-    → personalization validation before connect → verified review with fake
-    engine/provenance/profile saved → review HTML served with CSP and no
+    (checkmate `0-1`) → request-body `enginePath` rejected (400) → interface
+    without configured engine refuses review (409, zero connections) → locked
+    unverified game refused before engine connect → personalization validation
+    before connect → verified review using configured trusted engine path with
+    fake engine/provenance/profile saved → review HTML served with CSP and no
     external URLs → cache reuse and duplicate profile suppression → review
-    metadata in status → confirmed deletion;
-  - `companion interface --port 0` CLI prints a local URL and serves status
-    with isolated temporary home (no settings file created).
-- Browser smoke (isolated temporary home, synthetic page):
-  - headless Chrome loaded the page at 1280×1400 and rendered `Local only`,
-    `Disabled`, capture count 0 and the empty-capture message; screenshot
-    inspected for layout.
-  - Chrome DevTools Protocol interaction smoke confirmed the real browser
-    loaded under CSP, saved opacity 0.75 (POST accepted same-origin),
-    accepted the enable confirmation dialog, and persisted schema-v2
-    `companion.json` with `enabled: true, opacity: 0.75` in the temporary
-    home. No real game content, captures, overlay windows or engine processes
-    were used.
+    metadata in status → action-time gate re-proof after deleting the
+    reconstruction PGN (409, zero new connections/searches/artifacts) →
+    confirmed deletion;
+  - `companion interface --port 0` CLI prints a local URL with no session
+    token in output/URL and serves status with isolated temporary home (no
+    settings file created); absent `--engine` path fails before starting.
+- Browser smoke (isolated temporary home, synthetic page, existing compiled
+  Tritium path supplied only via CLI `--engine`, not used):
+  - headless Chrome loaded the hardened page under CSP in the earlier layout
+    pass; CDP interaction smoke confirmed `Local only`, `Disabled`, session
+    meta token present, zero engine-path inputs, the new launch/review notes,
+    saved opacity 0.75 via a real same-origin POST with the session header
+    (`Settings saved.`), accepted the enable confirmation (`Companion
+    enabled...`), and persisted schema-v2 `companion.json` with
+    `enabled: true, opacity: 0.75` in the temporary home. No real game
+    content, captures, overlay windows or engine processes were used.
 - No real chess-platform capture accuracy is claimed. No Tritium engine or
   Fusion source changed; no engine benchmark was rerun.
 
@@ -104,12 +142,15 @@ Under `plugins/deuterium`:
   the existing plugin CLI/modules and requires Node 22+ on the installed
   system (same as the rest of the Deuterium plugin).
 - Companion `disable` only writes the disabled setting; an overlay process
-  already running is not killed (same behavior as the CLI).
-- Relative asset paths are resolved against the server process working
-  directory; absolute paths are recommended in the UI.
-- The page lists metadata only; it does not display raw capture PNGs or a
-  capture-picker preview. Existing overlay/region selector remains the capture
-  experience.
+  already running is not killed (same behavior as the CLI). The UI and docs
+  make this explicit and point to the overlay right-click **Exit overlay**.
+- Asset paths must be absolute local paths; UNC/network paths, URLs, relative
+  paths and symbolic links are rejected. This is stricter than the CLI (which
+  still accepts any existing file path); the interface is the browser-exposed
+  surface.
+- The interface lists metadata only and does not display raw capture PNGs or
+  a capture-picker preview. Existing overlay/region selector remains the
+  capture experience.
 - Review is limited to the existing completion gate (automatic checkmate,
   stalemate, insufficient material) and existing selected-side coach analysis;
   it does not add evaluation graphs, accuracy estimates, opening
@@ -122,7 +163,8 @@ Under `plugins/deuterium`:
 
 1. Terra visual/accessibility verification of the interface with synthetic
    capture fixtures and the completion-gated review flow; report defects to
-   the Deuterium owner.
+   the Deuterium owner. Keep local paths and screenshots out of shared
+   evidence.
 2. Extend the unified interface with capture library details/import-export,
    player-profile summary and the complete Game Review experience
    (evaluation graph, accuracy, openings, variation exploration) on top of the

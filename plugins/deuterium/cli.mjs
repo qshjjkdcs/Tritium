@@ -48,7 +48,7 @@ const usage = [
   'deuterium companion recognize SESSION_ID [--orientation auto|w|b]',
   'deuterium companion reconstruct SESSION_ID [--pgn NEW.pgn]',
   'deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--full] [--html NEW.html] [--profile ALIAS --consent]',
-  'deuterium companion interface [--port N]'
+  'deuterium companion interface [--engine PATH] [--port N]'
 ].join('\n');
 
 function integerOption(value, name, minimum = null) {
@@ -77,8 +77,17 @@ async function companionCommand(tokens, args) {
   if (action === 'interface') {
     const port = args.port === undefined ? 0 : integerOption(args.port, '--port', 0);
     if (port > 65535) throw new Error('--port must be an integer from 0 to 65535');
+    let enginePath = null;
+    if (args.engine !== undefined) {
+      if (!args.engine.trim()) throw new Error('Invalid --engine path');
+      enginePath = resolve(args.engine);
+      let info;
+      try { info = await stat(enginePath); }
+      catch { throw new Error('Review engine not found: ' + enginePath); }
+      if (!info.isFile()) throw new Error('Review engine is not a file: ' + enginePath);
+    }
     const { startInterfaceServer } = await import('./interface.mjs');
-    const running = await startInterfaceServer({ port });
+    const running = await startInterfaceServer({ port, enginePath });
     console.log('Deuterium interface: ' + running.url);
     console.log('Local only. Press Ctrl+C to stop.');
     let stopping = false;

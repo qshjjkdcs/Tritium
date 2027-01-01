@@ -51,7 +51,7 @@ deuterium companion review SESSION_ID --engine PATH --side w|b [--depth 6] [--fu
 deuterium companion delete-capture ID --confirm
 deuterium companion clear-region
 deuterium companion disable
-deuterium companion interface [--port N]
+deuterium companion interface [--engine PATH] [--port N]
 ~~~
 
 The companion is disabled by default. Its settings file is
@@ -69,7 +69,8 @@ PNG samples plus a frame log and manifest under
 `~/.deuterium/v1/companion-captures/`. Unchanged samples are logged without
 duplicate PNGs. The overlay refuses to overlap the capture rectangle so its
 asset/indicator cannot appear in frames. `captures` lists sessions;
-`delete-capture` requires `--confirm`.
+`delete-capture` requires `--confirm` and refuses a session while it is still
+recording.
 
 `recognize` runs only on a **completed** capture session (it refuses a
 `recording` manifest). It detects an axis-aligned 8×8 digital board, learns the
@@ -117,14 +118,23 @@ no evaluation graph, accuracy estimate, opening identifier, complete variation
 explorer or wider unified interface. See the
 [review slice record](../../docs/DEUTERIUM_REVIEW_2026-12-30.md).
 
-`companion interface [--port N]` starts a local-only (127.0.0.1) unified page
-wiring companion enable/disable and settings, region selection/clear, overlay
-run, capture-session listing with derived status, explicit-confirm deletion,
-recognize/reconstruct actions and completion-gated review (engine path, side,
-depth and optional profile alias plus consent). It refuses locked games before
-connecting any engine and never uploads data or serves raw capture PNGs. Its
-assets use a strict CSP with no external resources and API writes require
-loopback Host plus matching Origin and JSON Content-Type. See the
+`companion interface [--engine PATH] [--port N]` starts a local-only
+(127.0.0.1) unified page wiring companion enable/disable and settings, region
+selection/clear, overlay run, capture-session listing with derived status,
+explicit-confirm deletion, recognize/reconstruct actions and completion-gated
+review (side, depth and optional profile alias plus consent). The trusted local
+review engine is supplied only in the CLI launch config (`--engine PATH`), never
+in browser request bodies; without it review is refused. API writes require
+loopback Host, matching Origin, JSON Content-Type and a per-launch session token
+in the `X-Deuterium-Session` header (read from the same-origin page, never put in
+URLs or logs). Asset paths must be absolute local files; URLs, UNC/network paths,
+relative paths and symbolic links are rejected before file access. Disabling the
+companion only changes future launches: an already-running overlay keeps running
+until exited from its right-click menu. A stopped recording is not automatically
+review-eligible, and a session that is still recording cannot be deleted. Review
+re-runs the completion gate at action time, refuses locked games before
+connecting any engine, and never uploads data or serves raw capture PNGs. Its
+assets use a strict CSP with no external resources. See the
 [interface slice record](../../docs/DEUTERIUM_INTERFACE_2027-01-01.md).
 
 Capture, recognition and reconstruction do not run an engine and use no network.

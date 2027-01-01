@@ -7,9 +7,9 @@
 // capture by itself, and never connects an engine before the completion gate
 // has been independently re-proved by capture-review.mjs.
 import http from 'node:http';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { lstat, mkdir, readFile, readdir, stat, unlink } from 'node:fs/promises';
+import { lstat, mkdir, readFile, readdir, unlink } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -72,19 +72,52 @@ async function readJsonBody(req) {
   return body;
 }
 
-async function resolveAssetPath(value) {
+function validateLocalAssetPath(value, platform) {
   if (value === null) return null;
   if (typeof value !== 'string' || !value.trim())
-    throw new HttpError(400, 'Companion asset must be a path or null');
-  const asset = resolve(value);
+    throw new HttpError(400, 'Companion asset must be an absolute local path or null');
+  const text = value.trim();
+  if (text.includes('\0'))
+    throw new HttpError(400, 'Companion asset path is invalid');
+  if (text.startsWith('\\\\') || text.startsWith('//'))
+    throw new HttpError(400, 'Companion asset must be a local file path, not a network or UNC path');
+  if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(text) && !/^[a-zA-Z]:[\\/]/.test(text))
+    throw new HttpError(400, 'Companion asset must be a local file path, not a URL or device path');
+  if (platform === 'win32') {
+    if (!/^[A-Za-z]:[\\/]/.test(text))
+      throw new HttpError(400, 'Companion asset must be an absolute local path');
+  } else if (!text.startsWith('/')) {
+    throw new HttpError(400, 'Companion asset must be an absolute local path');
+  }
+  return text;
+}
+
+async function resolveAssetPath(value, platform) {
+  const asset = validateLocalAssetPath(value, platform);
+  if (asset === null) return null;
   let info;
-  try { info = await stat(asset); }
+  try { info = await lstat(asset); }
   catch (error) {
     if (error.code === 'ENOENT') throw new HttpError(400, 'Companion asset not found: ' + asset);
     throw error;
   }
+  if (info.isSymbolicLink())
+    throw new HttpError(400, 'Companion asset must be a regular local file, not a symbolic link: ' + asset);
   if (!info.isFile()) throw new HttpError(400, 'Companion asset is not a file: ' + asset);
   return asset;
+}
+
+function rejectUnknownFields(body, allowed, label) {
+  for (const key of Object.keys(body))
+    if (!allowed.includes(key))
+      throw new HttpError(400, 'Unsupported ' + label + ' field: ' + key);
+}
+
+function tokenMatches(provided, expected) {
+  if (typeof provided !== 'string' || !provided) return false;
+  const left = Buffer.from(provided, 'utf8');
+  const right = Buffer.from(expected, 'utf8');
+  return left.length === right.length && timingSafeEqual(left, right);
 }
 
 function missingArtifact(message) {
@@ -189,6 +222,7 @@ async function buildStatus(context) {
     schema: INTERFACE_STATUS_SCHEMA,
     platform: context.platform,
     overlayBuilt: existsSync(context.overlayPath),
+    engineConfigured: Boolean(context.enginePath),
     settingsPath: context.settingsPath,
     captureRoot: context.captureRoot,
     settings,
@@ -240,14 +274,13 @@ async function handleSettingsAction(body, context, handleAction) {
   if (action === 'clear-region') return write({ ...current, captureRect: null });
   if (action === 'enable' && body.consent !== true)
     throw new HttpError(400, 'Enabling the companion requires explicit consent');
-  const allowed = new Set(['action', ...SETTINGS_PATCH_KEYS,
-    ...(action === 'enable' ? ['consent'] : [])]);
-  for (const key of Object.keys(body))
-    if (!allowed.has(key)) throw new HttpError(400, 'Unsupported settings field: ' + key);
+  const allowed = ['action', ...SETTINGS_PATCH_KEYS,
+    ...(action === 'enable' ? ['consent'] : [])];
+  rejectUnknownFields(body, allowed, 'settings');
   const next = { ...current };
   for (const key of SETTINGS_PATCH_KEYS)
     if (key in body) next[key] = body[key];
-  if ('asset' in body) next.asset = await resolveAssetPath(body.asset);
+  if ('asset' in body) next.asset = await resolveAssetPath(body.asset, context.platform);
   if (action === 'enable') next.enabled = true;
   return write(next);
 }
@@ -256,6 +289,13 @@ async function handleCaptureAction(body, context, handleAction) {
   const action = body.action;
   if (!['delete', 'recognize', 'reconstruct', 'review'].includes(action))
     throw new HttpError(400, 'Unsupported capture action');
+  const allowedFields = {
+    delete: ['action', 'id', 'confirm'],
+    recognize: ['action', 'id', 'orientation'],
+    reconstruct: ['action', 'id'],
+    review: ['action', 'id', 'side', 'depth', 'full', 'profile', 'consent'],
+  };
+  rejectUnknownFields(body, allowedFields[action], 'capture');
   const id = body.id;
   if (typeof id !== 'string' || !id) throw new HttpError(400, 'Specify a capture session id');
   captureSessionPath(id, { root: context.captureRoot });
@@ -289,8 +329,6 @@ async function handleCaptureAction(body, context, handleAction) {
       };
     });
   }
-  if (typeof body.enginePath !== 'string' || !body.enginePath.trim())
-    throw new HttpError(400, 'Review requires an engine executable path');
   if (!['w', 'b'].includes(body.side))
     throw new HttpError(400, 'Review requires side w or b');
   const depth = body.depth === undefined ? 6 : body.depth;
@@ -305,11 +343,12 @@ async function handleCaptureAction(body, context, handleAction) {
   if (hasProfile !== (body.consent === true))
     throw new HttpError(400, 'Personalization requires both a profile alias and consent');
   const profileFile = hasProfile ? context.resolveProfilePath(body.profile) : null;
-  const enginePath = resolve(body.enginePath);
+  if (!context.enginePath)
+    throw new HttpError(409, 'Review engine is not configured. Restart the interface with --engine PATH.');
   return handleAction(async () => {
     // Completion gate is re-proved before any engine process is connected.
     await prepareCaptureReview(id, { root: context.captureRoot });
-    const engine = await context.connectEngine(enginePath);
+    const engine = await context.connectEngine(context.enginePath);
     try {
       const profile = profileFile ? await readProfile(profileFile) : { games: [] };
       const reviewed = await reviewCaptureSession(engine, id, {
@@ -352,7 +391,9 @@ async function handleRequest(req, res, context, handleAction) {
       throw new HttpError(403, 'Local access required');
     if (req.method === 'GET' && PAGE_FILES[url.pathname]) {
       const [file, type] = PAGE_FILES[url.pathname];
-      const text = await readFile(join(context.pageDirectory, file), 'utf8');
+      let text = await readFile(join(context.pageDirectory, file), 'utf8');
+      if (file === 'interface.html')
+        text = text.replaceAll('__DEUTERIUM_SESSION__', context.sessionSecret);
       res.writeHead(200, {
         'Content-Type': type, 'Content-Security-Policy': INTERFACE_CSP,
         'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
@@ -381,6 +422,8 @@ async function handleRequest(req, res, context, handleAction) {
       const contentType = (req.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
       if (req.headers.origin !== `http://${host}` || contentType !== 'application/json')
         throw new HttpError(403, 'Use the local Deuterium interface page');
+      if (!tokenMatches(req.headers['x-deuterium-session'], context.sessionSecret))
+        throw new HttpError(403, 'Missing or invalid interface session token');
       const body = await readJsonBody(req);
       if (url.pathname === '/api/settings')
         return sendJson(res, 200, await handleSettingsAction(body, context, handleAction));
@@ -399,11 +442,22 @@ async function handleRequest(req, res, context, handleAction) {
 }
 
 export function createInterfaceServer(options = {}) {
+  const sessionSecret = options.sessionSecret ?? randomBytes(32).toString('base64url');
+  if (typeof sessionSecret !== 'string' || !/^[A-Za-z0-9_-]{16,}$/.test(sessionSecret))
+    throw new Error('Interface session secret must be 16+ URL-safe characters');
+  let enginePath = options.enginePath ?? null;
+  if (enginePath !== null) {
+    if (typeof enginePath !== 'string' || !enginePath.trim())
+      throw new Error('Interface review engine path must be a non-empty path or null');
+    enginePath = resolve(enginePath);
+  }
   const context = {
     settingsPath: options.settingsPath ?? companionSettingsPath(),
     captureRoot: options.captureRoot ?? companionCaptureRoot(),
     overlayPath: options.overlayPath ?? companionOverlayPath(),
     cacheRoot: options.cacheRoot ?? defaultAnalysisCacheRoot(),
+    enginePath,
+    sessionSecret,
     platform: options.platform ?? process.platform,
     launchOverlay: options.launchOverlay ?? launchCompanion,
     selectRegion: options.selectRegion ?? runCompanionRegionSelector,

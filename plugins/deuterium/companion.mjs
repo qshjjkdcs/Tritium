@@ -341,6 +341,9 @@ export async function deleteCaptureSession(id, { root = companionCaptureRoot() }
   const info = await lstat(directory);
   if (!info.isDirectory() || info.isSymbolicLink())
     throw new Error('Capture session is not a removable regular directory: ' + id);
+  const manifest = await readCaptureSession(id, { root });
+  if (manifest.status === 'recording')
+    throw new Error('Cannot delete capture session while it is recording: ' + id);
   await rm(directory, { recursive: true, force: false });
   return { id, deleted: true };
 }
