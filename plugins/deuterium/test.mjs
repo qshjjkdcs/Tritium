@@ -1236,6 +1236,73 @@ test('capture review stays locked before engine use unless completion is verifie
   } finally { rmSync(root, { recursive: true, force: true }); }
 });
 
+test('cached reconstruction must match current recognized frames and PGN before review', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'deuterium-review-frame-gate-'));
+  try {
+    const style = { orientation: 'w', style: 'classic', theme: 'brown',
+      squareSize: 56, marginX: 64, marginY: 64 };
+    let searches = 0;
+    const fakeEngine = {
+      name: 'Tritium 0.1.89', version: '0.1.89', multiPvLimit: 218,
+      binarySha256: 'cd'.repeat(32),
+      async search() { searches++; return []; },
+    };
+    const cases = [
+      {
+        id: 'capture-20261230T232000Z-a0000001', label: 'uncertain last frame',
+        mutate: fixture => {
+          const path = recognitionArtifactPath(fixture.directory);
+          const recognition = JSON.parse(readFileSync(path, 'utf8'));
+          const last = recognition.frames[recognition.frames.length - 1];
+          last.status = 'uncertain';
+          last.placement = null;
+          last.uncertainSquares = [];
+          writeFileSync(path, JSON.stringify(recognition, null, 2) + '\n');
+        },
+        error: /uncertain frame|current recognized frames/,
+      },
+      {
+        id: 'capture-20261230T232000Z-a0000002', label: 'repeated nonterminal final placement',
+        mutate: fixture => {
+          const path = recognitionArtifactPath(fixture.directory);
+          const recognition = JSON.parse(readFileSync(path, 'utf8'));
+          const last = recognition.frames[recognition.frames.length - 1];
+          const previous = recognition.frames[recognition.frames.length - 2];
+          last.placement = previous.placement;
+          writeFileSync(path, JSON.stringify(recognition, null, 2) + '\n');
+        },
+        error: /moves do not match|current recognized frames/,
+      },
+      {
+        id: 'capture-20261230T232000Z-a0000003', label: 'different legal mate PGN',
+        mutate: fixture => {
+          const paths = reconstructionPaths(fixture.directory);
+          const reconstruction = JSON.parse(readFileSync(paths.json, 'utf8'));
+          assert.match(reconstruction.pgn, /1\. f3/);
+          reconstruction.pgn = reconstruction.pgn.replace('1. f3', '1. f4');
+          writeFileSync(paths.json, JSON.stringify(reconstruction, null, 2) + '\n');
+          writeFileSync(paths.pgn, reconstruction.pgn);
+        },
+        error: /PGN does not match|replayed recognized frames/,
+      },
+    ];
+    for (const entry of cases) {
+      const { fixture } = await recognizedFixture(root, entry.id, ['f3', 'e5', 'g4', 'Qh4#'],
+        { render: style });
+      const valid = await reconstructCaptureSession(entry.id, { root });
+      assert.equal(valid.status, 'verified-complete');
+      entry.mutate(fixture);
+      await assert.rejects(() => prepareCaptureReview(entry.id, { root }), entry.error, entry.label);
+      searches = 0;
+      await assert.rejects(() => reviewCaptureSession(fakeEngine, entry.id, {
+        root, side: 'w', depth: 5, cacheRoot: join(root, 'cache-' + entry.id),
+      }), entry.error, entry.label);
+      assert.equal(searches, 0, entry.label);
+      assert.deepEqual(reviewArtifacts(fixture.directory), [], entry.label);
+    }
+  } finally { rmSync(root, { recursive: true, force: true }); }
+});
+
 test('capture review records provenance, reuses its cache and preserves different analyses', async () => {
   const root = mkdtempSync(join(tmpdir(), 'deuterium-review-cache-'));
   try {
@@ -1742,6 +1809,27 @@ test('unified interface wires recognize, reconstruct and completion-gated review
   assert.equal(mateSummary.derived.reconstruction.reviewEligible, true);
   const lockedSummary = status.data.captures.find(capture => capture.id === lockedId);
   assert.equal(lockedSummary.derived.reconstruction.reviewEligible, false);
+
+  // Cached checkmate whose last recognized frame is now uncertain must be
+  // refused at action time before any engine connection or review artifact.
+  const recognitionPath = recognitionArtifactPath(join(root, mateId));
+  const savedRecognition = readFileSync(recognitionPath, 'utf8');
+  const alteredRecognition = JSON.parse(savedRecognition);
+  const alteredLast = alteredRecognition.frames[alteredRecognition.frames.length - 1];
+  alteredLast.status = 'uncertain';
+  alteredLast.placement = null;
+  alteredLast.uncertainSquares = [];
+  writeFileSync(recognitionPath, JSON.stringify(alteredRecognition, null, 2) + '\n');
+  result = await client.post('/api/captures', { action: 'review', id: mateId,
+    side: 'w', depth: 5 });
+  assert.equal(result.status, 409);
+  assert.match(result.data.error, /current recognized frames|uncertain frame/);
+  assert.equal(connections.length, 0);
+  assert.deepEqual(reviewArtifacts(join(root, mateId)), []);
+  const staleStatus = await client.get('/api/status');
+  const staleMate = staleStatus.data.captures.find(capture => capture.id === mateId);
+  assert.equal(staleMate.derived.reconstruction.status, 'invalid');
+  writeFileSync(recognitionPath, savedRecognition);
 
   // Review engine path is trusted CLI launch config, never accepted from a request body.
   result = await client.post('/api/captures', { action: 'review', id: mateId,

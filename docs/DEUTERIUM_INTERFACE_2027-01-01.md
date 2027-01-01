@@ -8,7 +8,10 @@ completion-gated review pipeline into one self-contained page served by
 security hardening from review: trusted CLI-only engine config, per-launch
 mutation session token, local-only asset validation, fixed overlay executable,
 refusal to delete active recordings, and explicit launch/recording/review
-semantics. No Tritium engine search/evaluation or Fusion source changed.
+semantics. The shared completion gate now re-replays the current recognized
+frames and requires frame/move/final-board/PGN/evidence agreement before review
+can connect an engine (applies to both the existing CLI and this interface).
+No Tritium engine search/evaluation or Fusion source changed.
 
 ## What landed
 
@@ -39,8 +42,10 @@ Under `plugins/deuterium`:
     The trusted local engine path comes only from CLI `--engine PATH`, is
     validated as an existing regular file at startup, and is never accepted
     from a request body. The review action calls `prepareCaptureReview` at
-    action time before `connect`, so unverified/incomplete/forged/stale games
-    are refused with zero engine connections and zero new review artifacts;
+    action time before `connect`; that preflight re-runs the shared read-only
+    frame replay, so unverified/incomplete/forged/stale games and
+    uncertain/altered recognized frames are refused with zero engine
+    connections and zero new review artifacts;
   - `GET /api/captures/<id>/review/<reviewId>/html` — serves a generated
     capture-review page from that session's `derived/` directory only, with
     CSP header;
@@ -70,6 +75,17 @@ Under `plugins/deuterium`:
   before the server starts. The usage line documents both options.
 - `companion.mjs` — `deleteCaptureSession` validates the manifest and refuses
   deletion while `status === 'recording'` (applies to both CLI and interface).
+- `reconstruction.mjs` — extracted a shared read-only `replayRecognizedFrames`
+  used by reconstruction and `readReconstructionResult`: every saved frame must
+  be recognized, duplicate placements are skipped, and each distinct placement
+  must be reached by exactly one legal move. Reading a cached reconstruction now
+  re-derives the moves, final placement/FEN/side to move, frame counts,
+  completion evidence and PGN from the current recognized frames and requires
+  an exact match with the stored record and both PGN copies. Any uncertain
+  frame, repeated/altered final placement, changed move list, different legal
+  mate PGN or mismatched completion evidence is rejected before review can
+  connect an engine or write artifacts. This fixes the shared #108 gate blocker
+  for the existing CLI as well as the interface.
 - `package.json` — includes the new interface files in packed `files`.
 
 ## Requirement mapping
@@ -81,6 +97,7 @@ Under `plugins/deuterium`:
 | Capture library controls | List sessions with status/region/frames/samples and derived recognition/reconstruction/review state; explicit-confirm deletion; active recording never deletable |
 | Recognize / reconstruct actions | Wired to existing local recognition and reconstruction with orientation and completion status; no engine call |
 | Completion-gated review | Trusted engine path only from CLI launch config; `prepareCaptureReview` re-run at action time before connecting Tritium; locked/stale/forged games refused with zero connections; review HTML linked |
+| Frame-to-PGN agreement | Shared read-only replay of current recognized frames validates moves, final board, frame counts, completion evidence and both PGN copies; uncertain/changed frames or alternate legal-mate PGNs keep review locked before any engine connection |
 | Privacy and local-only operation | Loopback binding, Host/Origin/Content-Type/session-token checks, strict CSP, no external URLs, no uploads, no raw capture PNGs served, no telemetry, local-only asset validation |
 | Launch/recording/review semantics | Disable only affects future launches; overlay Exit discoverable in UI/docs; "Recording stopped" badge and text explicitly separate from "review eligible" |
 | No active-game advice | Stated in page and privacy metadata; pipeline remains post-game/completed-capture only |
@@ -89,10 +106,10 @@ Under `plugins/deuterium`:
 ## Validation performed
 
 - Automated suite in `plugins/deuterium` (Node v24.15.0, Windows):
-  `node --test test.mjs` → **55 tests: 52 passed, 0 failed, 3 skipped**
+  `node --test test.mjs` → **56 tests: 53 passed, 0 failed, 3 skipped**
   (the 3 pre-existing `TRITIUM` engine-dependent skips with `TRITIUM` unset).
   With `TRITIUM` set to the existing compiled `Tritium.exe` from the PR #108
-  worktree (no engine rebuild), the same command → **55 tests: 55 passed,
+  worktree (no engine rebuild), the same command → **56 tests: 56 passed,
   0 failed, 0 skipped**, including the compiled-engine review CLI test.
   Interface tests cover:
   - local page/CSP/no external URLs, accessible control IDs/labels/notes,
@@ -123,6 +140,13 @@ Under `plugins/deuterium`:
   - `companion interface --port 0` CLI prints a local URL with no session
     token in output/URL and serves status with isolated temporary home (no
     settings file created); absent `--engine` path fails before starting.
+  - shared frame-to-PGN gate regression: cached checkmate with a now-uncertain
+    last frame, a final placement repeated from the previous nonterminal board,
+    and a different legal mate PGN (f4 instead of f3) are all rejected by
+    `prepareCaptureReview` and `reviewCaptureSession` with zero engine searches
+    and zero review artifacts; the interface review action also refuses the
+    uncertain-last-frame case with zero connections and marks cached
+    reconstruction status invalid until the recognition evidence is restored.
 - Browser smoke (isolated temporary home, synthetic page, existing compiled
   Tritium path supplied only via CLI `--engine`, not used):
   - headless Chrome loaded the hardened page under CSP in the earlier layout
@@ -155,6 +179,9 @@ Under `plugins/deuterium`:
   stalemate, insufficient material) and existing selected-side coach analysis;
   it does not add evaluation graphs, accuracy estimates, opening
   identification, variation explorer, insights or puzzles.
+- Cached reconstructions are deliberately bound to the current recognized
+  frames and stored record; changing recognition evidence invalidates the
+  cached reconstruction and requires re-running reconstruction before review.
 - Browser smoke used synthetic fixtures and fake engine data only; real
   platform recognition accuracy, visual verification across themes and the
   full Game Review UI remain for Terra/owner review.

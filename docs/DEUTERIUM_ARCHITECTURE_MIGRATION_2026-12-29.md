@@ -134,7 +134,9 @@ game analysis provenance.
      interface landed (`companion interface [--engine PATH] [--port N]`) wiring companion
      settings, region selection, capture listing/deletion, recognize/reconstruct
      and completion-gated review into one loopback page with strict CSP and
-     same-origin API checks. See `docs/DEUTERIUM_INTERFACE_2027-01-01.md`.
+     same-origin/launch-secret API checks; cached reconstructions now re-replay
+     current recognized frames and require move/final-board/PGN/evidence
+     agreement before review. See `docs/DEUTERIUM_INTERFACE_2027-01-01.md`.
 
 ## Immediate next actions
 

@@ -98,6 +98,10 @@ PGN and refuses overwrite. Resignation, timeout/flag, agreed draws and claimable
 draws are not inferred. Reconstruction does not call Tritium or open Game
 Review; see the
 [reconstruction slice record](../../docs/DEUTERIUM_RECONSTRUCTION_2026-12-30.md).
+Cached reconstructions are re-validated against the current recognized frames
+when read: every saved frame must be recognized, duplicates are skipped, and the
+replayed moves, final board, frame evidence, PGN and terminal completion must
+match the stored record before review can use it.
 
 `review` refuses any game whose reconstruction does not independently prove an
 automatic terminal. The CLI checks that gate before connecting the engine. It

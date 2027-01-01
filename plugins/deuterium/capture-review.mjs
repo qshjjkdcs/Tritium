@@ -61,8 +61,11 @@ function gameReviewView(prepared, side, report) {
 
 /**
  * Validate the cached reconstruction and independently prove from its PGN that
- * the claimed ending is an automatic terminal board. Returns all evidence
- * needed for a capture review without starting an engine.
+ * the claimed ending is an automatic terminal board. `readReconstructionResult`
+ * re-replays the current recognized frames and requires frame/move/final-board/
+ * PGN/evidence agreement, so stale or altered recognition cannot pass merely by
+ * copying a reconstructed PGN. Returns all evidence needed for a capture review
+ * without starting an engine.
  */
 export async function prepareCaptureReview(sessionId, {
   root = companionCaptureRoot(),
